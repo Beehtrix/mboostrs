@@ -63,6 +63,20 @@ def _check_family_response_scale(value):
     return scale
 
 
+def _check_with_core(family):
+    """Pass the parameters the binding will receive through the core parser.
+
+    The constructor's own checks run first, so a caller sees a message named
+    after the argument they wrote. This call makes the core parser, which
+    also checks every family arriving from a saved model or a binding-level
+    dispatch, the authority on which values are accepted: if the two ever
+    disagree, construction fails here instead of at fit time.
+    """
+    from mboostrs._rust import check_family
+
+    check_family(_family_rust_name(family), _family_params(family))
+
+
 def _response_scale_param(value):
     """The binding's encoding: absent for the raw response, 0 for ``"auto"``."""
     if value == "none":
@@ -98,6 +112,7 @@ class Laplace:
 
     def __init__(self, response_scale="auto"):
         self.response_scale = _check_family_response_scale(response_scale)
+        _check_with_core(self)
 
 
 class GammaReg:
@@ -181,6 +196,7 @@ class Quantile:
         if self.qoffset != self.tau:
             _note_setting("qoffset", self.qoffset)
         self.response_scale = _check_family_response_scale(response_scale)
+        _check_with_core(self)
 
 
 class Expectile:
@@ -200,6 +216,7 @@ class Expectile:
 
     def __init__(self, tau=0.5):
         self.tau = check_unit_interval("tau", tau)
+        _check_with_core(self)
 
 
 class Huber:
@@ -222,6 +239,7 @@ class Huber:
         # A non-positive delta makes the loss decrease with the residual and
         # reports a negative value as risk.
         self.delta = check_positive("delta", delta, allow_none=True)
+        _check_with_core(self)
 
 
 class NBinomial:
@@ -316,6 +334,7 @@ class PropOdds:
         # one is not a categorical response at all.
         self.n_levels = check_int_at_least("n_levels", n_levels, 3,
                                            allow_none=True)
+        _check_with_core(self)
 
 
 class CoxPH:
@@ -379,6 +398,7 @@ class HingeLoss:
         if not 0.0 < alpha_cost < 1.0:
             raise ValueError(f"alpha_cost must be in (0, 1), got {alpha_cost}")
         self.alpha_cost = alpha_cost
+        _check_with_core(self)
 
 
 class Multinomial:
@@ -407,6 +427,7 @@ class Multinomial:
         # classification problem.
         self.n_classes = check_int_at_least("n_classes", n_classes, 3,
                                             allow_none=True)
+        _check_with_core(self)
 
 
 class AUC:
@@ -462,6 +483,7 @@ class Cindex:
         # A non-positive sigma inverts the smoothing sigmoid, so the loss
         # rewards discordant pairs.
         self.sigma = check_positive("sigma", sigma)
+        _check_with_core(self)
 
 
 # The families whose response is ``Surv(time, event)``. The fit concatenates

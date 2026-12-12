@@ -23,17 +23,18 @@ use mboostrs_core::{
     try_coef_glmboost as core_coef_glmboost, try_compute_aic, try_cv, try_cvrisk_selected_with,
     try_cvrisk_selected_with_offset_vec, try_cvrisk_with, try_fit_continue, try_fit_with,
     try_predict_glmboost_path_with_offset_vec as core_predict_glmboost_path_vec,
-    try_predict_glmboost_with_offset_vec as core_predict_glmboost_vec, AdaExp, Auc, BasisInfo,
-    Binomial, BmonoSolver, BoostControl, Cindex, CoxPH, ExpectReg, Family, FittedTree, FoldSpec,
-    FoldType, GammaReg, GaussReg, Gaussian, Gehan, HingeLoss, Huber, KroneckerRebuild, Laplace,
-    LearnerBlueprint, LearnerPreparer, Loglog, Lognormal, MonoConstraint, NBinomial, Poisson,
-    PreparedLearner, PropOdds, QuantReg, RiskKind, SelectionRule, StepRule, UnseenLevels,
-    WarmStart, Weibull,
+    try_predict_glmboost_with_offset_vec as core_predict_glmboost_vec, BasisInfo, BmonoSolver,
+    BoostControl, Family, FittedTree, FoldSpec, FoldType, KroneckerRebuild, LearnerBlueprint,
+    LearnerPreparer, MonoConstraint, PreparedLearner, QuantReg, RiskKind, SelectionRule, StepRule,
+    UnseenLevels, WarmStart,
 };
 use mboostrs_core::{
     stabsel_parameters as rust_stabsel_parameters, try_d_rc, try_max_q, try_min_d, try_um_const,
 };
-use mboostrs_core::{FitReport, MboostrsError, PreparationTimer, PreparationTiming};
+use mboostrs_core::{
+    FamilyConfig, FamilyConfigError, FitReport, LearnerKind, MboostrsError, PreparationTimer,
+    PreparationTiming,
+};
 
 type ByVecs = Option<Vec<Option<Vec<f64>>>>;
 
@@ -370,143 +371,34 @@ fn fit_report_with_selection_to_py(
     Ok(out)
 }
 
-/// Named checks for family parameters crossing the binding.
-///
-/// The Python constructors validate the same values, but a family also
-/// arrives here from a deserialized artifact and from cross-validation and
-/// stability-selection dispatch, which do not go back through a constructor.
-/// A value rejected when typed must be rejected when loaded, so the check
-/// lives on both sides rather than being trusted from one.
-/// Lift a parameter-check failure into a Python `ValueError`.
-fn check_param<T>(checked: Result<T, String>) -> PyResult<T> {
-    checked.map_err(pyo3::exceptions::PyValueError::new_err)
-}
-
-fn param_unit_interval(family: &str, name: &str, value: f64) -> Result<f64, String> {
-    if !value.is_finite() || value <= 0.0 || value >= 1.0 {
-        return Err(format!("{family}: {name} must be in (0, 1), got {value}"));
-    }
-    Ok(value)
-}
-
-fn param_positive(family: &str, name: &str, value: f64) -> Result<f64, String> {
-    if !value.is_finite() || value <= 0.0 {
-        return Err(format!("{family}: {name} must be positive, got {value}"));
-    }
-    Ok(value)
-}
-
-/// A category count: a whole number at least `minimum`.
-///
-/// This used to be `value as usize` followed by `.max(2)` / `.max(3)`, which
-/// turned an invalid count into a valid-looking one and fitted a different
-/// model than the caller asked for.
-fn param_category_count(
-    family: &str,
-    name: &str,
-    value: f64,
-    minimum: usize,
-) -> Result<usize, String> {
-    if !value.is_finite() || value.fract() != 0.0 || value < 0.0 {
-        return Err(format!(
-            "{family}: {name} must be a whole number >= {minimum}, got {value}"
-        ));
-    }
-    let count = value as usize;
-    if count < minimum {
-        return Err(format!(
-            "{family}: {name} must be at least {minimum}, got {count}"
-        ));
-    }
-    Ok(count)
-}
-
-/// A family parameter map's `response_scale`: absent fits the raw response
-/// (R mboost), `0` asks for the automatic scale, a positive value fixes it.
-fn family_response_scale(params: &HashMap<String, f64>) -> mboostrs_core::control::ResponseScale {
-    use mboostrs_core::control::ResponseScale;
-    match params.get("response_scale").copied() {
-        None => ResponseScale::Raw,
-        Some(0.0) => ResponseScale::Auto,
-        Some(v) if v.is_finite() && v > 0.0 => ResponseScale::Fixed(v),
-        Some(_) => ResponseScale::Raw,
-    }
-}
-
-fn make_family(name: &str, params: &HashMap<String, f64>) -> Result<Box<dyn Family>, String> {
-    match name {
-        "gaussian" => Ok(Box::new(Gaussian)),
-        "gaussreg" => Ok(Box::new(GaussReg)),
-        "binomial" => Ok(Box::new(Binomial)),
-        "poisson" => Ok(Box::new(Poisson)),
-        "laplace" => Ok(Box::new(Laplace::with_response_scale(family_response_scale(params)))),
-        "quantreg" => {
-            let tau = param_unit_interval("quantreg", "tau",
-                params.get("tau").copied().unwrap_or(0.5))?;
-            // Honor qoffset (the starting offset quantile) so CV folds match a
-            // direct fit, which reads it via with_concrete_family!.
-            let qoffset = param_unit_interval("quantreg", "qoffset",
-                params.get("qoffset").copied().unwrap_or(0.5))?;
-            Ok(Box::new(
-                QuantReg::with_qoffset(tau, qoffset)
-                    .with_response_scale(family_response_scale(params)),
-            ))
-        }
-        "expectreg" => {
-            let tau = param_unit_interval("expectreg", "tau",
-                params.get("tau").copied().unwrap_or(0.5))?;
-            Ok(Box::new(ExpectReg::new(tau)))
-        }
-        "huber" => {
-            let delta = params
-                .get("delta")
-                .copied()
-                .map(|d| param_positive("huber", "delta", d))
-                .transpose()?;
-            Ok(Box::new(Huber::new(delta)))
-        }
-        "gammasreg" => Ok(Box::new(GammaReg::new())),
-        "nbinomial" => Ok(Box::new(NBinomial::new())),
-        "hurdle" => Ok(Box::new(mboostrs_core::Hurdle::new())),
-        "propodds" => {
-            // A supplied count names ordered categories, so it needs at least
-            // three: two is a binary response, which Binomial fits. The key is
-            // absent when the caller did not supply one, so there is no
-            // sentinel value to exempt from the check.
-            let n_levels = match params.get("n_levels").copied() {
-                Some(raw) => param_category_count("propodds", "n_levels", raw, 3)?,
-                None => 2,
-            };
-            Ok(Box::new(PropOdds::new(n_levels)))
-        }
-        "adaexp" => Ok(Box::new(AdaExp)),
-        "hingeloss" => {
-            let alpha_cost = param_unit_interval("hingeloss", "alpha_cost",
-                params.get("alpha_cost").copied().unwrap_or(0.5))?;
-            Ok(Box::new(HingeLoss::new(alpha_cost)))
-        }
-        "auc" => Ok(Box::new(Auc)),
-        "gehan" => Ok(Box::new(Gehan)),
-        "cindex" => {
-            let sigma = param_positive("cindex", "sigma",
-                params.get("sigma").copied().unwrap_or(0.1))?;
-            Ok(Box::new(Cindex::new(sigma)))
-        }
-        "coxph" => Ok(Box::new(CoxPH::new())),
-        "weibull" => Ok(Box::new(Weibull::new())),
-        "loglog" => Ok(Box::new(Loglog::new())),
-        "lognormal" => Ok(Box::new(Lognormal::new())),
-        "multinomial" => {
-            let n_classes = match params.get("n_classes").copied() {
-                Some(raw) => param_category_count("multinomial", "n_classes", raw, 3)?,
-                None => 3,
-            };
-            Ok(Box::new(mboostrs_core::Multinomial::new(n_classes)))
-        }
-        other => Err(format!(
+/// The family a name and parameter map describe, checked by the core parser
+/// ([`FamilyConfig::parse`]). The Python constructors validate the same
+/// values, but a family also arrives here from a deserialized artifact and
+/// from cross-validation and stability-selection dispatch, which do not go
+/// back through a constructor.
+fn family_config(name: &str, params: &HashMap<String, f64>) -> Result<FamilyConfig, String> {
+    FamilyConfig::parse(name, params).map_err(|error| match error {
+        FamilyConfigError::Unknown(other) => format!(
             "unknown family: {other}. Families are compiled implementations selected by name, so a class the package does not define cannot be used: there is no run-time equivalent of R's mboost::Family(), which builds a family from closures. See the R migration chapter for the list of what is available and the reasoning behind the trade."
-        )),
-    }
+        ),
+        FamilyConfigError::Parameter(message) => message,
+    })
+}
+
+/// [`family_config`] with the failure as a Python `ValueError`.
+fn py_family_config(name: &str, params: &HashMap<String, f64>) -> PyResult<FamilyConfig> {
+    family_config(name, params).map_err(pyo3::exceptions::PyValueError::new_err)
+}
+
+/// Check a family name and parameter map with the core parser, raising the
+/// parser's `ValueError` when it rejects them.
+///
+/// The family constructors in `families.py` run their own checks first, so a
+/// caller sees the message named after the argument they wrote; this call
+/// then makes the core parser the authority on what is accepted.
+#[pyfunction]
+fn check_family(name: &str, params: HashMap<String, f64>) -> PyResult<()> {
+    py_family_config(name, &params).map(|_| ())
 }
 
 /// Binary class indices from the core family's decision rule.
@@ -516,7 +408,8 @@ fn family_class(
     family_params: HashMap<String, f64>,
     f: PyReadonlyArray1<f64>,
 ) -> PyResult<Vec<usize>> {
-    let family = make_family(family_name, &family_params)
+    let family = family_config(family_name, &family_params)
+        .map(|config| config.build())
         .map_err(pyo3::exceptions::PyValueError::new_err)?;
     family.class(f.as_array()).ok_or_else(|| {
         pyo3::exceptions::PyValueError::new_err(format!(
@@ -605,7 +498,7 @@ fn same_family_glm_fit(
 /// (methodology/functional_gradient_boosting.ipynb), which finite-differences
 /// the risk to check it against the analytic gradient returned here, for
 /// every family in `family_capabilities()`. Not on the fit/predict hot path
-/// (which stays monomorphised via `with_concrete_family!`); this is a
+/// (which stays monomorphised via `with_family!`); this is a
 /// `dyn Family` call, fine for one-off diagnostic use. Survival families
 /// expect `y` as `[time..., status...]` (length `2*f.len()`), matching
 /// `fit_glmboost`. `w` has one entry per observation for every family; a
@@ -627,7 +520,9 @@ fn family_diagnostics<'py>(
     nuisance: Option<f64>,
     nuisance_vec: Option<Vec<f64>>,
 ) -> PyResult<(f64, Py<PyArray1<f64>>, f64)> {
-    let mut fam = make_family(name, &params).map_err(pyo3::exceptions::PyValueError::new_err)?;
+    let mut fam = family_config(name, &params)
+        .map(|config| config.build())
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
     // Diagnostics are one-off calls, so own the inputs to accept ordinary
     // strided NumPy views without reaching a family's contiguous-slice
     // assertions.
@@ -709,135 +604,6 @@ fn family_diagnostics<'py>(
     fam.negative_gradient(y, f, w, grad.view_mut());
     let risk = fam.risk(y, f, w);
     Ok((offset, grad.into_pyarray(py).unbind(), risk))
-}
-
-/// Dispatch on `family_name` to a stack-allocated, concrete `Family` so the
-/// inner boosting loop monomorphises and inlines `ngradient_and_risk`,
-/// `calibrate`, etc. Returns a `PyResult` so the unknown-family case can
-/// produce a Python error.
-macro_rules! with_concrete_family {
-    ($name:expr, $params:expr, |$fam:ident| $body:expr) => {{
-        #[allow(unused_mut)]
-        match $name {
-            "gaussian" => {
-                let mut $fam = mboostrs_core::Gaussian;
-                Ok($body)
-            }
-            "gaussreg" => {
-                let mut $fam = mboostrs_core::GaussReg;
-                Ok($body)
-            }
-            "binomial" => {
-                let mut $fam = mboostrs_core::Binomial;
-                Ok($body)
-            }
-            "poisson" => {
-                let mut $fam = mboostrs_core::Poisson;
-                Ok($body)
-            }
-            "laplace" => {
-                let mut $fam =
-                    mboostrs_core::Laplace::with_response_scale(family_response_scale(&$params));
-                Ok($body)
-            }
-            "quantreg" => {
-                let tau = check_param(param_unit_interval("quantreg", "tau",
-                    $params.get("tau").copied().unwrap_or(0.5)))?;
-                let qoffset = check_param(param_unit_interval("quantreg", "qoffset",
-                    $params.get("qoffset").copied().unwrap_or(0.5)))?;
-                let mut $fam = mboostrs_core::QuantReg::with_qoffset(tau, qoffset)
-                    .with_response_scale(family_response_scale(&$params));
-                Ok($body)
-            }
-            "expectreg" => {
-                let tau = check_param(param_unit_interval("expectreg", "tau",
-                    $params.get("tau").copied().unwrap_or(0.5)))?;
-                let mut $fam = mboostrs_core::ExpectReg::new(tau);
-                Ok($body)
-            }
-            "huber" => {
-                let delta = match $params.get("delta").copied() {
-                    Some(d) => Some(check_param(param_positive("huber", "delta", d))?),
-                    None => None,
-                };
-                let mut $fam = mboostrs_core::Huber::new(delta);
-                Ok($body)
-            }
-            "gammasreg" => {
-                let mut $fam = mboostrs_core::GammaReg::new();
-                Ok($body)
-            }
-            "nbinomial" => {
-                let mut $fam = mboostrs_core::NBinomial::new();
-                Ok($body)
-            }
-            "hurdle" => {
-                let mut $fam = mboostrs_core::Hurdle::new();
-                Ok($body)
-            }
-            "propodds" => {
-                let n_levels = match $params.get("n_levels").copied() {
-                    Some(raw) => check_param(
-                        param_category_count("propodds", "n_levels", raw, 3))?,
-                    None => 2,
-                };
-                let mut $fam = mboostrs_core::PropOdds::new(n_levels);
-                Ok($body)
-            }
-            "adaexp" => {
-                let mut $fam = mboostrs_core::AdaExp;
-                Ok($body)
-            }
-            "hingeloss" => {
-                let alpha_cost = check_param(param_unit_interval("hingeloss", "alpha_cost",
-                    $params.get("alpha_cost").copied().unwrap_or(0.5)))?;
-                let mut $fam = mboostrs_core::HingeLoss::new(alpha_cost);
-                Ok($body)
-            }
-            "auc" => {
-                let mut $fam = mboostrs_core::Auc;
-                Ok($body)
-            }
-            "gehan" => {
-                let mut $fam = mboostrs_core::Gehan;
-                Ok($body)
-            }
-            "cindex" => {
-                let sigma = check_param(param_positive("cindex", "sigma",
-                    $params.get("sigma").copied().unwrap_or(0.1)))?;
-                let mut $fam = mboostrs_core::Cindex::new(sigma);
-                Ok($body)
-            }
-            "coxph" => {
-                let mut $fam = mboostrs_core::CoxPH::new();
-                Ok($body)
-            }
-            "weibull" => {
-                let mut $fam = mboostrs_core::Weibull::new();
-                Ok($body)
-            }
-            "loglog" => {
-                let mut $fam = mboostrs_core::Loglog::new();
-                Ok($body)
-            }
-            "lognormal" => {
-                let mut $fam = mboostrs_core::Lognormal::new();
-                Ok($body)
-            }
-            "multinomial" => {
-                let n_classes = match $params.get("n_classes").copied() {
-                    Some(raw) => check_param(
-                        param_category_count("multinomial", "n_classes", raw, 3))?,
-                    None => 3,
-                };
-                let mut $fam = mboostrs_core::Multinomial::new(n_classes);
-                Ok($body)
-            }
-            other => Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "unknown family: {other}. Families are compiled implementations selected by name, so a class the package does not define cannot be used: there is no run-time equivalent of R's mboost::Family(), which builds a family from closures. See the R migration chapter for the list of what is available and the reasoning behind the trade."
-            ))),
-        }
-    }};
 }
 
 #[pyfunction(signature = (mstop, nu, risk="inbag", trace=false))]
@@ -1075,15 +841,13 @@ fn fit_glmboost(
     // Validate the response up front (previously every family's check_y was dead
     // code), so invalid y gives a clear error instead of silently producing NaN
     // gradients/risk deep in the fit.
-    make_family(family_name, &family_params)
+    family_config(family_name, &family_params)
+        .map(|config| config.build())
         .map_err(pyo3::exceptions::PyValueError::new_err)?
         .check_y(y)
         .map_err(mboostrs_error_to_pyerr)?;
 
-    let is_survival = matches!(
-        family_name,
-        "coxph" | "weibull" | "loglog" | "lognormal" | "gehan" | "cindex"
-    );
+    let is_survival = mboostrs_core::is_survival_family_name(family_name);
     let n = if is_survival { y.len() / 2 } else { y.len() };
 
     if x.nrows() != n {
@@ -1166,31 +930,34 @@ fn fit_glmboost(
     let binding_input_ns = binding_started.map(|started| started.elapsed().as_nanos() as u64);
     let mut path = py
         .detach(|| {
-            with_concrete_family!(family_name_owned.as_str(), &family_params, |fam| {
-                match offset.vector() {
-                    Some(vector) => {
-                        let offset_owned = ndarray::Array1::from(vector.to_vec());
-                        mboostrs_core::engine::try_fit_with_vector_offset(
+            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
+                &py_family_config(family_name_owned.as_str(), &family_params)?,
+                |fam| {
+                    match offset.vector() {
+                        Some(vector) => {
+                            let offset_owned = ndarray::Array1::from(vector.to_vec());
+                            mboostrs_core::engine::try_fit_with_vector_offset(
+                                &mut learners,
+                                y,
+                                w_owned.view(),
+                                &mut fam,
+                                &ctrl,
+                                offset_owned.view(),
+                                false,
+                            )
+                        }
+                        None => try_fit_with(
                             &mut learners,
                             y,
                             w_owned.view(),
                             &mut fam,
                             &ctrl,
-                            offset_owned.view(),
+                            offset.scalar(),
                             false,
-                        )
+                        ),
                     }
-                    None => try_fit_with(
-                        &mut learners,
-                        y,
-                        w_owned.view(),
-                        &mut fam,
-                        &ctrl,
-                        offset.scalar(),
-                        false,
-                    ),
                 }
-            })
+            ))
         })?
         .map_err(mboostrs_error_to_pyerr)?;
 
@@ -1351,8 +1118,8 @@ fn parse_learner_blueprint_list(
                     _ => None,
                 };
                 let lambda = optional_spec_value::<f64>(spec, "lambda")?;
-                let blueprint = match kind.as_str() {
-                "bols" => {
+                let blueprint = match LearnerKind::parse(&kind) {
+                Some(LearnerKind::Bols) => {
                     let df = optional_spec_value::<f64>(spec, "df")?;
                     let center = optional_spec_value::<bool>(spec, "center")?.unwrap_or(true);
                     // `intercept` distinguishes the two forms of
@@ -1374,7 +1141,7 @@ fn parse_learner_blueprint_list(
                         )
                     }
                 },
-                "bbs" => {
+                Some(LearnerKind::Bbs) => {
                     let knots = optional_spec_value::<usize>(spec, "knots")?.unwrap_or(20);
                     let degree = optional_spec_value::<usize>(spec, "degree")?.unwrap_or(3);
                     let differences =
@@ -1413,7 +1180,7 @@ fn parse_learner_blueprint_list(
                         )
                     }
                 },
-                "kronecker_bbs" => {
+                Some(LearnerKind::KroneckerBbs) => {
                     refuse_spec_option(spec, "kronecker_bbs", &name, "knot_positions")?;
                     refuse_spec_option(spec, "kronecker_bbs", &name, "knot_placement")?;
                     let knots = optional_spec_value::<usize>(spec, "knots")?.unwrap_or(20);
@@ -1434,7 +1201,7 @@ fn parse_learner_blueprint_list(
                     )
                     .map(|blueprint| blueprint.with_center(center))
                 },
-                "bns" => LearnerBlueprint::bns(
+                Some(LearnerKind::Bns) => LearnerBlueprint::bns(
                     x,
                     name,
                     optional_spec_value::<usize>(spec, "knots")?.unwrap_or(20),
@@ -1444,7 +1211,7 @@ fn parse_learner_blueprint_list(
                     by,
                     optional_spec_value::<(f64, f64)>(spec, "boundary_knots")?,
                 ),
-                "brandom" => LearnerBlueprint::brandom(
+                Some(LearnerKind::Brandom) => LearnerBlueprint::brandom(
                     x,
                     name,
                     optional_spec_value::<f64>(spec, "df")?.unwrap_or(4.0),
@@ -1453,7 +1220,7 @@ fn parse_learner_blueprint_list(
                     by,
                     optional_spec_value::<usize>(spec, "bins")?,
                 ),
-                "bmrf" => {
+                Some(LearnerKind::Bmrf) => {
                     let k_obj = required_spec_item(spec, "K")?;
                     let k: PyReadonlyArray2<'_, f64> = k_obj.extract().map_err(|_| {
                         pyo3::exceptions::PyTypeError::new_err(format!(
@@ -1470,7 +1237,7 @@ fn parse_learner_blueprint_list(
                         by,
                     )
                 }
-                "bspatial" => {
+                Some(LearnerKind::Bspatial) => {
                     let x2_obj = required_spec_item(spec, "x2")?;
                     let x2: PyReadonlyArray1<'_, f64> = x2_obj.extract().map_err(|_| {
                         pyo3::exceptions::PyTypeError::new_err(format!(
@@ -1517,7 +1284,7 @@ fn parse_learner_blueprint_list(
                         )
                     }
                 }
-                "bmono" => {
+                Some(LearnerKind::Bmono) => {
                     refuse_spec_option(spec, "bmono", &name, "knot_positions")?;
                     let constraint_name = optional_spec_value::<String>(spec, "constraint")?
                         .unwrap_or_else(|| "increasing".to_string());
@@ -1551,7 +1318,7 @@ fn parse_learner_blueprint_list(
                         optional_spec_value::<bool>(spec, "center")?.unwrap_or(false),
                     )
                 }
-                "bconstrained" => {
+                Some(LearnerKind::Bconstrained) => {
                     refuse_spec_option(spec, "bconstrained", &name, "knot_positions")?;
                     let c_obj = required_spec_item(spec, "C")?;
                     let c: PyReadonlyArray2<'_, f64> = c_obj.extract().map_err(|_| {
@@ -1581,7 +1348,7 @@ fn parse_learner_blueprint_list(
                     )
                     .map(|blueprint| blueprint.with_bmono_solver(solver))
                 }
-                "btree" => {
+                Some(LearnerKind::Btree) => {
                     let n_features = optional_spec_value::<usize>(spec, "n_features")?
                         .ok_or_else(|| {
                             pyo3::exceptions::PyValueError::new_err(format!(
@@ -1659,7 +1426,7 @@ fn parse_learner_blueprint_list(
                             .with_grow(grow)
                     })
                 }
-                "bhinge" => LearnerBlueprint::bhinge(
+                Some(LearnerKind::Bhinge) => LearnerBlueprint::bhinge(
                     x,
                     name,
                     optional_spec_value::<usize>(spec, "n_candidates")?.unwrap_or(20),
@@ -1668,7 +1435,7 @@ fn parse_learner_blueprint_list(
                     optional_spec_value::<bool>(spec, "center")?.unwrap_or(true),
                     by,
                 ),
-                "bkernel" => LearnerBlueprint::bkernel(
+                Some(LearnerKind::Bkernel) => LearnerBlueprint::bkernel(
                     x,
                     name,
                     optional_spec_value::<f64>(spec, "bandwidth")?.unwrap_or(1.0),
@@ -1678,7 +1445,7 @@ fn parse_learner_blueprint_list(
                     optional_spec_value::<bool>(spec, "center")?.unwrap_or(false),
                     by,
                 ),
-                "bkernel_nystrom" => {
+                Some(LearnerKind::BkernelNystrom) => {
                     let landmarks = optional_spec_value::<usize>(spec, "landmarks")?
                         .ok_or_else(|| {
                             pyo3::exceptions::PyValueError::new_err(format!(
@@ -1697,7 +1464,7 @@ fn parse_learner_blueprint_list(
                         by,
                     )
                 }
-                "buser" => {
+                Some(LearnerKind::Buser) => {
                     let n_features = optional_spec_value::<usize>(spec, "n_features")?
                         .ok_or_else(|| {
                             pyo3::exceptions::PyValueError::new_err(format!(
@@ -1735,7 +1502,8 @@ fn parse_learner_blueprint_list(
                         by,
                     )
                 }
-                other => {
+                Some(LearnerKind::Scalar | LearnerKind::Block | LearnerKind::Tree) | None => {
+                    let other = kind.as_str();
                     return Err(pyo3::exceptions::PyValueError::new_err(format!(
                         "unsupported LSS learner kind {other:?}; expected 'bols', 'bbs', 'bns', 'brandom', 'bmrf', 'bspatial', 'bmono', 'bconstrained', 'btree', 'bhinge', 'bkernel', or 'buser'"
                     )))
@@ -3717,31 +3485,34 @@ fn run_gamboost_fit(
     let binding_input_ns = binding_started.map(|started| started.elapsed().as_nanos() as u64);
     let mut path = py
         .detach(|| {
-            with_concrete_family!(family_name_owned.as_str(), family_params, |fam| {
-                match offset.vector() {
-                    Some(vector) => {
-                        let offset_owned = ndarray::Array1::from(vector.to_vec());
-                        mboostrs_core::engine::try_fit_with_vector_offset(
+            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
+                &py_family_config(family_name_owned.as_str(), family_params)?,
+                |fam| {
+                    match offset.vector() {
+                        Some(vector) => {
+                            let offset_owned = ndarray::Array1::from(vector.to_vec());
+                            mboostrs_core::engine::try_fit_with_vector_offset(
+                                &mut learners,
+                                y,
+                                w_expanded.view(),
+                                &mut fam,
+                                &ctrl,
+                                offset_owned.view(),
+                                false,
+                            )
+                        }
+                        None => try_fit_with(
                             &mut learners,
                             y,
                             w_expanded.view(),
                             &mut fam,
                             &ctrl,
-                            offset_owned.view(),
+                            offset.scalar(),
                             false,
-                        )
+                        ),
                     }
-                    None => try_fit_with(
-                        &mut learners,
-                        y,
-                        w_expanded.view(),
-                        &mut fam,
-                        &ctrl,
-                        offset.scalar(),
-                        false,
-                    ),
                 }
-            })
+            ))
         })?
         .map_err(mboostrs_error_to_pyerr)?;
 
@@ -4113,7 +3884,8 @@ fn fit_gamboost_specs(
 
     let y = y.as_array();
 
-    make_family(family_name, &family_params)
+    family_config(family_name, &family_params)
+        .map(|config| config.build())
         .map_err(pyo3::exceptions::PyValueError::new_err)?
         .check_y(y)
         .map_err(mboostrs_error_to_pyerr)?;
@@ -4224,7 +3996,8 @@ fn fit_gamboost_continue_specs(
     let risk_kind = RiskKind::Inbag;
     let y_owned: ndarray::Array1<f64> = y.as_array().to_owned();
     let y = y_owned.view();
-    make_family(family_name, &family_params)
+    family_config(family_name, &family_params)
+        .map(|config| config.build())
         .map_err(pyo3::exceptions::PyValueError::new_err)?
         .check_y(y)
         .map_err(mboostrs_error_to_pyerr)?;
@@ -4285,9 +4058,12 @@ fn fit_gamboost_continue_specs(
     let family_name_owned = family_name.to_string();
     let mut path = py
         .detach(|| {
-            with_concrete_family!(family_name_owned.as_str(), &family_params, |fam| {
-                try_fit_continue(&mut learners, y, w_expanded.view(), &mut fam, &ctrl, &warm)
-            })
+            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
+                &py_family_config(family_name_owned.as_str(), &family_params)?,
+                |fam| {
+                    try_fit_continue(&mut learners, y, w_expanded.view(), &mut fam, &ctrl, &warm)
+                }
+            ))
         })?
         .map_err(mboostrs_error_to_pyerr)?;
 
@@ -4980,7 +4756,9 @@ impl LearnerPreparer for GlmBoostPreparer {
         learners
     }
     fn family(&self) -> Box<dyn Family> {
-        make_family(&self.family_name, &self.family_params).unwrap()
+        family_config(&self.family_name, &self.family_params)
+            .map(|config| config.build())
+            .unwrap()
     }
 }
 
@@ -5034,7 +4812,8 @@ impl LearnerPreparer for BlueprintPreparer {
     }
 
     fn family(&self) -> Box<dyn Family> {
-        make_family(&self.family_name, &self.family_params)
+        family_config(&self.family_name, &self.family_params)
+            .map(|config| config.build())
             .expect("validated family failed during fold preparation")
     }
 }
@@ -5878,7 +5657,9 @@ fn risk_path_rises(
     params: HashMap<String, f64>,
     risk: Vec<f64>,
 ) -> PyResult<Option<(usize, f64, f64, usize)>> {
-    let fam = make_family(family, &params).map_err(pyo3::exceptions::PyValueError::new_err)?;
+    let fam = family_config(family, &params)
+        .map(|config| config.build())
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
     Ok(
         mboostrs_core::path::risk_rise_warning(fam.as_ref(), &risk).map(|warning| {
             (
@@ -5956,7 +5737,8 @@ fn family_held_out_score(
             "weights must sum to a positive finite value".into(),
         )));
     }
-    let mut fam = make_family(family, &params)
+    let mut fam = family_config(family, &params)
+        .map(|config| config.build())
         .map_err(|e| mboostrs_error_to_pyerr(MboostrsError::Control(e)))?;
     let y_arr = Array1::from(y_vec);
     // A survival response is [time, event] (length 2n) against n predictor
@@ -6000,7 +5782,8 @@ fn family_held_out_rows(
     nuisance: Option<f64>,
     nuisance_vec: Option<Vec<f64>>,
 ) -> PyResult<Option<Vec<f64>>> {
-    let mut fam = make_family(family, &params)
+    let mut fam = family_config(family, &params)
+        .map(|config| config.build())
         .map_err(|e| mboostrs_error_to_pyerr(MboostrsError::Control(e)))?;
     let y_arr = y.as_array().to_owned();
     fam.check_y(y_arr.view()).map_err(mboostrs_error_to_pyerr)?;
@@ -6464,7 +6247,8 @@ fn cvrisk_foldwise(
     provider: Py<PyAny>,
 ) -> PyResult<(Vec<Vec<f64>>, Vec<f64>, Vec<usize>, usize)> {
     use mboostrs_core::cv;
-    let family = make_family(family_name, &family_params)
+    let family = family_config(family_name, &family_params)
+        .map(|config| config.build())
         .map_err(pyo3::exceptions::PyValueError::new_err)?;
     let mut callback_error = None;
     let result = cv::try_cvrisk_foldwise(family.as_ref(), n_folds, mstop, |b| {
@@ -7530,10 +7314,7 @@ fn cvrisk_glmboost(
     let x = x_matrix.as_array();
     let y_arr = y.as_array();
     let w_arr = weights.as_array();
-    let is_survival = matches!(
-        family_name,
-        "coxph" | "weibull" | "loglog" | "lognormal" | "gehan" | "cindex"
-    );
+    let is_survival = mboostrs_core::is_survival_family_name(family_name);
     let n = if is_survival {
         y_arr.len() / 2
     } else {
@@ -7604,21 +7385,24 @@ fn cvrisk_glmboost(
     let family_params_owned = family_params.clone();
     let result = py
         .detach(|| {
-            with_concrete_family!(family_name_owned.as_str(), &family_params_owned, |fam| {
-                try_cvrisk_with(
-                    &preparer,
-                    y_owned.view(),
-                    w_owned.view(),
-                    &ctrl,
-                    &folds_arr,
-                    offset.scalar(),
-                    offset_vec_view,
-                    judge_arr.as_ref(),
-                    parallel,
-                    fam,
-                    fold_label,
-                )
-            })
+            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
+                &py_family_config(family_name_owned.as_str(), &family_params_owned)?,
+                |fam| {
+                    try_cvrisk_with(
+                        &preparer,
+                        y_owned.view(),
+                        w_owned.view(),
+                        &ctrl,
+                        &folds_arr,
+                        offset.scalar(),
+                        offset_vec_view,
+                        judge_arr.as_ref(),
+                        parallel,
+                        fam,
+                        fold_label,
+                    )
+                }
+            ))
         })?
         .map_err(mboostrs_error_to_pyerr)?;
 
@@ -7656,10 +7440,7 @@ fn cvrisk_selected_glmboost(
     let x = x_matrix.as_array();
     let y_arr = y.as_array();
     let w_arr = weights.as_array();
-    let is_survival = matches!(
-        family_name,
-        "coxph" | "weibull" | "loglog" | "lognormal" | "gehan" | "cindex"
-    );
+    let is_survival = mboostrs_core::is_survival_family_name(family_name);
     let n = if is_survival {
         y_arr.len() / 2
     } else {
@@ -7707,28 +7488,31 @@ fn cvrisk_selected_glmboost(
     let family_params_owned = family_params.clone();
     let result = py
         .detach(|| {
-            with_concrete_family!(family_name_owned.as_str(), &family_params_owned, |fam| {
-                match offset.vector() {
-                    Some(vector) => try_cvrisk_selected_with_offset_vec(
-                        &preparer,
-                        y_owned.view(),
-                        w_owned.view(),
-                        &ctrl,
-                        &folds_arr,
-                        ndarray::ArrayView1::from(vector),
-                        fam,
-                    ),
-                    None => try_cvrisk_selected_with(
-                        &preparer,
-                        y_owned.view(),
-                        w_owned.view(),
-                        &ctrl,
-                        &folds_arr,
-                        offset.scalar(),
-                        fam,
-                    ),
+            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
+                &py_family_config(family_name_owned.as_str(), &family_params_owned)?,
+                |fam| {
+                    match offset.vector() {
+                        Some(vector) => try_cvrisk_selected_with_offset_vec(
+                            &preparer,
+                            y_owned.view(),
+                            w_owned.view(),
+                            &ctrl,
+                            &folds_arr,
+                            ndarray::ArrayView1::from(vector),
+                            fam,
+                        ),
+                        None => try_cvrisk_selected_with(
+                            &preparer,
+                            y_owned.view(),
+                            w_owned.view(),
+                            &ctrl,
+                            &folds_arr,
+                            offset.scalar(),
+                            fam,
+                        ),
+                    }
                 }
-            })
+            ))
         })?
         .map_err(mboostrs_error_to_pyerr)?;
 
@@ -7781,7 +7565,8 @@ fn cvrisk_gamboost_specs_impl(
     let blueprints = parse_learner_blueprint_list(py, learner_specs)?;
     let y_owned = y.as_array().to_owned();
     let w_owned = weights.as_array().to_owned();
-    let family_probe = make_family(family_name, &family_params)
+    let family_probe = family_config(family_name, &family_params)
+        .map(|config| config.build())
         .map_err(pyo3::exceptions::PyValueError::new_err)?;
     // For Multinomial the response arrives already flattened to n_obs*(K-1),
     // while weights and folds arrive at the observation granularity. Lift the
@@ -7847,39 +7632,42 @@ fn cvrisk_gamboost_specs_impl(
     let family_params_owned = family_params.clone();
     let result = py
         .detach(|| {
-            with_concrete_family!(family_name_owned.as_str(), &family_params_owned, |fam| {
-                match rule.as_ref() {
-                    Some(rule) => mboostrs_core::try_cvrisk_extending(
-                        &preparer,
-                        y_owned.view(),
-                        w_owned.view(),
-                        &control,
-                        &folds_arr,
-                        offset.scalar(),
-                        offset_vec_view,
-                        judge_arr.as_ref(),
-                        parallel,
-                        fam,
-                        fold_label,
-                        rule,
-                    )
-                    .map(|(result, report)| (result, Some(report))),
-                    None => try_cvrisk_with(
-                        &preparer,
-                        y_owned.view(),
-                        w_owned.view(),
-                        &control,
-                        &folds_arr,
-                        offset.scalar(),
-                        offset_vec_view,
-                        judge_arr.as_ref(),
-                        parallel,
-                        fam,
-                        fold_label,
-                    )
-                    .map(|result| (result, None)),
+            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
+                &py_family_config(family_name_owned.as_str(), &family_params_owned)?,
+                |fam| {
+                    match rule.as_ref() {
+                        Some(rule) => mboostrs_core::try_cvrisk_extending(
+                            &preparer,
+                            y_owned.view(),
+                            w_owned.view(),
+                            &control,
+                            &folds_arr,
+                            offset.scalar(),
+                            offset_vec_view,
+                            judge_arr.as_ref(),
+                            parallel,
+                            fam,
+                            fold_label,
+                            rule,
+                        )
+                        .map(|(result, report)| (result, Some(report))),
+                        None => try_cvrisk_with(
+                            &preparer,
+                            y_owned.view(),
+                            w_owned.view(),
+                            &control,
+                            &folds_arr,
+                            offset.scalar(),
+                            offset_vec_view,
+                            judge_arr.as_ref(),
+                            parallel,
+                            fam,
+                            fold_label,
+                        )
+                        .map(|result| (result, None)),
+                    }
                 }
-            })
+            ))
         })?
         .map_err(mboostrs_error_to_pyerr)?;
     let (result, report) = result;
@@ -8062,7 +7850,8 @@ fn cvrisk_selected_gamboost_specs(
             )
         }
         None => {
-            let family_probe = make_family(family_name, &family_params)
+            let family_probe = family_config(family_name, &family_params)
+                .map(|config| config.build())
                 .map_err(pyo3::exceptions::PyValueError::new_err)?;
             let n = family_probe.n_from_y(y_owned.view());
             (w_owned, fold_matrix_from_py(folds, n)?)
@@ -8087,28 +7876,31 @@ fn cvrisk_selected_gamboost_specs(
     let family_params_owned = family_params.clone();
     let result = py
         .detach(|| {
-            with_concrete_family!(family_name_owned.as_str(), &family_params_owned, |fam| {
-                match offset.vector() {
-                    Some(vector) => try_cvrisk_selected_with_offset_vec(
-                        &preparer,
-                        y_owned.view(),
-                        w_owned.view(),
-                        &control,
-                        &folds_flat,
-                        ndarray::ArrayView1::from(vector),
-                        fam,
-                    ),
-                    None => try_cvrisk_selected_with(
-                        &preparer,
-                        y_owned.view(),
-                        w_owned.view(),
-                        &control,
-                        &folds_flat,
-                        offset.scalar(),
-                        fam,
-                    ),
+            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
+                &py_family_config(family_name_owned.as_str(), &family_params_owned)?,
+                |fam| {
+                    match offset.vector() {
+                        Some(vector) => try_cvrisk_selected_with_offset_vec(
+                            &preparer,
+                            y_owned.view(),
+                            w_owned.view(),
+                            &control,
+                            &folds_flat,
+                            ndarray::ArrayView1::from(vector),
+                            fam,
+                        ),
+                        None => try_cvrisk_selected_with(
+                            &preparer,
+                            y_owned.view(),
+                            w_owned.view(),
+                            &control,
+                            &folds_flat,
+                            offset.scalar(),
+                            fam,
+                        ),
+                    }
                 }
-            })
+            ))
         })?
         .map_err(mboostrs_error_to_pyerr)?;
     Ok(result
@@ -8590,7 +8382,8 @@ impl LearnerStore {
         w: Vec<f64>,
     ) -> PyResult<Vec<f64>> {
         let coefs_vecs = extract_f64_vecs(coefs_vecs)?;
-        let family = make_family(family_name, &family_params)
+        let family = family_config(family_name, &family_params)
+            .map(|config| config.build())
             .map_err(pyo3::exceptions::PyValueError::new_err)?;
         let n = self
             .learners
@@ -8965,7 +8758,8 @@ impl LearnerStore {
         Self::check_by_shapes(&by, n)?;
         let offset = eta_start(&extract_offset_arg(Some(&offset))?, n)?;
         let unseen = parse_unseen_levels(unseen_levels)?;
-        let family = make_family(family_name, &family_params)
+        let family = family_config(family_name, &family_params)
+            .map(|config| config.build())
             .map_err(pyo3::exceptions::PyValueError::new_err)?;
         py.detach(|| {
             mboostrs_core::scoring::response_prediction_path(
@@ -9492,6 +9286,7 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(quantile_inner_knots, m)?)?;
     m.add_function(wrap_pyfunction!(family_diagnostics, m)?)?;
     m.add_function(wrap_pyfunction!(family_class, m)?)?;
+    m.add_function(wrap_pyfunction!(check_family, m)?)?;
     m.add_function(wrap_pyfunction!(glmboost_design, m)?)?;
     m.add_function(wrap_pyfunction!(same_family_glm_fit, m)?)?;
     m.add_function(wrap_pyfunction!(lss_family_diagnostics, m)?)?;

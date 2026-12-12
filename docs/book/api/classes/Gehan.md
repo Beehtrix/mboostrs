@@ -23,4 +23,4 @@ fitted values consequently differ from R's by an additive constant
 exactly). See `crates/mboostrs-core/src/families.rs` (`Gehan`) for
 the full derivation.
 
-Source: [`python/mboostrs/families.py` lines 423-439](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L423-L439)
+Source: [`python/mboostrs/families.py` lines 444-460](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L444-L460)
