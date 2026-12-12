@@ -21,6 +21,7 @@ architectures, NumPy builds and Python versions (fused multiply-add, `libm`
 relative between Linux x86_64 and macOS arm64 and about 1e-12 between Python
 3.12 and 3.13 on the same runner. A refactoring mistake moves a result by far
 more than that.
+`CASE_RTOL` lists the one case compared more loosely, with the reason.
 
 Only attributes that both boosted-model classes share are read, so the
 snapshots survive merging `GLMBoostModel` into `GAMBoostModel`.
@@ -402,12 +403,28 @@ def run_case(key: str, fn: Callable[[], dict[str, Any]]) -> dict[str, Any]:
 RTOL = 1e-9
 ATOL = 1e-10
 
+# Cases whose floats legitimately move by more than `RTOL` across machines.
+# The REML interval comes from the posterior covariance of the smooth stages,
+# the inverse of a nearly singular penalized Hessian, so last-digit rounding
+# differences between CPUs (faer and NumPy pick their SIMD kernels at run
+# time) reach 2e-6 relative in `std` on GitHub's runners while the fit itself
+# agrees to 1e-12. 1e-5 still catches any real change to the interval.
+CASE_RTOL: dict[str, float] = {
+    "uncertainty/autofit_bodyfat/reml": 1e-5,
+}
 
-def compare(expected: Any, actual: Any, path: str = "") -> str | None:
+
+def rtol_for(key: str) -> float:
+    """The relative tolerance that case `key` is compared at."""
+    return CASE_RTOL.get(key, RTOL)
+
+
+def compare(expected: Any, actual: Any, path: str = "", rtol: float = RTOL) -> str | None:
     """Describe the first difference between two snapshots, or return None.
 
-    Recurses through dicts and lists; floats compare to `RTOL`/`ATOL`, and
-    everything else (strings, integers, booleans, None) exactly.
+    Recurses through dicts and lists; floats compare to `rtol` (default
+    `RTOL`) and `ATOL`, and everything else (strings, integers, booleans,
+    None) exactly.
     """
     where = path or "snapshot"
     if expected is None and not path:
@@ -418,7 +435,7 @@ def compare(expected: Any, actual: Any, path: str = "") -> str | None:
         if set(expected) != set(actual):
             return f"{where}: fields {sorted(expected)} became {sorted(actual)}"
         for field in expected:
-            diff = compare(expected[field], actual[field], f"{path}.{field}" if path else field)
+            diff = compare(expected[field], actual[field], f"{path}.{field}" if path else field, rtol)
             if diff:
                 return diff
         return None
@@ -432,20 +449,20 @@ def compare(expected: Any, actual: Any, path: str = "") -> str | None:
                 return f"{where}: numbers became {str(actual)[:120]}"
             a = np.asarray(expected, dtype=np.float64)
             b = np.asarray(actual, dtype=np.float64)
-            close = np.isclose(b, a, rtol=RTOL, atol=ATOL, equal_nan=True)
+            close = np.isclose(b, a, rtol=rtol, atol=ATOL, equal_nan=True)
             if not close.all():
                 i = int(np.flatnonzero(~close)[0])
                 return f"{where}[{i}]: {a[i]!r} became {b[i]!r}"
             return None
         for i, (want, got) in enumerate(zip(expected, actual, strict=True)):
-            diff = compare(want, got, f"{where}[{i}]")
+            diff = compare(want, got, f"{where}[{i}]", rtol)
             if diff:
                 return diff
         return None
     if isinstance(expected, float):
         if isinstance(actual, bool) or not isinstance(actual, (int, float)):
             return f"{where}: {expected!r} became {actual!r}"
-        if not np.isclose(actual, expected, rtol=RTOL, atol=ATOL, equal_nan=True):
+        if not np.isclose(actual, expected, rtol=rtol, atol=ATOL, equal_nan=True):
             return f"{where}: {expected!r} became {actual!r}"
         return None
     if type(expected) is not type(actual) or expected != actual:
