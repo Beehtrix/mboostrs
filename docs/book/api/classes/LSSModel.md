@@ -30,7 +30,7 @@ LSSModel(
 
 Fitted gamboostLSS/glmboostLSS model (one predictor per parameter).
 
-Source: [`python/mboostrs/gamlss.py` lines 3119-5772](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3119-L5772)
+Source: [`python/mboostrs/gamlss.py` lines 3119-5757](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3119-L5757)
 
 ## Members
 
@@ -292,12 +292,10 @@ LSSModel.selected
 
 Selected base-learners at each iteration, as `{parameter: path}`.
 
-The call forms `fit.selected(parameter=...)` and
-`fit.selected(merge=True)` still work and warn; they are
-`fit.selected_which(parameter=...)` and
-`fit.selected_which(merge=True)`.
+`fit.selected_which(parameter=...)` filters it to one parameter, and
+`fit.selected_which(merge=True)` merges the parameters.
 
-Source: [`python/mboostrs/gamlss.py` lines 3447-3460](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3447-L3460)
+Source: [`python/mboostrs/gamlss.py` lines 3447-3454](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3447-L3454)
 
 (lssmodel-fitted)=
 ## `LSSModel.fitted`
@@ -310,7 +308,7 @@ LSSModel.fitted(parameter=None, mstop=None, type='link')
 
 In-sample fitted values, mirroring `predict(newdata=None, ...)`.
 
-Source: [`python/mboostrs/gamlss.py` lines 3477-3479](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3477-L3479)
+Source: [`python/mboostrs/gamlss.py` lines 3462-3464](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3462-L3464)
 
 (lssmodel-params)=
 ## `LSSModel.params`
@@ -339,7 +337,7 @@ member of an average group, `"zero_effect"` with a zero coefficient,
 `predict`; pass `"clip"` to hold covariates at the training
 range instead of continuing the spline edge slope.
 
-Source: [`python/mboostrs/gamlss.py` lines 3536-3557](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3536-L3557)
+Source: [`python/mboostrs/gamlss.py` lines 3521-3542](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3521-L3542)
 
 (lssmodel-predict_all)=
 ## `LSSModel.predict_all`
@@ -374,7 +372,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 3559-3613](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3559-L3613)
+Source: [`python/mboostrs/gamlss.py` lines 3544-3598](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3544-L3598)
 
 (lssmodel-coef_all)=
 ## `LSSModel.coef_all`
@@ -397,7 +395,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 3616-3641](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3616-L3641)
+Source: [`python/mboostrs/gamlss.py` lines 3601-3626](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3601-L3626)
 
 (lssmodel-risk)=
 ## `LSSModel.risk`
@@ -417,7 +415,7 @@ ndarray. The joint negative log-likelihood after each parameter's own
 updates, which gamboostLSS's `risk()` reports, is
 `parameter_risk`.
 
-Source: [`python/mboostrs/gamlss.py` lines 3644-3657](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3644-L3657)
+Source: [`python/mboostrs/gamlss.py` lines 3629-3642](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3629-L3642)
 
 (lssmodel-parameter_risk)=
 ## `LSSModel.parameter_risk`
@@ -446,7 +444,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 3659-3698](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3659-L3698)
+Source: [`python/mboostrs/gamlss.py` lines 3644-3683](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3644-L3683)
 
 (lssmodel-model_weights)=
 ## `LSSModel.model_weights`
@@ -459,7 +457,7 @@ LSSModel.model_weights()
 
 Observation weights used for fitting.
 
-Source: [`python/mboostrs/gamlss.py` lines 3710-3715](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3710-L3715)
+Source: [`python/mboostrs/gamlss.py` lines 3695-3700](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3695-L3700)
 
 (lssmodel-deviance_increment)=
 ## `LSSModel.deviance_increment`
@@ -478,7 +476,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `NotImplementedError`
 
-Source: [`python/mboostrs/gamlss.py` lines 3728-3737](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3728-L3737)
+Source: [`python/mboostrs/gamlss.py` lines 3713-3722](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3713-L3722)
 
 (lssmodel-centiles)=
 ## `LSSModel.centiles`
@@ -512,7 +510,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `NotImplementedError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 3739-3778](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3739-L3778)
+Source: [`python/mboostrs/gamlss.py` lines 3724-3763](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3724-L3763)
 
 (lssmodel-prediction_interval)=
 ## `LSSModel.prediction_interval`
@@ -553,7 +551,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/gamlss.py` lines 3857-3924](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3857-L3924)
+Source: [`python/mboostrs/gamlss.py` lines 3842-3909](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3842-L3909)
 
 (lssmodel-predint)=
 ## `LSSModel.predint`
@@ -566,7 +564,7 @@ LSSModel.predint(level=0.95, newdata=None, mstop=None, unseen_levels=None)
 
 Alias for `prediction_interval`, matching R `predint` naming.
 
-Source: [`python/mboostrs/gamlss.py` lines 3985-3989](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3985-L3989)
+Source: [`python/mboostrs/gamlss.py` lines 3970-3974](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3970-L3974)
 
 (lssmodel-pi)=
 ## `LSSModel.PI`
@@ -579,7 +577,7 @@ LSSModel.PI(level=0.95, newdata=None, mstop=None, unseen_levels=None)
 
 Alias for `prediction_interval`, matching R `PI` naming.
 
-Source: [`python/mboostrs/gamlss.py` lines 3991-3994](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3991-L3994)
+Source: [`python/mboostrs/gamlss.py` lines 3976-3979](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3976-L3979)
 
 (lssmodel-pit)=
 ## `LSSModel.pit`
@@ -604,7 +602,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `NotImplementedError`
 
-Source: [`python/mboostrs/gamlss.py` lines 3996-4021](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3996-L4021)
+Source: [`python/mboostrs/gamlss.py` lines 3981-4006](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3981-L4006)
 
 (lssmodel-quantile_residuals)=
 ## `LSSModel.quantile_residuals`
@@ -634,7 +632,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `NotImplementedError`
 
-Source: [`python/mboostrs/gamlss.py` lines 4023-4040](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4023-L4040)
+Source: [`python/mboostrs/gamlss.py` lines 4008-4025](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4008-L4025)
 
 (lssmodel-residual_frame)=
 ## `LSSModel.residual_frame`
@@ -667,7 +665,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/gamlss.py` lines 4042-4097](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4042-L4097)
+Source: [`python/mboostrs/gamlss.py` lines 4027-4082](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4027-L4082)
 
 (lssmodel-worm_data)=
 ## `LSSModel.worm_data`
@@ -691,7 +689,7 @@ Worm-plot data. See `mboostrs.worm_data`.
 The table `worm_plot` draws from, for a caller who wants the
 numbers rather than the figure.
 
-Source: [`python/mboostrs/gamlss.py` lines 4099-4111](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4099-L4111)
+Source: [`python/mboostrs/gamlss.py` lines 4084-4096](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4084-L4096)
 
 (lssmodel-calibration_frame)=
 ## `LSSModel.calibration_frame`
@@ -708,7 +706,7 @@ Reports the location parameter's mean per bin, under the name
 `location_mean`: on a distributional fit there is no single fitted
 vector, and the first parameter is the mean only for some families.
 
-Source: [`python/mboostrs/gamlss.py` lines 4113-4123](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4113-L4123)
+Source: [`python/mboostrs/gamlss.py` lines 4098-4108](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4098-L4108)
 
 (lssmodel-q_stats)=
 ## `LSSModel.q_stats`
@@ -733,7 +731,7 @@ A data-table analogue of the descriptive part of GAMLSS `Q.stats`.
 It uses the same equal-count bins and sample-variance convention as
 `mboostrs.q_stats`.
 
-Source: [`python/mboostrs/gamlss.py` lines 4125-4153](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4125-L4153)
+Source: [`python/mboostrs/gamlss.py` lines 4110-4138](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4110-L4138)
 
 (lssmodel-density_overlay_data)=
 ## `LSSModel.density_overlay_data`
@@ -753,7 +751,7 @@ LSSModel.density_overlay_data(
 
 Observed and fitted marginal-distribution curves as a table.
 
-Source: [`python/mboostrs/gamlss.py` lines 4155-4163](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4155-L4163)
+Source: [`python/mboostrs/gamlss.py` lines 4140-4148](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4140-L4148)
 
 (lssmodel-centile_fan_data)=
 ## `LSSModel.centile_fan_data`
@@ -773,7 +771,7 @@ LSSModel.centile_fan_data(
 
 Observed responses and fitted centiles ordered by `xvar`.
 
-Source: [`python/mboostrs/gamlss.py` lines 4165-4174](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4165-L4174)
+Source: [`python/mboostrs/gamlss.py` lines 4150-4159](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4150-L4159)
 
 (lssmodel-deviance_profile)=
 ## `LSSModel.deviance_profile`
@@ -793,7 +791,7 @@ LSSModel.deviance_profile(
 
 Binned joint deviance contributions along a numeric covariate.
 
-Source: [`python/mboostrs/gamlss.py` lines 4176-4184](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4176-L4184)
+Source: [`python/mboostrs/gamlss.py` lines 4161-4169](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4161-L4169)
 
 (lssmodel-worm_plot)=
 ## `LSSModel.worm_plot`
@@ -816,7 +814,7 @@ Worm plot(s) of (randomized) quantile residuals (R's `gamlss::wp`).
 Thin wrapper around `mboostrs.plot.plot_worm`; see there for
 the full description of the panels.
 
-Source: [`python/mboostrs/gamlss.py` lines 4186-4198](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4186-L4198)
+Source: [`python/mboostrs/gamlss.py` lines 4171-4183](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4171-L4183)
 
 (lssmodel-loglik)=
 ## `LSSModel.logLik`
@@ -844,7 +842,7 @@ adaptive LSS fit are not implemented. The update count used by
 `gaic` is a separate heuristic and must not be reported as
 likelihood degrees of freedom.
 
-Source: [`python/mboostrs/gamlss.py` lines 4200-4223](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4200-L4223)
+Source: [`python/mboostrs/gamlss.py` lines 4185-4208](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4185-L4208)
 
 (lssmodel-negative_risk)=
 ## `LSSModel.negative_risk`
@@ -863,7 +861,7 @@ writing family-agnostic code can ask for the quantity the fit minimised
 without asserting it is a likelihood; on a standard model the two
 differ.
 
-Source: [`python/mboostrs/gamlss.py` lines 4225-4234](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4225-L4234)
+Source: [`python/mboostrs/gamlss.py` lines 4210-4219](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4210-L4219)
 
 (lssmodel-parity_notes)=
 ## `LSSModel.parity_notes`
@@ -879,7 +877,7 @@ Where this fit differs from what its names refer to.
 See `GLMBoostModel.parity_notes`. A distributional fit collects
 notes from its family and from every learner kind in its formulas.
 
-Source: [`python/mboostrs/gamlss.py` lines 4236-4261](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4236-L4261)
+Source: [`python/mboostrs/gamlss.py` lines 4221-4246](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4221-L4246)
 
 (lssmodel-likelihood_contract)=
 ## `LSSModel.likelihood_contract`
@@ -894,7 +892,7 @@ What this family's risk is: a likelihood, a loss, or neither.
 
 Returns the `mboostrs._likelihood.FamilyLikelihood` row.
 
-Source: [`python/mboostrs/gamlss.py` lines 4263-4270](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4263-L4270)
+Source: [`python/mboostrs/gamlss.py` lines 4248-4255](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4248-L4255)
 
 (lssmodel-gaic)=
 ## `LSSModel.gaic`
@@ -916,7 +914,7 @@ does not estimate the complexity of adaptive distributional fitting.
 to rank it against standard-model criteria. Prefer held-out scoring
 for family selection.
 
-Source: [`python/mboostrs/gamlss.py` lines 4272-4289](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4272-L4289)
+Source: [`python/mboostrs/gamlss.py` lines 4257-4274](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4257-L4274)
 
 (lssmodel-llm_explain_prompt)=
 ## `LSSModel.llm_explain_prompt`
@@ -934,7 +932,7 @@ One block per distribution parameter. See
 `which`, `top`, `n_points`, `dataset_description`, `output`,
 ...).
 
-Source: [`python/mboostrs/gamlss.py` lines 4291-4301](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4291-L4301)
+Source: [`python/mboostrs/gamlss.py` lines 4276-4286](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4276-L4286)
 
 (lssmodel-llm_describe)=
 ## `LSSModel.llm_describe`
@@ -951,7 +949,7 @@ Makes a network request. See `mboostrs.llm_describe` for the
 arguments (`llm`, `base_url`, `api_key`, `client`, `reasoning`,
 plus everything `mboostrs.llm_explain_prompt` takes).
 
-Source: [`python/mboostrs/gamlss.py` lines 4303-4312](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4303-L4312)
+Source: [`python/mboostrs/gamlss.py` lines 4288-4297](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4288-L4297)
 
 (lssmodel-to_dict)=
 ## `LSSModel.to_dict`
@@ -969,7 +967,7 @@ signature; the summary holds no per-row arrays. A model loaded from
 an artifact keeps no training frame, so its provenance has no
 `"data"` entry.
 
-Source: [`python/mboostrs/gamlss.py` lines 4314-4323](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4314-L4323)
+Source: [`python/mboostrs/gamlss.py` lines 4299-4308](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4299-L4308)
 
 (lssmodel-summary)=
 ## `LSSModel.summary`
@@ -987,7 +985,7 @@ fixed-width text and renders as a table in a notebook, with one
 selection table per distribution parameter. Use `as_dict=True` for
 the machine-readable form.
 
-Source: [`python/mboostrs/gamlss.py` lines 4325-4361](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4325-L4361)
+Source: [`python/mboostrs/gamlss.py` lines 4310-4346](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4310-L4346)
 
 (lssmodel-cvrisk)=
 ## `LSSModel.cvrisk`
@@ -1051,7 +1049,7 @@ LssCvRiskResult
 - `ValueError`: If `folds` is not a two-dimensional matrix or `unseen_levels`
 is invalid.
 
-Source: [`python/mboostrs/gamlss.py` lines 4427-4523](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4427-L4523)
+Source: [`python/mboostrs/gamlss.py` lines 4412-4508](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4412-L4508)
 
 (lssmodel-stabsel)=
 ## `LSSModel.stabsel`
@@ -1074,7 +1072,7 @@ and nothing said so. `cvrisk` has always passed them, by building its
 folds from `model_weights()`; this path built its own inside the entry
 point and had no way to receive them.
 
-Source: [`python/mboostrs/gamlss.py` lines 4675-4696](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4675-L4696)
+Source: [`python/mboostrs/gamlss.py` lines 4660-4681](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4660-L4681)
 
 (lssmodel-profile_mstop)=
 ## `LSSModel.profile_mstop`
@@ -1087,7 +1085,7 @@ LSSModel.profile_mstop(grid=None, metric='risk')
 
 Refit over a grid of stopping points and report `metric` at each.
 
-Source: [`python/mboostrs/gamlss.py` lines 4698-4702](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4698-L4702)
+Source: [`python/mboostrs/gamlss.py` lines 4683-4687](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4683-L4687)
 
 (lssmodel-control)=
 ## `LSSModel.control`
@@ -1100,7 +1098,7 @@ LSSModel.control
 
 The `boost_control` this model was fitted with.
 
-Source: [`python/mboostrs/gamlss.py` lines 4704-4707](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4704-L4707)
+Source: [`python/mboostrs/gamlss.py` lines 4689-4692](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4689-L4692)
 
 (lssmodel-offset)=
 ## `LSSModel.offset`
@@ -1116,7 +1114,7 @@ Per-parameter offsets, as `{parameter: value}`.
 Same mapping as `offset_`, with one value per distribution
 parameter.
 
-Source: [`python/mboostrs/gamlss.py` lines 4709-4716](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4709-L4716)
+Source: [`python/mboostrs/gamlss.py` lines 4694-4701](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4694-L4701)
 
 (lssmodel-plot_risk)=
 ## `LSSModel.plot_risk`
@@ -1129,7 +1127,7 @@ LSSModel.plot_risk(**kwargs)
 
 Plot the joint risk path.
 
-Source: [`python/mboostrs/gamlss.py` lines 4718-4722](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4718-L4722)
+Source: [`python/mboostrs/gamlss.py` lines 4703-4707](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4703-L4707)
 
 (lssmodel-plot_selected)=
 ## `LSSModel.plot_selected`
@@ -1142,7 +1140,7 @@ LSSModel.plot_selected(**kwargs)
 
 Plot selection frequency per base learner and parameter.
 
-Source: [`python/mboostrs/gamlss.py` lines 4724-4728](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4724-L4728)
+Source: [`python/mboostrs/gamlss.py` lines 4709-4713](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4709-L4713)
 
 (lssmodel-plot_density)=
 ## `LSSModel.plot_density`
@@ -1155,7 +1153,7 @@ LSSModel.plot_density(**kwargs)
 
 Overlay the observed and average fitted response distributions.
 
-Source: [`python/mboostrs/gamlss.py` lines 4730-4734](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4730-L4734)
+Source: [`python/mboostrs/gamlss.py` lines 4715-4719](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4715-L4719)
 
 (lssmodel-plot_centile_fan)=
 ## `LSSModel.plot_centile_fan`
@@ -1168,7 +1166,7 @@ LSSModel.plot_centile_fan(xvar, **kwargs)
 
 Plot nested fitted centile bands against `xvar`.
 
-Source: [`python/mboostrs/gamlss.py` lines 4736-4740](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4736-L4740)
+Source: [`python/mboostrs/gamlss.py` lines 4721-4725](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4721-L4725)
 
 (lssmodel-plot_deviance_profile)=
 ## `LSSModel.plot_deviance_profile`
@@ -1181,7 +1179,7 @@ LSSModel.plot_deviance_profile(**kwargs)
 
 Plot binned joint deviance along a covariate or row order.
 
-Source: [`python/mboostrs/gamlss.py` lines 4742-4746](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4742-L4746)
+Source: [`python/mboostrs/gamlss.py` lines 4727-4731](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4727-L4731)
 
 (lssmodel-continue_to)=
 ## `LSSModel.continue_to`
@@ -1209,7 +1207,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 4748-4787](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4748-L4787)
+Source: [`python/mboostrs/gamlss.py` lines 4733-4772](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4733-L4772)
 
 (lssmodel-varimp)=
 ## `LSSModel.varimp`
@@ -1245,7 +1243,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `NotImplementedError`
 
-Source: [`python/mboostrs/gamlss.py` lines 4789-4833](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4789-L4833)
+Source: [`python/mboostrs/gamlss.py` lines 4774-4818](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4774-L4818)
 
 (lssmodel-base_learner_names)=
 ## `LSSModel.base_learner_names`
@@ -1267,7 +1265,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 4841-4861](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4841-L4861)
+Source: [`python/mboostrs/gamlss.py` lines 4826-4846](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4826-L4846)
 
 (lssmodel-bnames)=
 ## `LSSModel.bnames`
@@ -1280,7 +1278,7 @@ LSSModel.bnames(parameter=None)
 
 Alias for `base_learner_names`.
 
-Source: [`python/mboostrs/gamlss.py` lines 4863-4865](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4863-L4865)
+Source: [`python/mboostrs/gamlss.py` lines 4848-4850](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4848-L4850)
 
 (lssmodel-variable_names)=
 ## `LSSModel.variable_names`
@@ -1293,7 +1291,7 @@ LSSModel.variable_names(parameter=None)
 
 Distinct predictor names, in formula order.
 
-Source: [`python/mboostrs/gamlss.py` lines 4867-4875](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4867-L4875)
+Source: [`python/mboostrs/gamlss.py` lines 4852-4860](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4852-L4860)
 
 (lssmodel-selected_which)=
 ## `LSSModel.selected_which`
@@ -1318,7 +1316,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 4877-4908](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4877-L4908)
+Source: [`python/mboostrs/gamlss.py` lines 4862-4893](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4862-L4893)
 
 (lssmodel-fitted_)=
 ## `LSSModel.fitted_`
@@ -1334,7 +1332,7 @@ Fitted link-scale values per parameter, as a mapping.
 The standard models' `fitted_` is one array; an LSS fit has one per
 distribution parameter, so this mirrors `fitted()`'s shape.
 
-Source: [`python/mboostrs/gamlss.py` lines 4910-4924](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4910-L4924)
+Source: [`python/mboostrs/gamlss.py` lines 4895-4909](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4895-L4909)
 
 (lssmodel-offset_)=
 ## `LSSModel.offset_`
@@ -1347,7 +1345,7 @@ LSSModel.offset_
 
 Per-parameter offsets, as a mapping. See also `offset`.
 
-Source: [`python/mboostrs/gamlss.py` lines 4926-4932](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4926-L4932)
+Source: [`python/mboostrs/gamlss.py` lines 4911-4917](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4911-L4917)
 
 (lssmodel-save)=
 ## `LSSModel.save`
@@ -1365,7 +1363,7 @@ carries one learner block per distribution parameter and the family's
 own state; the Rust and R readers score linear and additive models
 only and refuse it by name.
 
-Source: [`python/mboostrs/gamlss.py` lines 4934-4944](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4934-L4944)
+Source: [`python/mboostrs/gamlss.py` lines 4919-4929](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4919-L4929)
 
 (lssmodel-with_mstop)=
 ## `LSSModel.with_mstop`
@@ -1381,7 +1379,7 @@ Return a copy refit to `k` boosting iterations.
 Equivalent to `model.update(mstop=k)` but more readable.
 Scalar `k` is broadcast to all parameters.
 
-Source: [`python/mboostrs/gamlss.py` lines 4946-4952](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4946-L4952)
+Source: [`python/mboostrs/gamlss.py` lines 4931-4937](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4931-L4937)
 
 (lssmodel-update)=
 ## `LSSModel.update`
@@ -1409,7 +1407,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `NotImplementedError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 4983-5133](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4983-L5133)
+Source: [`python/mboostrs/gamlss.py` lines 4968-5118](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4968-L5118)
 
 (lssmodel-extrapolation_report)=
 ## `LSSModel.extrapolation_report`
@@ -1427,7 +1425,7 @@ Columns are those of `GAMBoostModel.extrapolation_report`, with
 term. Only spline terms appear: `predict(extrapolation=)` applies to
 spline learners, and a parameter whose predictor is linear has no rows.
 
-Source: [`python/mboostrs/gamlss.py` lines 5215-5246](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5215-L5246)
+Source: [`python/mboostrs/gamlss.py` lines 5200-5231](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5200-L5231)
 
 (lssmodel-mean)=
 ## `LSSModel.mean`
@@ -1457,7 +1455,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `TypeError`
 
-Source: [`python/mboostrs/gamlss.py` lines 5310-5339](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5310-L5339)
+Source: [`python/mboostrs/gamlss.py` lines 5295-5324](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5295-L5324)
 
 (lssmodel-predict)=
 ## `LSSModel.predict`
@@ -1538,7 +1536,7 @@ ndarray or dict of ndarray
 - `ValueError`: If `type` or `extrapolation` is not one of the listed values,
 or `parameter` is combined with `type="mean"`.
 
-Source: [`python/mboostrs/gamlss.py` lines 5341-5475](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5341-L5475)
+Source: [`python/mboostrs/gamlss.py` lines 5326-5460](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5326-L5460)
 
 (lssmodel-partial_effects)=
 ## `LSSModel.partial_effects`
@@ -1581,7 +1579,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `IndexError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 5477-5581](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5477-L5581)
+Source: [`python/mboostrs/gamlss.py` lines 5462-5566](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5462-L5566)
 
 (lssmodel-coef)=
 ## `LSSModel.coef`
@@ -1599,7 +1597,7 @@ one parameter's mapping when `parameter` is given. Coefficients sum
 the updates after multiplying each by that parameter's learning rate;
 the intercept includes the shifts induced by centered predictors.
 
-Source: [`python/mboostrs/gamlss.py` lines 5583-5643](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5583-L5643)
+Source: [`python/mboostrs/gamlss.py` lines 5568-5628](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5568-L5628)
 
 (lssmodel-residual_kinds)=
 ## `LSSModel.residual_kinds`
@@ -1617,7 +1615,7 @@ parameter); `response` needs an uncensored univariate response and a
 response-scale `mu`; `pearson` needs a declared variance function,
 which only `GaussianLSS` and `PoissonLSS` have.
 
-Source: [`python/mboostrs/gamlss.py` lines 5645-5653](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5645-L5653)
+Source: [`python/mboostrs/gamlss.py` lines 5630-5638](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5630-L5638)
 
 (lssmodel-residuals)=
 ## `LSSModel.residuals`
@@ -1655,4 +1653,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/gamlss.py` lines 5655-5766](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5655-L5766)
+Source: [`python/mboostrs/gamlss.py` lines 5640-5751](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5640-L5751)

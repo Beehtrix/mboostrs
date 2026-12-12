@@ -172,20 +172,24 @@ def test_canonical_property_values_have_documented_containers(every_model):
 # ─── the method forms still work, and say they are going ───────────
 
 
-def test_the_old_call_forms_still_work_and_warn(glm, gam, lss):
+def test_the_old_call_forms_were_removed_in_0_3(glm, gam, lss):
+    from mboostrs._control import BoostControl
+
     for model in (glm, gam):
-        with pytest.warns(FutureWarning, match=r"fit\.control\(\) is deprecated"):
-            assert model.control() == model.control
-        with pytest.warns(FutureWarning, match=r"fit\.offset\(\) is deprecated"):
-            assert model.offset() == model.offset
-    with pytest.warns(FutureWarning, match="distributional model is deprecated"):
-        assert lss.selected(parameter="mu") == lss.selected["mu"]
+        assert type(model.control) is BoostControl
+        assert type(model.offset) is float
+        with pytest.raises(TypeError):
+            model.control()
+        with pytest.raises(TypeError):
+            model.offset()
+    assert type(lss.selected) is dict
+    with pytest.raises(TypeError):
+        lss.selected(parameter="mu")
 
 
 def test_a_deprecation_warning_names_the_release_that_removes_it():
     from mboostrs._compat import DEPRECATIONS
 
-    assert DEPRECATIONS, "expected a registry, not an empty dict"
     for key, entry in DEPRECATIONS.items():
         message = entry.message()
         assert entry.since in message and entry.removed_in in message, key
@@ -201,13 +205,10 @@ def test_reading_the_property_does_not_warn(every_model):
 
 
 def test_selected_which_covers_what_the_call_form_did(lss):
-    """`selected(merge=True)` moved to `selected_which(merge=True)`, so the
-    deprecated form leaves nothing behind."""
+    """`selected(merge=True)` moved to `selected_which(merge=True)`."""
     merged = lss.selected_which(merge=True)
     assert all(name.rsplit(".", 1)[-1] in lss.param_names for name in merged)
     assert len(merged) == sum(len(p) for p in lss.selected.values())
-    with pytest.warns(FutureWarning):
-        assert lss.selected(merge=True) == merged
 
 
 def test_merge_and_parameter_together_are_rejected(lss):

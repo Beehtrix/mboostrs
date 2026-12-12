@@ -121,22 +121,14 @@ def test_a_binned_model_still_uses_the_spec_boundary(data, folds):
     assert np.all(np.isfinite(np.asarray(result.risk_matrix)))
 
 
-def test_the_array_surface_is_as_wide_as_recorded():
-    """94 and 95 arguments, against P3.1's "roughly 75". The number is the
-    argument for retiring it, so it is worth pinning: a boundary that grows
-    is going the wrong way. (Raised deliberately twice: from 89/90 when the
-    E1 step rule added `step` and `step_iterations` to every fit entry, and
-    from 91/92 when base-learner selection added `selection`,
-    `selection_folds` and `selection_seed` beside them.)"""
+def test_the_wide_array_surface_is_gone():
+    """The 94- and 95-argument `fit_gamboost` and `cvrisk_gamboost` entries,
+    against P3.1's "roughly 75", were deleted in 0.3.0. A boundary that grows
+    back is going the wrong way."""
     import re
     from pathlib import Path
 
     source = (Path(__file__).resolve().parents[1] / "crates" / "mboostrs-py"
               / "src" / "lib.rs").read_text()
-    widths = {}
     for name in ("fit_gamboost", "cvrisk_gamboost"):
-        match = re.search(rf"fn {name}\((.*?)\n\) ->", source, re.S)
-        widths[name] = sum(1 for line in match.group(1).split("\n")
-                           if ":" in line)
-    assert widths["fit_gamboost"] <= 94, widths
-    assert widths["cvrisk_gamboost"] <= 95, widths
+        assert not re.search(rf"fn {name}\(", source), name

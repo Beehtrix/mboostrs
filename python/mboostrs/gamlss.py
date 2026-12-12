@@ -3448,31 +3448,16 @@ class LSSModel(WeightPolicyMixin):
     def selected(self):
         """Selected base-learners at each iteration, as ``{parameter: path}``.
 
-        The call forms `fit.selected(parameter=...)` and
-        `fit.selected(merge=True)` still work and warn; they are
-        `fit.selected_which(parameter=...)` and
-        `fit.selected_which(merge=True)`.
+        `fit.selected_which(parameter=...)` filters it to one parameter, and
+        `fit.selected_which(merge=True)` merges the parameters.
         """
-        from mboostrs._compat import still_callable
-
-        return still_callable(self._selected_by_parameter(),
-                              call=self._selected_call,
-                              deprecation="lss-selected-call")
+        return self._selected_by_parameter()
 
     def _selected_by_parameter(self) -> dict:
         return {
             name: self._parameter_selected_names(k)
             for k, name in enumerate(self.param_names)
         }
-
-    def _selected_call(self, parameter=None, merge=False):
-        """The deprecated call form of :attr:`selected`."""
-        if parameter is not None:
-            return self._parameter_selected_names(self._param_index(parameter))
-        by_param = self._selected_by_parameter()
-        if not merge:
-            return by_param
-        return _merge_selected(by_param)
 
     def fitted(self, parameter=None, mstop=None, type="link"):
         """In-sample fitted values, mirroring ``predict(newdata=None, ...)``."""

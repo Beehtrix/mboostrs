@@ -18,7 +18,7 @@ don't need mmdc or Chrome.
 Requires ``@mermaid-js/mermaid-cli`` installed locally and a compatible
 chrome-headless-shell in the puppeteer cache.  Install with::
 
-    npm install @mermaid-js/mermaid-cli
+    npm ci              # in docs/book/, from its package.json
     npx @puppeteer/browsers install chrome-headless-shell@<version>
 """
 
@@ -173,7 +173,7 @@ def _mmdc_path():
     if rc.returncode == 0:
         return rc.stdout.strip()
     candidates = [
-        BOOK.parent.parent / "node_modules" / ".bin" / "mmdc",
+        BOOK / "node_modules" / ".bin" / "mmdc",
         Path.cwd() / "node_modules" / ".bin" / "mmdc",
     ]
     for c in candidates:
