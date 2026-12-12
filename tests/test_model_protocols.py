@@ -188,12 +188,28 @@ def test_the_old_call_forms_were_removed_in_0_3(glm, gam, lss):
 
 
 def test_a_deprecation_warning_names_the_release_that_removes_it():
-    from mboostrs._compat import DEPRECATIONS
+    """Checked on a sample entry, because the schedule can be empty."""
+    from mboostrs._compat import DEPRECATIONS, Deprecation, warn_deprecated
 
-    for key, entry in DEPRECATIONS.items():
-        message = entry.message()
-        assert entry.since in message and entry.removed_in in message, key
-        assert entry.new in message, key
+    entry = Deprecation(old="fit.thing()", new="fit.thing",
+                        reason="The call form predates the property.",
+                        since="0.3.0", removed_in="0.4.0")
+    message = entry.message()
+    assert "fit.thing()" in message and "fit.thing." in message
+    assert "0.3.0" in message and "0.4.0" in message
+    assert entry.reason in message
+
+    DEPRECATIONS["_sample"] = entry
+    try:
+        with pytest.warns(FutureWarning, match="removed in 0.4.0"):
+            warn_deprecated("_sample", stacklevel=2)
+    finally:
+        del DEPRECATIONS["_sample"]
+
+    for key, registered in DEPRECATIONS.items():
+        text = registered.message()
+        assert registered.since in text and registered.removed_in in text, key
+        assert registered.new in text, key
 
 
 def test_reading_the_property_does_not_warn(every_model):

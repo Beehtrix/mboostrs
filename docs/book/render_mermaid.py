@@ -187,7 +187,7 @@ def render_via_mmdc(source, out_file, extra_args=None):
     renderer = BOOK / "render_mermaid.mjs"
     if not renderer.is_file() or _mmdc_path() is None:
         print(
-            "  Mermaid dependencies not found (run npm install)",
+            "  Mermaid dependencies not found (run npm install in docs/book/)",
             file=sys.stderr,
         )
         return False
