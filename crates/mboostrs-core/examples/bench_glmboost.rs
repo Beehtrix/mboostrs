@@ -1,5 +1,5 @@
 use mboostrs_core::{
-    control::BoostControl, families::Gaussian, fit, learners::prepare_scalar_bols,
+    control::BoostControl, families::Gaussian, learners::prepare_scalar_bols, FitRequest,
 };
 use ndarray::Array1;
 
@@ -31,13 +31,17 @@ fn main() {
 
     // Warmup
     let mut fam = Gaussian;
-    let _ = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+    let _ = FitRequest::new(&ctrl)
+        .run(&mut learners, y.view(), w.view(), &mut fam)
+        .expect("fit failed");
 
     // Timed runs
     for _ in 0..5 {
         let mut fam = Gaussian;
         let t0 = std::time::Instant::now();
-        let _path = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+        let _path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("fit failed");
         let elapsed = t0.elapsed();
         eprintln!("fit: {:.2}ms", elapsed.as_secs_f64() * 1000.0);
     }

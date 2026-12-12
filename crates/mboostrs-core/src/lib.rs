@@ -85,6 +85,7 @@ pub use cv::{
 };
 #[cfg(feature = "instrumentation-baseline")]
 #[doc(hidden)]
+#[allow(deprecated)]
 pub use engine::try_fit_without_report;
 #[allow(deprecated)]
 pub use engine::{
@@ -93,7 +94,8 @@ pub use engine::{
     try_compute_aic_trace, try_compute_aic_trace_fast, try_compute_aic_trace_fast_steps,
     try_compute_aic_trace_from_hats, try_compute_aic_trace_steps, try_compute_hat_diag,
     try_compute_hat_diag_steps, try_compute_hat_weighted_steps, try_fit, try_fit_continue,
-    try_fit_profiled, try_fit_selected, try_fit_with, LearnerDrift, WarmStart,
+    try_fit_profiled, try_fit_selected, try_fit_with, AicRequest, FitRequest, HatSource,
+    LearnerDrift, Offset, WarmStart,
 };
 pub use families::{
     held_out_row_losses, propodds_response, type7_quantile, weighted_quantile, AdaExp, Auc,

@@ -1,4 +1,4 @@
-use mboostrs_core::{prepare_scalar_bols, try_fit, BoostControl, Gaussian};
+use mboostrs_core::{prepare_scalar_bols, BoostControl, FitRequest, Gaussian};
 use ndarray::Array1;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -8,14 +8,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let learner = prepare_scalar_bols(x.view(), weights.view(), 0.0, true, "x", None);
     let control = BoostControl::new(25, 0.1)?;
-    let path = try_fit(
-        &mut [learner],
-        y.view(),
-        weights.view(),
-        &mut Gaussian,
-        &control,
-        None,
-    )?;
+    let path =
+        FitRequest::new(&control).run(&mut [learner], y.view(), weights.view(), &mut Gaussian)?;
 
     println!("selected steps: {}", path.selected.len());
     println!("final risk: {:.6}", path.risk.last().unwrap());

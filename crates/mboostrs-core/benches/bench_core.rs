@@ -3,21 +3,17 @@ use mboostrs_core::{
     control::BoostControl,
     cv::{cv, try_cvrisk_selected_with, FoldSpec, FoldType, LearnerPreparer},
     families::{weighted_quantile, Binomial, Family, Gaussian, Poisson, PropOdds},
-    fit, fit_with,
     learners::{
         df_to_lambda, prepare_bbs, prepare_binned_scalar_bols, prepare_block_bols,
         prepare_block_bols_shared_gram, prepare_bspatial_streamed, prepare_btree,
         prepare_scalar_bols, quantile_bin_column, LearnerBlueprint, PreparedLearner, SplitMethod,
     },
     linalg::CachedLu,
-    try_fit_profiled, CachedCholesky, PreparationTimer,
+    CachedCholesky, FitRequest, PreparationTimer,
 };
 use ndarray::{Array1, Array2, Axis};
 use rayon::prelude::*;
 use std::hint::black_box;
-
-#[cfg(feature = "instrumentation-baseline")]
-use mboostrs_core::try_fit_without_report;
 
 fn xorshift_rng(seed: u64) -> impl FnMut() -> f64 {
     let mut rng = seed;
@@ -296,14 +292,14 @@ fn bench_glmboost_scalar(c: &mut Criterion) {
                 || learners_template.clone(),
                 |mut learners| {
                     let mut fam = Gaussian;
-                    fit(
-                        black_box(&mut learners),
-                        y.view(),
-                        w.view(),
-                        black_box(&mut fam),
-                        &ctrl,
-                        None,
-                    )
+                    FitRequest::new(&ctrl)
+                        .run(
+                            black_box(&mut learners),
+                            y.view(),
+                            w.view(),
+                            black_box(&mut fam),
+                        )
+                        .expect("fit failed")
                 },
                 BatchSize::SmallInput,
             )
@@ -331,14 +327,14 @@ fn bench_binned_scalar(c: &mut Criterion) {
                 || template.clone(),
                 |mut prepared| {
                     let mut family = Gaussian;
-                    fit(
-                        black_box(&mut prepared),
-                        y.view(),
-                        weights.view(),
-                        black_box(&mut family),
-                        &control,
-                        None,
-                    )
+                    FitRequest::new(&control)
+                        .run(
+                            black_box(&mut prepared),
+                            y.view(),
+                            weights.view(),
+                            black_box(&mut family),
+                        )
+                        .expect("fit failed")
                 },
                 BatchSize::SmallInput,
             )
@@ -360,14 +356,14 @@ fn bench_gamboost_bbs(c: &mut Criterion) {
                 || learners_template.clone(),
                 |mut learners| {
                     let mut fam = Gaussian;
-                    fit(
-                        black_box(&mut learners),
-                        y.view(),
-                        w.view(),
-                        black_box(&mut fam),
-                        &ctrl,
-                        None,
-                    )
+                    FitRequest::new(&ctrl)
+                        .run(
+                            black_box(&mut learners),
+                            y.view(),
+                            w.view(),
+                            black_box(&mut fam),
+                        )
+                        .expect("fit failed")
                 },
                 BatchSize::SmallInput,
             )
@@ -395,14 +391,14 @@ fn bench_binned_bbs(c: &mut Criterion) {
                 || template.clone(),
                 |mut prepared| {
                     let mut family = Gaussian;
-                    fit(
-                        black_box(&mut prepared),
-                        y.view(),
-                        weights.view(),
-                        black_box(&mut family),
-                        &control,
-                        None,
-                    )
+                    FitRequest::new(&control)
+                        .run(
+                            black_box(&mut prepared),
+                            y.view(),
+                            weights.view(),
+                            black_box(&mut family),
+                        )
+                        .expect("fit failed")
                 },
                 BatchSize::SmallInput,
             )
@@ -427,15 +423,15 @@ fn bench_gamboost_gram_vs_general(c: &mut Criterion) {
                 || learners_template.clone(),
                 |mut learners| {
                     let mut fam = Gaussian;
-                    fit_with(
-                        black_box(&mut learners),
-                        y.view(),
-                        w.view(),
-                        black_box(&mut fam),
-                        &ctrl,
-                        None,
-                        false,
-                    )
+                    FitRequest::new(&ctrl)
+                        .increments(false)
+                        .run(
+                            black_box(&mut learners),
+                            y.view(),
+                            w.view(),
+                            black_box(&mut fam),
+                        )
+                        .expect("fit failed")
                 },
                 BatchSize::SmallInput,
             )
@@ -446,14 +442,14 @@ fn bench_gamboost_gram_vs_general(c: &mut Criterion) {
                 || learners_template.clone(),
                 |mut learners| {
                     let mut fam = Gaussian;
-                    fit(
-                        black_box(&mut learners),
-                        y.view(),
-                        w.view(),
-                        black_box(&mut fam),
-                        &ctrl,
-                        None,
-                    )
+                    FitRequest::new(&ctrl)
+                        .run(
+                            black_box(&mut learners),
+                            y.view(),
+                            w.view(),
+                            black_box(&mut fam),
+                        )
+                        .expect("fit failed")
                 },
                 BatchSize::SmallInput,
             )
@@ -487,14 +483,14 @@ fn bench_binomial(c: &mut Criterion) {
             || learners_template.clone(),
             |mut learners| {
                 let mut fam = Binomial;
-                fit(
-                    black_box(&mut learners),
-                    y.view(),
-                    w.view(),
-                    black_box(&mut fam),
-                    &ctrl,
-                    None,
-                )
+                FitRequest::new(&ctrl)
+                    .run(
+                        black_box(&mut learners),
+                        y.view(),
+                        w.view(),
+                        black_box(&mut fam),
+                    )
+                    .expect("fit failed")
             },
             BatchSize::SmallInput,
         )
@@ -526,14 +522,14 @@ fn bench_poisson(c: &mut Criterion) {
             || learners_template.clone(),
             |mut learners| {
                 let mut fam = Poisson;
-                fit(
-                    black_box(&mut learners),
-                    y.view(),
-                    w.view(),
-                    black_box(&mut fam),
-                    &ctrl,
-                    None,
-                )
+                FitRequest::new(&ctrl)
+                    .run(
+                        black_box(&mut learners),
+                        y.view(),
+                        w.view(),
+                        black_box(&mut fam),
+                    )
+                    .expect("fit failed")
             },
             BatchSize::SmallInput,
         )
@@ -575,14 +571,14 @@ fn bench_btree(c: &mut Criterion) {
             || learners_template.clone(),
             |mut learners| {
                 let mut fam = Gaussian;
-                fit(
-                    black_box(&mut learners),
-                    y.view(),
-                    w.view(),
-                    black_box(&mut fam),
-                    &ctrl,
-                    None,
-                )
+                FitRequest::new(&ctrl)
+                    .run(
+                        black_box(&mut learners),
+                        y.view(),
+                        w.view(),
+                        black_box(&mut fam),
+                    )
+                    .expect("fit failed")
             },
             BatchSize::SmallInput,
         )
@@ -631,14 +627,14 @@ fn bench_btree_split_method(c: &mut Criterion) {
                     || template.clone(),
                     |mut learners| {
                         let mut family = Gaussian;
-                        fit(
-                            black_box(&mut learners),
-                            y.view(),
-                            w.view(),
-                            black_box(&mut family),
-                            &control,
-                            None,
-                        )
+                        FitRequest::new(&control)
+                            .run(
+                                black_box(&mut learners),
+                                y.view(),
+                                w.view(),
+                                black_box(&mut family),
+                            )
+                            .expect("fit failed")
                     },
                     BatchSize::SmallInput,
                 )
@@ -797,14 +793,14 @@ fn bench_propodds(c: &mut Criterion) {
             || learners_template.clone(),
             |mut learners| {
                 let mut fam = PropOdds::new(3);
-                fit(
-                    black_box(&mut learners),
-                    y.view(),
-                    w.view(),
-                    black_box(&mut fam),
-                    &ctrl,
-                    None,
-                )
+                FitRequest::new(&ctrl)
+                    .run(
+                        black_box(&mut learners),
+                        y.view(),
+                        w.view(),
+                        black_box(&mut fam),
+                    )
+                    .expect("fit failed")
             },
             BatchSize::SmallInput,
         )
@@ -826,14 +822,14 @@ fn bench_many_learners(c: &mut Criterion) {
                 || learners_template.clone(),
                 |mut learners| {
                     let mut fam = Gaussian;
-                    fit(
-                        black_box(&mut learners),
-                        y.view(),
-                        w.view(),
-                        black_box(&mut fam),
-                        &ctrl,
-                        None,
-                    )
+                    FitRequest::new(&ctrl)
+                        .run(
+                            black_box(&mut learners),
+                            y.view(),
+                            w.view(),
+                            black_box(&mut fam),
+                        )
+                        .expect("fit failed")
                 },
                 BatchSize::SmallInput,
             )
@@ -956,15 +952,15 @@ fn bench_non_gaussian_bbs_crossover(c: &mut Criterion) {
             bench.iter_batched(
                 || learners_template.clone(),
                 |mut learners| {
-                    fit_with(
-                        black_box(&mut learners),
-                        y.view(),
-                        weights.view(),
-                        black_box(&mut Poisson),
-                        &control,
-                        None,
-                        false,
-                    )
+                    FitRequest::new(&control)
+                        .increments(false)
+                        .run(
+                            black_box(&mut learners),
+                            y.view(),
+                            weights.view(),
+                            black_box(&mut Poisson),
+                        )
+                        .expect("fit failed")
                 },
                 BatchSize::SmallInput,
             )
@@ -993,26 +989,26 @@ fn bench_instrumentation_overhead(c: &mut Criterion) {
                 |mut learners| {
                     let mut family = Poisson;
                     if summary {
-                        try_fit_profiled(
-                            black_box(&mut learners),
-                            scalar_y.view(),
-                            scalar_w.view(),
-                            black_box(&mut family),
-                            &scalar_control,
-                            None,
-                            false,
-                        )
-                        .unwrap()
+                        FitRequest::new(&scalar_control)
+                            .increments(false)
+                            .profile(true)
+                            .run(
+                                black_box(&mut learners),
+                                scalar_y.view(),
+                                scalar_w.view(),
+                                black_box(&mut family),
+                            )
+                            .unwrap()
                     } else {
-                        fit_with(
-                            black_box(&mut learners),
-                            scalar_y.view(),
-                            scalar_w.view(),
-                            black_box(&mut family),
-                            &scalar_control,
-                            None,
-                            false,
-                        )
+                        FitRequest::new(&scalar_control)
+                            .increments(false)
+                            .run(
+                                black_box(&mut learners),
+                                scalar_y.view(),
+                                scalar_w.view(),
+                                black_box(&mut family),
+                            )
+                            .expect("fit failed")
                     }
                 },
                 BatchSize::SmallInput,
@@ -1025,15 +1021,15 @@ fn bench_instrumentation_overhead(c: &mut Criterion) {
             || scalar_template.clone(),
             |mut learners| {
                 let mut family = Poisson;
-                try_fit_without_report(
-                    black_box(&mut learners),
-                    scalar_y.view(),
-                    scalar_w.view(),
-                    black_box(&mut family),
-                    &scalar_control,
-                    None,
-                )
-                .unwrap()
+                FitRequest::new(&scalar_control)
+                    .report(false)
+                    .run(
+                        black_box(&mut learners),
+                        scalar_y.view(),
+                        scalar_w.view(),
+                        black_box(&mut family),
+                    )
+                    .unwrap()
             },
             BatchSize::SmallInput,
         )
@@ -1049,26 +1045,26 @@ fn bench_instrumentation_overhead(c: &mut Criterion) {
                 |mut learners| {
                     let mut family = Gaussian;
                     if summary {
-                        try_fit_profiled(
-                            black_box(&mut learners),
-                            gram_y.view(),
-                            gram_w.view(),
-                            black_box(&mut family),
-                            &gram_control,
-                            None,
-                            false,
-                        )
-                        .unwrap()
+                        FitRequest::new(&gram_control)
+                            .increments(false)
+                            .profile(true)
+                            .run(
+                                black_box(&mut learners),
+                                gram_y.view(),
+                                gram_w.view(),
+                                black_box(&mut family),
+                            )
+                            .unwrap()
                     } else {
-                        fit_with(
-                            black_box(&mut learners),
-                            gram_y.view(),
-                            gram_w.view(),
-                            black_box(&mut family),
-                            &gram_control,
-                            None,
-                            false,
-                        )
+                        FitRequest::new(&gram_control)
+                            .increments(false)
+                            .run(
+                                black_box(&mut learners),
+                                gram_y.view(),
+                                gram_w.view(),
+                                black_box(&mut family),
+                            )
+                            .expect("fit failed")
                     }
                 },
                 BatchSize::SmallInput,
@@ -1081,15 +1077,15 @@ fn bench_instrumentation_overhead(c: &mut Criterion) {
             || gram_template.clone(),
             |mut learners| {
                 let mut family = Gaussian;
-                try_fit_without_report(
-                    black_box(&mut learners),
-                    gram_y.view(),
-                    gram_w.view(),
-                    black_box(&mut family),
-                    &gram_control,
-                    None,
-                )
-                .unwrap()
+                FitRequest::new(&gram_control)
+                    .report(false)
+                    .run(
+                        black_box(&mut learners),
+                        gram_y.view(),
+                        gram_w.view(),
+                        black_box(&mut family),
+                    )
+                    .unwrap()
             },
             BatchSize::SmallInput,
         )

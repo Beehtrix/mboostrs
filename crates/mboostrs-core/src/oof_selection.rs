@@ -836,15 +836,14 @@ mod tests {
         if rule != SelectionRule::Inbag {
             control = control.with_selection(rule, 5, seed).unwrap();
         }
-        crate::engine::try_fit(
-            &mut learners,
-            y.view(),
-            Array1::from(w.to_vec()).view(),
-            &mut Gaussian,
-            &control,
-            None,
-        )
-        .unwrap()
+        crate::engine::FitRequest::new(&control)
+            .run(
+                &mut learners,
+                y.view(),
+                Array1::from(w.to_vec()).view(),
+                &mut Gaussian,
+            )
+            .unwrap()
     }
 
     fn share(path: &crate::BoostingPath, learner: usize) -> f64 {
@@ -981,15 +980,9 @@ mod tests {
             .unwrap()
             .with_selection(SelectionRule::Oob, 4, 2)
             .unwrap();
-        let path = crate::engine::try_fit(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut Gaussian,
-            &control,
-            None,
-        )
-        .unwrap();
+        let path = crate::engine::FitRequest::new(&control)
+            .run(&mut learners, y.view(), w.view(), &mut Gaussian)
+            .unwrap();
         assert_eq!(path.selection_fold.len(), 60);
         assert!(
             share(&path, 0) > 0.6,
@@ -1011,36 +1004,24 @@ mod tests {
                 .unwrap()
         };
         let (mut learners, y) = biased_problem(300, &w);
-        let short = crate::engine::try_fit(
-            &mut learners,
-            y.view(),
-            weights.view(),
-            &mut Gaussian,
-            &control(60),
-            None,
-        )
-        .unwrap();
+        let short = crate::engine::FitRequest::new(&control(60))
+            .run(&mut learners, y.view(), weights.view(), &mut Gaussian)
+            .unwrap();
         let (mut learners, _) = biased_problem(300, &w);
         let warm = crate::engine::WarmStart::from_path(&short);
-        let continued = crate::engine::try_fit_continue(
-            &mut learners,
-            y.view(),
-            weights.view(),
-            &mut Gaussian,
-            &control(150),
-            &warm,
-        )
-        .unwrap();
+        let continued = crate::engine::FitRequest::new(&control(150))
+            .resume(
+                &warm,
+                &mut learners,
+                y.view(),
+                weights.view(),
+                &mut Gaussian,
+            )
+            .unwrap();
         let (mut learners, _) = biased_problem(300, &w);
-        let cold = crate::engine::try_fit(
-            &mut learners,
-            y.view(),
-            weights.view(),
-            &mut Gaussian,
-            &control(150),
-            None,
-        )
-        .unwrap();
+        let cold = crate::engine::FitRequest::new(&control(150))
+            .run(&mut learners, y.view(), weights.view(), &mut Gaussian)
+            .unwrap();
         assert_eq!(continued.selected, cold.selected);
         assert_eq!(continued.selection_fold, cold.selection_fold);
         assert_eq!(continued.selection_criterion.len(), 150);
@@ -1052,16 +1033,16 @@ mod tests {
         let mut bare = crate::engine::WarmStart::from_path(&short);
         bare.selection_fold = &[];
         let (mut learners, _) = biased_problem(300, &w);
-        let err = crate::engine::try_fit_continue(
-            &mut learners,
-            y.view(),
-            weights.view(),
-            &mut Gaussian,
-            &control(150),
-            &bare,
-        )
-        .err()
-        .unwrap();
+        let err = crate::engine::FitRequest::new(&control(150))
+            .resume(
+                &bare,
+                &mut learners,
+                y.view(),
+                weights.view(),
+                &mut Gaussian,
+            )
+            .err()
+            .unwrap();
         assert!(err.to_string().contains("selection record"), "{err}");
     }
 

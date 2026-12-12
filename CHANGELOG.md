@@ -19,6 +19,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `fit.selected_which(parameter=...)` / `fit.selected_which(merge=True)`.
 - The duplicate `"Hinge"` entry in `mboostrs.__all__`.
 
+### Deprecated
+
+- In the Rust crate `mboostrs-core`, the thirteen engine fit entry points
+  (`fit*` and `try_fit*`) and the five `try_compute_aic_trace*` variants.
+  Each is now a thin wrapper that warns at compile time and is removed in
+  0.4.0. Build a `FitRequest` (control, `Offset`, increments, out-of-bag weights, report,
+  profile) and call `.run(...)`, or `.resume(warm, ...)` to continue a fit;
+  build an `AicRequest` from a `HatSource` for the AIC trace. The Python and
+  R packages call the new types and behave as before.
+
 ### Changed
 
 - The book's Node tooling (`package.json`, `package-lock.json`) moved from

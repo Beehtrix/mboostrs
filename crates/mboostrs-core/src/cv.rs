@@ -61,7 +61,7 @@ use rand_chacha::ChaCha8Rng;
 use rayon::prelude::*;
 
 use crate::control::BoostControl;
-use crate::engine::{try_fit_selected, try_fit_with};
+use crate::engine::{FitRequest, Offset};
 use crate::families::Family;
 use crate::learners::PreparedLearner;
 use crate::MboostrsError;
@@ -743,23 +743,14 @@ pub fn try_cvrisk(
             }
             None => {
                 let path = match offset_vec {
-                    Some(vector) => crate::engine::try_fit_with_vector_offset(
+                    Some(vector) => crate::engine::FitRequest::new(control)
+                        .offset(Offset::Vector(vector))
+                        .run(&mut learners, y, fold_w.view(), family.as_mut())?,
+                    None => FitRequest::new(control).offset(offset_override).run(
                         &mut learners,
                         y,
                         fold_w.view(),
                         family.as_mut(),
-                        control,
-                        vector,
-                        true,
-                    )?,
-                    None => try_fit_with(
-                        &mut learners,
-                        y,
-                        fold_w.view(),
-                        family.as_mut(),
-                        control,
-                        offset_override,
-                        true,
                     )?,
                 };
                 let start = match offset_vec {
@@ -976,24 +967,14 @@ impl<F: Family + Clone> FoldRun<F> {
         let path = match gram {
             Some(path) => path,
             None => match inputs.offset_vec {
-                Some(vector) => crate::engine::try_fit_with_vector_offset(
-                    &mut learners,
-                    y,
-                    fold_w.view(),
-                    &mut fit_family,
-                    control,
-                    vector,
-                    false,
-                )?,
-                None => try_fit_with(
-                    &mut learners,
-                    y,
-                    fold_w.view(),
-                    &mut fit_family,
-                    control,
-                    inputs.offset_override,
-                    false,
-                )?,
+                Some(vector) => crate::engine::FitRequest::new(control)
+                    .offset(Offset::Vector(vector))
+                    .increments(false)
+                    .run(&mut learners, y, fold_w.view(), &mut fit_family)?,
+                None => FitRequest::new(control)
+                    .offset(inputs.offset_override)
+                    .increments(false)
+                    .run(&mut learners, y, fold_w.view(), &mut fit_family)?,
             },
         };
         // The walk evaluates only OOB rows, so the start is the caller's
@@ -1057,13 +1038,12 @@ impl<F: Family + Clone> FoldRun<F> {
         }
         let path = {
             let warm = crate::engine::WarmStart::from_path(&self.path);
-            crate::engine::try_fit_continue(
+            crate::engine::FitRequest::new(control).resume(
+                &warm,
                 &mut self.learners,
                 y,
                 self.fold_w.view(),
                 &mut self.fit_family,
-                control,
-                &warm,
             )?
         };
         self.path = path;
@@ -2272,22 +2252,16 @@ fn fold_selected_paths<F: Family + Clone>(
         let mut family = family_template.clone();
 
         let selected = match offset_vec {
-            Some(vector) => crate::engine::try_fit_selected_with_vector_offset(
-                &mut learners,
-                y,
-                fold_w.view(),
-                &mut family,
-                control,
-                vector,
-            )?,
-            None => crate::engine::try_fit_selected(
-                &mut learners,
-                y,
-                fold_w.view(),
-                &mut family,
-                control,
-                offset_override,
-            )?,
+            Some(vector) => crate::engine::FitRequest::new(control)
+                .offset(Offset::Vector(vector))
+                .selected_only()
+                .run(&mut learners, y, fold_w.view(), &mut family)
+                .map(|path| path.selected)?,
+            None => crate::engine::FitRequest::new(control)
+                .offset(offset_override)
+                .selected_only()
+                .run(&mut learners, y, fold_w.view(), &mut family)
+                .map(|path| path.selected)?,
         };
 
         Ok(selected)
@@ -2366,14 +2340,11 @@ pub fn try_cvrisk_selected(
             let mut learners = preparer.prepare(fold_w.view());
             let mut family = preparer.family();
 
-            let selected = try_fit_selected(
-                &mut learners,
-                y,
-                fold_w.view(),
-                family.as_mut(),
-                control,
-                offset_override,
-            )?;
+            let selected = FitRequest::new(control)
+                .offset(offset_override)
+                .selected_only()
+                .run(&mut learners, y, fold_w.view(), family.as_mut())
+                .map(|path| path.selected)?;
 
             Ok((fold_idx, selected))
         })
@@ -3062,14 +3033,9 @@ mod tests {
 
             let mut learners = preparer.build(fold_w.view());
             let mut fam = Multinomial::new(3);
-            let path = crate::engine::fit(
-                &mut learners,
-                yv.view(),
-                fold_w.view(),
-                &mut fam,
-                &ctrl,
-                None,
-            );
+            let path = crate::engine::FitRequest::new(&ctrl)
+                .run(&mut learners, yv.view(), fold_w.view(), &mut fam)
+                .expect("fit failed");
 
             let mut f_full = Array1::from_elem(n_flat, path.offset);
             let fam_eval = Multinomial::new(3);

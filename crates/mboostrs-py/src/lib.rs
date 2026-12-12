@@ -24,12 +24,12 @@ use mboostrs_core::{
     bspline_basis_extrap, bspline_basis_with_deriv, bspline_knots, center_spectral,
     compute_centering_transform, cyclic_bspline_knots, diff_penalty, kron, prepare_kronecker_bols,
     try_coef_glmboost as core_coef_glmboost, try_compute_aic, try_cv, try_cvrisk_selected_with,
-    try_cvrisk_selected_with_offset_vec, try_cvrisk_with, try_fit_continue, try_fit_with,
+    try_cvrisk_selected_with_offset_vec, try_cvrisk_with,
     try_predict_glmboost_path_with_offset_vec as core_predict_glmboost_path_vec,
-    try_predict_glmboost_with_offset_vec as core_predict_glmboost_vec, BasisInfo, BmonoSolver,
-    BoostControl, Family, FittedTree, FoldSpec, FoldType, KroneckerRebuild, LearnerBlueprint,
-    LearnerPreparer, MonoConstraint, PreparedLearner, QuantReg, RiskKind, SelectionRule, StepRule,
-    UnseenLevels, WarmStart,
+    try_predict_glmboost_with_offset_vec as core_predict_glmboost_vec, AicRequest, BasisInfo,
+    BmonoSolver, BoostControl, Family, FitRequest, FittedTree, FoldSpec, FoldType,
+    KroneckerRebuild, LearnerBlueprint, LearnerPreparer, MonoConstraint, Offset, PreparedLearner,
+    QuantReg, RiskKind, SelectionRule, StepRule, UnseenLevels, WarmStart,
 };
 use mboostrs_core::{
     stabsel_parameters as rust_stabsel_parameters, try_d_rc, try_max_q, try_min_d, try_um_const,
@@ -937,25 +937,15 @@ fn fit_glmboost(
                     match offset.vector() {
                         Some(vector) => {
                             let offset_owned = ndarray::Array1::from(vector.to_vec());
-                            mboostrs_core::engine::try_fit_with_vector_offset(
-                                &mut learners,
-                                y,
-                                w_owned.view(),
-                                &mut fam,
-                                &ctrl,
-                                offset_owned.view(),
-                                false,
-                            )
+                            FitRequest::new(&ctrl)
+                                .offset(Offset::Vector(offset_owned.view()))
+                                .increments(false)
+                                .run(&mut learners, y, w_owned.view(), &mut fam)
                         }
-                        None => try_fit_with(
-                            &mut learners,
-                            y,
-                            w_owned.view(),
-                            &mut fam,
-                            &ctrl,
-                            offset.scalar(),
-                            false,
-                        ),
+                        None => FitRequest::new(&ctrl)
+                            .offset(offset.scalar())
+                            .increments(false)
+                            .run(&mut learners, y, w_owned.view(), &mut fam),
                     }
                 }
             ))
@@ -3492,25 +3482,15 @@ fn run_gamboost_fit(
                     match offset.vector() {
                         Some(vector) => {
                             let offset_owned = ndarray::Array1::from(vector.to_vec());
-                            mboostrs_core::engine::try_fit_with_vector_offset(
-                                &mut learners,
-                                y,
-                                w_expanded.view(),
-                                &mut fam,
-                                &ctrl,
-                                offset_owned.view(),
-                                false,
-                            )
+                            FitRequest::new(&ctrl)
+                                .offset(Offset::Vector(offset_owned.view()))
+                                .increments(false)
+                                .run(&mut learners, y, w_expanded.view(), &mut fam)
                         }
-                        None => try_fit_with(
-                            &mut learners,
-                            y,
-                            w_expanded.view(),
-                            &mut fam,
-                            &ctrl,
-                            offset.scalar(),
-                            false,
-                        ),
+                        None => FitRequest::new(&ctrl)
+                            .offset(offset.scalar())
+                            .increments(false)
+                            .run(&mut learners, y, w_expanded.view(), &mut fam),
                     }
                 }
             ))
@@ -3683,14 +3663,11 @@ fn cv_and_fit_multi_quantile_specs(
                             let mut fit_fam =
                                 QuantReg::try_with_qoffset(tau, tau)?.with_response_scale(scale);
                             let eval_fam = fit_fam.clone();
-                            let path = try_fit_with(
+                            let path = FitRequest::new(&ctrl_max).increments(false).run(
                                 &mut learners,
                                 y_owned.view(),
                                 fold_w.view(),
                                 &mut fit_fam,
-                                &ctrl_max,
-                                None,
-                                false,
                             )?;
                             let risks = score_fold_oob_path(
                                 learners,
@@ -3754,14 +3731,11 @@ fn cv_and_fit_multi_quantile_specs(
                     let ctrl_q = BoostControl::new(opt_m as u32, nu)?;
                     let mut learners = base_learners.clone();
                     let mut fam = QuantReg::try_with_qoffset(tau, tau)?.with_response_scale(scale);
-                    let path = try_fit_with(
+                    let path = FitRequest::new(&ctrl_q).increments(false).run(
                         &mut learners,
                         y_owned.view(),
                         w_owned.view(),
                         &mut fam,
-                        &ctrl_q,
-                        None,
-                        false,
                     )?;
                     Ok(QuantileFitOut {
                         tau,
@@ -4062,7 +4036,13 @@ fn fit_gamboost_continue_specs(
             Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
                 &py_family_config(family_name_owned.as_str(), &family_params)?,
                 |fam| {
-                    try_fit_continue(&mut learners, y, w_expanded.view(), &mut fam, &ctrl, &warm)
+                    FitRequest::new(&ctrl).resume(
+                        &warm,
+                        &mut learners,
+                        y,
+                        w_expanded.view(),
+                        &mut fam,
+                    )
                 }
             ))
         })?
@@ -8139,12 +8119,12 @@ impl LearnerStore {
             Some(df) => Some(df),
             None => py
                 .detach(|| {
-                    mboostrs_core::engine::try_compute_aic_trace_fast_steps(
-                        &self.learners,
-                        &selected,
-                        coefs.as_deref(),
-                        self.nu,
-                    )
+                    AicRequest {
+                        step_coefs: coefs.as_deref(),
+                        ..AicRequest::new(&self.learners, &selected, self.nu)
+                    }
+                    .fast()
+                    .df_trace()
                 })
                 .map_err(mboostrs_error_to_pyerr)?,
         };

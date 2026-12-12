@@ -16,7 +16,7 @@ use std::fs;
 use std::time::Instant;
 
 use mboostrs_core::{
-    df_to_lambda, fit_with, prepare_bbs, prepare_block_bols, BoostControl, Gaussian,
+    df_to_lambda, prepare_bbs, prepare_block_bols, BoostControl, FitRequest, Gaussian,
     LearnerBlueprint, PreparationTimer, PreparedLearner,
 };
 
@@ -136,15 +136,10 @@ fn main() {
     }
     let control = BoostControl::new(2000, 0.5).unwrap();
     let started = Instant::now();
-    let path = fit_with(
-        &mut learners,
-        y.view(),
-        weights.view(),
-        &mut Gaussian,
-        &control,
-        None,
-        false,
-    );
+    let path = FitRequest::new(&control)
+        .increments(false)
+        .run(&mut learners, y.view(), weights.view(), &mut Gaussian)
+        .expect("fit failed");
     let fit_ms = started.elapsed().as_secs_f64() * 1e3;
     let report = &path.report;
     println!(

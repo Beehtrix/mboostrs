@@ -9,7 +9,7 @@ mod tests {
     use ndarray::{array, Array1};
 
     use crate::control::BoostControl;
-    use crate::engine::{fit, fit_selected, fit_with};
+    use crate::engine::FitRequest;
     use crate::families::{
         Binomial, ExpectReg, Family, GammaReg, Gaussian, Huber, Laplace, Poisson, QuantReg,
     };
@@ -36,7 +36,9 @@ mod tests {
 
         let ctrl = BoostControl::new(5, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         // The constant learner should never be selected (beta=0, sse doesn't improve)
         for &idx in &path.selected {
@@ -61,7 +63,9 @@ mod tests {
 
         let ctrl = BoostControl::new(10, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         // Offset ≈ 100 (the dominant observation; weighted_mean)
         assert!(
@@ -87,7 +91,9 @@ mod tests {
 
         let ctrl = BoostControl::new(5, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert_eq!(path.offset, 42.0);
         assert_eq!(path.risk.len(), 6);
@@ -117,7 +123,9 @@ mod tests {
 
         let ctrl = BoostControl::new(10, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         for &idx in &path.selected {
             assert_eq!(idx, 0, "tie should be broken by lowest index");
@@ -139,7 +147,9 @@ mod tests {
 
         let ctrl = BoostControl::new(5, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         // Offset = 0, risk should stay at 0 forever (perfect fit at offset)
         assert!(path.risk[0].abs() < 1e-12);
@@ -169,7 +179,9 @@ mod tests {
 
         let ctrl = BoostControl::new(100, 1e-6).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         // Risk should decrease monotonically (or stay same)
         for i in 1..path.risk.len() {
@@ -194,7 +206,9 @@ mod tests {
 
         let ctrl = BoostControl::new(1, 1.0).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert!(
             path.risk[1].abs() < 1e-10,
@@ -262,8 +276,12 @@ mod tests {
         let ctrl = BoostControl::new(20, 0.1).unwrap();
         let mut family = Gaussian;
 
-        let path1 = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
-        let path2 = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path1 = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
+        let path2 = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert_eq!(path1.selected, path2.selected);
         assert_eq!(path1.risk, path2.risk);
@@ -356,14 +374,9 @@ mod tests {
                 continue;
             }
 
-            let path = fit(
-                &mut learners,
-                y.view(),
-                w.view(),
-                family.as_mut(),
-                &ctrl,
-                None,
-            );
+            let path = FitRequest::new(&ctrl)
+                .run(&mut learners, y.view(), w.view(), family.as_mut())
+                .expect("fit failed");
 
             if family.name() == "Gaussian" {
                 for j in 1..path.risk.len() {
@@ -395,7 +408,9 @@ mod tests {
         let mut learners = vec![l];
         let ctrl = BoostControl::new(1, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         // mean(y) = 5, risk = Σ w*(y-mean)^2 = 9+1+1+9 = 20
         assert!(
@@ -425,7 +440,9 @@ mod tests {
 
         let ctrl = BoostControl::new(mstop, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert_eq!(path.selected.len(), mstop as usize);
         assert_eq!(path.risk.len(), mstop as usize + 1);
@@ -646,7 +663,9 @@ mod tests {
         let mut family = Gaussian;
 
         let start = Instant::now();
-        let _path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let _path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
         let elapsed = start.elapsed();
 
         // This is a very loose guard.  On a decent machine with --release
@@ -677,7 +696,9 @@ mod tests {
 
         let ctrl = BoostControl::new(5, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert_eq!(path.selected.len(), 5);
         // The names are the same, but internal tracking should keep them distinct
@@ -711,7 +732,9 @@ mod tests {
         for nu in [0.001f64, 0.01, 0.1, 0.5, 1.0] {
             let ctrl = BoostControl::new(20, nu).unwrap();
             let mut family = Gaussian;
-            let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+            let path = FitRequest::new(&ctrl)
+                .run(&mut learners, y.view(), w.view(), &mut family)
+                .expect("fit failed");
             for i in 1..path.risk.len() {
                 assert!(
                     path.risk[i] <= path.risk[i - 1] + 1e-9,
@@ -738,15 +761,10 @@ mod tests {
 
         let ctrl = BoostControl::new(10, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &ctrl,
-            None,
-            false,
-        );
+        let path = FitRequest::new(&ctrl)
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert!(
             path.increments.is_empty(),
@@ -773,25 +791,22 @@ mod tests {
         let ctrl = BoostControl::new(15, 0.1).unwrap();
         let mut full_learners = build();
         let mut full_family = Gaussian;
-        let full = fit(
-            &mut full_learners,
-            y.view(),
-            w.view(),
-            &mut full_family,
-            &ctrl,
-            None,
-        );
+        let full = FitRequest::new(&ctrl)
+            .run(&mut full_learners, y.view(), w.view(), &mut full_family)
+            .expect("fit failed");
 
         let mut selected_learners = build();
         let mut selected_family = Gaussian;
-        let selected = fit_selected(
-            &mut selected_learners,
-            y.view(),
-            w.view(),
-            &mut selected_family,
-            &ctrl,
-            None,
-        );
+        let selected = FitRequest::new(&ctrl)
+            .selected_only()
+            .run(
+                &mut selected_learners,
+                y.view(),
+                w.view(),
+                &mut selected_family,
+            )
+            .unwrap_or_else(|error| panic!("{error}"))
+            .selected;
 
         assert_eq!(selected, full.selected);
     }
@@ -810,7 +825,9 @@ mod tests {
 
         let ctrl = BoostControl::new(10, 0.1).unwrap();
         let mut family = Binomial;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert_eq!(path.selected.len(), 10);
         // Risk should decrease (or stay flat) even with perfect separation
@@ -946,24 +963,13 @@ mod tests {
         let ctrl = BoostControl::new(20, 0.1).unwrap();
         let mut family = Gaussian;
 
-        let path_true = fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &ctrl,
-            None,
-            true,
-        );
-        let path_false = fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &ctrl,
-            None,
-            false,
-        );
+        let path_true = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
+        let path_false = FitRequest::new(&ctrl)
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert_eq!(
             path_true.risk, path_false.risk,

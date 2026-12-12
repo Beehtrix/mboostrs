@@ -2052,7 +2052,7 @@ mod tests {
     #[test]
     fn multinomial_kronecker_bols_engine_fit() {
         use crate::control::BoostControl;
-        use crate::engine::fit_with;
+        use crate::engine::FitRequest;
         use crate::families::Multinomial;
 
         // 3 classes (K=3), K-1=2 response dims, 10 observations
@@ -2103,15 +2103,10 @@ mod tests {
         let mut fam = Multinomial::new(3);
         let ctrl = BoostControl::new(20, 0.1).unwrap();
 
-        let path = fit_with(
-            &mut learners,
-            y.view(),
-            w_expanded.view(),
-            &mut fam,
-            &ctrl,
-            None,
-            false,
-        );
+        let path = FitRequest::new(&ctrl)
+            .increments(false)
+            .run(&mut learners, y.view(), w_expanded.view(), &mut fam)
+            .expect("fit failed");
 
         assert_eq!(path.risk.len(), 21);
         assert_eq!(path.selected.len(), 20);

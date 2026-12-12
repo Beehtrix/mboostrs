@@ -307,6 +307,15 @@ impl ROffset {
             _ => None,
         }
     }
+
+    /// The engine's view of this offset.
+    fn as_engine(&self) -> engine::Offset<'_> {
+        match self {
+            ROffset::None => engine::Offset::Family,
+            ROffset::Scalar(v) => engine::Offset::Scalar(*v),
+            ROffset::Vector(v) => engine::Offset::Vector(v.view()),
+        }
+    }
 }
 
 /// The starting linear predictor of a prediction over `n` rows.
@@ -979,26 +988,10 @@ fn fit_glmboost(
         .unwrap_or_else(|e| throw_r_error(format!("invalid response: {e}")));
     let binding_input_ns = binding_started.map(|started| started.elapsed().as_nanos() as u64);
     let path = mboostrs_core::with_family!(&r_family_config(family_name, &params), |fam| {
-        match offset.vector() {
-            Some(vector) => engine::try_fit_with_vector_offset(
-                &mut learners,
-                y_arr.view(),
-                w_owned.view(),
-                &mut fam,
-                &ctrl,
-                vector,
-                false,
-            ),
-            None => engine::try_fit_with(
-                &mut learners,
-                y_arr.view(),
-                w_owned.view(),
-                &mut fam,
-                &ctrl,
-                offset.scalar(),
-                false,
-            ),
-        }
+        engine::FitRequest::new(&ctrl)
+            .offset(offset.as_engine())
+            .increments(false)
+            .run(&mut learners, y_arr.view(), w_owned.view(), &mut fam)
     });
     let mut path = path.unwrap_or_else(|e| throw_r_error(format!("{e}")));
 
@@ -2184,38 +2177,13 @@ fn fit_gamboost(
         .unwrap_or_else(|e| throw_r_error(format!("invalid response: {e}")));
     let binding_input_ns = binding_started.map(|started| started.elapsed().as_nanos() as u64);
     let path = mboostrs_core::with_family!(&r_family_config(family_name, &params), |fam| {
-        match (oob_expanded.as_ref(), offset.vector()) {
-            (Some(held_out), vector) => engine::try_fit_with_oob_weights(
-                &mut learners,
-                y_arr.view(),
-                w_expanded.view(),
-                &mut fam,
-                &ctrl,
-                offset.scalar(),
-                vector,
-                held_out.view(),
-            ),
-            (None, vector) => match vector {
-                Some(vector) => engine::try_fit_with_vector_offset(
-                    &mut learners,
-                    y_arr.view(),
-                    w_expanded.view(),
-                    &mut fam,
-                    &ctrl,
-                    vector,
-                    false,
-                ),
-                None => engine::try_fit_with(
-                    &mut learners,
-                    y_arr.view(),
-                    w_expanded.view(),
-                    &mut fam,
-                    &ctrl,
-                    offset.scalar(),
-                    false,
-                ),
-            },
+        let mut request = engine::FitRequest::new(&ctrl)
+            .offset(offset.as_engine())
+            .increments(false);
+        if let Some(held_out) = oob_expanded.as_ref() {
+            request = request.oob_weights(held_out.view());
         }
+        request.run(&mut learners, y_arr.view(), w_expanded.view(), &mut fam)
     });
     let mut path = path.unwrap_or_else(|e| throw_r_error(format!("{e}")));
 
