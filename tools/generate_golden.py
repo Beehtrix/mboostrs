@@ -32,6 +32,13 @@ def load(group_file: Path) -> dict:
     return json.loads(group_file.read_text()) if group_file.exists() else {}
 
 
+def dump(payload: dict) -> str:
+    """One case per line, numbers inline: diffable and about 20x smaller than
+    indented JSON, with every float written as its shortest round-trip repr."""
+    lines = [f"{json.dumps(key)}: {json.dumps(value, separators=(',', ':'))}" for key, value in sorted(payload.items())]
+    return "{\n" + ",\n".join(lines) + "\n}\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true")
@@ -46,7 +53,7 @@ def main() -> int:
         by_file.setdefault(path, load(path))
     changed = []
     for key in keys:
-        result = golden_cases.run_case(cases[key])
+        result = golden_cases.run_case(key, cases[key])
         path = snapshot_path(key)
         if args.check:
             diff = golden_cases.compare(by_file[path].get(key), result)
@@ -61,7 +68,7 @@ def main() -> int:
         return 1 if changed else 0
     GOLDEN.mkdir(parents=True, exist_ok=True)
     for path, payload in by_file.items():
-        path.write_text(json.dumps(dict(sorted(payload.items())), indent=1) + "\n")
+        path.write_text(dump(payload))
     return 0
 
 

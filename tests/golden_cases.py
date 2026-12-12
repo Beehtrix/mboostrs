@@ -2,14 +2,25 @@
 
 Each case fits one model with fixed data and seeds and returns the numbers a
 refactor must not move: predictions, the risk path and the learner chosen at
-each iteration for the explicit models; predictions, stage names, stage
-iteration counts and the chosen family for `staged` and `autofit`; and the
-final formula, iteration count and predictions for `discover`.
+each iteration for the explicit boosted models (one- and multi-parameter);
+predictions and fitted summaries for the direct `gam`/`gamlss` fits and the
+`gam_refit`/`gamlss_refit` refits; predictions, stage names, stage iteration
+counts and the chosen family for `staged` and `autofit`; the prediction
+intervals of `predict_uncertainty`; and the final formula, iteration count and
+predictions for `discover`.
 
 `tools/generate_golden.py` writes them; `tests/test_golden_snapshots.py`
-recomputes them and compares. The refactoring plan (REFACTORING.md, Phase 0)
-requires every phase except the one that retires the legacy automatic
-search to reproduce these exactly.
+recomputes them and compares. A refactoring pull request must reproduce them;
+only a pull request that changes outputs on purpose rewrites them, and says so.
+
+Strings and integers (the learner chosen at each step, stage names, iteration
+counts, formulas) must match exactly. Floats must match to `RTOL`/`ATOL`: the
+same code gives results that differ in the last digits across CPU
+architectures, NumPy builds and Python versions (fused multiply-add, `libm`
+`exp`/`log`, summation order over 80+ boosting steps), measured at up to 5e-11
+relative between Linux x86_64 and macOS arm64 and about 1e-12 between Python
+3.12 and 3.13 on the same runner. A refactoring mistake moves a result by far
+more than that.
 
 Only attributes that both boosted-model classes share are read, so the
 snapshots survive merging `GLMBoostModel` into `GAMBoostModel`.
@@ -26,7 +37,12 @@ import polars as pl
 
 import mboostrs as mb
 
-N = 200
+# Odd on purpose: with an even count, the weighted median that starts a
+# Laplace fit (and the 0.3 quantile that starts a Quantile fit) sits on a
+# flat stretch of the L1 objective between two order statistics, where a
+# one-ulp platform difference moves the offset the minimizer returns, and the
+# sign(y - f) gradient carries that through the whole fit.
+N = 201
 SEED = 20261212
 
 
@@ -129,6 +145,14 @@ def _array(value: Any) -> list[float]:
     return [float(v) for v in arr.ravel()]
 
 
+def _numbers(value: Any) -> Any:
+    """Floats, keeping a per-term mapping's keys."""
+    if isinstance(value, dict):
+        return {str(k): _numbers(v) for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
+    arr = np.asarray(value, dtype=np.float64)
+    return float(arr) if arr.ndim == 0 else _array(arr)
+
+
 def _boost_case(family: str, learner_set: str, control: str) -> dict[str, Any]:
     _, fun, rhs = next(s for s in LEARNER_SETS if s[0] == learner_set)
     data = _with_response(family, _base_frame())
@@ -159,22 +183,102 @@ def boost_cases() -> dict[str, Callable[[], dict[str, Any]]]:
     return cases
 
 
-def _lss_case() -> dict[str, Any]:
-    data = _with_response("Gaussian", _base_frame())
-    fit = mb.gamboostLSS(
-        "y ~ bbs(x, df=4) + bbs(z, df=4)",
+# Multi-parameter families: (family, response column) on the shared frame.
+LSS_FAMILIES: dict[str, tuple[Callable[[], Any], str]] = {
+    "GaussianLSS": (lambda: mb.GaussianLSS(), "y"),
+    "StudentTLSS": (lambda: mb.StudentTLSS(), "y"),
+    "GammaLSS": (lambda: mb.GammaLSS(), "pos"),
+    "LogNormalLSS": (lambda: mb.LogNormalLSS(), "pos"),
+    "WeibullLSS": (lambda: mb.WeibullLSS(), "pos"),
+    "NBinomialLSS": (lambda: mb.NBinomialLSS(), "cnt"),
+    "ZIPoLSS": (lambda: mb.ZIPoLSS(), "cnt"),
+    "BetaLSS": (lambda: mb.BetaLSS(), "prop"),
+}
+
+LSS_FITS: dict[str, tuple[str, str]] = {
+    "gamboostLSS": ("gamboostLSS", "bbs(x, df=4) + bbs(z, df=4)"),
+    "glmboostLSS": ("glmboostLSS", "x + z + w"),
+}
+
+
+def _lss_frame() -> pl.DataFrame:
+    """The shared frame with one response of each support an LSS family needs."""
+    frame = _base_frame()
+    rng = np.random.default_rng(SEED + 2)
+    eta = frame["eta"].to_numpy()
+    n = frame.height
+    return frame.with_columns(
+        pl.Series("y", eta + rng.normal(size=n) * (0.4 + 0.2 * np.abs(frame["x"].to_numpy()))),
+        pl.Series("pos", np.exp(0.3 * eta) * rng.gamma(4.0, 0.25, n)),
+        pl.Series("cnt", np.where(rng.uniform(size=n) < 0.2, 0.0, rng.poisson(np.exp(0.3 + 0.5 * eta))).astype(float)),
+        pl.Series("prop", 1.0 / (1.0 + np.exp(-(0.5 * eta + rng.normal(size=n) * 0.5)))),
+    )
+
+
+def _lss_case(family: str, fit_name: str) -> dict[str, Any]:
+    make_family, response = LSS_FAMILIES[family]
+    fun, rhs = LSS_FITS[fit_name]
+    data = _lss_frame()
+    fit = getattr(mb, fun)(
+        f"{response} ~ {rhs}",
+        data,
+        families=make_family(),
+        control=mb.boost_control(mstop=60, nu=0.1),
+    )
+    return {
+        "predict_link": _predictions(fit.predict(newdata=data, type="link")),
+        "risk": _array(fit.risk),
+    }
+
+
+def _gam_case(name: str) -> dict[str, Any]:
+    data = _lss_frame()
+    if name == "gaussian":
+        fit = mb.gam("y ~ bbs(x, df=5) + bbs(z, df=5) + brandom(g)", data)
+    else:
+        fit = mb.gam("cnt ~ bbs(x, df=5) + bbs(z, df=5)", data, family="poisson")
+    return {
+        "predict": _array(fit.predict(data)),
+        "edf": _numbers(fit.edf() if callable(fit.edf) else fit.edf),
+        "reml_score": float(fit.reml_score),
+    }
+
+
+def _gamlss_case() -> dict[str, Any]:
+    data = _lss_frame()
+    fit = mb.gamlss(
+        {"mu": "y ~ bbs(x, df=5) + bbs(z, df=5)", "sigma": "y ~ bbs(x, df=4)"},
+        data,
+        family=mb.GaussianLSS(),
+    )
+    return {name: _array(fit.predict(data, parameter=name)) for name in ("mu", "sigma")}
+
+
+def _gam_refit_case() -> dict[str, Any]:
+    data = _lss_frame()
+    boosted = mb.gamboost(
+        "y ~ bbs(x, df=4) + bbs(z, df=4) + bols(w)",
+        data,
+        control=mb.boost_control(mstop=100, nu=0.1),
+    )
+    refit = mb.gam_refit(boosted)
+    return {
+        "terms": [str(t) for t in refit.terms],
+        "predict": _array(refit.predict(data)),
+        "reml_score": float(refit.reml_score),
+    }
+
+
+def _gamlss_refit_case() -> dict[str, Any]:
+    data = _lss_frame()
+    boosted = mb.gamboostLSS(
+        {"mu": "y ~ bbs(x, df=4) + bbs(z, df=4)", "sigma": "y ~ bbs(x, df=4)"},
         data,
         families=mb.GaussianLSS(),
         control=mb.boost_control(mstop=60, nu=0.1),
     )
-    out: dict[str, Any] = {}
-    pars = fit.predict(newdata=data, type="link")
-    if isinstance(pars, dict):
-        for name, value in pars.items():
-            out[f"predict_link_{name}"] = _array(value)
-    else:
-        out["predict_link"] = _array(pars)
-    return out
+    refit = mb.gamlss_refit(boosted)
+    return {name: _array(refit.predict(data, parameter=name)) for name in ("mu", "sigma")}
 
 
 # Real datasets named in the plan: bodyfat, munichrent and mcycle.
@@ -235,48 +339,115 @@ def _predictions(pred: Any) -> Any:
     return _array(pred)
 
 
+def _uncertainty_case(method: str) -> dict[str, Any]:
+    load, target = DATASETS["bodyfat"]
+    data = load()
+    model = mb.autofit(data, target, surrogate="none", folds=5, seed=SEED, retain_fold_models=method == "fold_ensemble")
+    frame = model.predict_uncertainty(data, method=method)
+    columns = ["mean", "std", "epistemic", "aleatoric", "pred_lower", "pred_upper"]
+    return {column: _array(frame[column]) for column in columns}
+
+
 def all_cases() -> dict[str, Callable[[], dict[str, Any]]]:
     cases = boost_cases()
-    cases["lss/GaussianLSS/bbs/m60_nu01"] = _lss_case
+    for family in LSS_FAMILIES:
+        for fit_name in LSS_FITS:
+            cases[f"lss/{family}/{fit_name}"] = lambda f=family, g=fit_name: _lss_case(f, g)
+    cases["gam/gaussian"] = lambda: _gam_case("gaussian")
+    cases["gam/poisson"] = lambda: _gam_case("poisson")
+    cases["gam/gamlss_GaussianLSS"] = _gamlss_case
+    cases["gam/gam_refit"] = _gam_refit_case
+    cases["gam/gamlss_refit"] = _gamlss_refit_case
     for dataset in DATASETS:
         cases[f"autofit/{dataset}"] = lambda d=dataset: _autofit_case(d)
         cases[f"staged/{dataset}"] = lambda d=dataset: _staged_case(d)
         cases[f"discover/{dataset}"] = lambda d=dataset: _discover_case(d)
+    for method in ("reml", "fold_ensemble"):
+        cases[f"uncertainty/autofit_bodyfat/{method}"] = lambda m=method: _uncertainty_case(m)
     return cases
 
 
-def run_case(fn: Callable[[], dict[str, Any]]) -> dict[str, Any]:
-    """Run one case; a case the current code cannot fit records its error."""
+# Cases the current code cannot fit, each a known bug with its own fix. Only
+# these record an error: any other exception, including one while rewriting
+# the snapshots, fails the run, so a broken import or a new regression cannot
+# be recorded as the expected output. The fix for a bug removes its keys here
+# and records the outputs in the same pull request.
+_SURV_TUPLE = "AttributeError: 'tuple' object has no attribute 'lower'"
+KNOWN_ERRORS: dict[str, str] = {
+    f"boost/{family}/{learner_set}/m80_nu01": _SURV_TUPLE
+    for family in ("Gehan", "Cindex")
+    for learner_set, fun, _ in LEARNER_SETS
+    if fun == "gamboost"
+}
+
+
+class UnexpectedCaseError(RuntimeError):
+    """A case raised an exception that `KNOWN_ERRORS` does not list."""
+
+
+def run_case(key: str, fn: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    """Run one case. Only a listed known bug may record its error."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
             return {"status": "ok", **fn()}
-        except Exception as exc:  # noqa: BLE001 - the error text is the snapshot
-            return {"status": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
+        except Exception as exc:
+            message = f"{type(exc).__name__}: {exc}"
+            expected = KNOWN_ERRORS.get(key)
+            if expected is None or expected not in message:
+                raise UnexpectedCaseError(f"{key} raised {message[:500]}") from exc
+            return {"status": "error", "error": message[:300]}
 
 
-RTOL = 1e-12
-ATOL = 1e-12
+RTOL = 1e-9
+ATOL = 1e-10
 
 
-def compare(expected: dict[str, Any] | None, actual: dict[str, Any]) -> str | None:
-    """Describe the first difference between two snapshots, or return None."""
-    if expected is None:
+def compare(expected: Any, actual: Any, path: str = "") -> str | None:
+    """Describe the first difference between two snapshots, or return None.
+
+    Recurses through dicts and lists; floats compare to `RTOL`/`ATOL`, and
+    everything else (strings, integers, booleans, None) exactly.
+    """
+    where = path or "snapshot"
+    if expected is None and not path:
         return "no recorded snapshot"
-    if set(expected) != set(actual):
-        return f"fields {sorted(expected)} became {sorted(actual)}"
-    for field, want in expected.items():
-        got = actual[field]
-        if isinstance(want, list) and want and isinstance(want[0], float):
-            a, b = np.asarray(want, dtype=np.float64), np.asarray(got, dtype=np.float64)
-            if a.shape != b.shape:
-                return f"{field}: length {a.size} became {b.size}"
-            if not np.allclose(b, a, rtol=RTOL, atol=ATOL, equal_nan=True):
-                i = int(np.argmax(np.abs(b - a)))
-                return f"{field}[{i}]: {a[i]!r} became {b[i]!r}"
-        elif isinstance(want, float):
-            if not np.isclose(got, want, rtol=RTOL, atol=ATOL, equal_nan=True):
-                return f"{field}: {want!r} became {got!r}"
-        elif want != got:
-            return f"{field}: {str(want)[:120]} became {str(got)[:120]}"
+    if isinstance(expected, dict):
+        if not isinstance(actual, dict):
+            return f"{where}: a mapping became {type(actual).__name__}"
+        if set(expected) != set(actual):
+            return f"{where}: fields {sorted(expected)} became {sorted(actual)}"
+        for field in expected:
+            diff = compare(expected[field], actual[field], f"{path}.{field}" if path else field)
+            if diff:
+                return diff
+        return None
+    if isinstance(expected, list):
+        if not isinstance(actual, list):
+            return f"{where}: a list became {type(actual).__name__}"
+        if len(expected) != len(actual):
+            return f"{where}: length {len(expected)} became {len(actual)}"
+        if expected and all(isinstance(v, float) for v in expected):
+            if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in actual):
+                return f"{where}: numbers became {str(actual)[:120]}"
+            a = np.asarray(expected, dtype=np.float64)
+            b = np.asarray(actual, dtype=np.float64)
+            close = np.isclose(b, a, rtol=RTOL, atol=ATOL, equal_nan=True)
+            if not close.all():
+                i = int(np.flatnonzero(~close)[0])
+                return f"{where}[{i}]: {a[i]!r} became {b[i]!r}"
+            return None
+        for i, (want, got) in enumerate(zip(expected, actual, strict=True)):
+            diff = compare(want, got, f"{where}[{i}]")
+            if diff:
+                return diff
+        return None
+    if isinstance(expected, float):
+        if isinstance(actual, bool) or not isinstance(actual, (int, float)):
+            return f"{where}: {expected!r} became {actual!r}"
+        if not np.isclose(actual, expected, rtol=RTOL, atol=ATOL, equal_nan=True):
+            return f"{where}: {expected!r} became {actual!r}"
+        return None
+    if type(expected) is not type(actual) or expected != actual:
+        return f"{where}: {str(expected)[:120]} became {str(actual)[:120]}"
     return None

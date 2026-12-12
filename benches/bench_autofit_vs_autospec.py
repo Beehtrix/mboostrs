@@ -1,7 +1,10 @@
-"""Check the refactoring plan's Decision 1: `autofit` against the `autospec` search.
+"""Compare `autofit` with the `autospec` search before either is retired.
 
-REFACTORING.md retires the `autospec` search in favour of `autofit` and asks,
-before anything is deleted, for the three to be run on the same splits:
+The 0.3.0 clean-up keeps one automatic fit. Which one is decided by this run:
+if `autospec` with ``search="fast"`` beats `autofit` on more than half the
+tables, `autofit` absorbs what makes it win; otherwise the `autospec` search
+is retired. Nothing is deleted before it has run. The three arms, on the same
+splits:
 
 - `autofit`: ``mb.autofit(train, "y", surrogate="none", folds=5, seed=SEED)``,
   the arm of ``bench_frontier_fresh_heldout.py``;

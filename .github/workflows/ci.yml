@@ -273,7 +273,7 @@ jobs:
         if: ${{ !matrix.run && matrix.python-version == '3.12' }}
         # No type checker ran in CI. The baseline records the errors mypy
         # reported when this check was added; a new one fails here, and the
-        # refactoring plan (REFACTORING.md, Phase 7) works the list down.
+        # list is to be worked down to empty.
         # mypy is pinned because each release reports a different set.
         run: |
           pip install "mypy==2.4.1"

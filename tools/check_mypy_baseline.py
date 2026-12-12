@@ -6,8 +6,8 @@
 The baseline (`tools/mypy_baseline.txt`) lists each error once per
 occurrence as `path: [code] message`, without line numbers, so moving code
 does not count as a new error. Fixing an error makes the check print a
-reminder to shrink the baseline; adding one fails it. The refactoring plan
-(REFACTORING.md, Phase 7) works the baseline down to empty.
+reminder to shrink the baseline; adding one fails it. The aim is to work
+the baseline down to empty.
 
 Run it with the mypy version CI pins, because each release reports a
 slightly different set.
@@ -37,6 +37,7 @@ def current_errors() -> Counter[str]:
             "--no-error-summary",
             "--no-pretty",
             "--show-column-numbers",
+            "--show-error-codes",
             "python/mboostrs",
         ],
         cwd=ROOT,
@@ -44,10 +45,18 @@ def current_errors() -> Counter[str]:
         text=True,
     )
     errors: Counter[str] = Counter()
+    unparsed = []
     for line in out.stdout.splitlines():
         m = ERROR.match(line.strip())
         if m:
             errors[f"{m['path']}: [{m['code']}] {m['msg']}"] += 1
+        elif ": error:" in line:
+            unparsed.append(line)
+    if unparsed:
+        # An error line the pattern does not read would otherwise be skipped
+        # whenever other errors are present, and a new error could pass.
+        sys.stderr.write("\n".join(unparsed) + "\n")
+        raise SystemExit(f"{len(unparsed)} mypy error line(s) did not match the expected format")
     if out.returncode not in (0, 1) or (out.returncode == 1 and not errors):
         sys.stderr.write(out.stdout + out.stderr)
         raise SystemExit("mypy did not run cleanly")
