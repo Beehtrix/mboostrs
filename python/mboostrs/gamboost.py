@@ -35,7 +35,7 @@ from mboostrs.cvrisk import (
 )
 from mboostrs.families import (
     _TYPE_DEFAULT,
-    CoxPH,
+    SURVIVAL_FAMILIES,
     Gaussian,
     GaussReg,
     Multinomial,
@@ -47,7 +47,6 @@ from mboostrs.families import (
     prediction_scale_text,
 )
 from mboostrs.families import Loglog as LoglogFam
-from mboostrs.families import Lognormal as LognormalFam
 from mboostrs.families import (
     Weibull as WeibullFam,
 )
@@ -1188,7 +1187,7 @@ class GAMBoostModel(ModelAPIMixin):
                 "product base-learners have no hat matrix; R's AIC.mboost errors "
                 "the same way)."
             )
-        if isinstance(self._family, (CoxPH, WeibullFam, LoglogFam, LognormalFam)):
+        if isinstance(self._family, SURVIVAL_FAMILIES):
             raise NotImplementedError(
                 "aic() is not available for survival families "
                 "(response is a (n, 2) vector; a single residual SS is meaningless)."
@@ -4817,12 +4816,9 @@ class GAMBoostModel(ModelAPIMixin):
         """The grown model via `try_fit_continue`, or `None` when that route is
         unavailable for this fit."""
         from mboostrs.families import (
-            CoxPH,
-            Loglog,
-            Lognormal,
+            SURVIVAL_FAMILIES,
             Multinomial,
             PropOdds,
-            Weibull,
             _family_params,
             _family_rust_name,
         )
@@ -4840,8 +4836,7 @@ class GAMBoostModel(ModelAPIMixin):
             or len(_residual) == 0
             or _fit_gamboost_continue_specs is None
             or _is_vector_offset(self._offset)
-            or isinstance(self._family, (Multinomial, PropOdds,
-                                         CoxPH, Weibull, Loglog, Lognormal))
+            or isinstance(self._family, (Multinomial, PropOdds, *SURVIVAL_FAMILIES))
         ):
             return None
         if any(getattr(spec, "bins", None) is not None for spec in self._learners_spec):
@@ -5387,7 +5382,7 @@ def gamboost(
             distinct[name] = int(np.unique(column[np.isfinite(column)]).size)
         learners, _bin_decisions = resolve_auto_bins(learners, distinct, n_rows)
 
-    is_survival = isinstance(family, CoxPH | WeibullFam | LoglogFam | LognormalFam)
+    is_survival = isinstance(family, SURVIVAL_FAMILIES)
     multinomial_n_classes = None
 
     if is_survival:

@@ -464,6 +464,13 @@ class Cindex:
         self.sigma = check_positive("sigma", sigma)
 
 
+# The families whose response is ``Surv(time, event)``. The fit concatenates
+# the two columns into one ``[time, event]`` vector, so code that reads the
+# response, the residual or the hat-matrix trace checks membership here
+# rather than listing the classes, which is how Gehan and Cindex were missed.
+SURVIVAL_FAMILIES = (CoxPH, Weibull, Loglog, Lognormal, Gehan, Cindex)
+
+
 __all__ = [
     "Gaussian", "Binomial", "Poisson", "Laplace", "GammaReg", "GaussReg",
     "AdaExp", "Quantile", "Expectile", "Huber", "NBinomial", "Hurdle", "PropOdds",
