@@ -95,19 +95,6 @@ def test_structured_held_out_mask_preserves_unused_rows(preprocessing):
     assert np.max(result.risk_matrix) < 100
 
 
-def test_refitted_cv_budget_and_truncation():
-    from mboostrs._workflow import Workflow
-
-    data = _data(mb.Gaussian())
-    model = mb.glmboost("y ~ scale(x)", data, control=mb.boost_control(8))
-    folds = (np.arange(36)[:, None] % 2 != np.arange(2)).astype(float)
-    with Workflow(mb.CostBudget(fits=2)) as workflow:
-        result = model.cvrisk(folds=folds, preprocessing="refit", at_mstop=4)
-    assert workflow.report()["fit_charges"] == 2
-    assert result.preprocessing == "refit"
-    assert list(result.grid) == list(range(5))
-
-
 def test_preprocessing_refusals():
     with pytest.raises(ValueError, match="fixed.*refit"):
         check_preprocessing("all-data")

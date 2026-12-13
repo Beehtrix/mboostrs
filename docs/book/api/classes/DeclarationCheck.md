@@ -25,7 +25,7 @@ rule that maps measurements to a verdict is in `evidence["rule"]`.
 `agreement` is one sentence, phrased as agreement or disagreement with the
 fitted association. `evidence` holds the measured numbers.
 
-Source: [`python/mboostrs/declarations.py` lines 92-123](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/declarations.py#L92-L123)
+Source: [`python/mboostrs/declarations.py` lines 90-121](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/declarations.py#L90-L121)
 
 ## Members
 
@@ -45,4 +45,4 @@ DeclarationCheck.to_dict(*, include_arrays=False) -> dict
 A JSON-safe record. The average curve of a shape test is an array;
 it is left out unless `include_arrays=True`.
 
-Source: [`python/mboostrs/declarations.py` lines 114-120](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/declarations.py#L114-L120)
+Source: [`python/mboostrs/declarations.py` lines 112-118](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/declarations.py#L112-L118)

@@ -83,48 +83,6 @@ def test_c1_bbs_quantile_binned_matches_unbinned_and_supports_binomial_and_lss()
     assert np.all(np.isfinite(preds["sigma"])) and np.all(preds["sigma"] > 0.0)
 
 
-def test_c1_fast_autospec_non_gaussian_uses_bins_and_completes_cleanly():
-    rng = np.random.default_rng(321)
-    n = 900
-    x1 = rng.normal(size=n)
-    x2 = rng.normal(size=n)
-    x3 = rng.normal(size=n)
-    eta = 1.1 * np.sin(x1) + 0.8 * x2 - 0.5 * x3
-    y = rng.binomial(1, 1.0 / (1.0 + np.exp(-eta))).astype(float)
-    data = {"y": y, "x1": x1, "x2": x2, "x3": x3}
-
-    rec = mb.autospec(data, "y", family=mb.Binomial(), budget=40, search="fast", seed=0)
-    assert rec.mstop >= 1
-    assert isinstance(rec.family, mb.Binomial)
-
-
-def test_c4_fast_autospec_binary_separable_tree_adopts_line_search():
-    rng = np.random.default_rng(424)
-    n = 900
-    x1 = rng.normal(size=n)
-    x2 = rng.normal(size=n)
-    x3 = rng.normal(size=n)
-    margin = 2.0 * (x1 * x2 > 0).astype(float) - 1.0 + 0.6 * np.sin(x3)
-    y = (margin > 0).astype(float)
-    data = {"y": y, "x1": x1, "x2": x2, "x3": x3}
-
-    rec = mb.autospec(
-        data,
-        "y",
-        family=mb.Binomial(),
-        budget=64,
-        search="fast",
-        residual_tree=True,
-        seed=0,
-    )
-    assert "btree(" in rec.formula
-    assert rec.control.step == "line_search"
-    model = rec.fit(data)
-    probs = np.asarray(model.predict(data, type="response"), dtype=float)
-    acc = float(np.mean((probs >= 0.5) == (y == 1.0)))
-    assert acc > 0.90
-
-
 # ─── C3: Regularized Btree (lambda_leaf, deterministic colsample) ────────────
 
 

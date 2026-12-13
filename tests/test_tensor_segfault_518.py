@@ -12,8 +12,8 @@ import numpy as np
 import polars as pl
 
 import mboostrs as mb
-from mboostrs._autospec import _control
-from mboostrs.autospec import _infer_family
+from mboostrs._probe import _control
+from mboostrs._screen import _infer_family
 
 
 def test_tensor_product_bbs_does_not_segfault():

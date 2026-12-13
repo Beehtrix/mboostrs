@@ -72,7 +72,7 @@ a positive gain are then added together in one more refit.
   its family.
 - `data` (polars or pandas DataFrame, or a mapping of column to values): The training rows. Every column the formula reads must be present and
   complete: missing values raise, as they do in `gamboost`.
-- `family` (Family, optional): The loss. `None` infers it from the response as `autospec` does.
+- `family` (Family, optional): The loss. `None` infers it from the response, as `mboostrs.discover` does.
 - `folds` (int, default 5): Number of folds. Without `time=` the folds are a random k-fold split
   with `seed`. With `time=` they are rolling-origin blocks: fold `b`
   trains on the rows before its block and is scored on the block, so
@@ -146,4 +146,4 @@ res.candidates          # ranked candidate terms, with measured gains
 ```
 
 
-Source: [`python/mboostrs/reference_gap.py` lines 726-1082](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/reference_gap.py#L726-L1082)
+Source: [`python/mboostrs/reference_gap.py` lines 722-1078](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/reference_gap.py#L722-L1078)

@@ -7,26 +7,8 @@ module collects the candidates a source records, fits every one of them on one
 shared fold partition, and reports each one's out-of-fold score and its paired
 gap to the selected specification, with the standard error of that gap.
 
-Sources
--------
-``SearchSession``
-    Candidates are the right-hand sides of its ``set_spec`` and ``adopt``
-    actions, the rows of its ``compare`` actions, and the ``candidate_rhs``
-    leads of its screening actions. Families come from ``set_family``. The
-    partition is the session's own fold scheme.
-exported transcript (``SearchSession.export_transcript()``)
-    The same candidates, read from the record. The record holds no training
-    rows, so the transcript must be passed with the training data it was made
-    from; the data are checked against its fingerprint. The partition is
-    rebuilt from the recorded fold count and seed and checked against the
-    recorded fold fingerprint. A family is rebuilt from its class name with
-    default arguments, and refused unless its fingerprint matches the recorded
-    one.
-``autospec`` recommendation
-    The recommended formula, its shape probes (each column's incumbent term and
-    the alternatives it was scored against), the rejected interactions, the
-    dropped terms, and the family alternative the family probe measured.
-    No partition is recorded, so one 5-fold partition is built from ``seed``.
+Source
+------
 ``mb.discover`` result
     The draft, every leave-one-out set of the backward elimination, the
     interaction candidates and the log-scale candidates, replayed from the
@@ -49,13 +31,9 @@ the mean squared error on the response scale, and the result says so.
 Declared and raised choices
 ---------------------------
 Each candidate records whether it was written down before any observed result
-(a screen, a comparison, a probe) or was raised by one. Under a
-``SearchSession`` a candidate is declared when it appears before the first
-measured or screening row of the transcript. Under ``discover`` the draft and
-its first leave-one-out set are declared; the later elimination rounds, the
-interaction candidates and the log-scale candidates are raised. Under
-``autospec`` the default shapes and the family are declared when no family
-probe ran; the probes' alternatives are raised. A curve with any raised
+(a screen, a comparison, a probe) or was raised by one. The draft and its
+first leave-one-out set are declared; the later elimination rounds, the
+interaction candidates and the log-scale candidates are raised. A curve with any raised
 candidate is labelled post hoc. Each row carries an origin for its family,
 its shape (the right-hand side) and its transform terms, and the fold scheme,
 which is always declared.
@@ -86,30 +64,28 @@ Example
 >>> x = rng.uniform(-2, 2, 200)
 >>> data = pl.DataFrame({"x": x, "z": rng.normal(size=200),
 ...                      "y": np.sin(x) + rng.normal(0, 0.3, 200)})
->>> session = mb.SearchSession(data, "y", family=mb.Gaussian(), score="mse", folds=5)
->>> session.run("set_spec", rhs="bbs(x, df=4)")  # doctest: +SKIP
->>> session.run("compare", candidates={"add z": "bbs(x, df=4) + bols(z)"})  # doctest: +SKIP
->>> curve = mb.specification_curve(session, data, "y")  # doctest: +SKIP
+>>> result = mb.discover(data, "y")  # doctest: +SKIP
+>>> curve = mb.specification_curve(result, data, "y")  # doctest: +SKIP
 >>> curve.records[0]["specification"]  # doctest: +SKIP
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 
 import numpy as np
 import polars as pl
 
-from mboostrs._names import partition_tilde
+from mboostrs._frame import column_names, read_column
 from mboostrs._output import json_safe, output_frame
 from mboostrs._validate import check_fit_budget, check_int_at_least
 from mboostrs.cost import estimate_cost
 from mboostrs.explore import _paired_se, _partitions, compare_specifications, split_terms
 from mboostrs.formula import term_variables
-from mboostrs.policy import _data_fingerprint, _fingerprint, _policy_folds
 
 __all__ = ["SpecificationCurve", "specification_curve"]
 
@@ -265,15 +241,11 @@ def specification_curve(source, data, response, *, budget=None, seed=0, output="
 
     Parameters
     ----------
-    source : SearchSession, dict, SpecRecommendation or DiscoveryResult
-        The record to read the candidates from: a live
-        :class:`~mboostrs.SearchSession`, the dict from its
-        ``export_transcript()``, the recommendation returned by
-        :func:`~mboostrs.autospec`, or the result of :func:`~mboostrs.discover`.
-        See the module notes for what each source contributes.
+    source : DiscoveryResult
+        The result of :func:`~mboostrs.discover` to read the candidates from.
+        See the module notes for what it contributes.
     data : polars or pandas DataFrame, or a mapping of column to values
-        The training rows the source was built on. A session or transcript
-        refuses data whose fingerprint differs from the one it recorded.
+        The training rows the source was built on.
     response : str
         Name of the response column.
     budget : int, optional
@@ -282,9 +254,7 @@ def specification_curve(source, data, response, *, budget=None, seed=0, output="
         scored, and a curve over the budget is refused with the count it would
         need. ``None`` means no limit.
     seed : int, default 0
-        Seed of the fold partition for a source that records none (an
-        ``autospec`` recommendation), and of the sign-flip draws when they are
-        sampled.
+        Seed of the sign-flip draws when they are sampled.
     output : {"auto", "polars", "pandas", "records"}, default "auto"
         The type of ``SpecificationCurve.rows``. ``"auto"`` gives a polars
         frame when polars is installed, which it always is.
@@ -298,11 +268,10 @@ def specification_curve(source, data, response, *, budget=None, seed=0, output="
     Raises
     ------
     ValueError
-        When the data do not match the source, the source has no selected
-        specification, its record lacks what is needed to rebuild its folds, or
-        the curve needs more fits than ``budget``.
+        When the source has no decision log or the curve needs more fits than
+        ``budget``.
     TypeError
-        When ``source`` is none of the four kinds above.
+        When ``source`` is not a ``discover`` result.
 
     Notes
     -----
@@ -313,20 +282,19 @@ def specification_curve(source, data, response, *, budget=None, seed=0, output="
     Candidates are not tuned: a candidate scores at the source's stopping
     iteration. Response transforms (``log`` or ``log1p`` of the response) are
     not in the curve, because they change the target that every candidate is
-    scored on; :meth:`~mboostrs.SearchSession.run` with ``response_probe``
-    measures them separately.
+    scored on.
 
     Examples
     --------
-    Scoring the candidates of an ``autospec`` recommendation:
+    Scoring the candidates a ``discover`` run compared:
 
     >>> import numpy as np, polars as pl, mboostrs as mb
     >>> rng = np.random.default_rng(0)
     >>> x = rng.uniform(-2, 2, 200)
     >>> data = pl.DataFrame({"x": x, "junk": rng.normal(size=200),
     ...                      "y": np.sin(x) + rng.normal(0, 0.3, 200)})
-    >>> rec = mb.autospec(data, "y", budget=150)
-    >>> curve = mb.specification_curve(rec, data, "y", budget=200)
+    >>> result = mb.discover(data, "y")
+    >>> curve = mb.specification_curve(result, data, "y", budget=200)
     >>> sum(row["role"] == "selected" for row in curve.records)
     1
     """
@@ -387,162 +355,12 @@ def specification_curve(source, data, response, *, budget=None, seed=0, output="
 
 
 def _read_source(source, data, response, seed):
-    from mboostrs._autospec import SpecRecommendation
     from mboostrs.discover import DiscoveryResult
-    from mboostrs.search_session import SearchSession
 
-    if isinstance(source, SearchSession):
-        return _read_session(source, data, response)
-    if isinstance(source, Mapping) and source.get("kind") == "search_transcript":
-        return _read_transcript(source, data, response)
-    if isinstance(source, SpecRecommendation):
-        return _read_autospec(source, data, response, seed)
     if isinstance(source, DiscoveryResult):
         return _read_discover(source, data, response)
-    raise TypeError(
-        "source must be a SearchSession, the dict from its export_transcript(), an "
-        "autospec recommendation or a mb.discover result, not "
-        f"{type(source).__name__}")
+    raise TypeError(f"source must be a mb.discover result, not {type(source).__name__}")
 
-
-def _read_session(session, data, response):
-    if response != session.response:
-        raise ValueError(f"the session searched response {session.response!r}, not {response!r}")
-    if _data_fingerprint(data) != session.data_id:
-        raise ValueError(
-            "the data differ from the rows the session searched; pass the training frame "
-            "the session was opened on")
-    if session.spec is None:
-        raise ValueError(
-            "the session has no selected specification; set one with set_spec, or adopt a "
-            "candidate, before calling specification_curve")
-    rows = [(evidence.action, evidence.status, evidence.summary,
-             evidence.value if evidence.action == "set_family" else None)
-            for evidence in session.evidence]
-    candidates = _walk(rows, session._opening_family)
-    notes = []
-    if session.evidence and any(e.action == "autospec" for e in session.evidence):
-        notes.append("autospec actions run inside the session are not enumerated; pass the "
-                     "autospec recommendation as the source to score its candidates")
-    return _Plan(
-        kind="search_session", response=response, candidates=candidates,
-        selected=_Candidate(session.family, session.spec, declared=False),
-        mstop=int(session.mstop), nu=float(session.nu),
-        unseen_levels=session.unseen_levels, score=session.score,
-        score_parameter=session.score_parameter, weights=session.weights,
-        folds=session.folds, groups=tuple(session.groups), seed=int(session.seed),
-        notes=notes)
-
-
-def _read_transcript(record, data, response):
-    if record.get("version") != 1:
-        raise ValueError("unsupported search transcript version")
-    if record["response"] != response:
-        raise ValueError(f"the transcript searched response {record['response']!r}, "
-                         f"not {response!r}")
-    if _data_fingerprint(data) != record["data_id"]:
-        raise ValueError("the data differ from the rows the transcript was made from; pass "
-                         "the training frame it was made from")
-    if record.get("spec") is None:
-        raise ValueError("the transcript has no selected specification")
-    if "fold_count" not in record or "seed" not in record or "family_id" not in record:
-        raise ValueError(
-            "this transcript predates the fields that rebuild its fold partition and family "
-            "(fold_count, seed, family_id); export it again from the SearchSession")
-    if record.get("weighted"):
-        raise ValueError("a weighted transcript does not record its weights; pass the "
-                         "SearchSession, or a checkpoint with its weights")
-    if record["fold_count"] is None:
-        raise ValueError("the session was opened with a fold scheme object, which a "
-                         "transcript cannot rebuild; pass the SearchSession")
-    rows = []
-    for row in record["evidence"]:
-        summary = row["summary"]
-        family = (_family_from_record(summary.get("family"), summary.get("family_id"))
-                  if row["action"] == "set_family" else None)
-        rows.append((row["action"], row["status"], summary, family))
-    opening = _family_from_record(record.get("opening_family"),
-                                  record.get("opening_family_id"))
-    candidates = _walk(rows, opening)
-    folds = _policy_folds(data, response, int(record["fold_count"]),
-                          tuple(record["groups"]), int(record["seed"]), None)
-    if _fingerprint(folds) != record["fold_id"]:
-        raise ValueError("the partition rebuilt from the transcript's fold count and seed "
-                         "does not match its fold fingerprint; pass the SearchSession")
-    selected_family = _family_from_record(record.get("family"), record.get("family_id"))
-    return _Plan(
-        kind="search_transcript", response=response, candidates=candidates,
-        selected=_Candidate(selected_family, record["spec"], declared=False),
-        mstop=int(record["mstop"]), nu=float(record["nu"]),
-        unseen_levels=record["unseen_levels"], score=record["score"],
-        score_parameter=record["score_parameter"], folds=folds,
-        groups=tuple(record["groups"]), seed=int(record["seed"]),
-        notes=["families are rebuilt from the transcript's class names with default "
-               "arguments; the fingerprint check confirms each one"])
-
-
-def _read_autospec(rec, data, response, seed):
-    from mboostrs.families import GammaReg, Gaussian
-
-    if getattr(rec.family, "param_names", None) is not None:
-        raise ValueError(
-            "specification_curve does not score a distributional autospec recommendation "
-            "yet; pass the SearchSession or the discover result that produced it")
-    evidence = rec.evidence
-    selected_terms = split_terms(partition_tilde(rec.formula)[2])
-    probed = "family" in evidence
-    family = rec.family
-    candidates = []
-
-    shape_rows = tuple(evidence.get("shapes", ()))
-    chosen_terms = {}
-    incumbent_terms = {}
-    for row in shape_rows:
-        scores = {s.shape: s.term for s in row.scores}
-        chosen_terms[row.column] = scores.get(row.chosen)
-        incumbent_terms[row.column] = scores.get(row.incumbent)
-
-    def replace(terms, old, new):
-        return [new if term == old else term for term in terms]
-
-    if not probed:
-        default_terms = list(selected_terms)
-        for column in chosen_terms:
-            if chosen_terms[column] and incumbent_terms[column]:
-                default_terms = replace(default_terms, chosen_terms[column],
-                                        incumbent_terms[column])
-        candidates.append(_Candidate(family, _join(default_terms), declared=True))
-    for row in shape_rows:
-        for score in row.scores:
-            chosen = chosen_terms.get(row.column)
-            if chosen is None or score.term == chosen or chosen not in selected_terms:
-                continue
-            candidates.append(_Candidate(
-                family, _join(replace(selected_terms, chosen, score.term)), declared=False))
-    deselect = evidence.get("deselect")
-    if deselect is not None and getattr(deselect, "dropped", ()):
-        dropped = {term for term, _share in deselect.dropped}
-        candidates.append(_Candidate(
-            family, _join([t for t in selected_terms if t not in dropped]), declared=False))
-    for rejected in evidence.get("rejected_interactions", ()):
-        term = rejected[0]
-        candidates.append(_Candidate(family, _join(selected_terms + [term]), declared=False))
-    family_row = evidence.get("family")
-    if family_row is not None and np.isfinite(getattr(family_row, "gamma_mse", np.nan)):
-        other = (Gaussian() if isinstance(family, GammaReg) else
-                 GammaReg() if isinstance(family, Gaussian) else None)
-        if other is not None:
-            candidates.append(_Candidate(other, _join(selected_terms), declared=False))
-    notes = [f"the recommendation records no fold partition: the curve builds one 5-fold "
-             f"partition from seed={seed}"]
-    if probed:
-        notes.append("the family probe ran, so no default specification is declared: the "
-                     "incumbent family is not recorded")
-    return _Plan(
-        kind="autospec", response=response, candidates=candidates,
-        selected=_Candidate(family, _join(selected_terms), declared=False),
-        mstop=int(rec.mstop), nu=float(getattr(rec.control, "nu", 0.1) or 0.1),
-        fold_count=5, seed=int(seed), notes=notes)
 
 
 def _read_discover(result, data, response):
@@ -625,56 +443,74 @@ def _read_discover(result, data, response):
                "with every column the candidates use"])
 
 
-def _walk(rows, opening_family):
-    """Candidates in the order the search wrote them down.
-
-    ``rows`` holds ``(action, status, summary, family)`` per evidence row, with
-    the family already resolved for a ``set_family`` row. A candidate is declared
-    when no observed result precedes the row that wrote it down; a candidate a
-    screen proposes is raised, because the screen is itself an observed result.
-    """
-    candidates = []
-    family = opening_family
-    observed = False
-    for action, status, summary, value in rows:
-        before = observed
-        if action == "set_family":
-            family = value
-        elif action == "set_spec":
-            candidates.append(_Candidate(family, summary["spec"], declared=not before))
-        elif action == "compare" and status == "measured":
-            for row in summary.get("rows", ()):
-                candidates.append(_Candidate(family, row["rhs"], declared=not before))
-        elif action == "adopt":
-            candidates.append(_Candidate(family, summary["spec"], declared=not before))
-        if status == "screening_only":
-            for lead in summary.get("leads", ()):
-                if "candidate_rhs" in lead:
-                    candidates.append(_Candidate(family, lead["candidate_rhs"], declared=False))
-        if status in _OBSERVED:
-            observed = True
-    return candidates
 
 
-def _family_from_record(name, family_id):
-    """A family rebuilt from its class name, accepted only if its fingerprint matches."""
-    if name is None:
-        return None
-    from mboostrs import families, gamlss
+def _cache_value(value):
+    """Encode supported configuration by value; refuse opaque mutable state."""
+    if value is None or isinstance(value, (str, bool, int, float)):
+        return [type(value).__name__, value]
+    if isinstance(value, np.generic):
+        return _cache_value(value.item())
+    if isinstance(value, np.ndarray):
+        if value.dtype.hasobject:
+            payload = _cache_value(value.tolist())
+        else:
+            payload = hashlib.blake2b(value.tobytes(), digest_size=32).hexdigest()
+        return ["array", value.dtype.str, list(value.shape), payload]
+    if isinstance(value, Mapping):
+        pairs = [(_cache_value(k), _cache_value(v)) for k, v in value.items()]
+        return ["mapping", sorted(pairs, key=lambda pair: json.dumps(pair[0]))]
+    if isinstance(value, (tuple, list)):
+        return [type(value).__name__, [_cache_value(v) for v in value]]
+    cls = type(value)
+    kind = f"{cls.__module__}.{cls.__qualname__}"
+    if is_dataclass(value) and not isinstance(value, type):
+        return [kind, _cache_value({f.name: getattr(value, f.name) for f in fields(value)})]
+    # A family's identity is its class and settings; a setting that is not a
+    # plain value (a callable, an opaque object) still refuses below.
+    if cls.__module__ in ("mboostrs.families", "mboostrs.gamlss"):
+        return [kind, _cache_value(vars(value))]
+    raise TypeError(f"cache cannot fingerprint {kind}")
 
-    cls = getattr(families, name, None) or getattr(gamlss, name, None)
-    if not isinstance(cls, type):
-        raise ValueError(f"the transcript names family {name!r}, which specification_curve "
-                         "cannot construct; pass the SearchSession")
-    try:
-        family = cls()
-    except TypeError as exc:
-        raise ValueError(f"family {name} needs arguments the transcript does not record; "
-                         "pass the SearchSession") from exc
-    if _fingerprint(family) != family_id:
-        raise ValueError(f"family {name} was set with arguments the transcript does not "
-                         "record; pass the SearchSession")
-    return family
+
+def _fingerprint(value):
+    encoded = json.dumps(_cache_value(value), separators=(",", ":"), ensure_ascii=True)
+    return hashlib.blake2b(encoded.encode("utf-8"), digest_size=32).hexdigest()
+
+
+def _policy_folds(data, response, folds, groups, seed, weights):
+    """Materialize one validation design for discovery, tuning and scoring."""
+    from mboostrs import _rust
+    from mboostrs.explore import _evaluation_weights, _folds
+    from mboostrs.folds import FoldScheme, grouped_folds
+
+    n = len(data[response])
+    if set(groups) - (set(column_names(data)) - {response}):
+        raise ValueError("groups must name predictor columns")
+    count = folds is None or isinstance(folds, (int, float, np.integer, np.floating))
+    if groups and count:
+        base = _evaluation_weights(n, 5, weights)
+        encoded = []
+        for name in groups:
+            if read_column(data, name).n_missing:
+                raise ValueError(f"group column {name!r} has missing labels; supply an explicit fold design")
+            labels = {}
+            encoded.append([labels.setdefault(value, len(labels)) for value in np.asarray(data[name]).tolist()])
+        positive = base > 0
+        connected = _rust.group_components(np.ascontiguousarray(np.column_stack(encoded)[positive], dtype=float))
+        codes = np.full(n, -1, dtype=int)
+        codes[positive] = connected
+        count = min(5, len(set(connected))) if folds is None else folds
+        return grouped_folds(codes, B=count, seed=seed, weights=base)
+    folds = 5 if folds is None else folds
+    base = _evaluation_weights(n, folds, weights)
+    parts = _folds(n, folds, seed, base)  # validate explicit schemes as well
+    if isinstance(folds, FoldScheme):
+        return folds
+    return FoldScheme(
+        np.column_stack([w for _, _, w in parts]), np.column_stack([h for _, h, _ in parts]),
+        scheme=f"policy {len(parts)}-fold" if count else "policy supplied folds",
+        seed=seed, base_weights=base)
 
 
 # ---------------------------------------------------------------------------
@@ -764,7 +600,7 @@ def _common_rows(frame, plan, variables, response):
     if weights is not None and np.ndim(weights) > 0:
         weights = np.asarray(weights, dtype=float)[keep]
     if plan.folds is not None:
-        from mboostrs.autospec import _scheme_rows
+        from mboostrs._screen import _scheme_rows
 
         folds = _scheme_rows(plan.folds, np.flatnonzero(keep)) if excluded else plan.folds
     else:

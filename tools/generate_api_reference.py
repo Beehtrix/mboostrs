@@ -127,7 +127,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "scale_absorption", "ScaleAbsorption")),
     ("Choosing a specification", "Compare candidate families and terms using the specified folds and scoring rules.",
      lambda name, obj: name in (
-         "autospec", "OrderedCategoryWarning", "check_declarations", "DeclarationCheck", "classify_columns", "column_screen", "insights", "Finding", "discover", "DiscoveryResult", "agent_guide", "api_card", "install_skill", "suggest_terms", "term_report", "cv_risk",
+         "check_declarations", "DeclarationCheck", "classify_columns", "column_screen", "insights", "Finding", "discover", "DiscoveryResult", "agent_guide", "api_card", "install_skill", "suggest_terms", "term_report", "cv_risk",
          "compare_specifications", "suggest_specifications", "sensitivity",
          "estimate_cost",
          "holdout",
@@ -137,9 +137,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "expand_interactions",
          "expand_formula", "parse_formula", "parse_gamboost_formula",
          "label_evidence", "LabelEvidence", "pair_term_for", "select_capacity", "CapacitySelection", "reference_gap", "ReferenceGapResult",
-         "auto_policy", "CostBudget", "Spent", "FitCache", "PolicyResult", "PairedTest",
-         "modeler_loop", "ModelerResult", "SpecificationJudgment", "LLMJudge", "Transcript",
-         "open_search", "SearchSession", "SearchEvidence",
+         "LLMJudge",
          "specification_curve", "SpecificationCurve")),
     ("Model selection and comparison", "Compare fitted losses, information criteria, and model summaries.",
      lambda name, obj: name in (
@@ -167,8 +165,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
     ("Persistence and reporting", "Save fitted models, inspect recorded decisions, and report predictions.",
-     lambda name, obj: name in ("report", "DecisionTrail", "reproduce", "ReproductionResult",
-                                "save_model", "load_model", "dump_result_json", "load_result_json", "ExecutionReport",
+     lambda name, obj: name in ("save_model", "load_model", "dump_result_json", "load_result_json", "ExecutionReport",
                                 "PathRow", "build_info", "provenance", "llm_describe", "digest",
                                 "llm_explain_prompt")),
     ("Capabilities", "List supported operations and the tests used to validate them.",
@@ -201,22 +198,10 @@ EXAMPLES: dict[str, str] = {
         '    ci = mb.conformal_interval(model, newdata=new_df, method="split")\n'
         'ci.reliability["status"]'
     ),
-    "reproduce": (
-        'fitted = mb.fit(df, "y", seed=0)\n'
-        'check = mb.reproduce(fitted.trail, df)\n'
-        'check.matched, check.prediction_sha256'
-    ),
-    "ReproductionResult": 'check.matched, check.differences, check.report[:120]',
-    "CostBudget": 'budget = mb.CostBudget(fits=100, seconds=60)',
-    "open_search": (
-        'df = mb.datasets.bodyfat()\n'
-        'session = mb.open_search(df, "DEXfat", family=mb.Gaussian(),\n'
-        '                         folds=3, score="mse", budget=mb.CostBudget(fits=60))\n'
-        'session.state()'
-    ),
-    "SearchSession": 'session.state()["available_actions"]',
     "specification_curve": (
-        'curve = mb.specification_curve(session, df, "DEXfat", budget=200)\n'
+        'df = mb.datasets.bodyfat()\n'
+        'result = mb.discover(df, "DEXfat")\n'
+        'curve = mb.specification_curve(result, df, "DEXfat", budget=200)\n'
         'curve.rows  # one row per specification: gap to the selected one, with its paired SE'
     ),
     "select_capacity": (
@@ -230,17 +215,6 @@ EXAMPLES: dict[str, str] = {
         '             # fold SE, whether it was selected, and why it was built'
     ),
     "SpecificationCurve": 'curve.joint_test["p_value"], curve.label',
-    "SearchEvidence": 'evidence = session.run("classify")\nevidence.action, evidence.value',
-    "auto_policy": (
-        'df = mb.datasets.bodyfat()\n'
-        'result = mb.auto_policy(df, "DEXfat", family=mb.Gaussian(),\n'
-        '                        folds=3, budget=mb.CostBudget(fits=100))'
-    ),
-    "modeler_loop": (
-        'df = mb.datasets.bodyfat()\n'
-        'result = mb.modeler_loop(df, "DEXfat", family=mb.Gaussian(),\n'
-        '                         max_rounds=1, workflow_budget=mb.CostBudget(fits=100))'
-    ),
     "CausalSpec": 'design = mb.CausalSpec(\n'
                   '    treatment="treated", outcome="outcome",\n'
                   '    covariates=("age", "baseline"), estimand="ate",\n'
@@ -339,18 +313,16 @@ EXAMPLES: dict[str, str] = {
                 '                   data=df)',
     "check_declarations": (
         'df = mb.datasets.bodyfat()\n'
-        'rec = mb.autospec(df, "DEXfat", monotone={"waistcirc": "increasing"})\n'
-        'mb.check_declarations(rec, df, folds=3)'
+        'fit = mb.gamboost("DEXfat ~ bmono(waistcirc, constraint=increasing) + bbs(hipcirc)",\n'
+        '                  data=df)\n'
+        'mb.check_declarations(fit, df, folds=3)'
     ),
     "DeclarationCheck": (
         'df = mb.datasets.bodyfat()\n'
-        'rec = mb.autospec(df, "DEXfat", monotone={"waistcirc": "increasing"})\n'
-        'mb.check_declarations(rec, df, folds=3)[0].verdict'
+        'fit = mb.gamboost("DEXfat ~ bmono(waistcirc, constraint=increasing) + bbs(hipcirc)",\n'
+        '                  data=df)\n'
+        'mb.check_declarations(fit, df, folds=3)[0].verdict'
     ),
-    "autospec": 'df = mb.datasets.bodyfat()\n'
-                'formula, learners, family, mstop = mb.autospec(df, "DEXfat")\n'
-                'fit = mb.gamboost(formula, data=df, learners=learners,\n'
-                '                   family=family, control=mb.boost_control(mstop))',
     "glmboostLSS": 'df = mb.datasets.heteroscedastic_lss()\n'
                    'fit = mb.glmboostLSS("y ~ bols(x1) + bols(x2)", data=df,\n'
                    '                     families=mb.GaussianLSS())',

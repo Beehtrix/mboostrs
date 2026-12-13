@@ -2,11 +2,9 @@
 
 import urllib.request
 
-import numpy as np
 import polars as pl
 import pytest
 
-import mboostrs as mb
 from mboostrs._errors import MboostrsRuntimeError
 from mboostrs._workflow import Workflow, call_fit
 
@@ -30,7 +28,7 @@ def test_a_native_panic_becomes_a_runtime_error():
 
 
 def test_a_native_panic_inside_a_workflow_becomes_a_runtime_error():
-    from mboostrs.search_session import CostBudget
+    from mboostrs._workflow import CostBudget
 
     with Workflow(CostBudget()), pytest.raises(MboostrsRuntimeError) as info:
         call_fit(_panics)
@@ -62,9 +60,3 @@ def meuse():
     )
 
 
-def test_autospec_on_meuse_log_zinc_completes(meuse):
-    """Round-2 benchmark split 1 aborted the process from the GammaLSS probe."""
-    order = np.random.default_rng(1).permutation(meuse.height)
-    train = meuse[order[: int(round(meuse.height * 0.8))]].select(["log_zinc", "x", "y", "dist", "elev", "ffreq", "soil", "lime"])
-    rec = mb.autospec(train, "log_zinc", budget=200, seed=0, coordinates=("x", "y"))
-    assert "log_zinc ~" in rec.formula

@@ -75,70 +75,7 @@ def test_classify_columns_uses_the_response_to_read_a_many_level_code():
     assert kinds["g"].kind == "continuous"
 
 
-def test_autospec_fits_the_code_as_groups_and_names_the_fold_design_it_needs():
-    rec = mb.autospec(_coded_groups(), "y")
-    assert "brandom(g" in rec.formula
-    findings = [h for h in rec.hygiene if h.kind == "integer-labels"]
-    assert findings
-    # The grouping is detected, not left to the caller: the folds hold
-    # whole groups out without a groups= declaration.
-    assert "detected as a grouping" in findings[0].consequence
-    assert "hold whole groups out" in findings[0].consequence
-
-
-def test_group_structure_is_detected_without_a_groups_declaration():
-    """A column the terms fit as a group names the folds on its own: random
-    folds would score rows whose group the fit has seen."""
-    frame = _coded_groups(n=600, k=20)
-    rec = mb.autospec(frame, "y", budget=60, mstop=100)
-    assert rec.groups == ()
-    assert "grouped folds" in rec.folds_description
-    assert "g" in rec.folds_description
-    assert rec.fits > 0
-
-
-def test_a_groups_declaration_holds_whole_groups_out_in_every_probe():
-    frame = _coded_groups(n=600, k=20)
-    rec = mb.autospec(frame, "y", budget=60, mstop=100, groups="g")
-    assert "brandom(g" in rec.formula
-    assert rec.groups == ("g",)
-    assert "grouped folds" in rec.folds_description
-    assert rec.report().splitlines()[2].startswith("folds: ")
-    finding = [h for h in rec.hygiene if h.kind == "integer-labels"]
-    assert finding and "declared as groups" in finding[0].consequence
-
-
-def test_a_groups_declaration_naming_an_unknown_column_is_refused():
-    with pytest.raises(ValueError, match="groups= names 'nope'"):
-        mb.autospec(_coded_groups(n=300), "y", groups="nope")
-
-
 # ─── step count ─────────────────────────────────────────────────────────
-
-
-def test_the_mstop_probe_extends_a_grid_whose_risk_is_still_falling():
-    rng = np.random.default_rng(4)
-    n = 300
-    x = rng.uniform(-3, 3, size=n)
-    data = {"x": x, "y": np.sin(1.5 * x) * 3 + rng.normal(scale=0.2, size=n)}
-    rec = mb.autospec(data, "y", budget=400, mstop=100)
-    row = rec.evidence["mstop"]
-    assert "extended" in row.sentence
-    assert len(row.grid) > 201
-
-
-def test_a_budget_without_room_for_an_extension_does_not_extend():
-    rng = np.random.default_rng(4)
-    n = 300
-    x = rng.uniform(-3, 3, size=n)
-    data = {"x": x, "y": np.sin(1.5 * x) * 3 + rng.normal(scale=0.2, size=n)}
-    # Five fits are one sweep of 5 folds: no room to extend it. (Twenty
-    # used to be none either; the shape probe now costs one-term fits, so
-    # twenty leave room for an extension.)
-    rec = mb.autospec(data, "y", budget=5, mstop=100)
-    row = rec.evidence["mstop"]
-    assert "extended" not in row.sentence
-    assert len(row.grid) == 201
 
 
 # ─── interaction terms follow the column types ──────────────────────────
@@ -155,21 +92,6 @@ def test_a_budget_without_room_for_an_extension_does_not_extend():
 ])
 def test_pair_term_for_follows_the_column_types(left, right, levels, groups, expected):
     assert mb.pair_term_for(left, right, levels=levels, groups=groups) == expected
-
-
-def test_a_two_valued_column_is_paired_as_a_switched_smooth():
-    rng = np.random.default_rng(3)
-    n = 800
-    x = rng.normal(size=n)
-    b = rng.integers(0, 2, n).astype(float)
-    data = {"x": x, "b": b, "z": rng.normal(size=n),
-            "y": np.where(b == 1, 1.5 * x, -0.5 * x) + rng.normal(size=n)}
-    rec = mb.autospec(data, "y", budget=200, mstop=100)
-    leads = [lead for lead in rec.evidence["interactions"]
-             if {lead.left, lead.right} == {"x", "b"}]
-    assert leads, "the generating interaction was not screened"
-    assert leads[0].term == "bbs(x, by=b)"
-    assert leads[0].kind == "varying"
 
 
 def test_a_random_slope_fits_what_a_smooth_multiplied_by_group_codes_cannot():
@@ -253,66 +175,6 @@ def test_a_spread_driven_by_a_predictor_is_named():
 # ─── columns that are not predictors ────────────────────────────────────
 
 
-def test_a_text_identifier_is_reported_and_left_out():
-    rng = np.random.default_rng(5)
-    n = 200
-    data = {"row_name": np.array([f"row {i}" for i in range(n)]),
-            "x": rng.normal(size=n), "y": rng.normal(size=n)}
-    rec = mb.autospec(data, "y")
-    assert [h.kind for h in rec.hygiene if h.column == "row_name"] == ["identifier"]
-    assert "row_name" not in rec.formula
-
-
-def test_a_unique_integer_column_is_flagged_but_kept():
-    rng = np.random.default_rng(6)
-    n = 200
-    data = {"record": rng.permutation(n).astype(float) * 7 + 1000,
-            "x": rng.normal(size=n), "y": rng.normal(size=n)}
-    rec = mb.autospec(data, "y")
-    assert [h.kind for h in rec.hygiene if h.column == "record"] == ["unique-integer"]
-    assert "record" in rec.formula
-
-
-def test_columns_named_like_the_response_are_flagged_as_siblings():
-    rng = np.random.default_rng(7)
-    n = 300
-    life = rng.normal(80, 3, size=n)
-    data = {"le_q1_M": life,
-            "le_q1_F": life + rng.normal(scale=2, size=n),
-            "sd_le_q1_M": np.abs(rng.normal(size=n)),
-            "income": rng.normal(size=n)}
-    rec = mb.autospec(data, "le_q1_M")
-    siblings = {h.column: h.detail for h in rec.hygiene if h.kind == "response-sibling"}
-    assert set(siblings) == {"le_q1_F", "sd_le_q1_M"}
-    assert "m replaced by f" in siblings["le_q1_F"]
-    assert "correlation" in siblings["le_q1_F"]
-
-
-def test_a_second_encoding_of_one_grouping_is_left_out():
-    rng = np.random.default_rng(8)
-    n = 600
-    codes = rng.integers(0, 30, n)
-    data = {"district": codes.astype(float),
-            "district_name": np.array([f"district {c}" for c in codes]),
-            "x": rng.normal(size=n),
-            "y": rng.normal(size=30)[codes] + rng.normal(size=n)}
-    rec = mb.autospec(data, "y")
-    duplicates = [h for h in rec.hygiene if h.kind == "duplicate-encoding"]
-    assert [h.column for h in duplicates] == ["district_name"]
-    assert "district_name" not in rec.formula
-    assert "district" in rec.formula
-
-
-def test_a_coarse_grouping_nested_in_a_fine_one_is_not_a_duplicate():
-    rng = np.random.default_rng(9)
-    n = 600
-    state = rng.integers(0, 40, n)
-    data = {"state": state.astype(float), "division": (state // 5).astype(float),
-            "y": rng.normal(size=n)}
-    rec = mb.autospec(data, "y")
-    assert not [h for h in rec.hygiene if h.kind == "duplicate-encoding"]
-
-
 # ─── group terms on folds that hold their groups out ────────────────────
 
 
@@ -394,21 +256,6 @@ def test_tune_mstop_doubles_the_grid_until_the_risk_turns():
 # ─── missing values ─────────────────────────────────────────────────────
 
 
-def test_autospec_probes_complete_rows_and_its_fit_drops_the_rest():
-    rng = np.random.default_rng(13)
-    n = 500
-    x, z = rng.normal(size=(2, n))
-    y = np.sin(2 * x) + 0.8 * z + rng.normal(scale=0.5, size=n)
-    z = np.where(rng.uniform(size=n) < 0.1, np.nan, z)
-    data = {"x": x, "z": z, "y": y}
-    rec = mb.autospec(data, "y", budget=60, mstop=80)
-    assert rec.incomplete_rows == int(np.isnan(z).sum())
-    assert "incomplete rows left out" in rec.report()
-    assert rec.measured
-    fit = rec.fit(data)
-    assert len(np.asarray(fit.fitted_)) == n - rec.incomplete_rows
-
-
 def test_na_action_omit_applies_when_learners_are_supplied():
     from mboostrs.formula import parse_gamboost_formula
 
@@ -440,21 +287,6 @@ def test_na_action_omit_refuses_to_misalign_a_supplied_buser_design():
                     learners=learners, na_action="omit", control=mb.boost_control(10, 0.1))
 
 
-def test_a_group_level_measurement_is_not_a_second_encoding_of_the_group():
-    """One income value per region maps one-to-one onto the region code, but
-    income is a measurement a new region can be predicted from."""
-    rng = np.random.default_rng(16)
-    n = 700
-    codes = rng.integers(0, 35, n)
-    income = rng.normal(size=35)
-    data = {"region": codes.astype(float), "income": income[codes],
-            "x": rng.normal(size=n)}
-    data["y"] = data["x"] + data["income"] + rng.normal(size=n)
-    rec = mb.autospec(data, "y")
-    assert not [h for h in rec.hygiene if h.kind == "duplicate-encoding"]
-    assert "income" in rec.formula
-
-
 def test_grouped_folds_accepts_python_string_labels():
     """A polars string column's `to_numpy()` is an object array of `str`."""
     labels = np.array(["AL", "AK", "AZ", "AR", "CA", "CO"] * 20, dtype=object)
@@ -467,22 +299,6 @@ def test_grouped_folds_accepts_python_string_labels():
         assert held and not held & trained
 
 
-def test_priority_names_response_siblings_first_and_summarises_missing_rows():
-    rng = np.random.default_rng(17)
-    n = 400
-    life = rng.normal(80, 3, size=n)
-    heavy = np.where(rng.uniform(size=n) < 0.2, np.nan, rng.normal(size=n))
-    light = np.where(rng.uniform(size=n) < 0.01, np.nan, rng.normal(size=n))
-    data = {"le_q1_M": life, "le_q1_F": life + rng.normal(scale=2, size=n),
-            "heavy": heavy, "light": light}
-    rec = mb.autospec(data, "le_q1_M")
-    assert rec.priority[0].startswith("data: le_q1_F is named like the response")
-    incomplete = [line for line in rec.priority if "rows (" in line and "left out" in line]
-    assert len(incomplete) == 1
-    assert "heavy" in incomplete[0] and "light" not in incomplete[0]
-    assert not [line for line in rec.priority if line.startswith("data: light")]
-
-
 # ─── a positive response that varies little relative to its level ──────
 
 
@@ -490,20 +306,6 @@ def _narrow_positive_frame(seed=18, n=500):
     rng = np.random.default_rng(seed)
     x, z = rng.normal(size=(2, n))
     return {"x": x, "z": z, "y": 76.0 + 1.0 * x + 0.5 * np.sin(z) + rng.normal(scale=0.8, size=n)}
-
-
-def test_a_narrow_positive_response_is_gaussian_without_a_budget():
-    rec = mb.autospec(_narrow_positive_frame(), "y")
-    assert type(rec.family).__name__ == "Gaussian"
-
-
-def test_the_family_probe_does_not_move_a_narrow_positive_response_to_gamma():
-    rec = mb.autospec(_narrow_positive_frame(), "y", budget=40, mstop=60,
-                      family=None)
-    assert type(rec.family).__name__ == "Gaussian"
-    evidence = rec.evidence.get("family")
-    if evidence is not None:
-        assert "of its mean" in evidence.sentence
 
 
 def test_tune_mstop_says_when_every_step_makes_held_out_risk_worse():
@@ -530,18 +332,6 @@ def test_a_comparison_row_carries_the_paired_standard_error_of_its_change():
         assert np.isfinite(row["change se"]) and row["change se"] > 0
     curve = rows[1]
     assert -curve["change"] > 2 * curve["change se"]
-
-
-def test_gamma_is_kept_only_if_it_predicts_as_well_as_gaussian():
-    """Body fat's spread grows with its level, so the variance points at
-    GammaReg, but boosted GammaReg predicts it far worse than Gaussian."""
-    bodyfat = mb.datasets.bodyfat(output="polars")
-    rec = mb.autospec(bodyfat, "DEXfat", budget=150, mstop=200)
-    evidence = rec.evidence["family"]
-    assert type(rec.family).__name__ == "Gaussian"
-    assert np.isfinite(evidence.gamma_mse) and np.isfinite(evidence.gaussian_mse)
-    assert evidence.gamma_mse > evidence.gaussian_mse
-    assert "predicts worse" in evidence.sentence
 
 
 def test_the_spread_check_reads_the_coordinates_of_a_spatial_term():
@@ -786,26 +576,6 @@ def test_the_distributional_report_counts_its_fits_too():
     # Baseline, the one removal (mu's bbs becomes the constant 1; sigma's
     # intercept-only term is not a candidate), and mu's 3 shape candidates.
     assert report.fits == 3 * (1 + 1 + 3)
-
-
-def test_the_documented_loop_states_its_whole_cost():
-    from benches.bench_agent_search import BUDGET, agent_loop
-
-    rng = np.random.default_rng(4)
-    n = 200
-    frame = {"y": 2.0 * rng.uniform(-1, 1, n) + rng.normal(scale=0.4, size=n),
-             "x": rng.uniform(-1, 1, n), "z": rng.uniform(-1, 1, n),
-             "w": rng.uniform(-1, 1, n)}
-    _spec, _family, _mstop, _groups, transcript = agent_loop(frame)
-    steps = transcript.steps
-    logged = {entry["step"]: entry for entry in steps}
-    # Every logged stage carries the fits spent so far, and each stage adds
-    # to the running total: the autospec probes alone are within BUDGET,
-    # and the search's whole cost is more than it.
-    assert logged["autospec"]["fits"] <= BUDGET
-    running = [entry["fits"] for entry in steps if "fits" in entry]
-    assert running == sorted(running)
-    assert running[-1] > logged["autospec"]["fits"]
 
 
 def _labelled_frame(seed=0):

@@ -208,21 +208,6 @@ def test_gamlss_reml_end_to_end(name):
     assert mu.shape == (30,) and np.all(np.isfinite(mu))
 
 
-@pytest.mark.parametrize("name", NAMES, ids=IDS)
-def test_autospec_formula_reparses_and_refits(name):
-    data = _data(name)
-    rec = mb.autospec(data, "y")
-    formula = rec.formula
-    assert quote_name(name) in formula
-    _, learners = parse_gamboost_formula(formula)
-    assert name in [learner.name for learner in learners]
-    model = rec.fit(data)
-    refit = mb.gamboost(formula, data=data, family=rec.family, control=rec.control)
-    newdata = _data(name, n=30, seed=9)
-    np.testing.assert_allclose(
-        np.asarray(refit.predict(newdata)), np.asarray(model.predict(newdata)), rtol=1e-6)
-
-
 def _triples():
     pool = [name for name in NAMES if name not in ("log", "bbs", "if", "TRUE", "I", "scale")]
     return [tuple(pool[i:i + 3]) for i in range(0, len(pool) - 2, 3)]
@@ -236,29 +221,3 @@ def _triple_data(names, n=300, seed=5):
     return {"y": y, **columns}
 
 
-@pytest.mark.parametrize("names", _triples(), ids=lambda names: "|".join(names))
-def test_suggest_specifications_and_discover_formulas_reparse_and_refit(names):
-    data = _triple_data(names)
-    base = mb.autospec(data, "y").formula
-    report = mb.term_report(base, data)
-    suggestions = mb.suggest_specifications(report)
-    assert suggestions
-    for suggestion in suggestions:
-        specification = suggestion.specification
-        if "%X%" not in specification:
-            _, learners = parse_gamboost_formula("y ~ " + specification)
-            used = {col for learner in learners
-                    for col in (getattr(learner, "names", None) or [learner.name])}
-            assert used <= set(names)
-        fitted = mb.gamboost("y ~ " + specification, data=data)
-        assert np.all(np.isfinite(np.asarray(fitted.predict(data))))
-
-    found = mb.discover(data, "y", seed=0)
-    discovered = found.formula if "~" in mask_names(found.formula) else "y ~ " + found.formula
-    if "%X%" not in discovered:
-        _, learners = parse_gamboost_formula(discovered)
-        used = {col for learner in learners
-                for col in (getattr(learner, "names", None) or [learner.name])}
-        assert used <= set(names)
-    refit = mb.gamboost(discovered, data=data)
-    assert np.all(np.isfinite(np.asarray(refit.predict(data))))

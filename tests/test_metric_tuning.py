@@ -6,7 +6,7 @@ import pytest
 import mboostrs as mb
 import mboostrs.explore as explore
 from mboostrs import _rust
-from mboostrs.policy import _policy_folds
+from mboostrs.specification_curve import _policy_folds
 
 
 def data(n=90):
@@ -133,33 +133,6 @@ def test_connected_crossed_groups_are_never_split():
     assert _rust.group_components(codes) == [0, 0, 0, 1]
 
 
-def test_policy_propagates_metric_parameter_and_exact_fold_object(monkeypatch):
-    import mboostrs.search_session as actions
-
-    folds = _policy_folds(data(), "y", 3, (), 0, None)
-    calls = []
-    original = actions.tune_mstop
-
-    def record(*args, **kwargs):
-        calls.append(kwargs.copy())
-        kwargs.update(extensions=0)
-        return original(*args, **kwargs)
-
-    monkeypatch.setattr(actions, "tune_mstop", record)
-    result = mb.auto_policy(data(), "y", folds=folds, metric="pinball", score_parameter=.2,
-                            family=mb.Quantile(.2), mstop=12, complexity="simple")
-    assert calls and all(c["folds"] is folds and c["score"] == "pinball"
-                         and c["score_parameter"] == .2 for c in calls)
-    assert result.tuning.score == "pinball"
-
-
-def test_score_parameter_is_part_of_cache_identity():
-    cache = mb.FitCache()
-    args = dict(rhs="bols(x)", data=data(), family=mb.Quantile(.2), mstop=10, folds=3,
-                metric="pinball")
-    assert cache.key(**args, score_parameter=.2) != cache.key(**args, score_parameter=.8)
-
-
 def test_multiclass_tuning_and_maximum_path_bound():
     frame = data()
     frame["y"] = np.tile(["a", "b", "c"], 30)
@@ -201,24 +174,3 @@ def test_row_offsets_use_the_same_fold_slices_in_tuning_and_scoring():
                                    rtol=1e-11, atol=1e-12)
 
 
-def test_declared_groups_reach_every_policy_stage(monkeypatch):
-    import mboostrs.search_session as actions
-
-    frame = data()
-    frame["g"] = np.repeat(np.arange(9), 10)
-    seen = []
-    discovery_fits = []
-    original = actions.autospec
-
-    def discovery(*args, **kwargs):
-        seen.append(kwargs.get("folds"))
-        recommendation = original(*args, **kwargs)
-        discovery_fits.append(recommendation.fits)
-        return recommendation
-
-    monkeypatch.setattr(actions, "autospec", discovery)
-    result = mb.auto_policy(frame, "y", groups="g", mstop=10, complexity="simple")
-    assert seen and all(isinstance(folds, mb.FoldScheme) for folds in seen)
-    assert all(folds is seen[0] for folds in seen)
-    assert discovery_fits[0] == 0 and any(count > 0 for count in discovery_fits[1:])
-    assert "brandom(g)" in result.spec

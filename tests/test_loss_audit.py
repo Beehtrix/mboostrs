@@ -2,7 +2,6 @@
 
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 import polars as pl
@@ -26,44 +25,6 @@ def test_outer_test_rows_never_enter_audit(n):
     for fitting, held in parts:
         assert not np.intersect1d(fitting, held).size
         assert len(fitting) + len(held) == len(indices)
-
-
-def test_discovery_and_prediction_never_receive_audit_outcomes(monkeypatch):
-    import mboostrs as mb
-
-    fitting = np.arange(6)
-    held = np.arange(6, 9)
-    frame = pl.DataFrame({"x": np.arange(9.), "y": np.arange(9.) + 100})
-    discovery_rows, fit_rows, predicted_columns = [], [], []
-
-    def discover(data, response, **kwargs):
-        discovery_rows.append(data["y"].to_list())
-        return SimpleNamespace(formula="y ~ bols(x)", family=mb.Gaussian(),
-                               control=mb.boost_control(100), mstop=100,
-                               folds_description="test", fits=0, report=lambda: "test")
-
-    class Fit:
-        def predict_over_mstop(self, grid, *, newdata, **kwargs):
-            predicted_columns.append(newdata.columns)
-            return np.zeros((len(grid), len(newdata)))
-
-        def predict(self, newdata):
-            predicted_columns.append(newdata.columns)
-            return np.zeros(len(newdata))
-
-    def fit(formula, *, data, **kwargs):
-        fit_rows.append(data["y"].to_list())
-        return Fit()
-
-    monkeypatch.setattr(mb, "autospec", discover)
-    monkeypatch.setattr(mb, "gamboost", fit)
-    monkeypatch.setattr(mb, "gam_refit", lambda model, **kwargs: model)
-    result = audit.run_fold(frame, "y", fitting, held, 0, 0, 200)
-    assert discovery_rows == [list(np.arange(6.) + 100)]
-    assert fit_rows == discovery_rows * 4
-    assert all(columns == ["x"] for columns in predicted_columns)
-    assert len(result["variants"]) == 4
-    assert all(v["status"] == "success" for v in result["variants"])
 
 
 def test_invalid_predictions_are_not_successes():

@@ -1,4 +1,4 @@
-"""Fast single-pass variable weeding and structure radar for `autospec`.
+"""Fast single-pass variable weeding and structure radar for `autofit`.
 
 Uses a lightweight 3-way held-out comparison on an 80/20 validation slice
 (capped at 2,000 rows) to screen out pure-noise columns, classify linear vs.

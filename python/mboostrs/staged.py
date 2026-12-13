@@ -2166,7 +2166,7 @@ def _select_family_auto(
     Returns ``(chosen_family, evidence, reusable_stage1_model)`` so pure ``autofit``
     never wastes a Stage-1 fit.
     """
-    from mboostrs.autospec import NARROW_POSITIVE_CV, _large_whole_numbers
+    from mboostrs._screen import NARROW_POSITIVE_CV, _large_whole_numbers
 
     san_df = transform(raw_df)
     y_all = san_df[s_target].cast(pl.Float64).to_numpy()

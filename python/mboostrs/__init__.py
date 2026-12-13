@@ -24,7 +24,6 @@ from mboostrs._warning_collect import collect_warnings
 from mboostrs.absorption import ScaleAbsorption, scale_absorption
 from mboostrs.agent_docs import agent_guide, install_skill
 from mboostrs.api_card import api_card
-from mboostrs.autospec import OrderedCategoryWarning, autospec
 from mboostrs.build import build_info
 from mboostrs.capabilities import (
     capabilities,
@@ -244,19 +243,7 @@ from mboostrs.modeler import (
     AssumptionLedger,
     CausalDraft,
     LLMJudge,
-    ModelerResult,
-    SpecificationJudgment,
-    Transcript,
     elicit_causal_spec,
-    modeler_loop,
-)
-from mboostrs.policy import (
-    CostBudget,
-    FitCache,
-    PairedTest,
-    PolicyResult,
-    Spent,
-    auto_policy,
 )
 from mboostrs.quantile import MultiQuantileModel, quantile_boost
 from mboostrs.rearrange import RearrangedQuantiles, rearrange_quantiles
@@ -272,7 +259,6 @@ from mboostrs.residual_checks import (
     time_residual_check,
 )
 from mboostrs.result_json import dump_result_json, load_result_json
-from mboostrs.search_session import SearchEvidence, SearchSession, open_search
 from mboostrs.selection import (
     Deselection,
     EffectContrast,
@@ -314,19 +300,6 @@ from mboostrs.terms import (
 )
 from mboostrs.transforms import imputation_diagnostics
 from mboostrs.uncertainty import EmpiricalCopulaWarp
-
-# isort: split
-# `mboostrs.report` is deliberately two things at once. The stable
-# execution-report submodule is imported by the lines above, and binding the
-# `report(fit)` entry point (#474) here -- after that import -- replaces the
-# package attribute with the function, exactly as `mboostrs.insights` does
-# above. `from mboostrs.report import ExecutionReport` still works: the
-# submodule is in `sys.modules`, so the import system finds it without
-# consulting the shadowed package attribute, and `importlib.import_module`
-# (which some tests use) goes through `sys.modules` too. The one visible
-# consequence is that `import mboostrs.report; mboostrs.report` resolves to the
-# function; use `from mboostrs.report import ...` for the submodule's names.
-from mboostrs._procedure import DecisionTrail, Fit, ReproductionResult, fit, report, reproduce
 
 
 def digest(obj) -> str:
@@ -389,7 +362,31 @@ def __getattr__(name):
             raise AttributeError(str(exc)) from exc
         globals()["plot"] = module
         return module
+    if name in _REMOVED_IN_0_3_0:
+        raise AttributeError(
+            f"mboostrs.{name} was removed in 0.3.0. {_REMOVED_IN_0_3_0[name]}")
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+_AUTOFIT = "Use mb.autofit(data, response) for an automatic model."
+_SEARCH = ("Use mb.autofit for an automatic model, or mb.discover to see what "
+           "is in the data.")
+#: The automatic-fit entry points retired in 0.3.0, with what to use instead.
+_REMOVED_IN_0_3_0 = {
+    "autospec": _AUTOFIT,
+    "fit": _AUTOFIT,
+    "Fit": _AUTOFIT,
+    "report": "It read the decision trail of mb.fit, which was removed with it.",
+    "reproduce": "It replayed the decision trail of mb.fit, which was removed with it.",
+    "DecisionTrail": "It recorded mb.fit's decisions, and was removed with it.",
+    "ReproductionResult": "It was the result of mb.reproduce, which was removed.",
+    "open_search": _SEARCH,
+    "SearchSession": _SEARCH,
+    "SearchEvidence": _SEARCH,
+    "modeler_loop": _SEARCH,
+    "auto_policy": _SEARCH,
+    "OrderedCategoryWarning": "autospec raised it; autospec was removed.",
+}
 
 
 def __dir__():
@@ -401,13 +398,7 @@ __all__ = [
     "agent_guide",
     "api_card",
     "install_skill",
-    "fit",
     "digest",
-    "report",
-    "reproduce",
-    "Fit",
-    "ReproductionResult",
-    "DecisionTrail",
     "Finding",
     "insights",
     "discover",
@@ -438,16 +429,8 @@ __all__ = [
     "BLPProjection",
     "iv_effect",
     "IVResult",
-    "autospec",
     "check_declarations",
     "DeclarationCheck",
-    "auto_policy",
-    "CostBudget",
-    "FitCache",
-    "PairedTest",
-    "PolicyResult",
-    "Spent",
-    "OrderedCategoryWarning",
     "CapacitySelection",
     "select_capacity",
     "compare_specifications",
@@ -475,20 +458,13 @@ __all__ = [
     "suggest_specifications",
     "pair_term_for",
     "tune_mstop",
-    "modeler_loop",
-    "SearchEvidence",
-    "SearchSession",
-    "open_search",
     "SpecificationCurve",
     "specification_curve",
     "SurvivalEvaluationResult",
     "evaluate_survival",
-    "ModelerResult",
-    "SpecificationJudgment",
     "LLMJudge",
     "AssumptionLedger",
     "Assumption",
-    "Transcript",
     "CausalDraft",
     "elicit_causal_spec",
     "MstopTuning",

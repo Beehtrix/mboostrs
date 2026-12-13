@@ -437,15 +437,11 @@ def _make_folds(n: int, folds, fold_scheme, time_values, seed: int):
 
 
 def _scan(frame, response, formula, family, scheme, max_mstop, nu) -> dict:
-    """Held-out loss of one formula at its best step count, with per-fold losses.
-
-    This is the computation of ``mboostrs._autospec._path_held_out_scan``, with
-    the best step count returned as well.
-    """
+    """Held-out loss of one formula at its best step count, with per-fold losses."""
     import warnings
 
     from mboostrs import gamboost
-    from mboostrs._autospec import _control
+    from mboostrs._probe import _control
 
     fit = gamboost(formula, data=frame, family=family, control=_control(max_mstop, nu))
     with warnings.catch_warnings():
@@ -479,7 +475,7 @@ def _paired(first: np.ndarray, second: np.ndarray) -> tuple[float, float]:
 def _in_sample_loss(frame, response, formula, family, mstop, nu) -> float:
     """Loss of ``formula`` fitted at ``mstop`` on all rows and scored on those rows."""
     from mboostrs import gamboost
-    from mboostrs._autospec import _control
+    from mboostrs._probe import _control
     from mboostrs._rust import family_diagnostics
     from mboostrs.explore import _fitted_nuisance
     from mboostrs.families import _family_params, _family_rust_name
@@ -547,7 +543,7 @@ def _out_of_fold_residuals(frame, response, formula, family, scheme, mstop,
     average is over one value. Rows no fold judges are NaN.
     """
     from mboostrs import gamboost
-    from mboostrs._autospec import _control
+    from mboostrs._probe import _control
 
     y = frame[response].to_numpy().astype(float)
     weights = np.asarray(scheme.weights, dtype=float)
@@ -774,7 +770,7 @@ def reference_gap(formula_or_model, data, *, family=None, folds=5, fold_scheme=N
         The training rows. Every column the formula reads must be present and
         complete: missing values raise, as they do in ``gamboost``.
     family : Family, optional
-        The loss. ``None`` infers it from the response as ``autospec`` does.
+        The loss. ``None`` infers it from the response, as :func:`~mboostrs.discover` does.
     folds : int, default 5
         Number of folds. Without ``time=`` the folds are a random k-fold split
         with ``seed``. With ``time=`` they are rolling-origin blocks: fold ``b``
@@ -854,9 +850,9 @@ def reference_gap(formula_or_model, data, *, family=None, folds=5, fold_scheme=N
         print(res.describe())
         res.candidates          # ranked candidate terms, with measured gains
     """
-    from mboostrs._autospec import _relative_gain, _risk_floor
     from mboostrs._extrapolation import POLICIES
-    from mboostrs.autospec import _infer_family
+    from mboostrs._probe import _relative_gain, _risk_floor
+    from mboostrs._screen import _infer_family
     from mboostrs.discover import _as_frame
     from mboostrs.families import _family_rust_name
 

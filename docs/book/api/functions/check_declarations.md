@@ -6,21 +6,19 @@ Defined in `mboostrs.declarations`; exported as `mboostrs.check_declarations`.
 *Function*
 
 ```python
-check_declarations(model_or_recommendation, data, *, folds=5, seed=0)
+check_declarations(model, data, *, folds=5, seed=0)
 ```
 
 Test each declaration of a specification against the data.
 
 **Parameters**
 
-- `model_or_recommendation` (SpecRecommendation or GAMBoostModel): The specification. A recommendation from `autospec` carries its
-  declarations; a fitted `gamboost` model carries the `bmono` terms of
+- `model` (GAMBoostModel): A fitted `gamboost` model. Its declarations are the `bmono` terms of
   its formula.
 - `data` (dict, Polars frame or pandas frame): The rows the specification was built on. Rows with a missing response
   or a missing formula column are left out.
 - `folds` (int, default 5): Held-out folds for the out-of-fold measurements. Rows are assigned to
-  folds at random, or by group when the recommendation declares
-  `groups=`, so that whole groups are held out.
+  folds at random.
 - `seed` (int, default 0): Seed for the fold assignment.
 
 **Returns**
@@ -67,4 +65,4 @@ fold are clipped to that range, as `predict(extrapolation="clip")` does.
 The measurements are associations in the data. They do not estimate what
 would happen under an intervention on the variable.
 
-Source: [`python/mboostrs/declarations.py` lines 158-218](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/declarations.py#L158-L218)
+Source: [`python/mboostrs/declarations.py` lines 156-214](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/declarations.py#L156-L214)

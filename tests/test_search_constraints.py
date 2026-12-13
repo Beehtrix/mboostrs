@@ -17,7 +17,6 @@ import polars as pl
 import pytest
 
 import mboostrs as mb
-from mboostrs.explore import pair_term_for
 
 
 def _frame(kind, seed=0, n=400):
@@ -41,16 +40,6 @@ def _discover(kind, **kwargs):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return mb.discover(pl.DataFrame(_frame(kind)), "y", **kwargs)
-
-
-def _session(kind="main", **kwargs):
-    kwargs.setdefault("family", mb.Gaussian())
-    kwargs.setdefault("folds", 4)
-    kwargs.setdefault("mstop", 120)
-    kwargs.setdefault("budget", mb.CostBudget(fits=200))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        return mb.open_search(_frame(kind), "y", **kwargs)
 
 
 # --- discover -------------------------------------------------------------
@@ -136,99 +125,6 @@ def test_discover_refuses_constraints_it_cannot_apply():
 
 # --- SearchSession ----------------------------------------------------------
 
-def test_session_never_nominates_or_accepts_a_forbidden_pair():
-    search = _session(forbidden_pairs=[("x1", "x2")])
-    search.run("set_spec", rhs="bbs(x1) + bbs(x2) + bols(x3)")
-    term = pair_term_for("x1", "x2", data=_frame("main"))
-    with pytest.raises(ValueError, match="forbidden pair"):
-        search.run("compare", candidates={"pair": f"bbs(x1) + bbs(x2) + bols(x3) + {term}"})
-    with pytest.raises(ValueError, match="forbidden pair"):
-        search.run("set_spec", rhs=f"bbs(x1) + bbs(x2) + {term}")
-    search.run("fit")
-    leads = search.run("interaction_screen")
-    assert not any(_is_pair([lead.left, lead.right]) for lead in leads.value)
-    assert leads.summary["constraint_barred"].get("x1 x x2") == "forbidden pair x1 x x2"
-
-
-def test_session_mandatory_term_survives_every_drop():
-    search = _session(mandatory_terms=["x3"])
-    with pytest.raises(ValueError, match="mandatory"):
-        search.run("set_spec", rhs="bbs(x1) + bbs(x2)")
-    search.run("set_spec", rhs="bbs(x1) + bbs(x2) + bols(x3)")
-    with pytest.raises(ValueError, match="mandatory"):
-        search.run("compare", candidates={"drop_noise": "bbs(x1) + bbs(x2)"})
-
-
-def test_strong_heredity_refuses_the_pure_pair_and_none_adopts_it():
-    spec = "bols(x3) + bols(x4)"
-    term = pair_term_for("x1", "x2", data=_frame("pure"))
-
-    strong = _session("pure", heredity="strong")
-    strong.run("set_spec", rhs=spec)
-    strong.run("fit")
-    leads = strong.run("interaction_screen").value
-    assert not any(_is_pair([lead.left, lead.right]) for lead in leads)
-    with pytest.raises(ValueError, match="heredity strong"):
-        strong.run("compare", candidates={"pair": f"{spec} + {term}"})
-
-    none = _session("pure", heredity="none")
-    none.run("set_spec", rhs=spec)
-    none.run("fit")
-    leads = none.run("interaction_screen").value
-    assert any(_is_pair([lead.left, lead.right]) for lead in leads[:6])
-    compared = none.run("compare", candidates={"pair": f"{spec} + {term}"})
-    change, se = compared.value[1]["change"], compared.value[1]["change se"]
-    assert change < -2 * se
-    adopted = none.run("adopt", comparison_id=compared.evidence_id, candidate="pair")
-    assert term in adopted.summary["spec"]
-
-
-def test_strong_heredity_protects_the_parents_of_an_adopted_pair():
-    spec = "bbs(x1) + bbs(x2) + bols(x3)"
-    term = pair_term_for("x1", "x2", data=_frame("main"))
-    search = _session("main", heredity="strong")
-    search.run("set_spec", rhs=spec)
-    compared = search.run("compare", candidates={"pair": f"{spec} + {term}"})
-    search.run("adopt", comparison_id=compared.evidence_id, candidate="pair")
-    with pytest.raises(ValueError, match="heredity strong"):
-        search.run("compare", candidates={"drop_x1": f"bols(x2) + bols(x3) + {term}"})
-
-
-def test_session_records_the_rule_in_state_transcript_and_checkpoint():
-    rule = {"heredity": "strong", "forbidden_pairs": [["x1", "x2"]],
-            "mandatory_terms": ["x3"]}
-    search = _session(heredity="strong", forbidden_pairs=[("x2", "x1")],
-                      mandatory_terms=["x3"])
-    assert search.state()["constraints"] == rule
-    assert search.export_transcript()["constraints"] == rule
-    saved = json.loads(json.dumps(search.checkpoint()))
-    assert saved["constraints"] == rule
-    resumed = mb.SearchSession.resume(_frame("main"), saved, family=mb.Gaussian())
-    assert resumed.state()["constraints"] == rule
-    assert resumed.state()["state_id"] == search.state()["state_id"]
-
-
-def test_session_default_rule_is_stated_and_leaves_the_state_unchanged():
-    search = _session()
-    assert search.state()["constraints"] == {"heredity": "none", "forbidden_pairs": [],
-                                             "mandatory_terms": []}
-
-
-def test_session_refuses_bad_constraints_at_open():
-    with pytest.raises(ValueError, match="heredity must be"):
-        _session(heredity="always")
-    with pytest.raises(ValueError, match="not a column"):
-        _session(forbidden_pairs=[("x1", "nope")])
-    with pytest.raises(ValueError, match="response"):
-        _session(mandatory_terms=["y"])
-
 
 # --- autospec -------------------------------------------------------------
 
-def test_autospec_states_the_rule_it_applied_on_every_run():
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        rec = mb.autospec(_frame("main"), "y", seed=0)
-    assert rec.evidence["interaction_rule"] == {"heredity": "none", "forbid": (),
-                                                "mandatory": ()}
-    assert "interaction rule: heredity none" in rec.report()
