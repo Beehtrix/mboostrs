@@ -1,6 +1,6 @@
 //! Count heap allocations across representative complete core fits.
 
-use mboostrs_core::{prepare_bbs, prepare_scalar_bols, try_fit_with, BoostControl, Gaussian};
+use mboostrs_core::{prepare_bbs, prepare_scalar_bols, BoostControl, FitRequest, Gaussian};
 use ndarray::Array1;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -86,28 +86,26 @@ fn main() {
         })
         .collect();
     let mut scalar_warmup = scalar_template.clone();
-    try_fit_with(
-        &mut scalar_warmup,
-        scalar_y.view(),
-        weights.view(),
-        &mut Gaussian,
-        &control,
-        None,
-        false,
-    )
-    .unwrap();
-    let mut scalar_learners = scalar_template.clone();
-    let scalar_allocations = count_allocations(|| {
-        try_fit_with(
-            &mut scalar_learners,
+    FitRequest::new(&control)
+        .increments(false)
+        .run(
+            &mut scalar_warmup,
             scalar_y.view(),
             weights.view(),
             &mut Gaussian,
-            &control,
-            None,
-            false,
         )
         .unwrap();
+    let mut scalar_learners = scalar_template.clone();
+    let scalar_allocations = count_allocations(|| {
+        FitRequest::new(&control)
+            .increments(false)
+            .run(
+                &mut scalar_learners,
+                scalar_y.view(),
+                weights.view(),
+                &mut Gaussian,
+            )
+            .unwrap();
     });
 
     let smooth_x: Vec<Array1<f64>> = (0..10)
@@ -133,28 +131,26 @@ fn main() {
         })
         .collect();
     let mut gram_warmup = smooth_template.clone();
-    try_fit_with(
-        &mut gram_warmup,
-        smooth_y.view(),
-        weights.view(),
-        &mut Gaussian,
-        &control,
-        None,
-        false,
-    )
-    .unwrap();
-    let mut gram_learners = smooth_template.clone();
-    let gram_allocations = count_allocations(|| {
-        try_fit_with(
-            &mut gram_learners,
+    FitRequest::new(&control)
+        .increments(false)
+        .run(
+            &mut gram_warmup,
             smooth_y.view(),
             weights.view(),
             &mut Gaussian,
-            &control,
-            None,
-            false,
         )
         .unwrap();
+    let mut gram_learners = smooth_template.clone();
+    let gram_allocations = count_allocations(|| {
+        FitRequest::new(&control)
+            .increments(false)
+            .run(
+                &mut gram_learners,
+                smooth_y.view(),
+                weights.view(),
+                &mut Gaussian,
+            )
+            .unwrap();
     });
 
     println!(

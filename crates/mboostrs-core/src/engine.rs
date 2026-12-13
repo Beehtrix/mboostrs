@@ -33,18 +33,11 @@ use crate::path::BoostingPath;
 use crate::report::{EngineRoute, FallbackReason, FitReport, InstrumentationLevel};
 use crate::MboostrsError;
 
-/// Run the component-wise gradient boosting loop.
-///
-/// Algorithm (matches R `mboost::mboost_fit`):
-/// 1. Compute offset from family
-/// 2. Initialise fitted values to offset
-/// 3. For each iteration 0..mstop:
-///    a. Calibrate family, compute negative gradient (pseudo-response)
-///    b. Fit each learner to pseudo-response, select lowest weighted SSE
-///    c. Update fitted: f += nu * best_pred
-///    d. Record selection, coefficient, risk
-///
-/// Ties are broken by lowest index (matching R). Risk is stored as sum (not mean).
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use try_fit, which returns an error instead of panicking; this wrapper is removed in 0.4.0"
+)]
 pub fn fit<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -53,11 +46,19 @@ pub fn fit<F: Family + ?Sized>(
     control: &BoostControl,
     offset_override: Option<f64>,
 ) -> BoostingPath {
-    fit_with(learners, y, weights, family, control, offset_override, true)
+    FitRequest::new(control)
+        .offset(offset_override)
+        .run(learners, y, weights, family)
+        .expect("fit failed")
 }
 
-/// Fallible version of [`fit`] that returns a typed error instead
-/// of panicking on invalid input.
+/// Fit with every option at its default: the common case of
+/// [`FitRequest`], kept as a plain function.
+///
+/// `offset_override` is `None` for the family's own offset or `Some(c)` to
+/// start from `c`. This is `FitRequest::new(control).offset(offset_override)
+/// .run(..)`; use the request for anything else (a vector offset, dropped
+/// increments, held-out weights, a profile, selections only).
 pub fn try_fit<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -66,7 +67,9 @@ pub fn try_fit<F: Family + ?Sized>(
     control: &BoostControl,
     offset_override: Option<f64>,
 ) -> Result<BoostingPath, MboostrsError> {
-    try_fit_with(learners, y, weights, family, control, offset_override, true)
+    FitRequest::new(control)
+        .offset(offset_override)
+        .run(learners, y, weights, family)
 }
 
 /// State retained to continue a boosting path from its current iteration.
@@ -180,17 +183,329 @@ impl<'a> WarmStart<'a> {
     }
 }
 
-/// Continue a boosting path from the state a shorter fit left.
+/// Where the linear predictor starts.
+#[derive(Clone, Copy, Debug, Default)]
+pub enum Offset<'a> {
+    /// The family's own fitted constant (`Family::offset`).
+    #[default]
+    Family,
+    /// A given constant, used in place of the family's.
+    Scalar(f64),
+    /// One known contribution per fitted coordinate, as R's `offset=`
+    /// argument to `gamboost`/`glmboost` (`log(exposure)` for a rate model).
+    /// Boosting never re-estimates it. The returned path's `offset` field is
+    /// the scalar the fit would otherwise have started from, so a caller
+    /// keeps supplying the vector to `predict` and to any refit.
+    Vector(ArrayView1<'a, f64>),
+}
+
+impl From<Option<f64>> for Offset<'_> {
+    /// `None` is [`Offset::Family`] and `Some(c)` is [`Offset::Scalar`], the
+    /// meaning of the `offset_override` argument of the older entry points.
+    fn from(value: Option<f64>) -> Self {
+        value.map_or(Offset::Family, Offset::Scalar)
+    }
+}
+
+/// Everything about one boosting fit except the data, the learners and the
+/// family: the one entry point to the engine.
+///
+/// ```
+/// use mboostrs_core::{prepare_scalar_bols, BoostControl, FitRequest, Offset, Poisson};
+/// use ndarray::Array1;
+///
+/// let x = Array1::from_iter((0..60).map(|i| i as f64 / 60.0));
+/// let exposure = Array1::from_iter((0..60).map(|i| 1.0 + (i % 3) as f64));
+/// let y = Array1::from_iter((0..60).map(|i| ((i % 5) as f64) * exposure[i]));
+/// let w = Array1::ones(60);
+/// let mut learners = vec![prepare_scalar_bols(x.view(), w.view(), 0.0, true, "x", None)];
+///
+/// let log_exposure = exposure.mapv(f64::ln);
+/// let path = FitRequest::new(&BoostControl::new(40, 0.1)?)
+///     .offset(Offset::Vector(log_exposure.view()))
+///     .increments(false)
+///     .run(&mut learners, y.view(), w.view(), &mut Poisson)?;
+/// assert_eq!(path.selected.len(), 40);
+/// assert!(path.increments.is_empty());
+/// # Ok::<(), mboostrs_core::MboostrsError>(())
+/// ```
+///
+/// Defaults: the family's offset, per-step increments kept, the whole path
+/// recorded, and a report collected at the control's instrumentation level.
+/// [`try_fit`] is this with every default but the offset. To continue a
+/// retained path, use [`ResumeRequest`], which has no offset or increments
+/// option because both come from the path it continues.
+#[derive(Clone, Copy, Debug)]
+pub struct FitRequest<'a> {
+    /// Iterations, step length, risk and selection rules.
+    pub control: &'a BoostControl,
+    /// Where the linear predictor starts.
+    pub offset: Offset<'a>,
+    /// Keep the per-step increments (`BoostingPath::increments`). Turning this
+    /// off saves an `8 * n`-byte allocation per step; a caller that slices
+    /// predictions from the coefficients doesn't need them.
+    pub store_increments: bool,
+    /// Weights of the held-out risk under `RiskKind::Oobag`. `None` scores
+    /// every zero-weight row with weight one, as `mboost` does for unit
+    /// weights; a cross-validation fold of a weighted model passes the model's
+    /// weights on its held-out rows (zero elsewhere), so the recorded risk is
+    /// the model's weighted held-out loss.
+    pub oob_weights: Option<ArrayView1<'a, f64>>,
+    /// Record only the selected learners. Coefficients, risk, nuisance and
+    /// increments are left empty; used by stability selection, which
+    /// discards everything else.
+    pub selected_only: bool,
+    /// Collect the deterministic fit report (`BoostingPath::report`).
+    pub report: bool,
+    /// Raise instrumentation to `Summary` for this fit, on a copy of the
+    /// control, so the report carries timings.
+    pub profile: bool,
+}
+
+impl<'a> FitRequest<'a> {
+    /// A request with the defaults listed on [`FitRequest`].
+    pub fn new(control: &'a BoostControl) -> Self {
+        Self {
+            control,
+            offset: Offset::Family,
+            store_increments: true,
+            oob_weights: None,
+            selected_only: false,
+            report: true,
+            profile: false,
+        }
+    }
+
+    /// Start from `offset`.
+    pub fn offset(mut self, offset: impl Into<Offset<'a>>) -> Self {
+        self.offset = offset.into();
+        self
+    }
+
+    /// Keep or drop the per-step increments.
+    pub fn increments(mut self, store: bool) -> Self {
+        self.store_increments = store;
+        self
+    }
+
+    /// Weight the held-out risk by `oob_weights`.
+    pub fn oob_weights(mut self, oob_weights: ArrayView1<'a, f64>) -> Self {
+        self.oob_weights = Some(oob_weights);
+        self
+    }
+
+    /// Record only the selected learners, without a report.
+    pub fn selected_only(mut self) -> Self {
+        self.selected_only = true;
+        self.report = false;
+        self
+    }
+
+    /// Collect the fit report or not.
+    pub fn report(mut self, collect: bool) -> Self {
+        self.report = collect;
+        self
+    }
+
+    /// Time the fit at `Summary` instrumentation.
+    pub fn profile(mut self, profile: bool) -> Self {
+        self.profile = profile;
+        self
+    }
+
+    /// Run the component-wise gradient boosting loop.
+    ///
+    /// Algorithm (matches R `mboost::mboost_fit`):
+    /// 1. Compute the offset
+    /// 2. Initialise fitted values to the offset
+    /// 3. For each iteration 0..mstop:
+    ///    a. Calibrate the family, compute the negative gradient
+    ///    b. Fit each learner to it and select the lowest weighted SSE
+    ///    c. Update fitted: f += nu * best_pred
+    ///    d. Record selection, coefficient and risk
+    ///
+    /// Ties are broken by lowest index (matching R). Risk is stored as a sum,
+    /// not a mean. Returns a typed error, never panics, on invalid input.
+    pub fn run<F: Family + ?Sized>(
+        &self,
+        learners: &mut [PreparedLearner],
+        y: ArrayView1<f64>,
+        weights: ArrayView1<f64>,
+        family: &mut F,
+    ) -> Result<BoostingPath, MboostrsError> {
+        self.execute(learners, y, weights, family)
+    }
+
+    fn execute<F: Family + ?Sized>(
+        &self,
+        learners: &mut [PreparedLearner],
+        y: ArrayView1<f64>,
+        weights: ArrayView1<f64>,
+        family: &mut F,
+    ) -> Result<BoostingPath, MboostrsError> {
+        let mut options = if self.selected_only {
+            FitOptions::selected_only()
+        } else {
+            FitOptions::public(self.store_increments)
+        };
+        options.collect_report = self.report;
+        if let Some(oob_weights) = self.oob_weights {
+            if oob_weights.len() != weights.len() {
+                return Err(MboostrsError::Shape(format!(
+                    "oob_weights has {} rows but weights has {}",
+                    oob_weights.len(),
+                    weights.len()
+                )));
+            }
+            if oob_weights.iter().any(|v| !v.is_finite() || *v < 0.0) {
+                return Err(MboostrsError::Control(
+                    "oob_weights must be finite and non-negative".to_string(),
+                ));
+            }
+            options.oob_weights = Some(oob_weights.to_owned());
+        }
+        let offset_override = match self.offset {
+            Offset::Family => None,
+            Offset::Scalar(value) => Some(value),
+            Offset::Vector(values) => {
+                options.offset_vec = Some(values.to_owned());
+                None
+            }
+        };
+        with_profile(self.control, self.profile, |control| {
+            try_fit_with_options_warm(
+                learners,
+                y,
+                weights,
+                family,
+                control,
+                offset_override,
+                options,
+                None,
+            )
+        })
+    }
+}
+
+/// Run `fit` on `control`, or on a copy raised to `Summary` instrumentation
+/// when `profile` is set, so the report carries timings.
+fn with_profile<T>(
+    control: &BoostControl,
+    profile: bool,
+    fit: impl FnOnce(&BoostControl) -> T,
+) -> T {
+    if profile {
+        fit(&control
+            .clone()
+            .with_instrumentation(InstrumentationLevel::Summary))
+    } else {
+        fit(control)
+    }
+}
+
+/// Continue a retained boosting path rather than start cold.
+///
+/// ```
+/// use mboostrs_core::{
+///     prepare_scalar_bols, BoostControl, FitRequest, Gaussian, ResumeRequest, WarmStart,
+/// };
+/// use ndarray::Array1;
+///
+/// let x = Array1::from_iter((0..50).map(|i| i as f64 / 50.0));
+/// let y = x.mapv(|v| 2.0 * v + 0.1);
+/// let w = Array1::ones(50);
+/// let learners = || vec![prepare_scalar_bols(x.view(), w.view(), 0.0, true, "x", None)];
+///
+/// let short = FitRequest::new(&BoostControl::new(20, 0.1)?)
+///     .run(&mut learners(), y.view(), w.view(), &mut Gaussian)?;
+/// let warm = WarmStart::from_path(&short);
+/// let long = ResumeRequest::new(&BoostControl::new(50, 0.1)?, &warm)
+///     .run(&mut learners(), y.view(), w.view(), &mut Gaussian)?;
+/// assert_eq!(long.selected.len(), 50);
+/// # Ok::<(), mboostrs_core::MboostrsError>(())
+/// ```
 ///
 /// `control.mstop` is the *total* length wanted, not the number of extra
-/// iterations, so `try_fit_continue(.., mstop = 200, warm)` on a path of 100
-/// runs 100 more. The result is the whole path.
+/// iterations, so a request with `mstop = 200` on a retained path of 100
+/// runs 100 more, and the result is the whole path. The offset and whether
+/// increments are kept both come from the retained path, so this request has
+/// no option for either: a resumed fit that started somewhere else would no
+/// longer be the path it continues.
 ///
-/// The learners must be the ones the retained path was fitted with, prepared
-/// against the same data and weights: this cannot check that, and
-/// `WarmStart::validate` catches only the shapes. What it does check is the
-/// risk -- recomputed at the resumed fitted values and compared against the
-/// retained one -- which catches a state belonging to different data.
+/// The learners must be the ones the retained path was fitted with,
+/// prepared against the same data and weights. This can't check that, and
+/// the warm start's validation catches only the shapes. What it does check
+/// is the risk, recomputed at the resumed fitted values and compared with
+/// the retained one, which catches a state belonging to different data.
+#[derive(Clone, Copy, Debug)]
+pub struct ResumeRequest<'a, 'w> {
+    /// Iterations, step length, risk and selection rules; `mstop` is the
+    /// total length of the resumed path.
+    pub control: &'a BoostControl,
+    /// The retained path to continue.
+    pub warm: &'a WarmStart<'w>,
+    /// Collect the deterministic fit report (`BoostingPath::report`).
+    pub report: bool,
+    /// Raise instrumentation to `Summary` for this fit, on a copy of the
+    /// control, so the report carries timings.
+    pub profile: bool,
+}
+
+impl<'a, 'w> ResumeRequest<'a, 'w> {
+    /// Continue `warm` up to `control.mstop` iterations, with a report.
+    pub fn new(control: &'a BoostControl, warm: &'a WarmStart<'w>) -> Self {
+        Self {
+            control,
+            warm,
+            report: true,
+            profile: false,
+        }
+    }
+
+    /// Collect the fit report or not.
+    pub fn report(mut self, collect: bool) -> Self {
+        self.report = collect;
+        self
+    }
+
+    /// Time the fit at `Summary` instrumentation.
+    pub fn profile(mut self, profile: bool) -> Self {
+        self.profile = profile;
+        self
+    }
+
+    /// Run the remaining iterations and return the whole path.
+    pub fn run<F: Family + ?Sized>(
+        &self,
+        learners: &mut [PreparedLearner],
+        y: ArrayView1<f64>,
+        weights: ArrayView1<f64>,
+        family: &mut F,
+    ) -> Result<BoostingPath, MboostrsError> {
+        let warm = self.warm;
+        warm.validate(weights.len(), self.control.mstop)?;
+        let mut options = FitOptions::public(!warm.increments.is_empty());
+        options.collect_report = self.report;
+        with_profile(self.control, self.profile, |control| {
+            try_fit_with_options_warm(
+                learners,
+                y,
+                weights,
+                family,
+                control,
+                Some(warm.offset),
+                options,
+                Some(warm),
+            )
+        })
+    }
+}
+
+/// Deprecated: [`ResumeRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use ResumeRequest::new(&control, &warm).run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn try_fit_continue<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -199,17 +514,7 @@ pub fn try_fit_continue<F: Family + ?Sized>(
     control: &BoostControl,
     warm: &WarmStart<'_>,
 ) -> Result<BoostingPath, MboostrsError> {
-    warm.validate(weights.len(), control.mstop)?;
-    try_fit_with_options_warm(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        Some(warm.offset),
-        FitOptions::public(!warm.increments.is_empty()),
-        Some(warm),
-    )
+    ResumeRequest::new(control, warm).run(learners, y, weights, family)
 }
 
 #[derive(Clone, Debug)]
@@ -613,11 +918,13 @@ impl FitOptions {
     }
 }
 
-/// Benchmark-only full fit with deterministic report collection disabled.
-/// This is not part of the ordinary API; it exists to measure the cost of the
-/// `InstrumentationLevel::Off` metadata path against the same engine kernels.
+/// Deprecated: [`FitRequest`] replaces this.
 #[cfg(feature = "instrumentation-baseline")]
 #[doc(hidden)]
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).increments(false).report(false).run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn try_fit_without_report<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -626,17 +933,11 @@ pub fn try_fit_without_report<F: Family + ?Sized>(
     control: &BoostControl,
     offset_override: Option<f64>,
 ) -> Result<BoostingPath, MboostrsError> {
-    let mut options = FitOptions::public(false);
-    options.collect_report = false;
-    try_fit_with_options(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        offset_override,
-        options,
-    )
+    FitRequest::new(control)
+        .offset(offset_override)
+        .increments(false)
+        .report(false)
+        .run(learners, y, weights, family)
 }
 
 #[cfg(test)]
@@ -678,13 +979,11 @@ fn try_fit_selected_with_engine_policy<F: Family + ?Sized>(
     try_fit_with_options(learners, y, weights, family, control, None, options)
 }
 
-/// Like `fit` but lets the caller skip per-step increment storage when not
-/// needed. With `store_increments=false`, the hot loop avoids a per-step
-/// 8*n-byte `Vec` allocation and the `BoostingPath::increments` field is
-/// left empty. Used by the Python `fit_glmboost`/`fit_gamboost_specs` entry
-/// points, which reconstruct sliced predictions on demand via `predict_*`.
-/// CV still passes `true` because it walks the path forward to compute
-/// out-of-bag risk at every iteration.
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).offset(offset).increments(store).run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn fit_with<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -694,26 +993,18 @@ pub fn fit_with<F: Family + ?Sized>(
     offset_override: Option<f64>,
     store_increments: bool,
 ) -> BoostingPath {
-    try_fit_with(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        offset_override,
-        store_increments,
-    )
-    .expect("fit failed")
+    FitRequest::new(control)
+        .offset(offset_override)
+        .increments(store_increments)
+        .run(learners, y, weights, family)
+        .expect("fit failed")
 }
 
-/// Fit with a per-observation starting offset, as R's `offset=` accepts for
-/// `gamboost`/`glmboost`: one known contribution to the linear predictor per
-/// fitted coordinate (`log(exposure)` for a rate model), which boosting
-/// never re-estimates. The vector replaces the scalar family-calibrated
-/// start; `offset_override` is unused when the vector is supplied, and the
-/// returned path's `offset` field is the scalar the fit would otherwise have
-/// started from — a caller holding the vector keeps supplying it, to
-/// `predict` and to any refit, because the path does not retain it.
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).offset(Offset::Vector(v)).run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn try_fit_with_vector_offset<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -723,17 +1014,17 @@ pub fn try_fit_with_vector_offset<F: Family + ?Sized>(
     offset_vec: ArrayView1<f64>,
     store_increments: bool,
 ) -> Result<BoostingPath, MboostrsError> {
-    let mut options = FitOptions::public(store_increments);
-    options.offset_vec = Some(offset_vec.to_owned());
-    try_fit_with_options(learners, y, weights, family, control, None, options)
+    FitRequest::new(control)
+        .offset(Offset::Vector(offset_vec))
+        .increments(store_increments)
+        .run(learners, y, weights, family)
 }
 
-/// [`try_fit_with`] whose `RiskKind::Oobag` risk weights the held-out rows
-/// by `oob_weights` rather than by one. A cross-validation fold of a weighted
-/// model passes the model's weights on its held-out rows (zero on the rows it
-/// trains on), so the recorded risk path is the model's weighted held-out
-/// loss. `offset_vec`, when given, is a per-row offset as in
-/// [`try_fit_with_vector_offset`].
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).increments(false).oob_weights(w).run(..); this wrapper is removed in 0.4.0"
+)]
 #[allow(clippy::too_many_arguments)]
 pub fn try_fit_with_oob_weights<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
@@ -745,39 +1036,19 @@ pub fn try_fit_with_oob_weights<F: Family + ?Sized>(
     offset_vec: Option<ArrayView1<f64>>,
     oob_weights: ArrayView1<f64>,
 ) -> Result<BoostingPath, MboostrsError> {
-    if oob_weights.len() != weights.len() {
-        return Err(MboostrsError::Shape(format!(
-            "oob_weights has {} rows but weights has {}",
-            oob_weights.len(),
-            weights.len()
-        )));
-    }
-    if oob_weights.iter().any(|v| !v.is_finite() || *v < 0.0) {
-        return Err(MboostrsError::Control(
-            "oob_weights must be finite and non-negative".to_string(),
-        ));
-    }
-    let mut options = FitOptions::public(false);
-    options.offset_vec = offset_vec.map(|v| v.to_owned());
-    options.oob_weights = Some(oob_weights.to_owned());
-    let offset_override = if options.offset_vec.is_some() {
-        None
-    } else {
-        offset_override
-    };
-    try_fit_with_options(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        offset_override,
-        options,
-    )
+    let offset = offset_vec.map_or(Offset::from(offset_override), Offset::Vector);
+    FitRequest::new(control)
+        .offset(offset)
+        .increments(false)
+        .oob_weights(oob_weights)
+        .run(learners, y, weights, family)
 }
 
-/// Fallible version of [`fit_with`] that returns a typed
-/// error instead of panicking on invalid input.
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).offset(offset).increments(store).run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn try_fit_with<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -787,22 +1058,17 @@ pub fn try_fit_with<F: Family + ?Sized>(
     offset_override: Option<f64>,
     store_increments: bool,
 ) -> Result<BoostingPath, MboostrsError> {
-    try_fit_with_options(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        offset_override,
-        FitOptions::public(store_increments),
-    )
+    FitRequest::new(control)
+        .offset(offset_override)
+        .increments(store_increments)
+        .run(learners, y, weights, family)
 }
 
-/// Fit with summary instrumentation enabled on a cloned control value.
-///
-/// The caller chooses whether to retain per-observation increments, making the
-/// numerical route identical to [`try_fit_with`] with the same storage choice.
-/// The supplied control is not mutated, and textual tracing is unchanged.
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).profile(true).run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn try_fit_profiled<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -812,21 +1078,18 @@ pub fn try_fit_profiled<F: Family + ?Sized>(
     offset_override: Option<f64>,
     store_increments: bool,
 ) -> Result<BoostingPath, MboostrsError> {
-    let profiled_control = control
-        .clone()
-        .with_instrumentation(InstrumentationLevel::Summary);
-    try_fit_with(
-        learners,
-        y,
-        weights,
-        family,
-        &profiled_control,
-        offset_override,
-        store_increments,
-    )
+    FitRequest::new(control)
+        .offset(offset_override)
+        .increments(store_increments)
+        .profile(true)
+        .run(learners, y, weights, family)
 }
 
-/// Panicking compatibility wrapper around [`try_fit_profiled`].
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).profile(true).run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn fit_profiled<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -836,23 +1099,19 @@ pub fn fit_profiled<F: Family + ?Sized>(
     offset_override: Option<f64>,
     store_increments: bool,
 ) -> BoostingPath {
-    try_fit_profiled(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        offset_override,
-        store_increments,
-    )
-    .unwrap_or_else(|error| panic!("{error}"))
+    FitRequest::new(control)
+        .offset(offset_override)
+        .increments(store_increments)
+        .profile(true)
+        .run(learners, y, weights, family)
+        .unwrap_or_else(|error| panic!("{error}"))
 }
 
-/// Fit only far enough to return the selected learner indices.
-///
-/// Used by stability-selection workloads where coefficients, risk paths,
-/// fitted values, and increments are discarded. Public `fit()` semantics remain
-/// unchanged, including `risk="none"` storing inbag risk for R parity.
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).selected_only().run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn fit_selected<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -861,19 +1120,19 @@ pub fn fit_selected<F: Family + ?Sized>(
     control: &BoostControl,
     offset_override: Option<f64>,
 ) -> Vec<usize> {
-    fit_with_options(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        offset_override,
-        FitOptions::selected_only(),
-    )
-    .selected
+    FitRequest::new(control)
+        .offset(offset_override)
+        .selected_only()
+        .run(learners, y, weights, family)
+        .unwrap_or_else(|error| panic!("{error}"))
+        .selected
 }
 
-/// Fallible version of [`fit_selected`].
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).selected_only().run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn try_fit_selected<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -882,21 +1141,18 @@ pub fn try_fit_selected<F: Family + ?Sized>(
     control: &BoostControl,
     offset_override: Option<f64>,
 ) -> Result<Vec<usize>, MboostrsError> {
-    let path = try_fit_with_options(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        offset_override,
-        FitOptions::selected_only(),
-    )?;
-    Ok(path.selected)
+    FitRequest::new(control)
+        .offset(offset_override)
+        .selected_only()
+        .run(learners, y, weights, family)
+        .map(|path| path.selected)
 }
 
-/// [`try_fit_selected`] from a per-observation offset (`log(exposure)`):
-/// the selection sequence of a fit whose linear predictor starts at
-/// `offset_vec` rather than at a fitted constant.
+/// Deprecated: [`FitRequest`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use FitRequest::new(&control).offset(Offset::Vector(v)).selected_only().run(..); this wrapper is removed in 0.4.0"
+)]
 pub fn try_fit_selected_with_vector_offset<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -905,33 +1161,14 @@ pub fn try_fit_selected_with_vector_offset<F: Family + ?Sized>(
     control: &BoostControl,
     offset_vec: ArrayView1<f64>,
 ) -> Result<Vec<usize>, MboostrsError> {
-    let mut options = FitOptions::selected_only();
-    options.offset_vec = Some(offset_vec.to_owned());
-    let path = try_fit_with_options(learners, y, weights, family, control, None, options)?;
-    Ok(path.selected)
+    FitRequest::new(control)
+        .offset(Offset::Vector(offset_vec))
+        .selected_only()
+        .run(learners, y, weights, family)
+        .map(|path| path.selected)
 }
 
-fn fit_with_options<F: Family + ?Sized>(
-    learners: &mut [PreparedLearner],
-    y: ArrayView1<f64>,
-    weights: ArrayView1<f64>,
-    family: &mut F,
-    control: &BoostControl,
-    offset_override: Option<f64>,
-    options: FitOptions,
-) -> BoostingPath {
-    try_fit_with_options(
-        learners,
-        y,
-        weights,
-        family,
-        control,
-        offset_override,
-        options,
-    )
-    .unwrap_or_else(|e| panic!("{e}"))
-}
-
+#[cfg(test)]
 fn try_fit_with_options<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -2497,37 +2734,6 @@ pub(crate) use self::gaussian_gram::*;
 mod gaussian_gram_oof;
 pub(crate) use self::gaussian_gram_oof::*;
 
-/// Compute the cumulative hat-matrix trace at each boosting iteration,
-/// matching R's C routine `R_trace_gamboost`.
-///
-/// Algorithm (from mboost/src/mboost.c `R_trace_gamboost`):
-/// B = 0 (n×n boosting hat matrix)
-/// for each step b:
-///   `H` = per-learner hat matrix for `selected[b]`
-///   z = H %*% B
-/// B = nu*H + B - z (i.e. B_new = nu*H + (I - nu*H)·B_old)
-/// `trace[b] = sum(diag(B))`
-///
-/// `nu` is the learning rate (step length) that scales each hat matrix.
-/// Returns `None` if any selected learner lacks a hat matrix (bmono, or a
-/// btree step whose fitted partition the caller did not supply)
-/// or if `selected` contains an out-of-range index (the latter panics).
-///
-/// Compatibility wrapper around [`try_compute_aic_trace`]; panics on
-/// malformed inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_aic_trace (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_aic_trace(
-    learners: &[PreparedLearner],
-    selected: &[usize],
-    nu: f64,
-) -> Option<Vec<f64>> {
-    try_compute_aic_trace(learners, selected, nu)
-        .expect("compute_aic_trace: valid learners/selection/nu")
-}
-
 /// The hat matrices of one boosting path, resolved per step.
 ///
 /// `learner_mats` holds the per-learner matrix of every learner that
@@ -2633,27 +2839,43 @@ fn resolve_step_hats(
     Ok(Some((hats, n)))
 }
 
-/// Fallible [`compute_aic_trace`]: never panics.
+/// The exact boosting hat-matrix trace, `tr(B_m)` after every step.
 ///
 /// Returns `Ok(None)` when any selected learner lacks a hat matrix (the
 /// `bmono` data condition, or a `btree` step whose fitted partition the
 /// caller did not supply — see [`try_compute_aic_trace_steps`]), and
 /// `Err` when the inputs are malformed (empty learners, an out-of-bounds
 /// `selected` index, or non-finite `nu`).
+#[deprecated(
+    since = "0.3.0",
+    note = "use AicRequest::new(&learners, &selected, nu).df_trace(); this wrapper is removed in 0.4.0"
+)]
 pub fn try_compute_aic_trace(
     learners: &[PreparedLearner],
     selected: &[usize],
     nu: f64,
 ) -> Result<Option<Vec<f64>>, MboostrsError> {
-    try_compute_aic_trace_steps(learners, selected, None, nu)
+    AicRequest::new(learners, selected, nu).df_trace()
 }
 
-/// [`try_compute_aic_trace`] with the path's per-step coefficient
-/// vectors, which give every selected `btree` step the averaging matrix
-/// of the partition it was fitted with (see
-/// [`PreparedLearner::btree_step_hat_matrix`]). `step_coefs[b]` is the
-/// coefficient vector recorded for step `b`.
+/// Deprecated: [`AicRequest`] with [`AicRequest::step_coefs`] replaces this.
+#[deprecated(
+    since = "0.3.0",
+    note = "use AicRequest::new(&learners, &selected, nu).step_coefs(coefs.as_slice()).df_trace(); this wrapper is removed in 0.4.0"
+)]
 pub fn try_compute_aic_trace_steps(
+    learners: &[PreparedLearner],
+    selected: &[usize],
+    step_coefs: Option<&[Vec<f64>]>,
+    nu: f64,
+) -> Result<Option<Vec<f64>>, MboostrsError> {
+    AicRequest::new(learners, selected, nu)
+        .step_coefs(step_coefs)
+        .df_trace()
+}
+
+/// The exact boosting hat-matrix trace (see [`AicRequest::df_trace`]).
+fn aic_trace_exact_impl(
     learners: &[PreparedLearner],
     selected: &[usize],
     step_coefs: Option<&[Vec<f64>]>,
@@ -2691,28 +2913,7 @@ pub fn try_compute_aic_trace_steps(
     Ok(Some(trace))
 }
 
-/// Compute the cumulative hat-matrix diagonal (leverage) at the final boosting iteration.
-///
-/// Returns the per-observation leverage vector `diag(B_m)` where B_m is the
-/// boosting hat matrix after all `selected.len()` iterations.
-/// Returns `None` if any selected learner lacks a hat matrix.
-///
-/// Compatibility wrapper around [`try_compute_hat_diag`]; panics on malformed
-/// inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_hat_diag (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_hat_diag(
-    learners: &[PreparedLearner],
-    selected: &[usize],
-    nu: f64,
-) -> Option<Vec<f64>> {
-    try_compute_hat_diag(learners, selected, nu)
-        .expect("compute_hat_diag: valid learners/selection/nu")
-}
-
-/// Fallible [`compute_hat_diag`]: never panics.
+/// The diagonal of the boosting hat matrix after the whole path.
 ///
 /// Returns `Ok(None)` when any selected learner lacks a hat matrix (the
 /// `bmono` data condition, or a `btree` step whose fitted partition the
@@ -2959,34 +3160,22 @@ fn validate_selected(selected: &[usize], len: usize, what: &str) -> Result<(), M
     Ok(())
 }
 
-/// Compute the per-iteration hat-matrix trace from explicit hat matrices and
-/// the selection path, or `None` when no hat matrices are available.
-///
-/// Compatibility wrapper around [`try_compute_aic_trace_from_hats`]; panics on
-/// malformed inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_aic_trace_from_hats (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_aic_trace_from_hats(
-    hat_mats: &[Array2<f64>],
-    selected: &[usize],
-    nu: f64,
-) -> Option<Vec<f64>> {
-    if hat_mats.is_empty() {
-        return None;
-    }
-    Some(
-        try_compute_aic_trace_from_hats(hat_mats, selected, nu)
-            .expect("compute_aic_trace_from_hats: valid inputs"),
-    )
-}
-
-/// Fallible [`compute_aic_trace_from_hats`]: never panics.
+/// The boosting hat-matrix trace from one already-built hat matrix per
+/// learner. This is the hat-matrix counterpart of [`AicRequest`], kept as a
+/// function because none of that request's options apply here.
 ///
 /// Returns `Err` when no hat matrices are supplied, a `selected` index is
 /// out of bounds, or `nu` is non-finite.
 pub fn try_compute_aic_trace_from_hats(
+    hat_mats: &[Array2<f64>],
+    selected: &[usize],
+    nu: f64,
+) -> Result<Vec<f64>, MboostrsError> {
+    aic_trace_from_hats_impl(hat_mats, selected, nu)
+}
+
+/// The boosting hat-matrix trace from given per-learner hat matrices.
+fn aic_trace_from_hats_impl(
     hat_mats: &[Array2<f64>],
     selected: &[usize],
     nu: f64,
@@ -3016,30 +3205,6 @@ pub fn try_compute_aic_trace_from_hats(
         trace.push(tr);
     }
     Ok(trace)
-}
-
-/// Compute the AIC degrees-of-freedom trace without materialising n×n hat matrices.
-///
-/// Uses the low-rank factorisation H_j = X·M·(XᵀW) and maintains B in the
-/// P-dimensional Gram space where P = Σ p_j. Each step costs O(P²·p̄) instead
-/// of O(n²), which is asymptotically faster when P ≪ n.
-///
-/// Falls back to the dense `compute_aic_trace` if any learner lacks a hat
-/// factor, or if P² ≥ 2·n² (where the n-space cost would be lower).
-///
-/// Compatibility wrapper around [`try_compute_aic_trace_fast`]; panics on
-/// malformed inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_aic_trace_fast (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_aic_trace_fast(
-    learners: &[PreparedLearner],
-    selected: &[usize],
-    nu: f64,
-) -> Option<Vec<f64>> {
-    try_compute_aic_trace_fast(learners, selected, nu)
-        .expect("compute_aic_trace_fast: valid learners/selection/nu")
 }
 
 /// One learner's degrees of freedom along a boosting path.
@@ -3119,18 +3284,23 @@ pub fn penalty_drift(
         .collect())
 }
 
-/// Fallible [`compute_aic_trace_fast`]: never panics.
+/// The boosting hat-matrix trace from closed-form hat factors where every
+/// learner has one.
 ///
 /// Returns `Ok(None)` when a learner lacks a hat factor *and* the dense
 /// fallback also finds no hat matrices (or a learner exposes no weights), and
 /// `Err` when the inputs are malformed (no learners, an out-of-bounds
 /// `selected` index, or non-finite `nu`).
+#[deprecated(
+    since = "0.3.0",
+    note = "use AicRequest::new(&learners, &selected, nu).fast().df_trace(); this wrapper is removed in 0.4.0"
+)]
 pub fn try_compute_aic_trace_fast(
     learners: &[PreparedLearner],
     selected: &[usize],
     nu: f64,
 ) -> Result<Option<Vec<f64>>, MboostrsError> {
-    aic_trace_fast_impl(learners, selected, None, nu)
+    AicRequest::new(learners, selected, nu).fast().df_trace()
 }
 
 /// [`try_compute_aic_trace_fast`] with the path's per-step coefficient
@@ -3138,13 +3308,20 @@ pub fn try_compute_aic_trace_fast(
 /// takes the dense fallback, where the coefficients give the step the
 /// averaging matrix of its fitted partition (see
 /// [`try_compute_aic_trace_steps`]).
+#[deprecated(
+    since = "0.3.0",
+    note = "use AicRequest::new(&learners, &selected, nu).step_coefs(coefs.as_slice()).fast().df_trace(); this wrapper is removed in 0.4.0"
+)]
 pub fn try_compute_aic_trace_fast_steps(
     learners: &[PreparedLearner],
     selected: &[usize],
     step_coefs: Option<&[Vec<f64>]>,
     nu: f64,
 ) -> Result<Option<Vec<f64>>, MboostrsError> {
-    aic_trace_fast_impl(learners, selected, step_coefs, nu)
+    AicRequest::new(learners, selected, nu)
+        .step_coefs(step_coefs)
+        .fast()
+        .df_trace()
 }
 
 fn aic_trace_fast_impl(
@@ -3175,7 +3352,7 @@ fn aic_trace_fast_impl(
     let factors: Vec<HatFactor> = learners.iter().filter_map(|l| l.hat_factor()).collect();
     if factors.len() != n_learners {
         // fall back to dense path
-        return try_compute_aic_trace_steps(learners, selected, step_coefs, nu);
+        return aic_trace_exact_impl(learners, selected, step_coefs, nu);
     }
 
     let n = factors[0].design.nrows();
@@ -3194,7 +3371,7 @@ fn aic_trace_fast_impl(
 
     // Fallback: if P² ≥ 2·n², the Gram-space cost exceeds the n-space cost.
     if p_total * p_total >= 2 * n * n {
-        return try_compute_aic_trace_steps(learners, selected, step_coefs, nu);
+        return aic_trace_exact_impl(learners, selected, step_coefs, nu);
     }
 
     // Weights (same for all learners in a model)
@@ -3300,31 +3477,8 @@ fn aic_trace_fast_impl(
     Ok(Some(trace_full))
 }
 
-/// Compute AIC for each boosting iteration, returning (aic_values, optimal_mstop, df_trace).
-///
-/// `method`: "corrected" (Hurvich–Clifford for Gaussian), "classical" (AIC = 2*risk + k*df), "gmdl".
-/// `k`: penalty multiplier (default 2 for AIC).
-/// `risk`: empirical risk at each iteration (length mstop+1; `risk[0]` is offset-only).
-/// `sumw`: sum of inbag weights.
-///
-/// Compatibility wrapper around [`try_compute_aic`]; panics on malformed
-/// inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_aic (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_aic(
-    method: &str,
-    risk: &[f64],
-    df: &[f64],
-    sumw: f64,
-    k: f64,
-    y_ss: f64,
-) -> (Vec<f64>, usize) {
-    try_compute_aic(method, risk, df, sumw, k, y_ss).expect("compute_aic: valid inputs")
-}
-
-/// Fallible [`compute_aic`]: never panics.
+/// The AIC along a boosting path from its risk and degrees-of-freedom trace,
+/// and the step that minimises it.
 ///
 /// Returns `Err` when `risk` is shorter than `df.len() + 1` (the code reads
 /// `risk[i+1]` for each `df[i]`, i.e. the post-update risk after step `i+1`),
@@ -3430,5 +3584,123 @@ fn argmin_skip_nan(v: &[f64]) -> Option<usize> {
     best
 }
 
+/// The degrees of freedom of a boosting path, `tr(B_m)` after every step
+/// `m`, and the AIC built from them, computed from the prepared learners.
+///
+/// ```
+/// use mboostrs_core::{prepare_scalar_bols, AicRequest, BoostControl, FitRequest, Gaussian};
+/// use ndarray::Array1;
+///
+/// let x = Array1::from_iter((0..50).map(|i| i as f64 / 50.0));
+/// let y = x.mapv(|v| 3.0 * v - 1.0);
+/// let w = Array1::ones(50);
+/// let mut learners = vec![prepare_scalar_bols(x.view(), w.view(), 0.0, true, "x", None)];
+/// let path = FitRequest::new(&BoostControl::new(30, 0.1)?)
+///     .run(&mut learners, y.view(), w.view(), &mut Gaussian)?;
+///
+/// let df = AicRequest::new(&learners, &path.selected, 0.1)
+///     .step_coefs(&path.coefs[..])
+///     .fast()
+///     .df_trace()?
+///     .expect("a linear learner has a hat matrix");
+/// assert_eq!(df.len(), 30);
+/// # Ok::<(), mboostrs_core::MboostrsError>(())
+/// ```
+///
+/// Prebuilt hat matrices take a different route,
+/// [`try_compute_aic_trace_from_hats`]: none of this request's options
+/// apply to them, so they are not a variant of it.
+#[derive(Clone, Copy)]
+pub struct AicRequest<'a> {
+    /// The prepared learners; their hat matrices (or hat factors) are built
+    /// as needed.
+    pub learners: &'a [PreparedLearner],
+    /// The learner selected at each step.
+    pub selected: &'a [usize],
+    /// The step length.
+    pub nu: f64,
+    /// The path's per-step coefficient vectors, which give every selected
+    /// `btree` step the averaging matrix of the partition it was fitted with
+    /// (see [`PreparedLearner::btree_step_hat_matrix`]). Without them a path
+    /// with a tree step has no trace.
+    pub step_coefs: Option<&'a [Vec<f64>]>,
+    /// Use the learners' closed-form hat factors where every learner has
+    /// one, falling back to the dense computation otherwise.
+    pub fast: bool,
+}
+
+impl std::fmt::Debug for AicRequest<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // A prepared learner holds its whole basis; the count is what tells
+        // requests apart.
+        f.debug_struct("AicRequest")
+            .field("learners", &self.learners.len())
+            .field("selected", &self.selected)
+            .field("nu", &self.nu)
+            .field("step_coefs", &self.step_coefs.map(<[Vec<f64>]>::len))
+            .field("fast", &self.fast)
+            .finish()
+    }
+}
+
+impl<'a> AicRequest<'a> {
+    /// The exact trace from the learners, without step coefficients.
+    pub fn new(learners: &'a [PreparedLearner], selected: &'a [usize], nu: f64) -> Self {
+        Self {
+            learners,
+            selected,
+            nu,
+            step_coefs: None,
+            fast: false,
+        }
+    }
+
+    /// Supply the path's per-step coefficient vectors, or `None` for a path
+    /// that kept none.
+    pub fn step_coefs(mut self, step_coefs: impl Into<Option<&'a [Vec<f64>]>>) -> Self {
+        self.step_coefs = step_coefs.into();
+        self
+    }
+
+    /// Use closed-form hat factors where every learner has one.
+    pub fn fast(mut self) -> Self {
+        self.fast = true;
+        self
+    }
+
+    /// The trace after every step.
+    ///
+    /// `Ok(None)` when a selected learner has no hat matrix (the `bmono` data
+    /// condition, or a `btree` step without its step coefficients). `Err`
+    /// when the inputs are malformed: no learners, an out-of-bounds
+    /// `selected` index, or a non-finite `nu`.
+    pub fn df_trace(&self) -> Result<Option<Vec<f64>>, MboostrsError> {
+        if self.fast {
+            aic_trace_fast_impl(self.learners, self.selected, self.step_coefs, self.nu)
+        } else {
+            aic_trace_exact_impl(self.learners, self.selected, self.step_coefs, self.nu)
+        }
+    }
+
+    /// The AIC along the path and the step that minimises it, from
+    /// [`AicRequest::df_trace`] and [`try_compute_aic`]. `Ok(None)` exactly
+    /// when the trace is `None`.
+    pub fn aic(
+        &self,
+        method: &str,
+        risk: &[f64],
+        sumw: f64,
+        k: f64,
+        y_ss: f64,
+    ) -> Result<Option<(Vec<f64>, usize)>, MboostrsError> {
+        match self.df_trace()? {
+            Some(df) => try_compute_aic(method, risk, &df, sumw, k, y_ss).map(Some),
+            None => Ok(None),
+        }
+    }
+}
+
+#[cfg(test)]
+mod fit_request_tests;
 #[cfg(test)]
 mod test_suite;

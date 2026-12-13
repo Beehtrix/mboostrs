@@ -2,9 +2,7 @@
 // per-iter block-learner GEMV dominates. Used to measure Phase 3a/1 changes
 // to the engine block path without going through the (currently broken)
 // Python layer.
-use mboostrs_core::{
-    control::BoostControl, families::Gaussian, fit, fit_with, learners::prepare_bbs,
-};
+use mboostrs_core::{control::BoostControl, families::Gaussian, learners::prepare_bbs, FitRequest};
 use ndarray::Array1;
 use std::time::Instant;
 
@@ -47,17 +45,14 @@ fn main() {
             let mut learners = build();
             let mut fam = Gaussian;
             if gram {
-                let _ = fit_with(
-                    &mut learners,
-                    y.view(),
-                    w.view(),
-                    &mut fam,
-                    &ctrl,
-                    None,
-                    false,
-                );
+                let _ = FitRequest::new(&ctrl)
+                    .increments(false)
+                    .run(&mut learners, y.view(), w.view(), &mut fam)
+                    .expect("fit failed");
             } else {
-                let _ = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+                let _ = FitRequest::new(&ctrl)
+                    .run(&mut learners, y.view(), w.view(), &mut fam)
+                    .expect("fit failed");
             }
         }
         let mut times = Vec::with_capacity(reps);
@@ -66,17 +61,14 @@ fn main() {
             let mut fam = Gaussian;
             let t0 = Instant::now();
             if gram {
-                let _ = fit_with(
-                    &mut learners,
-                    y.view(),
-                    w.view(),
-                    &mut fam,
-                    &ctrl,
-                    None,
-                    false,
-                );
+                let _ = FitRequest::new(&ctrl)
+                    .increments(false)
+                    .run(&mut learners, y.view(), w.view(), &mut fam)
+                    .expect("fit failed");
             } else {
-                let _ = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+                let _ = FitRequest::new(&ctrl)
+                    .run(&mut learners, y.view(), w.view(), &mut fam)
+                    .expect("fit failed");
             }
             times.push(t0.elapsed().as_secs_f64());
         }

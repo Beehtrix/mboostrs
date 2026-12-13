@@ -38,16 +38,11 @@ mod tests {
         let penalty = ndarray::Array2::zeros((2, 2));
         let mut learners = vec![prepare_block_bols(design, w.view(), penalty, false, "x")];
         let mut family = Gaussian;
-        let path = try_fit_with_vector_offset(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            o.view(),
-            false,
-        )
-        .unwrap();
+        let path = FitRequest::new(&control)
+            .offset(Offset::Vector(o.view()))
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap();
         let max = path
             .fitted
             .iter()
@@ -100,16 +95,11 @@ mod tests {
         )];
         let mut family = crate::families::Poisson;
         let offset = exposure.map(|e| e.ln());
-        let path = try_fit_with_vector_offset(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            offset.view(),
-            false,
-        )
-        .unwrap();
+        let path = FitRequest::new(&control)
+            .offset(Offset::Vector(offset.view()))
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap();
         // eta_i = log(exposure_i) + b0 + b1 x_i: the fit above the offset is
         // a smooth function of x with real spread, not a constant that would
         // mean the exposure was absorbed into the estimate.
@@ -141,30 +131,20 @@ mod tests {
         )];
         let mut family = Gaussian;
         let wrong_length = Array1::zeros(9);
-        let error = try_fit_with_vector_offset(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            wrong_length.view(),
-            false,
-        )
-        .unwrap_err();
+        let error = FitRequest::new(&control)
+            .offset(Offset::Vector(wrong_length.view()))
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap_err();
         assert!(error.to_string().contains("9 entries"));
 
         let zero_exposure =
             Array1::from_iter((0..10).map(|i| if i == 3 { f64::NEG_INFINITY } else { 0.0 }));
-        let error = try_fit_with_vector_offset(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            zero_exposure.view(),
-            false,
-        )
-        .unwrap_err();
+        let error = FitRequest::new(&control)
+            .offset(Offset::Vector(zero_exposure.view()))
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap_err();
         assert!(error.to_string().contains("log(0)"));
     }
 
@@ -242,15 +222,9 @@ mod tests {
         let w = array![1.0, 1.0, 1.0];
         let mut fam = Gaussian;
         let ctrl = BoostControl::new(5, 0.1).unwrap();
-        let path = fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut fam,
-            &ctrl,
-            None,
-            true,
-        );
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("fit failed");
         assert!(path.selected.is_empty());
         assert_eq!(path.mstop(), 0);
         assert_eq!(path.risk.len(), 1);
@@ -266,16 +240,10 @@ mod tests {
         let offset = array![0.5, 1.5, 2.5];
         let mut fam = Gaussian;
         let ctrl = BoostControl::new(5, 0.1).unwrap();
-        let path = try_fit_with_vector_offset(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut fam,
-            &ctrl,
-            offset.view(),
-            true,
-        )
-        .expect("offset-only fit");
+        let path = FitRequest::new(&ctrl)
+            .offset(Offset::Vector(offset.view()))
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("offset-only fit");
         assert!(path.selected.is_empty());
         assert!(path
             .fitted
@@ -301,15 +269,9 @@ mod tests {
                 "x",
                 None,
             )];
-            try_fit(
-                &mut learners,
-                y.view(),
-                weights.view(),
-                family,
-                &control,
-                None,
-            )
-            .unwrap()
+            FitRequest::new(&control)
+                .run(&mut learners, y.view(), weights.view(), family)
+                .unwrap()
         };
 
         for (mut raw_family, mut encoded_family) in [
@@ -376,25 +338,13 @@ mod tests {
         // tests the BLAS reduction order rather than the binned design.
         let control = BoostControl::new(100, 0.1).unwrap();
         let mut exact_family = Gaussian;
-        let exact_path = try_fit(
-            &mut exact,
-            y.view(),
-            weights.view(),
-            &mut exact_family,
-            &control,
-            None,
-        )
-        .unwrap();
+        let exact_path = FitRequest::new(&control)
+            .run(&mut exact, y.view(), weights.view(), &mut exact_family)
+            .unwrap();
         let mut binned_family = Gaussian;
-        let binned_path = try_fit(
-            &mut binned,
-            y.view(),
-            weights.view(),
-            &mut binned_family,
-            &control,
-            None,
-        )
-        .unwrap();
+        let binned_path = FitRequest::new(&control)
+            .run(&mut binned, y.view(), weights.view(), &mut binned_family)
+            .unwrap();
 
         assert_eq!(exact_path.selected, binned_path.selected);
         let fitted_difference = exact_path
@@ -440,16 +390,10 @@ mod tests {
         let control = BoostControl::new(5, 0.1).unwrap();
         let mut family = Poisson;
 
-        let error = try_fit_with(
-            &mut learners,
-            y.view(),
-            weights.view(),
-            &mut family,
-            &control,
-            None,
-            false,
-        )
-        .expect_err("non-finite candidate scores must not produce a fake selection");
+        let error = FitRequest::new(&control)
+            .increments(false)
+            .run(&mut learners, y.view(), weights.view(), &mut family)
+            .expect_err("non-finite candidate scores must not produce a fake selection");
 
         assert!(
             matches!(error, MboostrsError::Solver(message) if message.contains("no finite candidate SSE"))
@@ -477,16 +421,10 @@ mod tests {
         let control = BoostControl::new(5, 0.1).unwrap();
         let mut family = Gaussian;
 
-        let error = try_fit_with(
-            &mut learners,
-            y.view(),
-            weights.view(),
-            &mut family,
-            &control,
-            None,
-            false,
-        )
-        .expect_err("an offset-only risk that overflows must not produce a fit");
+        let error = FitRequest::new(&control)
+            .increments(false)
+            .run(&mut learners, y.view(), weights.view(), &mut family)
+            .expect_err("an offset-only risk that overflows must not produce a fit");
 
         assert!(
             matches!(&error, MboostrsError::Solver(message)
@@ -512,14 +450,11 @@ mod tests {
         let control = BoostControl::new(20, 0.1).unwrap();
         let mut family = Gaussian;
 
-        match try_fit_with(
+        match FitRequest::new(&control).increments(false).run(
             &mut learners,
             y.view(),
             weights.view(),
             &mut family,
-            &control,
-            None,
-            false,
         ) {
             Err(MboostrsError::Solver(_)) => {}
             Err(other) => panic!("unexpected error kind: {other:?}"),
@@ -545,26 +480,20 @@ mod tests {
         let off_control = BoostControl::new(5, 0.1).unwrap();
         let mut off_family = Gaussian;
         let mut summary_family = Gaussian;
-        let off = try_fit_with(
-            &mut off_learners,
-            y.view(),
-            w.view(),
-            &mut off_family,
-            &off_control,
-            None,
-            false,
-        )
-        .unwrap();
-        let summary = try_fit_profiled(
-            &mut summary_learners,
-            y.view(),
-            w.view(),
-            &mut summary_family,
-            &off_control,
-            None,
-            false,
-        )
-        .unwrap();
+        let off = FitRequest::new(&off_control)
+            .increments(false)
+            .run(&mut off_learners, y.view(), w.view(), &mut off_family)
+            .unwrap();
+        let summary = FitRequest::new(&off_control)
+            .increments(false)
+            .profile(true)
+            .run(
+                &mut summary_learners,
+                y.view(),
+                w.view(),
+                &mut summary_family,
+            )
+            .unwrap();
 
         assert_eq!(off.selected, summary.selected);
         assert_eq!(off.coefs, summary.coefs);
@@ -1091,16 +1020,15 @@ mod tests {
             None,
         )];
         let mut adaptive_family = Huber::new(None);
-        let adaptive = try_fit_with(
-            &mut adaptive_learners,
-            y.view(),
-            w.view(),
-            &mut adaptive_family,
-            &control,
-            None,
-            false,
-        )
-        .unwrap();
+        let adaptive = FitRequest::new(&control)
+            .increments(false)
+            .run(
+                &mut adaptive_learners,
+                y.view(),
+                w.view(),
+                &mut adaptive_family,
+            )
+            .unwrap();
         assert_eq!(adaptive.report.calibration_count, 5);
 
         let mut fixed_learners = vec![prepare_scalar_bols(
@@ -1112,16 +1040,10 @@ mod tests {
             None,
         )];
         let mut fixed_family = Huber::new(Some(1.5));
-        let fixed = try_fit_with(
-            &mut fixed_learners,
-            y.view(),
-            w.view(),
-            &mut fixed_family,
-            &control,
-            None,
-            false,
-        )
-        .unwrap();
+        let fixed = FitRequest::new(&control)
+            .increments(false)
+            .run(&mut fixed_learners, y.view(), w.view(), &mut fixed_family)
+            .unwrap();
         assert_eq!(fixed.report.calibration_count, 0);
     }
 
@@ -1142,16 +1064,10 @@ mod tests {
         )];
         let mut family = PropOdds::new(3);
         let control = BoostControl::new(3, 0.1).unwrap();
-        let path = try_fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            None,
-            false,
-        )
-        .unwrap();
+        let path = FitRequest::new(&control)
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap();
 
         assert_eq!(path.report.calibration_count, 4);
         assert_eq!(
@@ -1179,16 +1095,10 @@ mod tests {
         let control = BoostControl::new(5, 0.1)
             .unwrap()
             .with_instrumentation(InstrumentationLevel::Summary);
-        let path = try_fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            None,
-            false,
-        )
-        .unwrap();
+        let path = FitRequest::new(&control)
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap();
 
         assert_eq!(path.report.route, EngineRoute::GaussianGram);
         assert!(path.report.gram_eligible);
@@ -1286,26 +1196,16 @@ mod tests {
         };
         let control = BoostControl::new(10, 0.1).unwrap();
         let mut reported_learners = build();
-        let reported = try_fit_with(
-            &mut reported_learners,
-            y.view(),
-            w.view(),
-            &mut Gaussian,
-            &control,
-            None,
-            false,
-        )
-        .unwrap();
+        let reported = FitRequest::new(&control)
+            .increments(false)
+            .run(&mut reported_learners, y.view(), w.view(), &mut Gaussian)
+            .unwrap();
         let mut baseline_learners = build();
-        let baseline = try_fit_without_report(
-            &mut baseline_learners,
-            y.view(),
-            w.view(),
-            &mut Gaussian,
-            &control,
-            None,
-        )
-        .unwrap();
+        let baseline = FitRequest::new(&control)
+            .increments(false)
+            .report(false)
+            .run(&mut baseline_learners, y.view(), w.view(), &mut Gaussian)
+            .unwrap();
 
         assert_eq!(reported.selected, baseline.selected);
         assert_eq!(reported.coefs, baseline.coefs);
@@ -1332,16 +1232,10 @@ mod tests {
         let block = prepare_block_bols(design, w.view(), Array2::zeros((2, 2)), false, "rank1");
         let mut learners = vec![block];
         let control = BoostControl::new(3, 0.1).unwrap();
-        let path = try_fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut Gaussian,
-            &control,
-            None,
-            false,
-        )
-        .unwrap();
+        let path = FitRequest::new(&control)
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut Gaussian)
+            .unwrap();
 
         assert_eq!(path.report.regularized_solver_count, 1);
         assert_eq!(path.report.cholesky_solver_count, 0);
@@ -1369,15 +1263,7 @@ mod tests {
         let w = array![1.0, 1.0]; // wrong length
         let mut fam = Gaussian;
         let ctrl = BoostControl::new(5, 0.1).unwrap();
-        let result = try_fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut fam,
-            &ctrl,
-            None,
-            true,
-        );
+        let result = FitRequest::new(&ctrl).run(&mut learners, y.view(), w.view(), &mut fam);
         assert!(matches!(result, Err(MboostrsError::Shape(_))));
     }
 
@@ -1399,15 +1285,8 @@ mod tests {
                 "x",
                 None,
             )];
-            let result = try_fit_with(
-                &mut learners,
-                y.view(),
-                w.view(),
-                &mut Gaussian,
-                &ctrl,
-                None,
-                true,
-            );
+            let result =
+                FitRequest::new(&ctrl).run(&mut learners, y.view(), w.view(), &mut Gaussian);
             assert!(result.is_err());
         }
     }
@@ -1428,27 +1307,14 @@ mod tests {
             None,
         )];
         let negative_w = array![1.0, -1.0, 1.0];
-        assert!(try_fit_with(
-            &mut learners,
-            y.view(),
-            negative_w.view(),
-            &mut Gaussian,
-            &ctrl,
-            None,
-            true,
-        )
-        .is_err());
+        assert!(FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), negative_w.view(), &mut Gaussian)
+            .is_err());
 
-        assert!(try_fit_with(
-            &mut learners,
-            y.view(),
-            setup_w.view(),
-            &mut Gaussian,
-            &ctrl,
-            Some(f64::NAN),
-            true,
-        )
-        .is_err());
+        assert!(FitRequest::new(&ctrl)
+            .offset(Some(f64::NAN))
+            .run(&mut learners, y.view(), setup_w.view(), &mut Gaussian)
+            .is_err());
 
         let short_x = array![1.0, 2.0];
         let short_w = array![1.0, 1.0];
@@ -1461,15 +1327,7 @@ mod tests {
             None,
         )];
         assert!(matches!(
-            try_fit_with(
-                &mut short_learner,
-                y.view(),
-                setup_w.view(),
-                &mut Gaussian,
-                &ctrl,
-                None,
-                true,
-            ),
+            FitRequest::new(&ctrl).run(&mut short_learner, y.view(), setup_w.view(), &mut Gaussian),
             Err(MboostrsError::LearnerSetup(_, _))
         ));
     }
@@ -1489,16 +1347,9 @@ mod tests {
         let y = Array1::<f64>::zeros(0);
         let w = Array1::<f64>::zeros(0);
         let ctrl = BoostControl::new(5, 0.1).unwrap();
-        assert!(try_fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut Gaussian,
-            &ctrl,
-            None,
-            true,
-        )
-        .is_err());
+        assert!(FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut Gaussian)
+            .is_err());
     }
 
     #[test]
@@ -1530,15 +1381,10 @@ mod tests {
 
         let mut fam = Gaussian;
         let ctrl = BoostControl::new(1, 0.1).unwrap();
-        let path = fit_with(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut fam,
-            &ctrl,
-            None,
-            false,
-        );
+        let path = FitRequest::new(&ctrl)
+            .increments(false)
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("fit failed");
 
         assert_eq!(path.selected, vec![1]);
         assert_eq!(path.report.tie_selection_count, 1);
@@ -2364,7 +2210,9 @@ mod tests {
 
         let ctrl = BoostControl::new(3, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert!((path.offset - 5.0).abs() < 1e-12);
         assert_eq!(path.selected.len(), 3);
@@ -2389,7 +2237,9 @@ mod tests {
 
         let ctrl = BoostControl::new(5, 0.1).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         for &idx in &path.selected {
             assert_eq!(idx, 0);
@@ -2416,7 +2266,9 @@ mod tests {
 
         let ctrl = BoostControl::new(1, 1.0).unwrap();
         let mut family = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut family, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .expect("fit failed");
 
         assert!((path.offset - 4.0).abs() < 1e-12);
         assert_eq!(path.selected.len(), 1);
@@ -2458,7 +2310,9 @@ mod tests {
         // store_increments=true forces the general path (not Gram).
         let mut l1 = build();
         let mut fam1 = Gaussian;
-        let path = fit_with(&mut l1, y.view(), w.view(), &mut fam1, &ctrl, None, true);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut l1, y.view(), w.view(), &mut fam1)
+            .expect("fit failed");
 
         // Recompute full risk from fitted values at each step.
         let mut f_check = Array1::from_elem(n, path.offset);
@@ -2548,7 +2402,8 @@ mod tests {
         let l2 = prepare_scalar_bols(x.view(), w_f64, 0.0, false, "x", None);
         let learners = vec![l1, l2];
         let selected = vec![0usize, 1, 0, 1];
-        let trace = try_compute_aic_trace(&learners, &selected, 0.1)
+        let trace = AicRequest::new(&learners, &selected, 0.1)
+            .df_trace()
             .unwrap()
             .unwrap();
         assert!(
@@ -2613,7 +2468,10 @@ mod tests {
         for i in 0..n {
             assert!((approx[i] - 1.0 / n as f64 - exact[i]).abs() < 1e-12);
         }
-        let exact_trace = try_compute_aic_trace(&learners, &[0], nu).unwrap().unwrap();
+        let exact_trace = AicRequest::new(&learners, &[0], nu)
+            .df_trace()
+            .unwrap()
+            .unwrap();
         let approx_trace: f64 = approx.iter().sum();
         assert!((approx_trace - 1.0 - exact_trace[0]).abs() < 1e-10);
 
@@ -2625,7 +2483,8 @@ mod tests {
         let approx = try_approximate_hat_diag(&learners, &selected, nu)
             .unwrap()
             .unwrap();
-        let exact_trace = *try_compute_aic_trace(&learners, &selected, nu)
+        let exact_trace = *AicRequest::new(&learners, &selected, nu)
+            .df_trace()
             .unwrap()
             .unwrap()
             .last()
@@ -2667,7 +2526,7 @@ mod tests {
 
         // Out-of-bounds selected index → Err, not a slice-index panic.
         assert!(matches!(
-            try_compute_aic_trace(&learners, &[0, 7], 0.1),
+            AicRequest::new(&learners, &[0, 7], 0.1).df_trace(),
             Err(MboostrsError::Solver(_))
         ));
         assert!(matches!(
@@ -2675,27 +2534,27 @@ mod tests {
             Err(MboostrsError::Solver(_))
         ));
         assert!(matches!(
-            try_compute_aic_trace_fast(&learners, &[7], 0.1),
+            AicRequest::new(&learners, &[7], 0.1).fast().df_trace(),
             Err(MboostrsError::Solver(_))
         ));
 
         // Empty learner set / empty selection → Err.
         assert!(matches!(
-            try_compute_aic_trace(&[], &[0], 0.1),
+            AicRequest::new(&[], &[0], 0.1).df_trace(),
             Err(MboostrsError::Solver(_))
         ));
         assert!(matches!(
-            try_compute_aic_trace_fast(&learners, &[], 0.1),
+            AicRequest::new(&learners, &[], 0.1).fast().df_trace(),
             Err(MboostrsError::Solver(_))
         ));
 
         // Non-finite nu → Err.
         assert!(matches!(
-            try_compute_aic_trace(&learners, &[0], f64::NAN),
+            AicRequest::new(&learners, &[0], f64::NAN).df_trace(),
             Err(MboostrsError::Solver(_))
         ));
 
-        // from_hats: no hat matrices → Err.
+        // No hat matrices → Err.
         assert!(matches!(
             try_compute_aic_trace_from_hats(&[], &[0], 0.1),
             Err(MboostrsError::Solver(_))
@@ -2715,14 +2574,7 @@ mod tests {
             try_compute_aic("corrected", &[0.0, 5.0], &[1.0], -1.0, 2.0, 100.0),
             Err(MboostrsError::Solver(_))
         ));
-
-        // Valid inputs reproduce the panicking wrapper's result exactly.
-        // The wrapper is deprecated on the P0.8 schedule; this parity check
-        // guards the shim until its 0.2.0 removal.
-        let good = try_compute_aic("classical", &[0.0, 5.0], &[1.0], 10.0, 2.0, 100.0).unwrap();
-        #[allow(deprecated)]
-        let wrapper_result = compute_aic("classical", &[0.0, 5.0], &[1.0], 10.0, 2.0, 100.0);
-        assert_eq!(wrapper_result, good);
+        assert!(try_compute_aic("classical", &[0.0, 5.0], &[1.0], 10.0, 2.0, 100.0).is_ok());
         assert!(matches!(
             try_compute_hat_diag(&learners, &[0, 0, 0], 0.1),
             Ok(Some(_))
@@ -2861,15 +2713,9 @@ mod tests {
         let nu = 0.3;
         let control = BoostControl::new(20, nu).unwrap();
         let mut family = Gaussian;
-        let path = try_fit(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            None,
-        )
-        .unwrap();
+        let path = FitRequest::new(&control)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap();
         assert!(
             path.selected.iter().filter(|&&s| s == 1).count() >= 2,
             "the tree must be selected repeatedly for this test: {:?}",
@@ -2878,7 +2724,9 @@ mod tests {
 
         let (trace_bf, diag_bf) =
             brute_force_hat_path(&learners, &path.selected, &path.coefs, nu, None);
-        let trace = try_compute_aic_trace_steps(&learners, &path.selected, Some(&path.coefs), nu)
+        let trace = AicRequest::new(&learners, &path.selected, nu)
+            .step_coefs(path.coefs.as_slice())
+            .df_trace()
             .unwrap()
             .expect("tree steps resolve from the recorded path");
         let diag = try_compute_hat_diag_steps(&learners, &path.selected, Some(&path.coefs), nu)
@@ -2898,10 +2746,12 @@ mod tests {
         }
         // The fast trace takes its dense fallback for a tree path and
         // lands on the same numbers.
-        let fast =
-            try_compute_aic_trace_fast_steps(&learners, &path.selected, Some(&path.coefs), nu)
-                .unwrap()
-                .expect("fast steps trace");
+        let fast = AicRequest::new(&learners, &path.selected, nu)
+            .step_coefs(path.coefs.as_slice())
+            .fast()
+            .df_trace()
+            .unwrap()
+            .expect("fast steps trace");
         for (got, want) in fast.iter().zip(&trace) {
             assert!(
                 (got - want).abs() < 1e-12,
@@ -2910,7 +2760,9 @@ mod tests {
         }
         // Without the coefficients the same calls still refuse, as before.
         assert_eq!(
-            try_compute_aic_trace(&learners, &path.selected, nu).unwrap(),
+            AicRequest::new(&learners, &path.selected, nu)
+                .df_trace()
+                .unwrap(),
             None
         );
         assert_eq!(
@@ -2952,15 +2804,9 @@ mod tests {
         let nu = 0.3;
         let control = BoostControl::new(20, nu).unwrap();
         let mut family = Binomial;
-        let path = try_fit(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            None,
-        )
-        .unwrap();
+        let path = FitRequest::new(&control)
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap();
         assert!(
             path.selected.contains(&1),
             "the tree must be selected for this test: {:?}",
@@ -3046,7 +2892,10 @@ mod tests {
         let coefs: Vec<Vec<f64>> = vec![vec![0.0], vec![0.0; 8], vec![0.0]];
         let weights: Vec<Vec<f64>> = vec![vec![1.0; n]; 3];
         assert_eq!(
-            try_compute_aic_trace_steps(&learners, &selected, Some(&coefs), 0.1).unwrap(),
+            AicRequest::new(&learners, &selected, 0.1)
+                .step_coefs(coefs.as_slice())
+                .df_trace()
+                .unwrap(),
             None
         );
         assert_eq!(
@@ -3224,10 +3073,13 @@ mod tests {
         let learners = vec![l1, l2, l3, l4];
         let selected: Vec<usize> = (0..40).map(|i| i % 4).collect();
 
-        let dense = try_compute_aic_trace(&learners, &selected, 0.1)
+        let dense = AicRequest::new(&learners, &selected, 0.1)
+            .df_trace()
             .unwrap()
             .unwrap();
-        let fast = try_compute_aic_trace_fast(&learners, &selected, 0.1)
+        let fast = AicRequest::new(&learners, &selected, 0.1)
+            .fast()
+            .df_trace()
             .unwrap()
             .unwrap();
 
@@ -3260,10 +3112,13 @@ mod tests {
             })
             .collect();
         let selected2: Vec<usize> = (0..30).map(|i| i % 10).collect();
-        let dense2 = try_compute_aic_trace(&many_learners, &selected2, 0.1)
+        let dense2 = AicRequest::new(&many_learners, &selected2, 0.1)
+            .df_trace()
             .unwrap()
             .unwrap();
-        let fast2 = try_compute_aic_trace_fast(&many_learners, &selected2, 0.1)
+        let fast2 = AicRequest::new(&many_learners, &selected2, 0.1)
+            .fast()
+            .df_trace()
             .unwrap()
             .unwrap();
         for (i, (d, f)) in dense2.iter().zip(fast2.iter()).enumerate() {
@@ -3302,7 +3157,8 @@ mod tests {
         let selected: Vec<usize> = (0..20).map(|i| i % 3).collect();
         let nu = 0.1f64;
 
-        let trace = try_compute_aic_trace(&learners, &selected, nu)
+        let trace = AicRequest::new(&learners, &selected, nu)
+            .df_trace()
             .unwrap()
             .unwrap();
         let diag = try_compute_hat_diag(&learners, &selected, nu)
@@ -3338,7 +3194,9 @@ mod tests {
         let mut learners = vec![l];
         let ctrl = BoostControl::new(10, 0.1).unwrap();
         let mut fam = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("fit failed");
 
         assert!((path.offset - 5.0).abs() < 1e-12);
         // Risk should never increase (stays at ~0 since residuals are 0)
@@ -3371,7 +3229,9 @@ mod tests {
         let mut learners = vec![l];
         let ctrl = BoostControl::new(3, 0.1).unwrap();
         let mut fam = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("fit failed");
 
         assert!((path.offset - 3.5).abs() < 1e-12);
         assert_eq!(path.selected.len(), 3);
@@ -3395,7 +3255,9 @@ mod tests {
         let mut learners = vec![l];
         let ctrl = BoostControl::new(5, 0.1).unwrap();
         let mut fam = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("fit failed");
 
         assert!(path.offset.is_finite());
         assert!(path.risk.iter().all(|r| r.is_finite()));
@@ -3422,7 +3284,9 @@ mod tests {
         let mut learners = vec![l];
         let ctrl = BoostControl::new(10, 0.1).unwrap();
         let mut fam = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("fit failed");
 
         // Fitted values should stay at offset (no update from zero-variance predictor)
         for i in 0..n {
@@ -3446,7 +3310,9 @@ mod tests {
         let mut learners = vec![l];
         let ctrl = BoostControl::new(3, 1.0).unwrap();
         let mut fam = Gaussian;
-        let path = fit(&mut learners, y.view(), w.view(), &mut fam, &ctrl, None);
+        let path = FitRequest::new(&ctrl)
+            .run(&mut learners, y.view(), w.view(), &mut fam)
+            .expect("fit failed");
 
         // β = numer/denom where numer = Σ w_i x_i u_i.
         // With x all 5 and spread parameter, numer = 5 * Σ w_i u_i.
@@ -3533,13 +3399,17 @@ mod tests {
             let base = BoostControl::new(50, 0.1).unwrap();
             let mut a = build(&cols, &w);
             let mut fam_a = Gaussian;
-            let ref_path = try_fit(&mut a, y.view(), w.view(), &mut fam_a, &base, None).unwrap();
+            let ref_path = FitRequest::new(&base)
+                .run(&mut a, y.view(), w.view(), &mut fam_a)
+                .unwrap();
 
             // 0.99 * 8 rounds to 8 == n_learners, so the mask collapses to None.
             let sub = base.with_component_subsampling(0.99, 123).unwrap();
             let mut b = build(&cols, &w);
             let mut fam_b = Gaussian;
-            let sub_path = try_fit(&mut b, y.view(), w.view(), &mut fam_b, &sub, None).unwrap();
+            let sub_path = FitRequest::new(&sub)
+                .run(&mut b, y.view(), w.view(), &mut fam_b)
+                .unwrap();
 
             assert_eq!(ref_path.selected, sub_path.selected);
         }
@@ -3555,10 +3425,14 @@ mod tests {
 
             let mut a = build(&cols, &w);
             let mut fam_a = Gaussian;
-            let pa = try_fit(&mut a, y.view(), w.view(), &mut fam_a, &control, None).unwrap();
+            let pa = FitRequest::new(&control)
+                .run(&mut a, y.view(), w.view(), &mut fam_a)
+                .unwrap();
             let mut b = build(&cols, &w);
             let mut fam_b = Gaussian;
-            let pb = try_fit(&mut b, y.view(), w.view(), &mut fam_b, &control, None).unwrap();
+            let pb = FitRequest::new(&control)
+                .run(&mut b, y.view(), w.view(), &mut fam_b)
+                .unwrap();
 
             assert_eq!(pa.selected, pb.selected);
             assert_eq!(pa.fitted, pb.fitted);
@@ -3574,10 +3448,14 @@ mod tests {
 
             let mut a = build(&cols, &w);
             let mut fam_a = Gaussian;
-            let p1 = try_fit(&mut a, y.view(), w.view(), &mut fam_a, &c1, None).unwrap();
+            let p1 = FitRequest::new(&c1)
+                .run(&mut a, y.view(), w.view(), &mut fam_a)
+                .unwrap();
             let mut b = build(&cols, &w);
             let mut fam_b = Gaussian;
-            let p2 = try_fit(&mut b, y.view(), w.view(), &mut fam_b, &c2, None).unwrap();
+            let p2 = FitRequest::new(&c2)
+                .run(&mut b, y.view(), w.view(), &mut fam_b)
+                .unwrap();
 
             assert_ne!(p1.selected, p2.selected);
         }
@@ -3592,8 +3470,9 @@ mod tests {
                 .unwrap();
             let mut learners = build(&cols, &w);
             let mut fam = Gaussian;
-            let path =
-                try_fit(&mut learners, y.view(), w.view(), &mut fam, &control, None).unwrap();
+            let path = FitRequest::new(&control)
+                .run(&mut learners, y.view(), w.view(), &mut fam)
+                .unwrap();
 
             // Risk falls monotonically overall.
             assert!(path.risk.last().unwrap() < &path.risk[0]);
@@ -3632,8 +3511,9 @@ mod tests {
                 .unwrap();
             let mut learners = build(&cols, &w);
             let mut fam = Gaussian;
-            let path =
-                try_fit(&mut learners, y.view(), w.view(), &mut fam, &control, None).unwrap();
+            let path = FitRequest::new(&control)
+                .run(&mut learners, y.view(), w.view(), &mut fam)
+                .unwrap();
             assert_eq!(path.report.component_subsample_iterations, 60);
         }
     }
@@ -3702,40 +3582,27 @@ mod warm_continuation {
 
         let mut cold_family = family.clone();
         let mut cold_learners = learners(&x, w.view());
-        let cold = try_fit(
-            &mut cold_learners,
-            y.view(),
-            w.view(),
-            &mut cold_family,
-            &control_total,
-            None,
-        )
-        .expect("cold fit");
+        let cold = FitRequest::new(&control_total)
+            .run(&mut cold_learners, y.view(), w.view(), &mut cold_family)
+            .expect("cold fit");
 
         let mut warm_family = family.clone();
         let mut warm_learners = learners(&x, w.view());
-        let partial = try_fit(
-            &mut warm_learners,
-            y.view(),
-            w.view(),
-            &mut warm_family,
-            &control_part,
-            None,
-        )
-        .expect("partial fit");
+        let partial = FitRequest::new(&control_part)
+            .run(&mut warm_learners, y.view(), w.view(), &mut warm_family)
+            .expect("partial fit");
         assert_eq!(partial.selected.len(), part as usize);
 
         let mut continued_learners = learners(&x, w.view());
         let state = WarmStart::from_path(&partial);
-        let continued = try_fit_continue(
-            &mut continued_learners,
-            y.view(),
-            w.view(),
-            &mut warm_family,
-            &control_total,
-            &state,
-        )
-        .expect("continued fit");
+        let continued = ResumeRequest::new(&control_total, &state)
+            .run(
+                &mut continued_learners,
+                y.view(),
+                w.view(),
+                &mut warm_family,
+            )
+            .expect("continued fit");
 
         assert_same_path(&cold, &continued);
     }
@@ -3786,26 +3653,14 @@ mod warm_continuation {
         let control = BoostControl::new(30, 0.1).unwrap();
         let mut family = Gaussian;
         let mut prepared = learners(&x, w.view());
-        let path = try_fit(
-            &mut prepared,
-            y.view(),
-            w.view(),
-            &mut family,
-            &control,
-            None,
-        )
-        .expect("fit");
+        let path = FitRequest::new(&control)
+            .run(&mut prepared, y.view(), w.view(), &mut family)
+            .expect("fit");
         let state = WarmStart::from_path(&path);
         let mut again = learners(&x, w.view());
-        let error = try_fit_continue(
-            &mut again,
-            y.view(),
-            w.view(),
-            &mut family,
-            &BoostControl::new(30, 0.1).unwrap(),
-            &state,
-        )
-        .expect_err("continuing to the same length must be refused");
+        let error = ResumeRequest::new(&BoostControl::new(30, 0.1).unwrap(), &state)
+            .run(&mut again, y.view(), w.view(), &mut family)
+            .expect_err("continuing to the same length must be refused");
         assert!(
             format!("{error}").contains("slice the retained path"),
             "unexpected message: {error}"
@@ -3820,27 +3675,15 @@ mod warm_continuation {
         let w = Array1::ones(90);
         let mut family = Gaussian;
         let mut prepared = learners(&x, w.view());
-        let path = try_fit(
-            &mut prepared,
-            y.view(),
-            w.view(),
-            &mut family,
-            &BoostControl::new(20, 0.1).unwrap(),
-            None,
-        )
-        .expect("fit");
+        let path = FitRequest::new(&BoostControl::new(20, 0.1).unwrap())
+            .run(&mut prepared, y.view(), w.view(), &mut family)
+            .expect("fit");
 
         let state = WarmStart::from_path(&path);
         let mut again = learners(&x, w.view());
-        let error = try_fit_continue(
-            &mut again,
-            other.view(),
-            w.view(),
-            &mut family,
-            &BoostControl::new(40, 0.1).unwrap(),
-            &state,
-        )
-        .expect_err("a state fitted on other data must be refused");
+        let error = ResumeRequest::new(&BoostControl::new(40, 0.1).unwrap(), &state)
+            .run(&mut again, other.view(), w.view(), &mut family)
+            .expect_err("a state fitted on other data must be refused");
         assert!(
             format!("{error}").contains("does not describe this fit"),
             "unexpected message: {error}"
@@ -3854,30 +3697,18 @@ mod warm_continuation {
         let w = Array1::ones(60);
         let mut family = Gaussian;
         let mut prepared = learners(&x, w.view());
-        let path = try_fit(
-            &mut prepared,
-            y.view(),
-            w.view(),
-            &mut family,
-            &BoostControl::new(10, 0.1).unwrap(),
-            None,
-        )
-        .expect("fit");
+        let path = FitRequest::new(&BoostControl::new(10, 0.1).unwrap())
+            .run(&mut prepared, y.view(), w.view(), &mut family)
+            .expect("fit");
         let short = Array1::<f64>::zeros(30);
         let state = WarmStart {
             fitted: short.view(),
             ..WarmStart::from_path(&path)
         };
         let mut again = learners(&x, w.view());
-        let error = try_fit_continue(
-            &mut again,
-            y.view(),
-            w.view(),
-            &mut family,
-            &BoostControl::new(20, 0.1).unwrap(),
-            &state,
-        )
-        .expect_err("a mismatched fitted vector must be refused");
+        let error = ResumeRequest::new(&BoostControl::new(20, 0.1).unwrap(), &state)
+            .run(&mut again, y.view(), w.view(), &mut family)
+            .expect_err("a mismatched fitted vector must be refused");
         assert!(
             format!("{error}").contains("fitted values"),
             "unexpected message: {error}"
@@ -3954,41 +3785,23 @@ mod warm_continuation {
 
         let mut cold = CountingGaussian::new();
         let mut cold_learners = learners(&x, w.view());
-        try_fit(
-            &mut cold_learners,
-            y.view(),
-            w.view(),
-            &mut cold,
-            &control_total,
-            None,
-        )
-        .expect("cold");
+        FitRequest::new(&control_total)
+            .run(&mut cold_learners, y.view(), w.view(), &mut cold)
+            .expect("cold");
         let cold_calls = cold.count();
 
         let mut warm = CountingGaussian::new();
         let mut warm_learners = learners(&x, w.view());
-        let partial = try_fit(
-            &mut warm_learners,
-            y.view(),
-            w.view(),
-            &mut warm,
-            &control_part,
-            None,
-        )
-        .expect("partial");
+        let partial = FitRequest::new(&control_part)
+            .run(&mut warm_learners, y.view(), w.view(), &mut warm)
+            .expect("partial");
         let after_partial = warm.count();
 
         let state = WarmStart::from_path(&partial);
         let mut more = learners(&x, w.view());
-        try_fit_continue(
-            &mut more,
-            y.view(),
-            w.view(),
-            &mut warm,
-            &control_total,
-            &state,
-        )
-        .expect("continue");
+        ResumeRequest::new(&control_total, &state)
+            .run(&mut more, y.view(), w.view(), &mut warm)
+            .expect("continue");
         let continuation_calls = warm.count() - after_partial;
 
         // 70 added iterations plus the one setup evaluation, against 101 for
@@ -4006,38 +3819,20 @@ mod warm_continuation {
         let mut family = Gaussian;
 
         let mut cold_learners = learners(&x, w.view());
-        let cold = try_fit(
-            &mut cold_learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &BoostControl::new(120, 0.1).unwrap(),
-            None,
-        )
-        .expect("cold");
+        let cold = FitRequest::new(&BoostControl::new(120, 0.1).unwrap())
+            .run(&mut cold_learners, y.view(), w.view(), &mut family)
+            .expect("cold");
 
         let mut step = learners(&x, w.view());
-        let mut path = try_fit(
-            &mut step,
-            y.view(),
-            w.view(),
-            &mut family,
-            &BoostControl::new(30, 0.1).unwrap(),
-            None,
-        )
-        .expect("first");
+        let mut path = FitRequest::new(&BoostControl::new(30, 0.1).unwrap())
+            .run(&mut step, y.view(), w.view(), &mut family)
+            .expect("first");
         for target in [70u32, 120] {
             let state = WarmStart::from_path(&path);
             let mut more = learners(&x, w.view());
-            path = try_fit_continue(
-                &mut more,
-                y.view(),
-                w.view(),
-                &mut family,
-                &BoostControl::new(target, 0.1).unwrap(),
-                &state,
-            )
-            .expect("continue");
+            path = ResumeRequest::new(&BoostControl::new(target, 0.1).unwrap(), &state)
+                .run(&mut more, y.view(), w.view(), &mut family)
+                .expect("continue");
         }
         assert_same_path(&cold, &path);
     }
@@ -4068,15 +3863,14 @@ mod warm_continuation {
             prepare_scalar_bols(ones.view(), w.view(), 0.0, false, "intercept", None),
             prepare_scalar_bols(x.view(), w.view(), 0.0, true, "x", None),
         ];
-        let path = try_fit(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut crate::families::GammaReg::new(),
-            &line_search(400, 1.0),
-            None,
-        )
-        .unwrap();
+        let path = FitRequest::new(&line_search(400, 1.0))
+            .run(
+                &mut learners,
+                y.view(),
+                w.view(),
+                &mut crate::families::GammaReg::new(),
+            )
+            .unwrap();
         let worst = path
             .fitted
             .iter()
@@ -4110,24 +3904,12 @@ mod warm_continuation {
         ];
         let mut fixed = Gaussian;
         let mut searched = Gaussian;
-        let fixed_path = try_fit(
-            &mut learners_fixed,
-            y.view(),
-            w.view(),
-            &mut fixed,
-            &BoostControl::new(200, 0.1).unwrap(),
-            None,
-        )
-        .unwrap();
-        let searched_path = try_fit(
-            &mut learners_searched,
-            y.view(),
-            w.view(),
-            &mut searched,
-            &line_search(200, 0.1),
-            None,
-        )
-        .unwrap();
+        let fixed_path = FitRequest::new(&BoostControl::new(200, 0.1).unwrap())
+            .run(&mut learners_fixed, y.view(), w.view(), &mut fixed)
+            .unwrap();
+        let searched_path = FitRequest::new(&line_search(200, 0.1))
+            .run(&mut learners_searched, y.view(), w.view(), &mut searched)
+            .unwrap();
         assert_eq!(fixed_path.selected, searched_path.selected);
         assert_eq!(fixed_path.coefs, searched_path.coefs);
         let worst = fixed_path
@@ -4156,15 +3938,9 @@ mod warm_continuation {
             ]
         };
         let control = BoostControl::new(50, 0.1).unwrap();
-        let error = try_fit(
-            &mut make(),
-            y.view(),
-            w.view(),
-            &mut Poisson,
-            &control,
-            None,
-        )
-        .expect_err("the fixed step must diverge at these counts");
+        let error = FitRequest::new(&control)
+            .run(&mut make(), y.view(), w.view(), &mut Poisson)
+            .expect_err("the fixed step must diverge at these counts");
         assert!(
             error.to_string().contains("risk became non-finite"),
             "{error}"
@@ -4177,15 +3953,9 @@ mod warm_continuation {
         assert!(text.contains("nu = 0.1"), "{text}");
         assert!(text.contains("step=\"line_search\""), "{text}");
 
-        let path = try_fit(
-            &mut make(),
-            y.view(),
-            w.view(),
-            &mut Poisson,
-            &line_search(50, 0.1),
-            None,
-        )
-        .expect("the line search must keep the fit finite");
+        let path = FitRequest::new(&line_search(50, 0.1))
+            .run(&mut make(), y.view(), w.view(), &mut Poisson)
+            .expect("the line search must keep the fit finite");
         assert!(path.risk.iter().all(|r| r.is_finite()));
         assert!(
             *path.risk.last().unwrap() < path.risk[0],
@@ -4213,15 +3983,9 @@ mod warm_continuation {
             "x",
             None,
         )];
-        let path = try_fit(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut Poisson,
-            &line_search(50, 0.1),
-            None,
-        )
-        .expect("the line search must keep the fit finite");
+        let path = FitRequest::new(&line_search(50, 0.1))
+            .run(&mut learners, y.view(), w.view(), &mut Poisson)
+            .expect("the line search must keep the fit finite");
         assert!(path.risk.iter().all(|r| r.is_finite()));
         assert!(
             *path.risk.last().unwrap() < path.risk[0],
@@ -4260,24 +4024,12 @@ mod warm_continuation {
         )];
         let mut fixed = crate::families::Binomial;
         let mut searched = crate::families::Binomial;
-        let fixed_path = try_fit(
-            &mut fixed_learners,
-            y.view(),
-            w.view(),
-            &mut fixed,
-            &BoostControl::new(300, 0.1).unwrap(),
-            None,
-        )
-        .unwrap();
-        let searched_path = try_fit(
-            &mut searched_learners,
-            y.view(),
-            w.view(),
-            &mut searched,
-            &line_search(50, 0.1),
-            None,
-        )
-        .unwrap();
+        let fixed_path = FitRequest::new(&BoostControl::new(300, 0.1).unwrap())
+            .run(&mut fixed_learners, y.view(), w.view(), &mut fixed)
+            .unwrap();
+        let searched_path = FitRequest::new(&line_search(50, 0.1))
+            .run(&mut searched_learners, y.view(), w.view(), &mut searched)
+            .unwrap();
         // At an equal budget the searched path is strictly ahead, and 50
         // searched iterations reach the fixed rule's 300-iteration risk to
         // within a thousandth of the reduction either of them achieves.
@@ -4290,15 +4042,9 @@ mod warm_continuation {
             None,
         )];
         let mut short_fixed = crate::families::Binomial;
-        let short_path = try_fit(
-            &mut short_learners,
-            y.view(),
-            w.view(),
-            &mut short_fixed,
-            &BoostControl::new(50, 0.1).unwrap(),
-            None,
-        )
-        .unwrap();
+        let short_path = FitRequest::new(&BoostControl::new(50, 0.1).unwrap())
+            .run(&mut short_learners, y.view(), w.view(), &mut short_fixed)
+            .unwrap();
         assert!(
             *searched_path.risk.last().unwrap() < *short_path.risk.last().unwrap(),
             "at an equal budget the searched risk ({}) must beat the fixed one ({})",
@@ -4340,15 +4086,9 @@ mod warm_continuation {
             None,
         )];
         let mut family = Poisson;
-        let path = try_fit(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &line_search(40, 0.1),
-            None,
-        )
-        .unwrap();
+        let path = FitRequest::new(&line_search(40, 0.1))
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap();
         let nu = 0.1;
         let replayed: Vec<f64> = (0..n)
             .map(|i| path.offset + nu * path.coefs.iter().map(|coef| coef[0] * x[i]).sum::<f64>())
@@ -4383,15 +4123,9 @@ mod warm_continuation {
             "x",
         )];
         let mut family = Poisson;
-        let path = try_fit(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut family,
-            &line_search(30, 0.1),
-            None,
-        )
-        .unwrap();
+        let path = FitRequest::new(&line_search(30, 0.1))
+            .run(&mut learners, y.view(), w.view(), &mut family)
+            .unwrap();
         let nu = 0.1;
         let mut replayed = vec![path.offset; n];
         for coef in &path.coefs {

@@ -355,15 +355,9 @@ mod tests {
             prepare_bbs(x.view(), w.view(), 8, 3, 2, 4.0, true, "bbs(x)"),
         ];
         let control = crate::BoostControl::new(60, 0.1).unwrap();
-        crate::engine::try_fit(
-            &mut learners,
-            y.view(),
-            w.view(),
-            &mut Binomial,
-            &control,
-            None,
-        )
-        .unwrap()
+        crate::engine::FitRequest::new(&control)
+            .run(&mut learners, y.view(), w.view(), &mut Binomial)
+            .unwrap()
     }
 
     #[test]

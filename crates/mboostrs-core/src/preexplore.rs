@@ -92,15 +92,14 @@ fn fit(
                 categorical.to_vec(),
             );
             let control = BoostControl::new(rounds, 0.3)?;
-            let path = crate::engine::try_fit_with(
-                &mut [learner],
-                ArrayView1::from(y),
-                w.view(),
-                &mut crate::families::Gaussian,
-                &control,
-                None,
-                false,
-            )?;
+            let path = crate::engine::FitRequest::new(&control)
+                .increments(false)
+                .run(
+                    &mut [learner],
+                    ArrayView1::from(y),
+                    w.view(),
+                    &mut crate::families::Gaussian,
+                )?;
             Ok(Surrogate::Native {
                 offset: path.offset,
                 trees: path

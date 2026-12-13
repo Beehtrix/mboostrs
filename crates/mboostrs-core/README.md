@@ -11,7 +11,9 @@ bindings live in [`mboostrs-py`](../mboostrs-py) and the R bindings in
 
 `mboostrs-core` provides:
 
-- The `fit`, `fit_with`, `fit_profiled`, and `fit_selected` boosting entry points
+- Boosting through `try_fit` for default options, or `FitRequest` for the
+  rest (an offset, out-of-bag weights, a learner subset, profiling), and
+  `ResumeRequest` to continue a fit
 - Cross-validation via `cv` / `cvrisk`
 - Component-wise model selection via `stabsel`
 - The 22 standard families (`Gaussian`, `Binomial`, `Poisson`, `PropOdds`,
@@ -86,8 +88,8 @@ cargo run -p mboostrs-core --example quickstart
   bytes, Gaussian cross-Gram bytes, exact winning-score ties, active nuisance-
   calibration calls, and tracked iterative calibration stop outcomes.
   These values are derived from existing state and therefore remain available
-  with timing instrumentation disabled. `try_fit_profiled` clones the supplied
-  control and enables summary timing without mutating caller state. Its
+  with timing instrumentation disabled. `FitRequest::profile(true)` clones the
+  supplied control and enables summary timing without mutating caller state. Its
   nanosecond fields separate core setup, Gaussian cross-Gram construction,
   boosting iterations, final reconstruction, and total core-fit time.
   Frontends can use `PreparationTimer` to separate design/basis/penalty and

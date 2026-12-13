@@ -69,7 +69,7 @@ check off.
 | Python | R | Rust core | Notes |
 |---|---|---|---|
 | `gaic_table` | `AIC` | `engine.rs::try_compute_aic` | Information criterion for fits on the same sample. R compares fits one at a time with `AIC()`. |
-| `GLMBoostModel.aic` | `AIC` | `engine.rs::try_compute_aic_trace` | Criterion at each step of one fit. |
+| `GLMBoostModel.aic` | `AIC` | `engine.rs::AicRequest` | Criterion at each step of one fit. |
 | `compare_models` | — | `scoring.rs::response_score` | Python only. Several metrics for several models. |
 | `compare_specifications` | — | `selection.rs::paired_gain` | Python only. Scores several formulas on the same folds and reports paired differences. |
 | `compare_summaries` | — | — | Python only. Puts several fitted models side by side. |
