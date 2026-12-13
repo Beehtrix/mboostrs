@@ -1,6 +1,8 @@
 """Unit tests for `mboostrs.staged`, `mboostrs.autofit`, and `mboostrs.fit` deprecation."""
 from __future__ import annotations
 
+import importlib
+import warnings
 
 import numpy as np
 import polars as pl
@@ -283,3 +285,47 @@ def test_autofit_integral_family_selection():
         mb.autofit(df_poi, "y", groups="missing_col", surrogate="none")
     with pytest.raises(KeyError, match="not found"):
         mb.autofit(df_poi, "y", time="missing_time", surrogate="none")
+
+
+def _stage_scoring_fit():
+    rng = np.random.default_rng(3)
+    n = 400
+    x = {f"x{i}": rng.normal(size=n) for i in range(4)}
+    y = np.sin(x["x0"]) + 2 * x["x1"] * x["x2"] + np.sin(2 * x["x2"] * x["x3"]) + rng.normal(size=n) * 0.2
+    data = pl.DataFrame({**x, "y": y})
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        model = mb.autofit(data, "y", folds=3, seed=1, include_tree=False, max_mstop=300)
+    return model, data
+
+
+def test_slow_stage_scoring_setting_gives_the_same_model(monkeypatch):
+    """The pairs and surface stages score their folds in one pass; the setting
+    that scores them one step at a time picks the same steps."""
+    gamboost_module = importlib.import_module("mboostrs.gamboost")
+
+    calls = {"n": 0}
+    original = gamboost_module.GAMBoostModel.predict
+
+    def counting(self, *args, **kwargs):
+        calls["n"] += 1
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(gamboost_module.GAMBoostModel, "predict", counting)
+
+    monkeypatch.delenv("MBOOSTRS_SLOW_STAGE_SCORING", raising=False)
+    fast, data = _stage_scoring_fit()
+    fast_calls = calls["n"]
+    calls["n"] = 0
+    monkeypatch.setenv("MBOOSTRS_SLOW_STAGE_SCORING", "1")
+    slow, _ = _stage_scoring_fit()
+    slow_calls = calls["n"]
+
+    assert [s.spec.name for s in fast.stages] == ["main", "pairs", "surface"]
+    assert all(s.status == "kept" for s in fast.stages)
+    assert [(s.spec.name, s.status, s.mstop) for s in fast.stages] == [
+        (s.spec.name, s.status, s.mstop) for s in slow.stages
+    ]
+    np.testing.assert_allclose(fast.predict(data), slow.predict(data), rtol=0, atol=1e-10)
+    # One pass per fold for each kept stage instead of one call per step.
+    assert slow_calls > 10 * max(fast_calls, 1)

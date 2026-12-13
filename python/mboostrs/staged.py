@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import importlib
 import math
+import os
 import re
 import time as _time
 from collections.abc import Callable, Sequence
@@ -66,6 +67,16 @@ from mboostrs.gamboost import gamboost
 from mboostrs.learners import Buser
 
 _gm = importlib.import_module("mboostrs.gamboost")
+
+# Setting MBOOSTRS_SLOW_STAGE_SCORING=1 makes each stage score its held-out
+# folds with one `predict` call per evaluated step. The pairs and surface
+# stages used to always score that way; the setting keeps the old route
+# available so results can be checked against it.
+_SLOW_STAGE_SCORING_ENV = "MBOOSTRS_SLOW_STAGE_SCORING"
+
+
+def _slow_stage_scoring() -> bool:
+    return os.environ.get(_SLOW_STAGE_SCORING_ENV, "").strip() not in ("", "0", "false", "False")
 
 __all__ = [
     "FamilySelectionEvidence",
@@ -562,16 +573,20 @@ def _predict_path_with_offset(
         raise ValueError(f"offset shape {off.shape} != ({n_new},)")
 
     store = model._replay_store() if getattr(model, "_learners_spec", None) is not None else None
-    can_batch = (
-        store is not None
-        and not any(isinstance(spec, Buser) for spec in model._learners_spec)
-    )
-    if can_batch:
-        assert store is not None
+    if store is not None and not _slow_stage_scoring():
         try:
-            x_data, by_data = model._replay_slices(
-                _gm._replay_transforms(model, newdata, unseen_levels)
+            # The same preparation `GAMBoostModel.predict` runs for new rows,
+            # done once for every position: the `%X%` designs from the raw
+            # columns, the recipe, then the designs over encoded columns.
+            clamp = _gm._tensor_margin_clamp(model, newdata, extrapolation)
+            prepared, buser_newdata = _gm._replay_interactions(
+                model, newdata, None, stage="raw", unseen_levels=unseen_levels, clamp=clamp
             )
+            prepared = _gm._replay_transforms(model, prepared, unseen_levels)
+            prepared, buser_newdata = _gm._replay_interactions(
+                model, prepared, buser_newdata, stage="encoded", unseen_levels=unseen_levels, clamp=clamp
+            )
+            x_data, by_data = model._replay_slices(prepared, buser_newdata)
             x_data, by_data = model._apply_extrapolation_policy(
                 x_data, extrapolation, by_data
             )
@@ -2916,6 +2931,12 @@ def autofit(
       ``discover_dgp_spec`` to construct ``main -> pairs -> surface -> tree``.
     - ``surrogate=<KumoModel or DgpSpec>``: reuses an already-loaded Kumo model
       or pre-computed DGP specification directly.
+
+    Each stage picks its number of steps by predicting its held-out folds at a
+    grid of steps, all in one pass. Setting the environment variable
+    ``MBOOSTRS_SLOW_STAGE_SCORING=1`` predicts them one step at a time instead,
+    which is slower and gives the same result up to rounding; it is there to
+    check that.
     """
     raw_df = _to_polars(data)
     if target not in raw_df.columns:
