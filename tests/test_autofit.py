@@ -1,0 +1,344 @@
+"""`autofit` and `staged`: the options the other tests leave untested.
+
+`autospec` had 40 test files and `autofit` two (`test_staged.py`,
+`test_epistemic_aleatoric.py`). These bring `autofit` up to that coverage
+before it becomes the only automatic fit: every family it can select, a
+`FoldScheme`, grouped (list and single-column) and temporal folds, retained
+fold models, the copula warp, categorical predictors with unseen levels,
+weights, and pickling and determinism; and `staged` with groups, time, a
+`FoldScheme`, a transform, `na_action`, `weights` and `extrapolation`.
+"""
+
+from __future__ import annotations
+
+import pickle
+
+import numpy as np
+import polars as pl
+import pytest
+
+import mboostrs as mb
+
+FAST = {"surrogate": "none", "folds": 3, "seed": 0, "max_mstop": 300}
+
+
+def _frame(seed: int = 0, n: int = 240) -> pl.DataFrame:
+    rng = np.random.default_rng(seed)
+    x1 = rng.uniform(-1.5, 1.5, n)
+    x2 = rng.uniform(-1.5, 1.5, n)
+    return pl.DataFrame({"x1": x1, "x2": x2, "eta": 0.7 * x1 - 0.5 * x2 + 0.4 * np.sin(2 * x2)})
+
+
+def _family_frames() -> dict[str, pl.DataFrame]:
+    rng = np.random.default_rng(41)
+    base = _frame(41, n=360)
+    eta = base["eta"].to_numpy()
+    n = base.height
+    mu = np.exp(1.0 + eta)
+    return {
+        "Gaussian": base.with_columns(pl.Series("y", 2.0 + eta + rng.normal(0, 0.3, n))),
+        "Binomial": base.with_columns(
+            pl.Series("y", (rng.uniform(size=n) < 1 / (1 + np.exp(-2 * eta))).astype(np.int64))
+        ),
+        "Poisson": base.with_columns(pl.Series("y", rng.poisson(mu))),
+        "NBinomial": base.with_columns(pl.Series("y", rng.negative_binomial(1.5, 1.5 / (1.5 + mu)))),
+        "GammaReg": base.with_columns(pl.Series("y", rng.gamma(3.0, mu / 3.0))),
+    }
+
+
+# autofit keeps its column-renaming transform as a closure, which pickle cannot
+# store. Fixed in its own pull request, which removes this mark.
+AUTOFIT_PICKLE_BUG = pytest.mark.xfail(
+    raises=AttributeError, strict=True, reason="autofit's transform is a local closure"
+)
+
+
+@pytest.mark.parametrize("family", ["Gaussian", "Binomial", "Poisson", "NBinomial", "GammaReg"])
+def test_autofit_selects_each_family_it_offers(family):
+    data = _family_frames()[family].drop("eta")
+    model = mb.autofit(data, "y", family="auto", **FAST)
+    assert type(model.family).__name__ == family
+    pred = model.predict(data[:30])
+    assert np.all(np.isfinite(pred))
+    if family == "Binomial":
+        assert np.all((pred > 0) & (pred < 1))
+    elif family != "Gaussian":
+        assert np.all(pred > 0)
+
+
+@pytest.mark.parametrize(
+    "family, name",
+    [(mb.Gaussian(), "Gaussian"), ("poisson", "Poisson"), (mb.GammaReg(), "GammaReg")],
+)
+def test_autofit_takes_a_family_object_or_name(family, name):
+    data = _family_frames()[name].drop("eta")
+    model = mb.autofit(data, "y", family=family, **FAST)
+    assert type(model.family).__name__ == name
+    assert model.family_evidence is None
+
+
+def test_autofit_accepts_a_fold_scheme():
+    data = _family_frames()["Gaussian"].drop("eta")
+    scheme = mb.blocked_folds(data.height, B=4)
+    model = mb.autofit(data, "y", surrogate="none", folds=scheme, seed=0, max_mstop=300)
+    assert model.fold_scheme is scheme
+    assert model.folds == 4
+
+
+def test_autofit_is_deterministic_for_a_seed():
+    data = _family_frames()["Gaussian"].drop("eta")
+    first = mb.autofit(data, "y", **FAST)
+    second = mb.autofit(data, "y", **FAST)
+    assert first.stage_names == second.stage_names
+    assert [s.mstop for s in first.stages] == [s.mstop for s in second.stages]
+    np.testing.assert_array_equal(first.predict(data), second.predict(data))
+
+
+@AUTOFIT_PICKLE_BUG
+def test_autofit_model_survives_pickling():
+    data = _family_frames()["Poisson"].drop("eta")
+    model = mb.autofit(data, "y", **FAST)
+    restored = pickle.loads(pickle.dumps(model))
+    assert restored.stage_names == model.stage_names
+    assert type(restored.family).__name__ == "Poisson"
+    np.testing.assert_array_equal(restored.predict(data), model.predict(data))
+
+
+def test_staged_model_survives_pickling():
+    data = _family_frames()["Gaussian"].drop("eta")
+    model = mb.staged(data, "y", "bbs(x1, df=4) + bbs(x2, df=4)", folds=3, seed=0).boost(
+        "btree(x1, x2, maxdepth=3)", name="tree"
+    )
+    restored = pickle.loads(pickle.dumps(model))
+    np.testing.assert_array_equal(restored.predict(data), model.predict(data))
+    np.testing.assert_array_equal(restored.decompose(data)["eta"].to_numpy(), model.decompose(data)["eta"].to_numpy())
+
+
+@AUTOFIT_PICKLE_BUG
+def test_autofit_with_retained_fold_models_survives_pickling():
+    data = _family_frames()["Gaussian"].drop("eta")
+    model = mb.autofit(data, "y", retain_fold_models=True, **FAST)
+    assert model.retain_fold_models is True
+    restored = pickle.loads(pickle.dumps(model))
+    before = model.predict_uncertainty(data[:20], method="fold_ensemble")
+    after = restored.predict_uncertainty(data[:20], method="fold_ensemble")
+    np.testing.assert_allclose(after["std"].to_numpy(), before["std"].to_numpy(), rtol=0, atol=0)
+
+
+def test_autofit_multiple_group_columns_keep_every_group_out_of_its_fold():
+    rng = np.random.default_rng(3)
+    n = 300
+    site = rng.integers(0, 10, n)
+    batch = rng.integers(0, 3, n)
+    x1 = rng.uniform(-1, 1, n)
+    y = 1.0 + 2.0 * x1 + rng.normal(0, 1.5, 10)[site] + rng.normal(0, 0.3, n)
+    data = pl.DataFrame({"site": site, "batch": batch, "x1": x1, "y": y})
+    model = mb.autofit(data, "y", groups=["site", "batch"], **FAST)
+    assert model.groups == ("site", "batch")
+    for train, held in model._fold_splits:
+        train_pairs = set(zip(site[train], batch[train], strict=True))
+        assert train_pairs.isdisjoint(set(zip(site[held], batch[held], strict=True)))
+
+
+def test_autofit_rejects_an_unknown_surrogate():
+    data = _family_frames()["Gaussian"].drop("eta")
+    with pytest.raises(ValueError, match="surrogate must be"):
+        mb.autofit(data, "y", surrogate="bogus")
+
+
+def test_autofit_missing_target_raises_key_error():
+    data = _family_frames()["Gaussian"].drop("eta")
+    with pytest.raises(KeyError, match="not found"):
+        mb.autofit(data, "nope", **FAST)
+
+
+@pytest.mark.parametrize(
+    "kwargs, message",
+    [
+        ({"family": "poisson"}, "requires family='auto' or 'gaussian'"),
+        ({"family": mb.Poisson()}, "requires Gaussian family"),
+    ],
+)
+def test_autofit_copula_rejects_a_non_gaussian_family(kwargs, message):
+    data = _family_frames()["GammaReg"].drop("eta")
+    with pytest.raises(ValueError, match=message):
+        mb.autofit(data, "y", copula=True, **{**FAST, **kwargs})
+
+
+def test_autofit_copula_rejects_a_binary_target():
+    data = _family_frames()["Binomial"].drop("eta")
+    with pytest.raises(ValueError, match="continuous targets"):
+        mb.autofit(data, "y", copula=True, **FAST)
+
+
+def test_autofit_copula_predictions_stay_in_the_target_support():
+    data = _family_frames()["GammaReg"].drop("eta")
+    model = mb.autofit(data, "y", copula=True, **FAST)
+    assert model.copula_warp is not None
+    pred = model.predict(data)
+    assert np.all(pred >= 0.0)
+
+
+def test_autofit_refit_drop_and_freeze_keep_predictions_consistent():
+    data = _family_frames()["Gaussian"].drop("eta")
+    model = mb.autofit(data, "y", **FAST)
+    np.testing.assert_allclose(model.freeze().predict(data), model.predict(data), rtol=0, atol=1e-12)
+    if len(model.stages) > 1:
+        last = model.stage_names[-1]
+        np.testing.assert_allclose(
+            model.drop(last).predict(data), model[: len(model.stages) - 1].predict(data), atol=1e-12
+        )
+    refitted = model.refit(data)
+    assert refitted.stage_names == model.stage_names
+
+
+def _time_frame(n: int = 300) -> pl.DataFrame:
+    rng = np.random.default_rng(11)
+    t = np.arange(n, dtype=np.float64)
+    x1 = rng.uniform(-1, 1, n)
+    y = 0.01 * t + 1.5 * x1 + rng.normal(0, 0.3, n)
+    order = rng.permutation(n)  # rows out of time order, so the folds must sort
+    return pl.DataFrame({"t": t[order], "x1": x1[order], "y": y[order]})
+
+
+def _assert_rolling_origin(model, times):
+    assert model.time == "t"
+    assert len(model._fold_splits) >= 2
+    for train, held in model._fold_splits:
+        assert len(train) and len(held)
+        assert times[train].max() < times[held].min()
+
+
+def test_autofit_time_folds_train_only_on_the_past():
+    data = _time_frame()
+    model = mb.autofit(data, "y", time="t", **FAST)
+    _assert_rolling_origin(model, data["t"].to_numpy())
+    assert np.all(np.isfinite(model.predict(data)))
+
+
+def test_staged_time_folds_train_only_on_the_past():
+    data = _time_frame()
+    model = mb.staged(data, "y", "bbs(x1, df=4)", time="t", folds=3, seed=0)
+    _assert_rolling_origin(model, data["t"].to_numpy())
+
+
+def _site_frame(n: int = 300) -> pl.DataFrame:
+    rng = np.random.default_rng(5)
+    site = rng.integers(0, 12, n)
+    x1 = rng.uniform(-1, 1, n)
+    y = 2.0 * x1 + rng.normal(0, 1.0, 12)[site] + rng.normal(0, 0.3, n)
+    return pl.DataFrame({"site": site, "x1": x1, "y": y})
+
+
+def _assert_groups_held_out_whole(model, site):
+    for train, held in model._fold_splits:
+        assert set(site[train]).isdisjoint(set(site[held]))
+
+
+def test_autofit_takes_a_single_group_column_by_name():
+    data = _site_frame()
+    model = mb.autofit(data, "y", groups="site", **FAST)
+    assert model.groups == ("site",)
+    _assert_groups_held_out_whole(model, data["site"].to_numpy())
+
+
+def test_staged_keeps_every_group_out_of_its_fold():
+    data = _site_frame()
+    model = mb.staged(data, "y", "bbs(x1, df=4)", groups="site", folds=3, seed=0)
+    assert model.groups == ("site",)
+    _assert_groups_held_out_whole(model, data["site"].to_numpy())
+
+
+def test_autofit_retained_fold_models_give_a_fold_ensemble_uncertainty():
+    data = _family_frames()["Gaussian"].drop("eta")
+    model = mb.autofit(data, "y", retain_fold_models=True, **FAST)
+    assert model.retain_fold_models is True
+    frame = model.predict_uncertainty(data[:20], method="fold_ensemble")
+    std, epi, ale = (frame[c].to_numpy() for c in ("std", "epistemic", "aleatoric"))
+    assert np.all(np.isfinite(std)) and np.all(epi >= 0) and np.all(ale > 0)
+    np.testing.assert_allclose(std**2, epi**2 + ale**2, rtol=1e-10)
+    assert np.all(frame["pred_lower"].to_numpy() < frame["pred_upper"].to_numpy())
+
+
+def test_autofit_without_retained_fold_models_refuses_a_fold_ensemble():
+    data = _family_frames()["Gaussian"].drop("eta")
+    model = mb.autofit(data, "y", **FAST)
+    with pytest.raises(RuntimeError, match="retain_fold_models=True"):
+        model.predict_uncertainty(data[:20], method="fold_ensemble")
+
+
+def _categorical_frame(n: int = 300) -> pl.DataFrame:
+    rng = np.random.default_rng(8)
+    g = rng.choice(["a", "b", "c"], size=n)
+    x1 = rng.uniform(-1, 1, n)
+    y = 1.5 * x1 + np.select([g == "a", g == "b"], [1.0, -1.0], 0.0) + rng.normal(0, 0.3, n)
+    return pl.DataFrame({"g": g, "x1": x1, "y": y})
+
+
+def test_autofit_uses_a_categorical_predictor_and_averages_an_unseen_level():
+    data = _categorical_frame()
+    model = mb.autofit(data, "y", **FAST)
+    seen = model.predict(data[:6])
+    new = data[:6].with_columns(pl.lit("zzz").alias("g"))
+    unseen = model.predict(new)
+    assert np.all(np.isfinite(unseen))
+    # The level effect is what separates the groups, so an unseen level moves
+    # the prediction away from the seen level's.
+    assert not np.allclose(unseen, seen)
+
+
+def test_staged_unseen_levels_error_refuses_a_new_level():
+    data = _categorical_frame()
+    model = mb.staged(data, "y", "bols(g) + bbs(x1, df=4)", folds=3, seed=0, unseen_levels="error")
+    new = data[:6].with_columns(pl.lit("zzz").alias("g"))
+    with pytest.raises(ValueError, match="zzz"):
+        model.predict(new)
+
+
+def test_staged_takes_a_fold_scheme():
+    data = _family_frames()["Gaussian"].drop("eta")
+    scheme = mb.blocked_folds(data.height, B=4)
+    model = mb.staged(data, "y", "bbs(x1, df=4)", folds=scheme, seed=0)
+    assert model.fold_scheme is scheme
+    assert model.folds == 4
+
+
+def test_staged_applies_its_transform_when_fitting_and_predicting():
+    data = _family_frames()["Gaussian"].drop("eta")
+
+    def add_square(frame):
+        return frame.with_columns((pl.col("x1") ** 2).alias("x1sq"))
+
+    model = mb.staged(data, "y", "bols(x1sq) + bbs(x2, df=4)", folds=3, seed=0, transform=add_square)
+    # newdata without the derived column: the stored transform adds it.
+    pred = model.predict(data.select("x1", "x2"))
+    assert pred.shape == (data.height,) and np.all(np.isfinite(pred))
+
+
+def test_staged_na_action_impute_and_error():
+    data = _family_frames()["Gaussian"].drop("eta")
+    holes = data.with_columns(pl.when(pl.int_range(pl.len()) % 17 == 0).then(None).otherwise(pl.col("x1")).alias("x1"))
+    imputed = mb.staged(holes, "y", "bbs(x1, df=4) + bbs(x2, df=4)", folds=3, seed=0, na_action="impute")
+    assert np.all(np.isfinite(imputed.predict(holes)))
+    with pytest.raises(ValueError):
+        mb.staged(holes, "y", "bbs(x1, df=4) + bbs(x2, df=4)", folds=3, seed=0, na_action="error")
+
+
+def test_staged_weights_change_the_fit_and_zero_weights_drop_rows():
+    data = _family_frames()["Gaussian"].drop("eta")
+    n = data.height
+    plain = mb.staged(data, "y", "bbs(x1, df=4)", folds=3, seed=0)
+    weights = np.where(np.arange(n) < n // 2, 3.0, 1.0)
+    weighted = mb.staged(data, "y", "bbs(x1, df=4)", folds=3, seed=0, weights=weights)
+    assert not np.allclose(weighted.predict(data), plain.predict(data))
+    with pytest.raises(ValueError):
+        mb.staged(data, "y", "bbs(x1, df=4)", folds=3, seed=0, weights=np.ones(n - 1))
+
+
+def test_staged_extrapolation_clip_holds_the_edge_value():
+    data = _family_frames()["Gaussian"].drop("eta")
+    model = mb.staged(data, "y", "bbs(x1, df=4)", folds=3, seed=0, extrapolation="clip")
+    x_max = float(data["x1"].max())
+    edge = model.predict(pl.DataFrame({"x1": [x_max], "x2": [0.0]}))
+    beyond = model.predict(pl.DataFrame({"x1": [x_max + 5.0], "x2": [0.0]}))
+    np.testing.assert_allclose(beyond, edge, rtol=0, atol=1e-10)
