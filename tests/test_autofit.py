@@ -46,13 +46,6 @@ def _family_frames() -> dict[str, pl.DataFrame]:
     }
 
 
-# autofit keeps its column-renaming transform as a closure, which pickle cannot
-# store. Fixed in its own pull request, which removes this mark.
-AUTOFIT_PICKLE_BUG = pytest.mark.xfail(
-    raises=AttributeError, strict=True, reason="autofit's transform is a local closure"
-)
-
-
 @pytest.mark.parametrize("family", ["Gaussian", "Binomial", "Poisson", "NBinomial", "GammaReg"])
 def test_autofit_selects_each_family_it_offers(family):
     data = _family_frames()[family].drop("eta")
@@ -94,7 +87,6 @@ def test_autofit_is_deterministic_for_a_seed():
     np.testing.assert_array_equal(first.predict(data), second.predict(data))
 
 
-@AUTOFIT_PICKLE_BUG
 def test_autofit_model_survives_pickling():
     data = _family_frames()["Poisson"].drop("eta")
     model = mb.autofit(data, "y", **FAST)
@@ -114,7 +106,6 @@ def test_staged_model_survives_pickling():
     np.testing.assert_array_equal(restored.decompose(data)["eta"].to_numpy(), model.decompose(data)["eta"].to_numpy())
 
 
-@AUTOFIT_PICKLE_BUG
 def test_autofit_with_retained_fold_models_survives_pickling():
     data = _family_frames()["Gaussian"].drop("eta")
     model = mb.autofit(data, "y", retain_fold_models=True, **FAST)
