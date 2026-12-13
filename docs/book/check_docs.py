@@ -262,6 +262,9 @@ def python_attrs_in_docs(markdown: str) -> set[str]:
 
     Prose is deliberately exempt. A sentence may name an API in order to say it
     does not exist, as methodology/survival does for `mb.Surv(...)`.
+
+    A name that 0.3.0 removed is not reported: pages that record earlier runs
+    show the calls they made.
     """
     names: set[str] = set()
     for block in PY_FENCE_RE.findall(markdown):
@@ -282,8 +285,9 @@ def unknown_python_attrs(names: set[str]) -> set[str]:
     except Exception:
         return set()
     unknown = set()
+    removed = getattr(mboostrs, "_REMOVED_IN_0_3_0", {})
     for name in names:
-        if hasattr(mboostrs, name):
+        if hasattr(mboostrs, name) or name in removed:
             continue
         try:
             importlib.import_module(f"mboostrs.{name}")

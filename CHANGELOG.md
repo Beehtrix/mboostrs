@@ -57,6 +57,10 @@ Using a removed name raises an `AttributeError` that names its replacement:
 | `mb.specification_curve(session, data, y)` | `mb.specification_curve(mb.discover(data, y), data, y)` |
 | `mb.reproduce(trail, data)` | `mb.save_model` and `mb.load_model` |
 
+Book pages that used a removed function keep that code as a record of the
+run. Those cells carry the `skip-execution` tag and are not run when the book
+is built, and each page says so at the top.
+
 ### Deprecated
 
 - In the Rust crate `mboostrs-core`, twelve of the engine fit entry points

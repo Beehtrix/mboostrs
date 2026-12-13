@@ -376,7 +376,6 @@ _REMOVED_IN_0_3_0 = {
     "autospec": _AUTOFIT,
     "fit": _AUTOFIT,
     "Fit": _AUTOFIT,
-    "report": "It read the decision trail of mb.fit, which was removed with it.",
     "reproduce": "It replayed the decision trail of mb.fit, which was removed with it.",
     "DecisionTrail": "It recorded mb.fit's decisions, and was removed with it.",
     "ReproductionResult": "It was the result of mb.reproduce, which was removed.",
@@ -386,6 +385,15 @@ _REMOVED_IN_0_3_0 = {
     "modeler_loop": _SEARCH,
     "auto_policy": _SEARCH,
     "OrderedCategoryWarning": "autospec raised it; autospec was removed.",
+    "CostBudget": "It set the budget of the search session and the policy ladder, "
+                  "which were removed. " + _SEARCH,
+    "Spent": "It reported what the policy ladder spent, and was removed with it.",
+    "FitCache": "It cached the policy ladder's fits, and was removed with it.",
+    "PairedTest": "It compared rungs of the policy ladder, and was removed with it.",
+    "PolicyResult": "It was the result of mb.auto_policy, which was removed. " + _SEARCH,
+    "ModelerResult": "It was the result of mb.modeler_loop, which was removed. " + _SEARCH,
+    "SpecificationJudgment": "It was a step of mb.modeler_loop, which was removed.",
+    "Transcript": "It recorded mb.modeler_loop's steps, and was removed with it.",
 }
 
 
