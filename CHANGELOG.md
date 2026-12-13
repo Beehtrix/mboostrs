@@ -18,16 +18,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   0.2.0. Write `fit.control`, `fit.offset`, and
   `fit.selected_which(parameter=...)` / `fit.selected_which(merge=True)`.
 - The duplicate `"Hinge"` entry in `mboostrs.__all__`.
+- From the Rust crate `mboostrs-core`, the five AIC functions that only
+  panicked since 0.1.3 (`compute_aic_trace`, `compute_hat_diag`,
+  `compute_aic_trace_from_hats`, `compute_aic_trace_fast`, `compute_aic`).
+  Their `try_` forms remain.
 
 ### Deprecated
 
-- In the Rust crate `mboostrs-core`, the thirteen engine fit entry points
-  (`fit*` and `try_fit*`) and the five `try_compute_aic_trace*` variants.
-  Each is now a thin wrapper that warns at compile time and is removed in
-  0.4.0. Build a `FitRequest` (control, `Offset`, increments, out-of-bag weights, report,
-  profile) and call `.run(...)`, or `.resume(warm, ...)` to continue a fit;
-  build an `AicRequest` from a `HatSource` for the AIC trace. The Python and
-  R packages call the new types and behave as before.
+- In the Rust crate `mboostrs-core`, twelve of the engine fit entry points
+  (`fit*` and `try_fit*` other than `try_fit`) and four of the
+  `try_compute_aic_trace*` variants. Each is now a thin wrapper that warns at
+  compile time and is removed in 0.4.0, and each returns what it returned in
+  0.2. Build a `FitRequest` (control, `Offset`, increments, out-of-bag
+  weights, report, profile) and call `.run(...)`; continue a fit with
+  `ResumeRequest::new(&control, &warm).run(...)`; build an `AicRequest` from
+  the prepared learners for the AIC trace. `try_fit` and
+  `try_compute_aic_trace_from_hats` stay: the first is the short form of a
+  default request, the second takes hat matrices the caller already has. The
+  Python and R packages call the new types and behave as before.
 
 ### Changed
 

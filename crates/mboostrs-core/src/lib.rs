@@ -89,13 +89,12 @@ pub use cv::{
 pub use engine::try_fit_without_report;
 #[allow(deprecated)]
 pub use engine::{
-    compute_aic, compute_aic_trace, compute_aic_trace_fast, compute_aic_trace_from_hats,
-    compute_hat_diag, fit, fit_profiled, fit_selected, fit_with, penalty_drift, try_compute_aic,
+    fit, fit_profiled, fit_selected, fit_with, penalty_drift, try_compute_aic,
     try_compute_aic_trace, try_compute_aic_trace_fast, try_compute_aic_trace_fast_steps,
     try_compute_aic_trace_from_hats, try_compute_aic_trace_steps, try_compute_hat_diag,
     try_compute_hat_diag_steps, try_compute_hat_weighted_steps, try_fit, try_fit_continue,
-    try_fit_profiled, try_fit_selected, try_fit_with, AicRequest, FitRequest, HatSource,
-    LearnerDrift, Offset, WarmStart,
+    try_fit_profiled, try_fit_selected, try_fit_with, AicRequest, FitRequest, LearnerDrift, Offset,
+    ResumeRequest, WarmStart,
 };
 pub use families::{
     held_out_row_losses, propodds_response, type7_quantile, weighted_quantile, AdaExp, Auc,

@@ -1038,8 +1038,7 @@ impl<F: Family + Clone> FoldRun<F> {
         }
         let path = {
             let warm = crate::engine::WarmStart::from_path(&self.path);
-            crate::engine::FitRequest::new(control).resume(
-                &warm,
+            crate::engine::ResumeRequest::new(control, &warm).run(
                 &mut self.learners,
                 y,
                 self.fold_w.view(),

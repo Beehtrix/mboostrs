@@ -29,7 +29,7 @@ use mboostrs_core::{
     try_predict_glmboost_with_offset_vec as core_predict_glmboost_vec, AicRequest, BasisInfo,
     BmonoSolver, BoostControl, Family, FitRequest, FittedTree, FoldSpec, FoldType,
     KroneckerRebuild, LearnerBlueprint, LearnerPreparer, MonoConstraint, Offset, PreparedLearner,
-    QuantReg, RiskKind, SelectionRule, StepRule, UnseenLevels, WarmStart,
+    QuantReg, ResumeRequest, RiskKind, SelectionRule, StepRule, UnseenLevels, WarmStart,
 };
 use mboostrs_core::{
     stabsel_parameters as rust_stabsel_parameters, try_d_rc, try_max_q, try_min_d, try_um_const,
@@ -4036,8 +4036,7 @@ fn fit_gamboost_continue_specs(
             Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
                 &py_family_config(family_name_owned.as_str(), &family_params)?,
                 |fam| {
-                    FitRequest::new(&ctrl).resume(
-                        &warm,
+                    ResumeRequest::new(&ctrl, &warm).run(
                         &mut learners,
                         y,
                         w_expanded.view(),
@@ -8119,12 +8118,10 @@ impl LearnerStore {
             Some(df) => Some(df),
             None => py
                 .detach(|| {
-                    AicRequest {
-                        step_coefs: coefs.as_deref(),
-                        ..AicRequest::new(&self.learners, &selected, self.nu)
-                    }
-                    .fast()
-                    .df_trace()
+                    AicRequest::new(&self.learners, &selected, self.nu)
+                        .step_coefs(coefs.as_deref())
+                        .fast()
+                        .df_trace()
                 })
                 .map_err(mboostrs_error_to_pyerr)?,
         };

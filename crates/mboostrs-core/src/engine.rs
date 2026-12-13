@@ -36,7 +36,7 @@ use crate::MboostrsError;
 /// Deprecated: [`FitRequest`] replaces this.
 #[deprecated(
     since = "0.3.0",
-    note = "use FitRequest::new(&control).offset(offset).run(..); this wrapper is removed in 0.4.0"
+    note = "use try_fit, which returns an error instead of panicking; this wrapper is removed in 0.4.0"
 )]
 pub fn fit<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
@@ -52,11 +52,13 @@ pub fn fit<F: Family + ?Sized>(
         .expect("fit failed")
 }
 
-/// Deprecated: [`FitRequest`] replaces this.
-#[deprecated(
-    since = "0.3.0",
-    note = "use FitRequest::new(&control).offset(offset).run(..); this wrapper is removed in 0.4.0"
-)]
+/// Fit with every option at its default: the common case of
+/// [`FitRequest`], kept as a plain function.
+///
+/// `offset_override` is `None` for the family's own offset or `Some(c)` to
+/// start from `c`. This is `FitRequest::new(control).offset(offset_override)
+/// .run(..)`; use the request for anything else (a vector offset, dropped
+/// increments, held-out weights, a profile, selections only).
 pub fn try_fit<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,
@@ -208,17 +210,31 @@ impl From<Option<f64>> for Offset<'_> {
 /// Everything about one boosting fit except the data, the learners and the
 /// family: the one entry point to the engine.
 ///
-/// ```ignore
-/// let path = FitRequest::new(&control)
+/// ```
+/// use mboostrs_core::{prepare_scalar_bols, BoostControl, FitRequest, Offset, Poisson};
+/// use ndarray::Array1;
+///
+/// let x = Array1::from_iter((0..60).map(|i| i as f64 / 60.0));
+/// let exposure = Array1::from_iter((0..60).map(|i| 1.0 + (i % 3) as f64));
+/// let y = Array1::from_iter((0..60).map(|i| ((i % 5) as f64) * exposure[i]));
+/// let w = Array1::ones(60);
+/// let mut learners = vec![prepare_scalar_bols(x.view(), w.view(), 0.0, true, "x", None)];
+///
+/// let log_exposure = exposure.mapv(f64::ln);
+/// let path = FitRequest::new(&BoostControl::new(40, 0.1)?)
 ///     .offset(Offset::Vector(log_exposure.view()))
 ///     .increments(false)
-///     .run(&mut learners, y.view(), weights.view(), &mut family)?;
+///     .run(&mut learners, y.view(), w.view(), &mut Poisson)?;
+/// assert_eq!(path.selected.len(), 40);
+/// assert!(path.increments.is_empty());
+/// # Ok::<(), mboostrs_core::MboostrsError>(())
 /// ```
 ///
 /// Defaults: the family's offset, per-step increments kept, the whole path
 /// recorded, and a report collected at the control's instrumentation level.
-/// [`FitRequest::run`] starts cold and [`FitRequest::resume`] continues a
-/// retained path.
+/// [`try_fit`] is this with every default but the offset. To continue a
+/// retained path, use [`ResumeRequest`], which has no offset or increments
+/// option because both come from the path it continues.
 #[derive(Clone, Copy, Debug)]
 pub struct FitRequest<'a> {
     /// Iterations, step length, risk and selection rules.
@@ -317,31 +333,7 @@ impl<'a> FitRequest<'a> {
         weights: ArrayView1<f64>,
         family: &mut F,
     ) -> Result<BoostingPath, MboostrsError> {
-        self.execute(learners, y, weights, family, None)
-    }
-
-    /// Continue the path `warm` was taken from, rather than start cold.
-    ///
-    /// `control.mstop` is the *total* length wanted, not the number of extra
-    /// iterations, so a request with `mstop = 200` on a retained path of 100
-    /// runs 100 more, and the result is the whole path. The warm start's own
-    /// offset is used, whatever `offset` says, and increments are kept exactly
-    /// when the retained path kept them.
-    ///
-    /// The learners must be the ones the retained path was fitted with,
-    /// prepared against the same data and weights. This can't check that, and
-    /// the warm start's validation catches only the shapes. What it does check
-    /// is the risk, recomputed at the resumed fitted values and compared with
-    /// the retained one, which catches a state belonging to different data.
-    pub fn resume<F: Family + ?Sized>(
-        &self,
-        warm: &WarmStart<'_>,
-        learners: &mut [PreparedLearner],
-        y: ArrayView1<f64>,
-        weights: ArrayView1<f64>,
-        family: &mut F,
-    ) -> Result<BoostingPath, MboostrsError> {
-        self.execute(learners, y, weights, family, Some(warm))
+        self.execute(learners, y, weights, family)
     }
 
     fn execute<F: Family + ?Sized>(
@@ -350,18 +342,7 @@ impl<'a> FitRequest<'a> {
         y: ArrayView1<f64>,
         weights: ArrayView1<f64>,
         family: &mut F,
-        warm: Option<&WarmStart<'_>>,
     ) -> Result<BoostingPath, MboostrsError> {
-        let profiled;
-        let control = if self.profile {
-            profiled = self
-                .control
-                .clone()
-                .with_instrumentation(InstrumentationLevel::Summary);
-            &profiled
-        } else {
-            self.control
-        };
         let mut options = if self.selected_only {
             FitOptions::selected_only()
         } else {
@@ -383,7 +364,7 @@ impl<'a> FitRequest<'a> {
             }
             options.oob_weights = Some(oob_weights.to_owned());
         }
-        let mut offset_override = match self.offset {
+        let offset_override = match self.offset {
             Offset::Family => None,
             Offset::Scalar(value) => Some(value),
             Offset::Vector(values) => {
@@ -391,31 +372,139 @@ impl<'a> FitRequest<'a> {
                 None
             }
         };
-        if let Some(warm) = warm {
-            warm.validate(weights.len(), control.mstop)?;
-            offset_override = Some(warm.offset);
-            options.offset_vec = None;
-            if !self.selected_only {
-                options.store_increments = !warm.increments.is_empty();
-            }
-        }
-        try_fit_with_options_warm(
-            learners,
-            y,
-            weights,
-            family,
+        with_profile(self.control, self.profile, |control| {
+            try_fit_with_options_warm(
+                learners,
+                y,
+                weights,
+                family,
+                control,
+                offset_override,
+                options,
+                None,
+            )
+        })
+    }
+}
+
+/// Run `fit` on `control`, or on a copy raised to `Summary` instrumentation
+/// when `profile` is set, so the report carries timings.
+fn with_profile<T>(
+    control: &BoostControl,
+    profile: bool,
+    fit: impl FnOnce(&BoostControl) -> T,
+) -> T {
+    if profile {
+        fit(&control
+            .clone()
+            .with_instrumentation(InstrumentationLevel::Summary))
+    } else {
+        fit(control)
+    }
+}
+
+/// Continue a retained boosting path rather than start cold.
+///
+/// ```
+/// use mboostrs_core::{
+///     prepare_scalar_bols, BoostControl, FitRequest, Gaussian, ResumeRequest, WarmStart,
+/// };
+/// use ndarray::Array1;
+///
+/// let x = Array1::from_iter((0..50).map(|i| i as f64 / 50.0));
+/// let y = x.mapv(|v| 2.0 * v + 0.1);
+/// let w = Array1::ones(50);
+/// let learners = || vec![prepare_scalar_bols(x.view(), w.view(), 0.0, true, "x", None)];
+///
+/// let short = FitRequest::new(&BoostControl::new(20, 0.1)?)
+///     .run(&mut learners(), y.view(), w.view(), &mut Gaussian)?;
+/// let warm = WarmStart::from_path(&short);
+/// let long = ResumeRequest::new(&BoostControl::new(50, 0.1)?, &warm)
+///     .run(&mut learners(), y.view(), w.view(), &mut Gaussian)?;
+/// assert_eq!(long.selected.len(), 50);
+/// # Ok::<(), mboostrs_core::MboostrsError>(())
+/// ```
+///
+/// `control.mstop` is the *total* length wanted, not the number of extra
+/// iterations, so a request with `mstop = 200` on a retained path of 100
+/// runs 100 more, and the result is the whole path. The offset and whether
+/// increments are kept both come from the retained path, so this request has
+/// no option for either: a resumed fit that started somewhere else would no
+/// longer be the path it continues.
+///
+/// The learners must be the ones the retained path was fitted with,
+/// prepared against the same data and weights. This can't check that, and
+/// the warm start's validation catches only the shapes. What it does check
+/// is the risk, recomputed at the resumed fitted values and compared with
+/// the retained one, which catches a state belonging to different data.
+#[derive(Clone, Copy, Debug)]
+pub struct ResumeRequest<'a, 'w> {
+    /// Iterations, step length, risk and selection rules; `mstop` is the
+    /// total length of the resumed path.
+    pub control: &'a BoostControl,
+    /// The retained path to continue.
+    pub warm: &'a WarmStart<'w>,
+    /// Collect the deterministic fit report (`BoostingPath::report`).
+    pub report: bool,
+    /// Raise instrumentation to `Summary` for this fit, on a copy of the
+    /// control, so the report carries timings.
+    pub profile: bool,
+}
+
+impl<'a, 'w> ResumeRequest<'a, 'w> {
+    /// Continue `warm` up to `control.mstop` iterations, with a report.
+    pub fn new(control: &'a BoostControl, warm: &'a WarmStart<'w>) -> Self {
+        Self {
             control,
-            offset_override,
-            options,
             warm,
-        )
+            report: true,
+            profile: false,
+        }
+    }
+
+    /// Collect the fit report or not.
+    pub fn report(mut self, collect: bool) -> Self {
+        self.report = collect;
+        self
+    }
+
+    /// Time the fit at `Summary` instrumentation.
+    pub fn profile(mut self, profile: bool) -> Self {
+        self.profile = profile;
+        self
+    }
+
+    /// Run the remaining iterations and return the whole path.
+    pub fn run<F: Family + ?Sized>(
+        &self,
+        learners: &mut [PreparedLearner],
+        y: ArrayView1<f64>,
+        weights: ArrayView1<f64>,
+        family: &mut F,
+    ) -> Result<BoostingPath, MboostrsError> {
+        let warm = self.warm;
+        warm.validate(weights.len(), self.control.mstop)?;
+        let mut options = FitOptions::public(!warm.increments.is_empty());
+        options.collect_report = self.report;
+        with_profile(self.control, self.profile, |control| {
+            try_fit_with_options_warm(
+                learners,
+                y,
+                weights,
+                family,
+                control,
+                Some(warm.offset),
+                options,
+                Some(warm),
+            )
+        })
     }
 }
 
 /// Deprecated: [`FitRequest`] replaces this.
 #[deprecated(
     since = "0.3.0",
-    note = "use FitRequest::new(&control).resume(&warm, ..); this wrapper is removed in 0.4.0"
+    note = "use ResumeRequest::new(&control, &warm).run(..); this wrapper is removed in 0.4.0"
 )]
 pub fn try_fit_continue<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
@@ -425,7 +514,7 @@ pub fn try_fit_continue<F: Family + ?Sized>(
     control: &BoostControl,
     warm: &WarmStart<'_>,
 ) -> Result<BoostingPath, MboostrsError> {
-    FitRequest::new(control).resume(warm, learners, y, weights, family)
+    ResumeRequest::new(control, warm).run(learners, y, weights, family)
 }
 
 #[derive(Clone, Debug)]
@@ -834,7 +923,7 @@ impl FitOptions {
 #[doc(hidden)]
 #[deprecated(
     since = "0.3.0",
-    note = "use FitRequest::new(&control).report(false).run(..); this wrapper is removed in 0.4.0"
+    note = "use FitRequest::new(&control).increments(false).report(false).run(..); this wrapper is removed in 0.4.0"
 )]
 pub fn try_fit_without_report<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
@@ -846,6 +935,7 @@ pub fn try_fit_without_report<F: Family + ?Sized>(
 ) -> Result<BoostingPath, MboostrsError> {
     FitRequest::new(control)
         .offset(offset_override)
+        .increments(false)
         .report(false)
         .run(learners, y, weights, family)
 }
@@ -2644,37 +2734,6 @@ pub(crate) use self::gaussian_gram::*;
 mod gaussian_gram_oof;
 pub(crate) use self::gaussian_gram_oof::*;
 
-/// Compute the cumulative hat-matrix trace at each boosting iteration,
-/// matching R's C routine `R_trace_gamboost`.
-///
-/// Algorithm (from mboost/src/mboost.c `R_trace_gamboost`):
-/// B = 0 (n×n boosting hat matrix)
-/// for each step b:
-///   `H` = per-learner hat matrix for `selected[b]`
-///   z = H %*% B
-/// B = nu*H + B - z (i.e. B_new = nu*H + (I - nu*H)·B_old)
-/// `trace[b] = sum(diag(B))`
-///
-/// `nu` is the learning rate (step length) that scales each hat matrix.
-/// Returns `None` if any selected learner lacks a hat matrix (bmono, or a
-/// btree step whose fitted partition the caller did not supply)
-/// or if `selected` contains an out-of-range index (the latter panics).
-///
-/// Compatibility wrapper around [`try_compute_aic_trace`]; panics on
-/// malformed inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_aic_trace (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_aic_trace(
-    learners: &[PreparedLearner],
-    selected: &[usize],
-    nu: f64,
-) -> Option<Vec<f64>> {
-    aic_trace_exact_impl(learners, selected, None, nu)
-        .expect("compute_aic_trace: valid learners/selection/nu")
-}
-
 /// The hat matrices of one boosting path, resolved per step.
 ///
 /// `learner_mats` holds the per-learner matrix of every learner that
@@ -2780,7 +2839,7 @@ fn resolve_step_hats(
     Ok(Some((hats, n)))
 }
 
-/// Fallible [`compute_aic_trace`]: never panics.
+/// The exact boosting hat-matrix trace, `tr(B_m)` after every step.
 ///
 /// Returns `Ok(None)` when any selected learner lacks a hat matrix (the
 /// `bmono` data condition, or a `btree` step whose fitted partition the
@@ -2802,7 +2861,7 @@ pub fn try_compute_aic_trace(
 /// Deprecated: [`AicRequest`] with [`AicRequest::step_coefs`] replaces this.
 #[deprecated(
     since = "0.3.0",
-    note = "use AicRequest::new(&learners, &selected, nu).step_coefs(&coefs).df_trace(); this wrapper is removed in 0.4.0"
+    note = "use AicRequest::new(&learners, &selected, nu).step_coefs(coefs.as_slice()).df_trace(); this wrapper is removed in 0.4.0"
 )]
 pub fn try_compute_aic_trace_steps(
     learners: &[PreparedLearner],
@@ -2810,11 +2869,9 @@ pub fn try_compute_aic_trace_steps(
     step_coefs: Option<&[Vec<f64>]>,
     nu: f64,
 ) -> Result<Option<Vec<f64>>, MboostrsError> {
-    AicRequest {
-        step_coefs,
-        ..AicRequest::new(learners, selected, nu)
-    }
-    .df_trace()
+    AicRequest::new(learners, selected, nu)
+        .step_coefs(step_coefs)
+        .df_trace()
 }
 
 /// The exact boosting hat-matrix trace (see [`AicRequest::df_trace`]).
@@ -2856,28 +2913,7 @@ fn aic_trace_exact_impl(
     Ok(Some(trace))
 }
 
-/// Compute the cumulative hat-matrix diagonal (leverage) at the final boosting iteration.
-///
-/// Returns the per-observation leverage vector `diag(B_m)` where B_m is the
-/// boosting hat matrix after all `selected.len()` iterations.
-/// Returns `None` if any selected learner lacks a hat matrix.
-///
-/// Compatibility wrapper around [`try_compute_hat_diag`]; panics on malformed
-/// inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_hat_diag (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_hat_diag(
-    learners: &[PreparedLearner],
-    selected: &[usize],
-    nu: f64,
-) -> Option<Vec<f64>> {
-    try_compute_hat_diag(learners, selected, nu)
-        .expect("compute_hat_diag: valid learners/selection/nu")
-}
-
-/// Fallible [`compute_hat_diag`]: never panics.
+/// The diagonal of the boosting hat matrix after the whole path.
 ///
 /// Returns `Ok(None)` when any selected learner lacks a hat matrix (the
 /// `bmono` data condition, or a `btree` step whose fitted partition the
@@ -3124,37 +3160,12 @@ fn validate_selected(selected: &[usize], len: usize, what: &str) -> Result<(), M
     Ok(())
 }
 
-/// Compute the per-iteration hat-matrix trace from explicit hat matrices and
-/// the selection path, or `None` when no hat matrices are available.
-///
-/// Compatibility wrapper around [`try_compute_aic_trace_from_hats`]; panics on
-/// malformed inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_aic_trace_from_hats (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_aic_trace_from_hats(
-    hat_mats: &[Array2<f64>],
-    selected: &[usize],
-    nu: f64,
-) -> Option<Vec<f64>> {
-    if hat_mats.is_empty() {
-        return None;
-    }
-    Some(
-        aic_trace_from_hats_impl(hat_mats, selected, nu)
-            .expect("compute_aic_trace_from_hats: valid inputs"),
-    )
-}
-
-/// Fallible [`compute_aic_trace_from_hats`]: never panics.
+/// The boosting hat-matrix trace from one already-built hat matrix per
+/// learner. This is the hat-matrix counterpart of [`AicRequest`], kept as a
+/// function because none of that request's options apply here.
 ///
 /// Returns `Err` when no hat matrices are supplied, a `selected` index is
 /// out of bounds, or `nu` is non-finite.
-#[deprecated(
-    since = "0.3.0",
-    note = "use AicRequest::from_hats(&hats, &selected, nu).df_trace(); this wrapper is removed in 0.4.0"
-)]
 pub fn try_compute_aic_trace_from_hats(
     hat_mats: &[Array2<f64>],
     selected: &[usize],
@@ -3194,30 +3205,6 @@ fn aic_trace_from_hats_impl(
         trace.push(tr);
     }
     Ok(trace)
-}
-
-/// Compute the AIC degrees-of-freedom trace without materialising n×n hat matrices.
-///
-/// Uses the low-rank factorisation H_j = X·M·(XᵀW) and maintains B in the
-/// P-dimensional Gram space where P = Σ p_j. Each step costs O(P²·p̄) instead
-/// of O(n²), which is asymptotically faster when P ≪ n.
-///
-/// Falls back to the dense `compute_aic_trace` if any learner lacks a hat
-/// factor, or if P² ≥ 2·n² (where the n-space cost would be lower).
-///
-/// Compatibility wrapper around [`try_compute_aic_trace_fast`]; panics on
-/// malformed inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_aic_trace_fast (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_aic_trace_fast(
-    learners: &[PreparedLearner],
-    selected: &[usize],
-    nu: f64,
-) -> Option<Vec<f64>> {
-    aic_trace_fast_impl(learners, selected, None, nu)
-        .expect("compute_aic_trace_fast: valid learners/selection/nu")
 }
 
 /// One learner's degrees of freedom along a boosting path.
@@ -3297,7 +3284,8 @@ pub fn penalty_drift(
         .collect())
 }
 
-/// Fallible [`compute_aic_trace_fast`]: never panics.
+/// The boosting hat-matrix trace from closed-form hat factors where every
+/// learner has one.
 ///
 /// Returns `Ok(None)` when a learner lacks a hat factor *and* the dense
 /// fallback also finds no hat matrices (or a learner exposes no weights), and
@@ -3322,7 +3310,7 @@ pub fn try_compute_aic_trace_fast(
 /// [`try_compute_aic_trace_steps`]).
 #[deprecated(
     since = "0.3.0",
-    note = "use AicRequest::new(&learners, &selected, nu).step_coefs(&coefs).fast().df_trace(); this wrapper is removed in 0.4.0"
+    note = "use AicRequest::new(&learners, &selected, nu).step_coefs(coefs.as_slice()).fast().df_trace(); this wrapper is removed in 0.4.0"
 )]
 pub fn try_compute_aic_trace_fast_steps(
     learners: &[PreparedLearner],
@@ -3330,12 +3318,10 @@ pub fn try_compute_aic_trace_fast_steps(
     step_coefs: Option<&[Vec<f64>]>,
     nu: f64,
 ) -> Result<Option<Vec<f64>>, MboostrsError> {
-    AicRequest {
-        step_coefs,
-        ..AicRequest::new(learners, selected, nu)
-    }
-    .fast()
-    .df_trace()
+    AicRequest::new(learners, selected, nu)
+        .step_coefs(step_coefs)
+        .fast()
+        .df_trace()
 }
 
 fn aic_trace_fast_impl(
@@ -3491,31 +3477,8 @@ fn aic_trace_fast_impl(
     Ok(Some(trace_full))
 }
 
-/// Compute AIC for each boosting iteration, returning (aic_values, optimal_mstop, df_trace).
-///
-/// `method`: "corrected" (Hurvich–Clifford for Gaussian), "classical" (AIC = 2*risk + k*df), "gmdl".
-/// `k`: penalty multiplier (default 2 for AIC).
-/// `risk`: empirical risk at each iteration (length mstop+1; `risk[0]` is offset-only).
-/// `sumw`: sum of inbag weights.
-///
-/// Compatibility wrapper around [`try_compute_aic`]; panics on malformed
-/// inputs and is deprecated on the P0.8 schedule.
-#[deprecated(
-    since = "0.1.3",
-    note = "use try_compute_aic (returns MboostrsError instead of panicking); removed in 0.2.0"
-)]
-pub fn compute_aic(
-    method: &str,
-    risk: &[f64],
-    df: &[f64],
-    sumw: f64,
-    k: f64,
-    y_ss: f64,
-) -> (Vec<f64>, usize) {
-    try_compute_aic(method, risk, df, sumw, k, y_ss).expect("compute_aic: valid inputs")
-}
-
-/// Fallible [`compute_aic`]: never panics.
+/// The AIC along a boosting path from its risk and degrees-of-freedom trace,
+/// and the step that minimises it.
 ///
 /// Returns `Err` when `risk` is shorter than `df.len() + 1` (the code reads
 /// `risk[i+1]` for each `df[i]`, i.e. the post-update risk after step `i+1`),
@@ -3621,29 +3584,37 @@ fn argmin_skip_nan(v: &[f64]) -> Option<usize> {
     best
 }
 
-/// What a boosting path's degrees-of-freedom trace is computed from.
-#[derive(Clone, Copy)]
-pub enum HatSource<'a> {
-    /// The prepared learners, whose hat matrices (or hat factors) are built
-    /// as needed.
-    Learners(&'a [PreparedLearner]),
-    /// One hat matrix per learner, already built.
-    Matrices(&'a [Array2<f64>]),
-}
-
 /// The degrees of freedom of a boosting path, `tr(B_m)` after every step
-/// `m`, and the AIC built from them: the one entry point for both.
+/// `m`, and the AIC built from them, computed from the prepared learners.
 ///
-/// ```ignore
-/// let df = AicRequest::new(&learners, &path.selected, nu)
-///     .step_coefs(&path.coefs)
-///     .fast()
-///     .df_trace()?;
 /// ```
+/// use mboostrs_core::{prepare_scalar_bols, AicRequest, BoostControl, FitRequest, Gaussian};
+/// use ndarray::Array1;
+///
+/// let x = Array1::from_iter((0..50).map(|i| i as f64 / 50.0));
+/// let y = x.mapv(|v| 3.0 * v - 1.0);
+/// let w = Array1::ones(50);
+/// let mut learners = vec![prepare_scalar_bols(x.view(), w.view(), 0.0, true, "x", None)];
+/// let path = FitRequest::new(&BoostControl::new(30, 0.1)?)
+///     .run(&mut learners, y.view(), w.view(), &mut Gaussian)?;
+///
+/// let df = AicRequest::new(&learners, &path.selected, 0.1)
+///     .step_coefs(&path.coefs[..])
+///     .fast()
+///     .df_trace()?
+///     .expect("a linear learner has a hat matrix");
+/// assert_eq!(df.len(), 30);
+/// # Ok::<(), mboostrs_core::MboostrsError>(())
+/// ```
+///
+/// Prebuilt hat matrices take a different route,
+/// [`try_compute_aic_trace_from_hats`]: none of this request's options
+/// apply to them, so they are not a variant of it.
 #[derive(Clone, Copy)]
 pub struct AicRequest<'a> {
-    /// The learners or their hat matrices.
-    pub source: HatSource<'a>,
+    /// The prepared learners; their hat matrices (or hat factors) are built
+    /// as needed.
+    pub learners: &'a [PreparedLearner],
     /// The learner selected at each step.
     pub selected: &'a [usize],
     /// The step length.
@@ -3654,16 +3625,29 @@ pub struct AicRequest<'a> {
     /// with a tree step has no trace.
     pub step_coefs: Option<&'a [Vec<f64>]>,
     /// Use the learners' closed-form hat factors where every learner has
-    /// one, falling back to the dense computation otherwise. Only for
-    /// [`HatSource::Learners`].
+    /// one, falling back to the dense computation otherwise.
     pub fast: bool,
+}
+
+impl std::fmt::Debug for AicRequest<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // A prepared learner holds its whole basis; the count is what tells
+        // requests apart.
+        f.debug_struct("AicRequest")
+            .field("learners", &self.learners.len())
+            .field("selected", &self.selected)
+            .field("nu", &self.nu)
+            .field("step_coefs", &self.step_coefs.map(<[Vec<f64>]>::len))
+            .field("fast", &self.fast)
+            .finish()
+    }
 }
 
 impl<'a> AicRequest<'a> {
     /// The exact trace from the learners, without step coefficients.
     pub fn new(learners: &'a [PreparedLearner], selected: &'a [usize], nu: f64) -> Self {
         Self {
-            source: HatSource::Learners(learners),
+            learners,
             selected,
             nu,
             step_coefs: None,
@@ -3671,20 +3655,10 @@ impl<'a> AicRequest<'a> {
         }
     }
 
-    /// The trace from one already-built hat matrix per learner.
-    pub fn from_hats(hat_mats: &'a [Array2<f64>], selected: &'a [usize], nu: f64) -> Self {
-        Self {
-            source: HatSource::Matrices(hat_mats),
-            selected,
-            nu,
-            step_coefs: None,
-            fast: false,
-        }
-    }
-
-    /// Supply the path's per-step coefficient vectors.
-    pub fn step_coefs(mut self, step_coefs: &'a [Vec<f64>]) -> Self {
-        self.step_coefs = Some(step_coefs);
+    /// Supply the path's per-step coefficient vectors, or `None` for a path
+    /// that kept none.
+    pub fn step_coefs(mut self, step_coefs: impl Into<Option<&'a [Vec<f64>]>>) -> Self {
+        self.step_coefs = step_coefs.into();
         self
     }
 
@@ -3698,23 +3672,13 @@ impl<'a> AicRequest<'a> {
     ///
     /// `Ok(None)` when a selected learner has no hat matrix (the `bmono` data
     /// condition, or a `btree` step without its step coefficients). `Err`
-    /// when the inputs are malformed: no learners or hat matrices, an
-    /// out-of-bounds `selected` index, a non-finite `nu`, or `fast` with
-    /// [`HatSource::Matrices`].
+    /// when the inputs are malformed: no learners, an out-of-bounds
+    /// `selected` index, or a non-finite `nu`.
     pub fn df_trace(&self) -> Result<Option<Vec<f64>>, MboostrsError> {
-        match self.source {
-            HatSource::Learners(learners) if self.fast => {
-                aic_trace_fast_impl(learners, self.selected, self.step_coefs, self.nu)
-            }
-            HatSource::Learners(learners) => {
-                aic_trace_exact_impl(learners, self.selected, self.step_coefs, self.nu)
-            }
-            HatSource::Matrices(_) if self.fast => Err(MboostrsError::Control(
-                "AicRequest: fast applies to learners, not to given hat matrices".into(),
-            )),
-            HatSource::Matrices(hat_mats) => {
-                aic_trace_from_hats_impl(hat_mats, self.selected, self.nu).map(Some)
-            }
+        if self.fast {
+            aic_trace_fast_impl(self.learners, self.selected, self.step_coefs, self.nu)
+        } else {
+            aic_trace_exact_impl(self.learners, self.selected, self.step_coefs, self.nu)
         }
     }
 

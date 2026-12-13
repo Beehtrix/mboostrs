@@ -1022,6 +1022,7 @@ fn bench_instrumentation_overhead(c: &mut Criterion) {
             |mut learners| {
                 let mut family = Poisson;
                 FitRequest::new(&scalar_control)
+                    .increments(false)
                     .report(false)
                     .run(
                         black_box(&mut learners),
@@ -1078,6 +1079,7 @@ fn bench_instrumentation_overhead(c: &mut Criterion) {
             |mut learners| {
                 let mut family = Gaussian;
                 FitRequest::new(&gram_control)
+                    .increments(false)
                     .report(false)
                     .run(
                         black_box(&mut learners),

@@ -85,8 +85,8 @@ fn every_fit_wrapper_matches_its_request() {
     let warm = WarmStart::from_path(&short);
     same(
         &try_fit_continue(&mut l, yv, wv, &mut fam, &control, &warm).unwrap(),
-        &FitRequest::new(&control)
-            .resume(&warm, &mut learners(&x, &z, &w), yv, wv, &mut Gaussian)
+        &ResumeRequest::new(&control, &warm)
+            .run(&mut learners(&x, &z, &w), yv, wv, &mut Gaussian)
             .unwrap(),
     );
 }
@@ -152,7 +152,7 @@ fn every_trace_wrapper_matches_its_request() {
     assert_eq!(
         try_compute_aic_trace_steps(&l, sel, Some(&path.coefs), nu).unwrap(),
         AicRequest::new(&l, sel, nu)
-            .step_coefs(&path.coefs)
+            .step_coefs(path.coefs.as_slice())
             .df_trace()
             .unwrap()
     );
@@ -161,7 +161,7 @@ fn every_trace_wrapper_matches_its_request() {
     assert_eq!(
         try_compute_aic_trace_fast_steps(&l, sel, Some(&path.coefs), nu).unwrap(),
         AicRequest::new(&l, sel, nu)
-            .step_coefs(&path.coefs)
+            .step_coefs(path.coefs.as_slice())
             .fast()
             .df_trace()
             .unwrap()
@@ -184,23 +184,234 @@ fn every_trace_wrapper_matches_its_request() {
     );
 }
 
+/// What a wrapper returned before 0.3.0: the engine run with the options
+/// that wrapper's body built, written out here rather than through
+/// `FitRequest`, so a wrapper that forwards to the wrong request fails.
+fn before(
+    control: &BoostControl,
+    offset_override: Option<f64>,
+    options: FitOptions,
+    warm: Option<&WarmStart<'_>>,
+) -> BoostingPath {
+    let (x, z, y, w) = problem();
+    try_fit_with_options_warm(
+        &mut learners(&x, &z, &w),
+        y.view(),
+        w.view(),
+        &mut Gaussian,
+        control,
+        offset_override,
+        options,
+        warm,
+    )
+    .unwrap()
+}
+
+/// `same`, plus the parts of the report a wrapper's options decide.
+fn same_with_report(a: &BoostingPath, b: &BoostingPath) {
+    same(a, b);
+    assert_eq!(a.report.instrumentation, b.report.instrumentation);
+    assert_eq!(a.report.completed_mstop, b.report.completed_mstop);
+    assert_eq!(a.report.n_observations, b.report.n_observations);
+}
+
 #[test]
-fn fast_is_refused_for_given_hat_matrices() {
-    let hats = [Array2::<f64>::eye(3)];
-    let error = AicRequest::from_hats(&hats, &[0], 0.1)
-        .fast()
-        .df_trace()
-        .unwrap_err();
-    assert!(
-        error.to_string().contains("fast applies to learners"),
-        "{error}"
+fn every_fit_wrapper_returns_what_it_returned_before_0_3() {
+    let (x, z, y, w) = problem();
+    let control = BoostControl::new(30, 0.1).unwrap();
+    let profiled = control
+        .clone()
+        .with_instrumentation(InstrumentationLevel::Summary);
+    let offset = Array1::from_iter((0..y.len()).map(|i| 0.01 * i as f64));
+    let with_vector = |mut options: FitOptions| {
+        options.offset_vec = Some(offset.clone());
+        options
+    };
+    let mut fam = Gaussian;
+    let (yv, wv) = (y.view(), w.view());
+    let l = || learners(&x, &z, &w);
+
+    same_with_report(
+        &fit(&mut l(), yv, wv, &mut fam, &control, Some(0.2)),
+        &before(&control, Some(0.2), FitOptions::public(true), None),
     );
-    let direct = AicRequest::from_hats(&hats, &[0, 0], 0.1)
-        .df_trace()
-        .unwrap()
-        .unwrap();
+    same_with_report(
+        &try_fit(&mut l(), yv, wv, &mut fam, &control, None).unwrap(),
+        &before(&control, None, FitOptions::public(true), None),
+    );
+    for store in [true, false] {
+        same_with_report(
+            &fit_with(&mut l(), yv, wv, &mut fam, &control, Some(0.2), store),
+            &before(&control, Some(0.2), FitOptions::public(store), None),
+        );
+        same_with_report(
+            &try_fit_with(&mut l(), yv, wv, &mut fam, &control, None, store).unwrap(),
+            &before(&control, None, FitOptions::public(store), None),
+        );
+        same_with_report(
+            &try_fit_with_vector_offset(&mut l(), yv, wv, &mut fam, &control, offset.view(), store)
+                .unwrap(),
+            &before(&control, None, with_vector(FitOptions::public(store)), None),
+        );
+        same_with_report(
+            &try_fit_profiled(&mut l(), yv, wv, &mut fam, &control, None, store).unwrap(),
+            &before(&profiled, None, FitOptions::public(store), None),
+        );
+        same_with_report(
+            &fit_profiled(&mut l(), yv, wv, &mut fam, &control, Some(0.2), store),
+            &before(&profiled, Some(0.2), FitOptions::public(store), None),
+        );
+    }
     assert_eq!(
-        direct,
-        try_compute_aic_trace_from_hats(&hats, &[0, 0], 0.1).unwrap()
+        fit_selected(&mut l(), yv, wv, &mut fam, &control, Some(0.2)),
+        before(&control, Some(0.2), FitOptions::selected_only(), None).selected
     );
+    assert_eq!(
+        try_fit_selected(&mut l(), yv, wv, &mut fam, &control, None).unwrap(),
+        before(&control, None, FitOptions::selected_only(), None).selected
+    );
+    assert_eq!(
+        try_fit_selected_with_vector_offset(&mut l(), yv, wv, &mut fam, &control, offset.view())
+            .unwrap(),
+        before(
+            &control,
+            None,
+            with_vector(FitOptions::selected_only()),
+            None
+        )
+        .selected
+    );
+
+    let short = FitRequest::new(&BoostControl::new(10, 0.1).unwrap())
+        .run(&mut l(), yv, wv, &mut fam)
+        .unwrap();
+    let warm = WarmStart::from_path(&short);
+    same_with_report(
+        &try_fit_continue(&mut l(), yv, wv, &mut fam, &control, &warm).unwrap(),
+        &before(
+            &control,
+            Some(warm.offset),
+            FitOptions::public(!warm.increments.is_empty()),
+            Some(&warm),
+        ),
+    );
+}
+
+#[cfg(feature = "instrumentation-baseline")]
+#[test]
+fn the_report_free_wrapper_keeps_no_increments() {
+    let (x, z, y, w) = problem();
+    let control = BoostControl::new(30, 0.1).unwrap();
+    let mut options = FitOptions::public(false);
+    options.collect_report = false;
+    let path = try_fit_without_report(
+        &mut learners(&x, &z, &w),
+        y.view(),
+        w.view(),
+        &mut Gaussian,
+        &control,
+        Some(0.2),
+    )
+    .unwrap();
+    assert!(path.increments.is_empty());
+    same_with_report(&path, &before(&control, Some(0.2), options, None));
+}
+
+#[test]
+fn the_held_out_weight_wrapper_returns_what_it_returned_before_0_3() {
+    let (x, z, y, _) = problem();
+    let n = y.len();
+    let train = Array1::from_iter((0..n).map(|i| if i % 4 == 0 { 0.0 } else { 1.0 }));
+    let held = Array1::from_iter((0..n).map(|i| if i % 4 == 0 { 2.0 } else { 0.0 }));
+    let offset = Array1::from_iter((0..n).map(|i| 0.01 * i as f64));
+    let control = BoostControl::new(20, 0.1)
+        .unwrap()
+        .with_risk(RiskKind::Oobag);
+    let wrapper = |offset_override: Option<f64>, offset_vec: Option<ArrayView1<f64>>| {
+        try_fit_with_oob_weights(
+            &mut learners(&x, &z, &train),
+            y.view(),
+            train.view(),
+            &mut Gaussian,
+            &control,
+            offset_override,
+            offset_vec,
+            held.view(),
+        )
+    };
+    let expected = |offset_override: Option<f64>, offset_vec: Option<&Array1<f64>>| {
+        let mut options = FitOptions::public(false);
+        options.offset_vec = offset_vec.cloned();
+        options.oob_weights = Some(held.clone());
+        try_fit_with_options_warm(
+            &mut learners(&x, &z, &train),
+            y.view(),
+            train.view(),
+            &mut Gaussian,
+            &control,
+            // A vector offset took the place of a scalar one.
+            if offset_vec.is_some() {
+                None
+            } else {
+                offset_override
+            },
+            options,
+            None,
+        )
+        .unwrap()
+    };
+    same_with_report(&wrapper(None, None).unwrap(), &expected(None, None));
+    same_with_report(
+        &wrapper(Some(0.3), None).unwrap(),
+        &expected(Some(0.3), None),
+    );
+    same_with_report(
+        &wrapper(None, Some(offset.view())).unwrap(),
+        &expected(None, Some(&offset)),
+    );
+    same_with_report(
+        &wrapper(Some(0.3), Some(offset.view())).unwrap(),
+        &expected(Some(0.3), Some(&offset)),
+    );
+
+    for bad in [f64::NAN, f64::INFINITY, -1.0] {
+        let mut weights = held.clone();
+        weights[0] = bad;
+        let error = try_fit_with_oob_weights(
+            &mut learners(&x, &z, &train),
+            y.view(),
+            train.view(),
+            &mut Gaussian,
+            &control,
+            None,
+            None,
+            weights.view(),
+        )
+        .unwrap_err();
+        assert!(
+            matches!(&error, MboostrsError::Control(message)
+                if message == "oob_weights must be finite and non-negative"),
+            "{bad}: {error}"
+        );
+    }
+}
+
+#[test]
+fn an_aic_request_debug_names_its_sizes_not_its_learners() {
+    let (x, z, _, w) = problem();
+    let learners = learners(&x, &z, &w);
+    let coefs = vec![vec![0.0]; 2];
+    let text = format!(
+        "{:?}",
+        AicRequest::new(&learners, &[0, 1], 0.1).step_coefs(coefs.as_slice())
+    );
+    assert_eq!(
+        text,
+        "AicRequest { learners: 2, selected: [0, 1], nu: 0.1, step_coefs: Some(2), fast: false }"
+    );
+    // `None` is accepted directly, as a caller holding an `Option` has it.
+    assert!(AicRequest::new(&learners, &[0], 0.1)
+        .step_coefs(None)
+        .step_coefs
+        .is_none());
 }

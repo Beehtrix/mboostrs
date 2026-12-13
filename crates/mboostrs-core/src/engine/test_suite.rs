@@ -1202,6 +1202,7 @@ mod tests {
             .unwrap();
         let mut baseline_learners = build();
         let baseline = FitRequest::new(&control)
+            .increments(false)
             .report(false)
             .run(&mut baseline_learners, y.view(), w.view(), &mut Gaussian)
             .unwrap();
@@ -2553,11 +2554,9 @@ mod tests {
             Err(MboostrsError::Solver(_))
         ));
 
-        // from_hats: no hat matrices → Err.
+        // No hat matrices → Err.
         assert!(matches!(
-            AicRequest::from_hats(&[], &[0], 0.1)
-                .df_trace()
-                .map(Option::unwrap_or_default),
+            try_compute_aic_trace_from_hats(&[], &[0], 0.1),
             Err(MboostrsError::Solver(_))
         ));
 
@@ -2575,14 +2574,7 @@ mod tests {
             try_compute_aic("corrected", &[0.0, 5.0], &[1.0], -1.0, 2.0, 100.0),
             Err(MboostrsError::Solver(_))
         ));
-
-        // Valid inputs reproduce the panicking wrapper's result exactly.
-        // The wrapper is deprecated on the P0.8 schedule; this parity check
-        // guards the shim until its 0.2.0 removal.
-        let good = try_compute_aic("classical", &[0.0, 5.0], &[1.0], 10.0, 2.0, 100.0).unwrap();
-        #[allow(deprecated)]
-        let wrapper_result = compute_aic("classical", &[0.0, 5.0], &[1.0], 10.0, 2.0, 100.0);
-        assert_eq!(wrapper_result, good);
+        assert!(try_compute_aic("classical", &[0.0, 5.0], &[1.0], 10.0, 2.0, 100.0).is_ok());
         assert!(matches!(
             try_compute_hat_diag(&learners, &[0, 0, 0], 0.1),
             Ok(Some(_))
@@ -2733,7 +2725,7 @@ mod tests {
         let (trace_bf, diag_bf) =
             brute_force_hat_path(&learners, &path.selected, &path.coefs, nu, None);
         let trace = AicRequest::new(&learners, &path.selected, nu)
-            .step_coefs(&path.coefs)
+            .step_coefs(path.coefs.as_slice())
             .df_trace()
             .unwrap()
             .expect("tree steps resolve from the recorded path");
@@ -2755,7 +2747,7 @@ mod tests {
         // The fast trace takes its dense fallback for a tree path and
         // lands on the same numbers.
         let fast = AicRequest::new(&learners, &path.selected, nu)
-            .step_coefs(&path.coefs)
+            .step_coefs(path.coefs.as_slice())
             .fast()
             .df_trace()
             .unwrap()
@@ -2901,7 +2893,7 @@ mod tests {
         let weights: Vec<Vec<f64>> = vec![vec![1.0; n]; 3];
         assert_eq!(
             AicRequest::new(&learners, &selected, 0.1)
-                .step_coefs(&coefs)
+                .step_coefs(coefs.as_slice())
                 .df_trace()
                 .unwrap(),
             None
@@ -3603,9 +3595,8 @@ mod warm_continuation {
 
         let mut continued_learners = learners(&x, w.view());
         let state = WarmStart::from_path(&partial);
-        let continued = FitRequest::new(&control_total)
-            .resume(
-                &state,
+        let continued = ResumeRequest::new(&control_total, &state)
+            .run(
                 &mut continued_learners,
                 y.view(),
                 w.view(),
@@ -3667,8 +3658,8 @@ mod warm_continuation {
             .expect("fit");
         let state = WarmStart::from_path(&path);
         let mut again = learners(&x, w.view());
-        let error = FitRequest::new(&BoostControl::new(30, 0.1).unwrap())
-            .resume(&state, &mut again, y.view(), w.view(), &mut family)
+        let error = ResumeRequest::new(&BoostControl::new(30, 0.1).unwrap(), &state)
+            .run(&mut again, y.view(), w.view(), &mut family)
             .expect_err("continuing to the same length must be refused");
         assert!(
             format!("{error}").contains("slice the retained path"),
@@ -3690,8 +3681,8 @@ mod warm_continuation {
 
         let state = WarmStart::from_path(&path);
         let mut again = learners(&x, w.view());
-        let error = FitRequest::new(&BoostControl::new(40, 0.1).unwrap())
-            .resume(&state, &mut again, other.view(), w.view(), &mut family)
+        let error = ResumeRequest::new(&BoostControl::new(40, 0.1).unwrap(), &state)
+            .run(&mut again, other.view(), w.view(), &mut family)
             .expect_err("a state fitted on other data must be refused");
         assert!(
             format!("{error}").contains("does not describe this fit"),
@@ -3715,8 +3706,8 @@ mod warm_continuation {
             ..WarmStart::from_path(&path)
         };
         let mut again = learners(&x, w.view());
-        let error = FitRequest::new(&BoostControl::new(20, 0.1).unwrap())
-            .resume(&state, &mut again, y.view(), w.view(), &mut family)
+        let error = ResumeRequest::new(&BoostControl::new(20, 0.1).unwrap(), &state)
+            .run(&mut again, y.view(), w.view(), &mut family)
             .expect_err("a mismatched fitted vector must be refused");
         assert!(
             format!("{error}").contains("fitted values"),
@@ -3808,8 +3799,8 @@ mod warm_continuation {
 
         let state = WarmStart::from_path(&partial);
         let mut more = learners(&x, w.view());
-        FitRequest::new(&control_total)
-            .resume(&state, &mut more, y.view(), w.view(), &mut warm)
+        ResumeRequest::new(&control_total, &state)
+            .run(&mut more, y.view(), w.view(), &mut warm)
             .expect("continue");
         let continuation_calls = warm.count() - after_partial;
 
@@ -3839,8 +3830,8 @@ mod warm_continuation {
         for target in [70u32, 120] {
             let state = WarmStart::from_path(&path);
             let mut more = learners(&x, w.view());
-            path = FitRequest::new(&BoostControl::new(target, 0.1).unwrap())
-                .resume(&state, &mut more, y.view(), w.view(), &mut family)
+            path = ResumeRequest::new(&BoostControl::new(target, 0.1).unwrap(), &state)
+                .run(&mut more, y.view(), w.view(), &mut family)
                 .expect("continue");
         }
         assert_same_path(&cold, &path);

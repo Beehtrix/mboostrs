@@ -1009,14 +1009,8 @@ mod tests {
             .unwrap();
         let (mut learners, _) = biased_problem(300, &w);
         let warm = crate::engine::WarmStart::from_path(&short);
-        let continued = crate::engine::FitRequest::new(&control(150))
-            .resume(
-                &warm,
-                &mut learners,
-                y.view(),
-                weights.view(),
-                &mut Gaussian,
-            )
+        let continued = crate::engine::ResumeRequest::new(&control(150), &warm)
+            .run(&mut learners, y.view(), weights.view(), &mut Gaussian)
             .unwrap();
         let (mut learners, _) = biased_problem(300, &w);
         let cold = crate::engine::FitRequest::new(&control(150))
@@ -1033,14 +1027,8 @@ mod tests {
         let mut bare = crate::engine::WarmStart::from_path(&short);
         bare.selection_fold = &[];
         let (mut learners, _) = biased_problem(300, &w);
-        let err = crate::engine::FitRequest::new(&control(150))
-            .resume(
-                &bare,
-                &mut learners,
-                y.view(),
-                weights.view(),
-                &mut Gaussian,
-            )
+        let err = crate::engine::ResumeRequest::new(&control(150), &bare)
+            .run(&mut learners, y.view(), weights.view(), &mut Gaussian)
             .err()
             .unwrap();
         assert!(err.to_string().contains("selection record"), "{err}");
