@@ -69,7 +69,6 @@ which the book still renders; rerunning those arms needs mboostrs 0.2.x.
 - `bench_realdata.py`
 - `bench_tabarena.py`
 - `bench_zero_inflated.py`
-- `check_onceover_coverage.py`
 - `competitive_heldout/run_one.py`
 - `competitive_heldout/run_one_d10.py`
 - `competitive_heldout/session.py`

@@ -1,7 +1,7 @@
 {
  "versions": {
   "mboostrs": "0.2.15",
-  "onceover": "0.1.13"
+  "onceover": "0.1.14"
  },
  "kinds": {
   "identifier": {
@@ -19,10 +19,10 @@
    "out of scope": 0
   },
   "kink": {
-   "raised": 21,
-   "finding": 0,
+   "raised": 22,
+   "finding": 2,
    "profile": 0,
-   "missing": 21,
+   "missing": 20,
    "out of scope": 0
   },
   "missing": {
@@ -35,8 +35,8 @@
   "right-skewed predictor": {
    "raised": 33,
    "finding": 9,
-   "profile": 0,
-   "missing": 24,
+   "profile": 24,
+   "missing": 0,
    "out of scope": 0
   },
   "response-sibling": {
@@ -76,8 +76,8 @@
   },
   "discrete-under-float": {
    "raised": 2,
-   "finding": 0,
-   "profile": 2,
+   "finding": 2,
+   "profile": 0,
    "missing": 0,
    "out of scope": 0
   },
@@ -90,9 +90,9 @@
   },
   "integer-labels": {
    "raised": 1,
-   "finding": 0,
+   "finding": 1,
    "profile": 0,
-   "missing": 1,
+   "missing": 0,
    "out of scope": 0
   },
   "discontinuity": {
@@ -112,45 +112,74 @@
  },
  "kinds_onceover_misses_at_least_once": [
   "discontinuity",
-  "integer-labels",
-  "kink",
-  "right-skewed predictor"
+  "kink"
  ],
  "onceover_types_seen": [
   "arithmetic_identity",
+  "arithmetic_identity:sum",
   "axis_shape",
+  "axis_shape:monotone",
+  "axis_shape:monotone_with_reversal_blocks",
+  "axis_shape:non_monotone_reversal",
   "boundary_mass",
   "categorical_role",
   "column_ordering",
   "content_anomaly",
   "digit_preference",
   "duplicate_encoding",
+  "duplicate_encoding:duplicate_encoding",
+  "duplicate_encoding:hierarchy",
+  "duplicate_encoding:rollup",
   "duplicate_rows",
   "extreme_value",
+  "extreme_value:isolation_gap",
   "format_variation",
   "functional",
+  "functional:value_mapping",
   "heaping",
   "hotspot",
   "identifier_role",
   "if_then",
   "leakage_signature",
   "level_contrast",
+  "level_contrast:across_measures",
+  "level_contrast:constant_multiple",
+  "level_contrast:location",
+  "level_contrast:location_scale",
+  "level_contrast:profile",
+  "level_contrast:scale",
   "level_shift",
   "missing_values",
   "model_failure",
+  "model_failure:accuracy",
+  "model_failure:bias",
   "near_duplicate_rows",
   "order_constraint",
+  "order_constraint:pairwise_order",
   "ordered_partition",
+  "ordered_partition:recursive_partition",
   "outcome_contrast",
+  "outcome_contrast:location",
   "outcome_distribution",
+  "outcome_distribution:center_spread_range",
   "predictable_missingness",
   "predictive",
+  "predictive:curved_shape",
+  "predictive:hinge_shape",
+  "predictive:piecewise_linear",
+  "predictive:step_shape",
+  "predictive:unordered_levels",
   "regime_contrast",
+  "regime_contrast:regime_contrast",
   "row_inconsistency",
   "sentinel_values",
   "series_structure",
   "statistical",
+  "statistical:mixed_pair",
+  "step_discontinuity",
+  "step_discontinuity:step",
   "transient_excursion",
+  "transient_excursion:excursion",
   "trend_change",
   "uniqueness",
   "value_concentration",
@@ -344,7 +373,7 @@
      "onceover": "finding"
     }
    ],
-   "onceover_findings": 96
+   "onceover_findings": 89
   },
   "dutchboys": {
    "response": "bmi",
@@ -354,10 +383,10 @@
      "column": "age",
      "kind": "kink",
      "detail": "z=11.1",
-     "onceover": "missing"
+     "onceover": "finding"
     }
    ],
-   "onceover_findings": 7
+   "onceover_findings": 8
   },
   "fdic_bank_yearend": {
    "response": "DEP",
@@ -367,7 +396,7 @@
      "column": "ASSET",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 34.8, range 200 to 3.75266e+09",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "DEPI",
@@ -446,61 +475,61 @@
      "column": "cty_pop2000",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 9.4, range 25016 to 5.37674e+06",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "sd_le_raceadj_q4_M",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 3.9, range 0.12866 to 10.869",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "count_q1_M",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 9.5, range 7114 to 2.79289e+06",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "count_q1_F",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 9.5, range 7786 to 2.95931e+06",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "count_q4_M",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 6.6, range 495 to 2.75778e+06",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "count_q4_F",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 6.6, range 562 to 2.91799e+06",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "cs_frac_hisp",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 4.2, range 0.289286 to 97.539",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "cs_born_foreign",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 3.7, range 0.163373 to 37.795",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "pop_density",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 21.1, range 1.79014 to 34916.7",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "tax_st_diff_top20",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 2.1, range 0 to 6.15",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "cty",
@@ -569,7 +598,7 @@
      "onceover": "missing"
     }
    ],
-   "onceover_findings": 89
+   "onceover_findings": 90
   },
   "hip_cz": {
    "response": "le_raceadj_q1_M",
@@ -579,31 +608,31 @@
      "column": "pop2000",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 7.7, range 25012 to 1.63934e+07",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "count_q1_M",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 9.1, range 13022 to 1.0588e+07",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "count_q1_F",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 8.7, range 12915 to 1.05367e+07",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "count_q4_M",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 6.1, range 4223 to 9.6004e+06",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "count_q4_F",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 6.1, range 4607 to 9.71498e+06",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "cur_smoke_q1",
@@ -669,19 +698,19 @@
      "column": "cs_frac_hisp",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 3.5, range 0.42837 to 95.0124",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "cs_born_foreign",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 3.1, range 0.338011 to 39.6842",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "pop_density",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 11.3, range 0.510705 to 5438.47",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "subcty_exp_pc",
@@ -693,7 +722,7 @@
      "column": "tax_st_diff_top20",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 2.2, range 0 to 7.22",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "cz",
@@ -855,7 +884,7 @@
      "column": "child",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 14.3, range 121013 to 1.72511e+06",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "resp",
@@ -889,7 +918,7 @@
      "onceover": "missing"
     }
    ],
-   "onceover_findings": 60
+   "onceover_findings": 62
   },
   "wpbc": {
    "response": "time",
@@ -905,13 +934,13 @@
      "column": "SE_compactness",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 2.1, range 0.007347 to 0.1354",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "SE_symmetry",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 2.1, range 0.007882 to 0.06041",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "pnodes",
@@ -927,13 +956,19 @@
    "rows": 600,
    "mboostrs_findings": [
     {
+     "column": "x1,x2",
+     "kind": "kink",
+     "detail": "z=8.7",
+     "onceover": "missing"
+    },
+    {
      "column": "x0,x2",
      "kind": "kink",
-     "detail": "z=-9.5",
+     "detail": "z=8.0",
      "onceover": "missing"
     }
    ],
-   "onceover_findings": 14
+   "onceover_findings": 13
   },
   "planted_hygiene": {
    "response": "y",
@@ -955,19 +990,19 @@
      "column": "few",
      "kind": "discrete-under-float",
      "detail": "3 distinct values (0, 1, 2) in a float column",
-     "onceover": "profile"
+     "onceover": "finding"
     },
     {
      "column": "halves",
      "kind": "discrete-under-float",
      "detail": "3 distinct values (0.5, 1.5, 2.5) in a float column",
-     "onceover": "profile"
+     "onceover": "finding"
     },
     {
      "column": "skewed",
      "kind": "right-skewed predictor",
      "detail": "sample skewness 4.3, range 0.0186404 to 53.9153",
-     "onceover": "missing"
+     "onceover": "profile"
     },
     {
      "column": "code_num",
@@ -992,7 +1027,7 @@
      "column": "labels",
      "kind": "integer-labels",
      "detail": "20 whole-number values behave as labels: the mean response varies between values 391.6 times as much as noise explains (1203.8 standard deviations above no signal), and adjacent values differ as much as arbitrary pairs (adjacency ratio 1.03)",
-     "onceover": "missing"
+     "onceover": "finding"
     },
     {
      "column": "labels,x",
@@ -1007,7 +1042,7 @@
      "onceover": "missing"
     }
    ],
-   "onceover_findings": 17
+   "onceover_findings": 18
   },
   "planted_step": {
    "response": "y",
@@ -1023,7 +1058,7 @@
      "column": "x",
      "kind": "kink",
      "detail": "z=29.3",
-     "onceover": "missing"
+     "onceover": "finding"
     },
     {
      "column": "x,z",
@@ -1032,7 +1067,7 @@
      "onceover": "missing"
     }
    ],
-   "onceover_findings": 7
+   "onceover_findings": 8
   },
   "planted_zero_response": {
    "response": "y",

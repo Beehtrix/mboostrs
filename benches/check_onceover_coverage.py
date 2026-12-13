@@ -53,7 +53,7 @@ RESPONSES = {
     "kinked_threshold": "y",
 }
 
-#: mboostrs hygiene kind -> onceover finding types that report the same thing
+#: mboostrs hygiene kind -> onceover finding types or specification forms that report the same thing
 FINDING_TYPES = {
     "constant": {"value_concentration", "modal_share"},
     "empty": {"missing_values"},
@@ -66,11 +66,11 @@ FINDING_TYPES = {
     "right-skewed": {"outcome_distribution", "extreme_value"},
     "right-skewed predictor": {"extreme_value"},
     "few-valued": {"categorical_role", "value_concentration"},
-    "discrete-under-float": {"heaping", "digit_preference"},
-    "integer-labels": {"categorical_role"},
+    "discrete-under-float": {"heaping", "digit_preference", "categorical_role"},
+    "integer-labels": {"categorical_role", "unordered_levels"},
     "response-sibling": {"functional", "affine", "arithmetic_identity", "predictive", "leakage_signature"},
-    "discontinuity": {"step_discontinuity", "slope_break", "level_shift", "ordered_partition"},
-    "kink": {"slope_break", "step_discontinuity", "level_shift"},
+    "discontinuity": {"step_discontinuity", "step_shape", "slope_break", "level_shift", "ordered_partition"},
+    "kink": {"hinge_shape", "slope_break", "step_discontinuity", "level_shift"},
 }
 
 #: Kinds that describe mboostrs itself or echo the caller, not the data.
@@ -95,6 +95,7 @@ def profile_has(kind: str, prof: dict | None) -> bool:
     roles = {prof.get("card_role"), prof.get("semantic_role")}
     hints = set(prof.get("action_hints") or ())
     identifier = bool(roles & {"identifier", "unique", "free_text"})
+    skew = stats.get("skewness")
     rules = {
         "constant": distinct is not None and distinct <= 1 or conc.get("top1_share", 0) >= 0.99,
         "empty": prof.get("null_fraction", 0) >= 1.0,
@@ -106,6 +107,8 @@ def profile_has(kind: str, prof: dict | None) -> bool:
         "unique-integer": identifier or prof.get("distinct_ratio", 0) >= 0.99,
         # mboostrs: at least 30% zeros and no negative values.
         "zero-inflated": bool(rows) and stats.get("zeros", 0) / rows >= 0.3 and stats.get("negatives", 1) == 0,
+        # mboostrs: positive predictor skewness above 2.0 (added to onceover cards in 0.1.14).
+        "right-skewed predictor": skew is not None and float(skew) > 2.0,
         # mboostrs: a float column with at most 3 distinct values.
         "few-valued": is_float and distinct is not None and distinct <= 3,
         "discrete-under-float": is_float and distinct is not None and distinct <= 3,
@@ -177,13 +180,20 @@ EXPECTED = {
 }
 
 
-def mboostrs_findings(data, response: str) -> list[dict]:
+def mboostrs_findings(data, response: str, *, baseline_hygiene: list[dict] | None = None) -> list[dict]:
     out = []
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        rec = mb.autospec(data, response, budget=0)
-    for f in rec.hygiene:
-        out.append({"column": f.column, "kind": f.kind, "detail": f.detail})
+    if hasattr(mb, "autospec"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            rec = mb.autospec(data, response, budget=0)
+        for f in rec.hygiene:
+            out.append({"column": f.column, "kind": f.kind, "detail": f.detail})
+    elif baseline_hygiene is not None:
+        # Phase 5 (0.3.0) removed mb.autospec and its hygiene_findings; replay
+        # the frozen 0.2.15 hygiene rows recorded in the baseline artifact.
+        for f in baseline_hygiene:
+            if f["kind"] not in {"discontinuity", "kink"}:
+                out.append({"column": f["column"], "kind": f["kind"], "detail": f.get("detail", "")})
     numeric = [c for c in data.columns if c != response and data[c].dtype.is_numeric()]
     if numeric and data[response].dtype.is_numeric() and data.drop_nulls().height >= 80:
         frame = data.select([response, *numeric]).drop_nulls()
@@ -210,14 +220,18 @@ def onceover_findings(data, response: str) -> tuple[list[dict], dict]:
     import onceover
 
     report = onceover.profile(data, target=response)
-    frame = report.findings_frame() if callable(report.findings_frame) else report.findings_frame
+    payload = json.loads(report.to_json())
     out = []
-    for row in frame.to_dicts():
-        cols = row.get("columns") or []
+    for row in payload.get("findings") or []:
+        subj = row.get("subject") or {}
+        cols = subj.get("columns") or []
+        spec = row.get("specification") or {}
+        form = spec.get("form")
         out.append(
             {
                 "type": row["type"],
-                "category": row["category"],
+                "form": form,
+                "category": row.get("category"),
                 "columns": list(cols) if not isinstance(cols, str) else [cols],
             }
         )
@@ -237,7 +251,7 @@ def coverage(finding: dict, theirs: list[dict], profiles: dict) -> str:
     # Every column of the mboostrs finding must be in the onceover finding: a
     # kink between two predictors isn't covered by a level shift of one of
     # them over time.
-    if any(o["type"] in wanted and cols <= set(o["columns"]) for o in theirs):
+    if any((o["type"] in wanted or o.get("form") in wanted) and cols <= set(o["columns"]) for o in theirs):
         return "finding"
     if any(profile_has(kind, profiles.get(c)) for c in cols):
         return "profile"
@@ -247,8 +261,18 @@ def coverage(finding: dict, theirs: list[dict], profiles: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=Path("docs/benchmarks/onceover_coverage.json"),
+        help="Recorded 0.2.15 coverage JSON supplying pre-removal autospec hygiene rows.",
+    )
     args = parser.parse_args()
     import onceover
+
+    baseline_ds = {}
+    if args.baseline.exists():
+        baseline_ds = json.loads(args.baseline.read_text()).get("datasets", {})
 
     per_dataset = {}
     kinds: dict[str, dict[str, int]] = {}
@@ -257,9 +281,11 @@ def main() -> int:
     tables.update(planted())
     raised = set()
     for name, (data, response) in tables.items():
-        ours = mboostrs_findings(data, response)
+        base_rows = (baseline_ds.get(name) or {}).get("mboostrs_findings")
+        ours = mboostrs_findings(data, response, baseline_hygiene=base_rows)
         theirs, profiles = onceover_findings(data, response)
         onceover_types |= {o["type"] for o in theirs}
+        onceover_types |= {f"{o['type']}:{o['form']}" for o in theirs if o.get("form")}
         rows = []
         for f in ours:
             raised |= {(name, col, f["kind"]) for col in f["column"].split(",")}
