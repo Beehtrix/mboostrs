@@ -321,9 +321,10 @@ def main():
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     tasks = json.loads((TABARENA_DIR / "tasks.json").read_text())
 
-    print("Suite B: Running TabArena-v0.1 regression + binary tasks (6 workers)...", flush=True)
+    workers = max(1, int(os.environ.get("BENCH_WORKERS", "1")))
+    print(f"Suite B: Running TabArena-v0.1 regression + binary tasks ({workers} worker(s))...", flush=True)
     records: dict[str, dict] = {}
-    with ProcessPoolExecutor(max_workers=6) as pool:
+    with ProcessPoolExecutor(max_workers=workers) as pool:
         futs = {pool.submit(_run_task_worker, t): t for t in tasks}
         done = 0
         for fut in as_completed(futs):

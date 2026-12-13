@@ -76,9 +76,9 @@ Each of these needs its own pull request with a failing test first.
 - Unused code in `declarations.py`.
 - `suggest_specifications` is still at the top level; it may belong in
   `mboostrs.agent` or nowhere.
-- onceover lacks several checks mboostrs relies on (right-skewed predictors,
-  kinks, steps without an explicit detector, integer labels); they are listed
-  in fcela/onceover#482.
+- onceover 0.1.14 now covers all 13 scalar data-hygiene checks (skewness in
+  column cards, directed `step_discontinuity`, `hinge_shape`, `unordered_levels`);
+  `docs/benchmarks/onceover_coverage.md` records the 0.1.14 verification.
 
 ## Benchmark timing
 

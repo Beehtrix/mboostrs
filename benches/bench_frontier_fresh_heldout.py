@@ -255,9 +255,10 @@ def main():
                 **({"ece": _r6(r["ece"])} if r.get("ece") is not None else {}),
             }
 
-    print(f"Phase 1: Running autofit(surrogate='none') on {len(tasks)} fresh_heldout tables (6 workers)...", flush=True)
+    workers = max(1, int(os.environ.get("BENCH_WORKERS", "1")))
+    print(f"Phase 1: Running autofit(surrogate='none') on {len(tasks)} fresh_heldout tables ({workers} worker(s))...", flush=True)
     pure_by_id: dict[str, dict] = {}
-    with ProcessPoolExecutor(max_workers=6) as pool:
+    with ProcessPoolExecutor(max_workers=workers) as pool:
         futs = {pool.submit(_run_pure_worker, t): t for t in tasks}
         done = 0
         for fut in as_completed(futs):
