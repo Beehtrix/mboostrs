@@ -436,34 +436,16 @@ def _infer_family_and_target(
             if len(levels) != 2:
                 raise ValueError(f"Binomial family requires 2 target levels, found {len(levels)}: {levels[:5]}")
             pos_label = str(levels[1])
-
-            def _recode_str(frame: pl.DataFrame, _t=target, _pos=pos_label) -> pl.DataFrame:
-                if _t not in frame.columns:
-                    return frame
-                return frame.with_columns((pl.col(_t).cast(pl.Utf8) == _pos).cast(pl.Int64).alias(_t))
-
-            target_fn = _recode_str
+            target_fn = _RecodeBinaryTarget(target, "string", pos_label)
         elif dt == pl.Boolean:
             pos_label = "True"
-
-            def _recode_bool(frame: pl.DataFrame, _t=target) -> pl.DataFrame:
-                if _t not in frame.columns:
-                    return frame
-                return frame.with_columns(pl.col(_t).cast(pl.Int64).alias(_t))
-
-            target_fn = _recode_bool
+            target_fn = _RecodeBinaryTarget(target, "boolean", None)
         else:
             vals = sorted(col.drop_nulls().cast(pl.Float64).unique().to_list())
             if vals != [0.0, 1.0] and len(vals) == 2:
                 pos_val = vals[1]
                 pos_label = str(pos_val)
-
-                def _recode_num(frame: pl.DataFrame, _t=target, _pv=pos_val) -> pl.DataFrame:
-                    if _t not in frame.columns:
-                        return frame
-                    return frame.with_columns((pl.col(_t).cast(pl.Float64) == _pv).cast(pl.Int64).alias(_t))
-
-                target_fn = _recode_num
+                target_fn = _RecodeBinaryTarget(target, "number", pos_val)
             else:
                 pos_label = "1"
     return fam, pos_label, target_fn
@@ -679,6 +661,131 @@ def _split_top_level_terms(rhs: str) -> list[str]:
     if t:
         terms.append(t)
     return terms
+
+
+# ---------------------------------------------------------------------------
+# Transforms a fitted model replays on new data
+# ---------------------------------------------------------------------------
+# A model keeps its `transform` and pickles it with everything else, so each
+# one is a module-level class rather than a closure: pickle stores a closure
+# by name and cannot find a function defined inside `autofit`.
+
+_MISSING_LEVEL = "__MISSING__"
+
+
+@dataclass(frozen=True, eq=False)
+class _SanitizeColumns:
+    """Rename raw columns to their sanitized names and parse a string time
+    column to days, so a raw frame can be passed to `predict`."""
+
+    col_map: dict[str, str]
+    needs_rename: bool
+    time_col: str | None
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        out = frame
+        if self.needs_rename:
+            present = {k: v for k, v in self.col_map.items() if k in out.columns}
+            if present:
+                out = out.rename(present)
+        tc = self.time_col
+        if tc is not None and tc in out.columns and out[tc].dtype in (
+            pl.Utf8,
+            pl.String,
+            pl.Categorical,
+            pl.Enum,
+        ):
+            t_arr, parsed_str = _parse_time_series(out[tc])
+            if parsed_str:
+                t_num = t_arr.astype("datetime64[s]").astype(np.float64) / 86400.0
+                out = out.with_columns(pl.Series(tc, t_num))
+        return out
+
+
+@dataclass(frozen=True, eq=False)
+class _RecodeBinaryTarget:
+    """Recode a two-level target to 0/1, leaving a frame without it alone.
+
+    `kind` is "string" (1 where the value equals `positive`), "boolean"
+    (True is 1) or "number" (1 where the value equals `positive`)."""
+
+    target: str
+    kind: str
+    positive: Any
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        t = self.target
+        if t not in frame.columns:
+            return frame
+        if self.kind == "string":
+            expr = pl.col(t).cast(pl.Utf8) == self.positive
+        elif self.kind == "number":
+            expr = pl.col(t).cast(pl.Float64) == self.positive
+        else:
+            expr = pl.col(t)
+        return frame.with_columns(expr.cast(pl.Int64).alias(t))
+
+
+@dataclass(frozen=True, eq=False)
+class _Then:
+    """Apply `pre` (if any), then `then`."""
+
+    pre: Callable[[pl.DataFrame], pl.DataFrame] | None
+    then: Callable[[pl.DataFrame], pl.DataFrame]
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        out = self.pre(frame) if self.pre is not None else frame
+        return self.then(out)
+
+
+@dataclass(frozen=True, eq=False)
+class _ParseTimeColumn:
+    """Apply `pre` (if any), then parse a string `time_col` to days."""
+
+    pre: Callable[[pl.DataFrame], pl.DataFrame] | None
+    time_col: str
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        out = self.pre(frame) if self.pre is not None else frame
+        tc = self.time_col
+        if tc in out.columns and out[tc].dtype in (pl.Utf8, pl.String, pl.Categorical, pl.Enum):
+            t_arr, _ = _parse_time_series(out[tc])
+            t_num = t_arr.astype("datetime64[s]").astype(np.float64) / 86400.0
+            out = out.with_columns(pl.Series(tc, t_num))
+        return out
+
+
+def _as_levels(frame: pl.DataFrame, columns: Sequence[str]) -> pl.DataFrame:
+    """Cast `columns` to strings, with a missing value as its own level."""
+    exprs = [pl.col(c).cast(pl.Utf8).fill_null(_MISSING_LEVEL) for c in columns if c in frame.columns]
+    return frame.with_columns(exprs) if exprs else frame
+
+
+@dataclass(frozen=True, eq=False)
+class _ThenAsLevels:
+    """Apply `pre`, then cast `columns` to string levels."""
+
+    pre: Callable[[pl.DataFrame], pl.DataFrame] | None
+    columns: tuple[str, ...]
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        out = self.pre(frame) if self.pre is not None else frame
+        return _as_levels(out, self.columns)
+
+
+@dataclass(frozen=True, eq=False)
+class _SpecTransform:
+    """Apply `pre`, the specification's own transforms, then cast the group
+    columns to string levels."""
+
+    pre: Callable[[pl.DataFrame], pl.DataFrame] | None
+    spec: Any
+    groups: tuple[str, ...]
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        out = self.pre(frame) if self.pre is not None else frame
+        out = self.spec.apply_transforms(out, include_indices=True)
+        return _as_levels(out, self.groups)
 
 
 # ---------------------------------------------------------------------------
@@ -1758,37 +1865,14 @@ class _StagedEntryPoint:
         time_col = _validate_time_col(time, df_t.columns, target)
 
         if target_fn is not None:
-            prev_tf = transform
-
-            def _combined_tf(frame: pl.DataFrame, _p=prev_tf, _t=target_fn) -> pl.DataFrame:
-                out = _p(frame) if _p is not None else frame
-                return _t(out)
-
-            transform = _combined_tf
+            transform = _Then(transform, target_fn)
             df_t = target_fn(df_t)
 
         if time_col is not None:
             _, parsed_str_time = _parse_time_series(df_t[time_col])
             if parsed_str_time:
-                prev_tf_t = transform
-
-                def _time_parse_tf(
-                    frame: pl.DataFrame, _p=prev_tf_t, _tc=time_col
-                ) -> pl.DataFrame:
-                    out = _p(frame) if _p is not None else frame
-                    if _tc in out.columns and out[_tc].dtype in (
-                        pl.Utf8,
-                        pl.String,
-                        pl.Categorical,
-                        pl.Enum,
-                    ):
-                        t_arr, _ = _parse_time_series(out[_tc])
-                        t_num = t_arr.astype("datetime64[s]").astype(np.float64) / 86400.0
-                        out = out.with_columns(pl.Series(_tc, t_num))
-                    return out
-
-                transform = _time_parse_tf
-                df_t = _time_parse_tf(raw_df)
+                transform = _ParseTimeColumn(transform, time_col)
+                df_t = transform(raw_df)
 
         clean = _prepare_clean_frame(df_t, target)
         y = clean[target].cast(pl.Float64).to_numpy()
@@ -1886,23 +1970,7 @@ class _StagedEntryPoint:
         norm_groups = _normalize_groups(groups, pre_df.columns, spec.target)
         time_col = _validate_time_col(time, pre_df.columns, spec.target)
 
-        def _spec_tf(
-            frame: pl.DataFrame,
-            _pre=pre_transform,
-            _sp=spec,
-            _grps=norm_groups,
-        ) -> pl.DataFrame:
-            out = _pre(frame) if _pre is not None else frame
-            out = _sp.apply_transforms(out, include_indices=True)
-            if _grps:
-                exprs = [
-                    pl.col(g).cast(pl.Utf8).fill_null("__MISSING__")
-                    for g in _grps
-                    if g in out.columns
-                ]
-                if exprs:
-                    out = out.with_columns(exprs)
-            return out
+        _spec_tf = _SpecTransform(pre_transform, spec, tuple(norm_groups or ()))
 
         m = self(
             data,
@@ -2532,13 +2600,7 @@ def _pure_mboostrs_autofit(
     main_terms = list(term_by_col.values())
     main_rhs = " + ".join(main_terms)
 
-    def _pure_tf(frame: pl.DataFrame, _pre=pre_transform, _cats=tuple(cast_to_str)) -> pl.DataFrame:
-        out = _pre(frame)
-        if _cats:
-            exprs = [pl.col(c).cast(pl.Utf8).fill_null("__MISSING__") for c in _cats if c in out.columns]
-            if exprs:
-                out = out.with_columns(exprs)
-        return out
+    _pure_tf = _ThenAsLevels(pre_transform, tuple(cast_to_str))
 
     eff_max = min(max_mstop, 1500 if n >= 20000 else (2500 if n >= 10000 else max_mstop))
     if is_binary_inf:
@@ -2890,23 +2952,7 @@ def autofit(
     s_groups = tuple(col_map[g] for g in raw_groups)
     s_time = col_map[raw_time] if raw_time is not None else None
 
-    def _sanitize_tf(frame: pl.DataFrame, _map=col_map, _need=needs_rename, _tc=s_time) -> pl.DataFrame:
-        out = frame
-        if _need:
-            present = {k: v for k, v in _map.items() if k in out.columns}
-            if present:
-                out = out.rename(present)
-        if _tc is not None and _tc in out.columns and out[_tc].dtype in (
-            pl.Utf8,
-            pl.String,
-            pl.Categorical,
-            pl.Enum,
-        ):
-            t_arr, parsed_str = _parse_time_series(out[_tc])
-            if parsed_str:
-                t_num = t_arr.astype("datetime64[s]").astype(np.float64) / 86400.0
-                out = out.with_columns(pl.Series(_tc, t_num))
-        return out
+    _sanitize_tf = _SanitizeColumns(col_map, needs_rename, s_time)
 
     # Fast path: user already passed a DgpSpec object
     if (
@@ -2988,19 +3034,7 @@ def autofit(
                             df_probe, s_target, n_folds=n_folds_int, group_cols=s_groups
                         )
                         if t_map:
-                            def _probe_tf(
-                                frame: pl.DataFrame, _pre=_sanitize_tf, _cats=tuple(c_str)
-                            ) -> pl.DataFrame:
-                                out = _pre(frame)
-                                if _cats:
-                                    exprs = [
-                                        pl.col(c).cast(pl.Utf8).fill_null("__MISSING__")
-                                        for c in _cats
-                                        if c in out.columns
-                                    ]
-                                    if exprs:
-                                        out = out.with_columns(exprs)
-                                return out
+                            _probe_tf = _ThenAsLevels(_sanitize_tf, tuple(c_str))
 
                             fam, fam_ev, _ = _select_family_auto(
                                 raw_df,
