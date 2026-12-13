@@ -3656,7 +3656,13 @@ impl LearnerBlueprint {
                 if let Some(centering) = fixed_centering {
                     let lambda = lambda.unwrap_or(0.0);
                     return Ok((
-                        prepare_scalar_bols_fixed_center(x.view(), weights, lambda, *centering, name),
+                        prepare_scalar_bols_fixed_center(
+                            x.view(),
+                            weights,
+                            lambda,
+                            *centering,
+                            name,
+                        ),
                         BasisInfo::ScalarBols {
                             centering: *centering,
                             by: None,
