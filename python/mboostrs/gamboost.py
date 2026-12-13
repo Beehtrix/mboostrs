@@ -11,6 +11,27 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from mboostrs._boost_data import (
+    _binomial_cbind_response,
+    _breslow_baseline_of,
+    _confint_groups,
+    _drop_aligned,
+    _extract_column,
+    _extract_response,
+    _frame_length,
+    _is_binomial_cbind,
+    _is_vector_offset,
+    _merge_part,
+    _nonfinite_message,
+    _part_of,
+    _prepare_offset,
+    _replay_interactions,
+    _replay_transforms,
+    _resolve_prediction_offset,
+    _tensor_margin_clamp,
+    _tensor_margin_rows,
+    np_all_finite,
+)
 from mboostrs._comparison_identity import fit_identity
 from mboostrs._control import as_control, step_kwargs
 from mboostrs._model_api import ModelAPIMixin, capture_fit_warnings
@@ -52,27 +73,6 @@ from mboostrs.families import (
 )
 from mboostrs.folds import FoldScheme
 from mboostrs.formula import _intercept_only, expand_formula, parse_gamboost_formula
-from mboostrs.glmboost import (
-    _binomial_cbind_response,
-    _breslow_baseline_of,
-    _confint_groups,
-    _drop_aligned,
-    _extract_column,
-    _extract_response,
-    _frame_length,
-    _is_binomial_cbind,
-    _is_vector_offset,
-    _merge_part,
-    _nonfinite_message,
-    _part_of,
-    _prepare_offset,
-    _replay_interactions,
-    _replay_transforms,
-    _resolve_prediction_offset,
-    _tensor_margin_clamp,
-    _tensor_margin_rows,
-    np_all_finite,
-)
 from mboostrs.interactions import factor_columns as _factor_columns_of
 from mboostrs.learners import (
     Bbs,
@@ -262,7 +262,7 @@ _RUST_LEARNER_ORDER = (
 def _unseen_two_level_codes(model, newdata, unseen_levels):
     """Give an unseen label in a Multinomial two-level factor ``bols`` column
     the code its policy defines (see `_multinomial_two_level_bols_columns`)."""
-    from mboostrs.glmboost import _multinomial_two_level_bols_columns
+    from mboostrs._boost_data import _multinomial_two_level_bols_columns
     from mboostrs.transforms import _with_columns
 
     if unseen_levels not in ("average", "zero_effect"):

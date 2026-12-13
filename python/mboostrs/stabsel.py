@@ -739,9 +739,9 @@ def _selected_paths(model, folds, n_fits, is_glmboost, n_jobs, q_val, m):
 
 def _run_gamboost_specs_selected(model, folds, mstop_override):
     """Selection-only fold paths through the compact blueprint boundary."""
+    from mboostrs._boost_data import _cbind_proportion
     from mboostrs.families import Binomial, Multinomial, _family_params, _family_rust_name
     from mboostrs.gamboost import _multinomial_response
-    from mboostrs.glmboost import _cbind_proportion
 
     is_multinomial = isinstance(model._family, Multinomial)
     n_classes = model._family.n_classes if is_multinomial else None
@@ -769,7 +769,7 @@ def _run_gamboost_specs_selected(model, folds, mstop_override):
         y = _extract_col(model._data, model._response_name)
     weights = model._weights if model._weights is not None else np.ones(n)
     nu = as_control(model._control).nu
-    from mboostrs.glmboost import _is_vector_offset
+    from mboostrs._boost_data import _is_vector_offset
 
     vector_offset = _is_vector_offset(model._offset)
     selected = _cvrisk_selected_gamboost_specs(
@@ -792,8 +792,8 @@ def _run_gamboost_specs_selected(model, folds, mstop_override):
 
 def _run_glmboost_selected(model, folds, mstop_override=None):
     """Use Rust engine to get selected() per fold for glmboost."""
+    from mboostrs._boost_data import _cbind_proportion
     from mboostrs.families import Binomial, _family_params, _family_rust_name
-    from mboostrs.glmboost import _cbind_proportion
 
     n = len(model._fitted)
     # Survival families (CoxPH/Gehan/Cindex/Weibull/...) store a
@@ -933,5 +933,5 @@ class _FailedRefit:
 
 
 def _extract_col(data, name):
-    from mboostrs.glmboost import _extract_column
+    from mboostrs._boost_data import _extract_column
     return _extract_column(data, name)

@@ -39,6 +39,14 @@ from math import lgamma
 
 import numpy as np
 
+from mboostrs._boost_data import (
+    _extract_column,
+    _merge_part,
+    _part_of,
+    _replay_interactions,
+    _tensor_margin_clamp,
+    _tensor_margin_rows,
+)
 from mboostrs._comparison_identity import fit_identity, record_data_identity
 from mboostrs._errors import MboostrsKeyError
 from mboostrs._model_api import capture_fit_warnings
@@ -58,14 +66,6 @@ from mboostrs._weights import (
 from mboostrs._workflow import call_fit, fit_checkpoint
 from mboostrs.families import _TYPE_DEFAULT, maybe_warn_link_scale, prediction_scale_text
 from mboostrs.formula import parse_formula, parse_gamboost_formula, parse_response
-from mboostrs.glmboost import (
-    _extract_column,
-    _merge_part,
-    _part_of,
-    _replay_interactions,
-    _tensor_margin_clamp,
-    _tensor_margin_rows,
-)
 from mboostrs.interactions import reject_factor_by
 from mboostrs.learners import (
     Bbs,
@@ -3484,7 +3484,7 @@ class LSSModel(WeightPolicyMixin):
             refuse_unfilled_missing(self, recipe, newdata)
             columns = frozenset()
             if unseen_levels in ("zero_effect", "average"):
-                from mboostrs.glmboost import _brandom_only_columns
+                from mboostrs._boost_data import _brandom_only_columns
 
                 learners = [spec for parameter in getattr(self, "_params", None) or ()
                             for spec in parameter.get("learners") or ()]

@@ -613,7 +613,7 @@ def _encode(model, newdata, unseen_levels="error"):
         return None
     if hasattr(model, "_replay_newdata"):
         return model._replay_newdata(newdata, unseen_levels=unseen_levels)
-    from mboostrs.glmboost import _replay_transforms
+    from mboostrs._boost_data import _replay_transforms
 
     return _replay_transforms(model, newdata, unseen_levels=unseen_levels)
 

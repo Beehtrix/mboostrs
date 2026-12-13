@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 from mboostrs._rust import ipcw_auc_at, ipcw_brier_at
 from mboostrs.families import CoxPH, Gaussian
-from mboostrs.glmboost import _breslow_survfit
+from mboostrs._boost_data import _breslow_survfit
 
 import mboostrs as mb
 

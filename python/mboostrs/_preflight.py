@@ -416,7 +416,7 @@ def _unseen_level_issues(newdata, factor_steps, specs, present, add):
     unseen labels let through as code ``-1``. Missing labels are not counted
     as unseen; they are reported under ``na``.
     """
-    from mboostrs.glmboost import _brandom_only_columns
+    from mboostrs._boost_data import _brandom_only_columns
     from mboostrs.transforms import _encode_factor
 
     brandom_only = _brandom_only_columns(specs)
@@ -597,7 +597,7 @@ def _is_derived_name(name, raw):
 
 def _offset_issues(model, family, offset, n_rows, parameters):
     """Offset checks, by the rules ``predict`` applies to its ``offset=``."""
-    from mboostrs.glmboost import _resolve_prediction_offset
+    from mboostrs._boost_data import _resolve_prediction_offset
 
     if parameters is not None:
         if offset is None:

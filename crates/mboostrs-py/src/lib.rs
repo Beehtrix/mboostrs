@@ -1123,13 +1123,26 @@ fn parse_learner_blueprint_list(
                         .or(optional_spec_value::<bool>(spec, "center")?)
                         .unwrap_or(true);
                     if let Some(bins) = optional_spec_value::<usize>(spec, "bins")? {
+                        if optional_spec_value::<f64>(spec, "centering")?.is_some() {
+                            return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                                "learner {name:?}: a fixed centering cannot be binned"
+                            )));
+                        }
                         LearnerBlueprint::scalar_bols_binned(
                             x, name, lambda, df, center, intercept, by, bins,
                         )
                     } else {
-                        LearnerBlueprint::scalar_bols(
+                        let blueprint = LearnerBlueprint::scalar_bols(
                             x, name, lambda, df, center, intercept, by,
-                        )
+                        );
+                        // `centering`: the fixed value `glmboost` centers a
+                        // design column at (its unweighted mean).
+                        match optional_spec_value::<f64>(spec, "centering")? {
+                            Some(value) => {
+                                blueprint.and_then(|bp| bp.with_fixed_centering(value))
+                            }
+                            None => blueprint,
+                        }
                     }
                 },
                 Some(LearnerKind::Bbs) => {
