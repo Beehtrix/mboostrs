@@ -379,13 +379,7 @@ def all_cases() -> dict[str, Callable[[], dict[str, Any]]]:
 # the snapshots, fails the run, so a broken import or a new regression cannot
 # be recorded as the expected output. The fix for a bug removes its keys here
 # and records the outputs in the same pull request.
-_SURV_TUPLE = "AttributeError: 'tuple' object has no attribute 'lower'"
-KNOWN_ERRORS: dict[str, str] = {
-    f"boost/{family}/{learner_set}/m80_nu01": _SURV_TUPLE
-    for family in ("Gehan", "Cindex")
-    for learner_set, fun, _ in LEARNER_SETS
-    if fun == "gamboost"
-}
+KNOWN_ERRORS: dict[str, str] = {}
 
 
 class UnexpectedCaseError(RuntimeError):
