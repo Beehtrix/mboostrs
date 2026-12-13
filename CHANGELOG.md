@@ -59,7 +59,9 @@ Using a removed name raises an `AttributeError` that names its replacement:
 
 Book pages that used a removed function keep that code as a record of the
 run. Those cells carry the `skip-execution` tag and are not run when the book
-is built, and each page says so at the top.
+is built, and each page says so at the top. Numbers in the text of those
+pages that the build used to compute from the skipped cells are written in
+as the values of the last run with 0.2.15.
 
 ### Deprecated
 
