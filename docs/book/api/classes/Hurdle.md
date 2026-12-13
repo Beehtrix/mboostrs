@@ -24,4 +24,4 @@ reciprocal of `NBinomial`, whose `sigma` is the size
 the mean of the untruncated negative binomial, as mboost does; the mean of
 the truncated count is that divided by `1 - (1 + exp(f) * sigma) ** (-1 / sigma)`.
 
-Source: [`python/mboostrs/families.py` lines 273-288](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L273-L288)
+Source: [`python/mboostrs/families.py` lines 252-267](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L252-L267)

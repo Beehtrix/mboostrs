@@ -16,4 +16,4 @@ its squared-error family `Gaussian` while some references reserve that name
 for the likelihood rather than the loss; both are provided so a translated
 script keeps working.
 
-Source: [`python/mboostrs/families.py` lines 130-137](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L130-L137)
+Source: [`python/mboostrs/families.py` lines 112-119](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L112-L119)

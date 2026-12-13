@@ -29,4 +29,4 @@ median. Use it when outliers should not pull the fit.
   risk are in the original units. `"none"` (or `None`) is R mboost's
   raw-units path; a number fixes the scale.
 
-Source: [`python/mboostrs/families.py` lines 90-115](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L90-L115)
+Source: [`python/mboostrs/families.py` lines 73-97](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L73-L97)

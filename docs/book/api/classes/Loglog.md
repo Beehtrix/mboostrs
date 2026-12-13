@@ -15,4 +15,4 @@ Takes a `Surv(time, status)` response. Like `Lognormal` it allows
 a non-monotone hazard, with heavier tails, and its survival function has a
 closed form.
 
-Source: [`python/mboostrs/families.py` lines 360-366](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L360-L366)
+Source: [`python/mboostrs/families.py` lines 338-344](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L338-L344)

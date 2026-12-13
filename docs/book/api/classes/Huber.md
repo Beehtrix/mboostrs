@@ -22,4 +22,4 @@ influence of outliers. The negative gradient is `y - f` clipped to
   deviation of the current residuals and re-estimated as the fit
   proceeds, which is R `mboost`'s adaptive default.
 
-Source: [`python/mboostrs/families.py` lines 222-242](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L222-L242)
+Source: [`python/mboostrs/families.py` lines 202-221](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L202-L221)
