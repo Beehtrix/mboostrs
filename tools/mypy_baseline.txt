@@ -76,7 +76,6 @@ python/mboostrs/conformal.py: [arg-type] Argument 2 to "_subset" has incompatibl
 python/mboostrs/conformal.py: [arg-type] Argument 2 to "_subset" has incompatible type "ndarray[tuple[Any, ...], dtype[Any]] | None"; expected "ndarray[tuple[Any, ...], dtype[Any]]"
 python/mboostrs/conformal.py: [arg-type] Argument 2 to "_subset" has incompatible type "ndarray[tuple[Any, ...], dtype[Any]] | None"; expected "ndarray[tuple[Any, ...], dtype[Any]]"
 python/mboostrs/conformal.py: [assignment] Incompatible types in assignment (expression has type "bool", variable has type "list[Any]")
-python/mboostrs/cvrisk.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any], Any]")
 python/mboostrs/cvrisk.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any], Any]")
 python/mboostrs/discover.py: [type-var] Value of type variable "SupportsRichComparisonT" of "max" cannot be "float | None"
 python/mboostrs/discover.py: [type-var] Value of type variable "SupportsRichComparisonT" of "min" cannot be "float | None"
@@ -111,7 +110,6 @@ python/mboostrs/gamboost.py: [arg-type] Argument "response_name" to "GAMBoostMod
 python/mboostrs/gamboost.py: [arg-type] Argument 1 to "from_mapping" of "LearnerLayout" has incompatible type "range"; expected "list[int] | tuple[int, ...]"
 python/mboostrs/gamboost.py: [arg-type] Argument 2 to "_extract_column" has incompatible type "str | tuple[str, str]"; expected "str"
 python/mboostrs/gamboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any], Any]")
-python/mboostrs/gamboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any], Any]")
 python/mboostrs/gamboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any], Any]")
 python/mboostrs/gamboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any], Any]")
 python/mboostrs/gamboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any], Any]")
@@ -156,16 +154,11 @@ python/mboostrs/gamlss.py: [attr-defined] "_DensityDeviance" has no attribute "p
 python/mboostrs/gamlss.py: [misc] Unsupported dynamic base class "type"
 python/mboostrs/glmboost.py: [arg-type] Argument "response_name" to "GLMBoostModel" has incompatible type "str | tuple[str, ...]"; expected "str"
 python/mboostrs/glmboost.py: [arg-type] Argument 2 to "_extract_column" has incompatible type "str | tuple[str, ...]"; expected "str"
-python/mboostrs/glmboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any], Any]")
-python/mboostrs/glmboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any, Any], Any]")
 python/mboostrs/glmboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any, Any], Any]")
 python/mboostrs/glmboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any], Any]")
-python/mboostrs/glmboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any, Any], Any]")
 python/mboostrs/glmboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any, Any, Any], Any]")
-python/mboostrs/glmboost.py: [assignment] Incompatible types in assignment (expression has type "None", variable has type "Callable[[Any, Any, Any, Any], Any]")
 python/mboostrs/glmboost.py: [attr-defined] "GLMBoostModel" has no attribute "_intercept"
 python/mboostrs/glmboost.py: [attr-defined] "GLMBoostModel" has no attribute "_na_dropped"
-python/mboostrs/glmboost.py: [return-value] Incompatible return value type (got "numpy.bool[builtins.bool]", expected "builtins.bool")
 python/mboostrs/interactions.py: [arg-type] Argument 1 to "float" has incompatible type "Any | None"; expected "str | Buffer | SupportsFloat | SupportsIndex"
 python/mboostrs/learners.py: [arg-type] Argument "details" to "MboostrsValueError" has incompatible type "list[Any]"; expected "str | None"
 python/mboostrs/quantile.py: [arg-type] Argument "response_name" to "GAMBoostModel" has incompatible type "str | tuple[str, str]"; expected "str"

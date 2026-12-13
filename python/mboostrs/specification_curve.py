@@ -546,14 +546,14 @@ def _read_autospec(rec, data, response, seed):
 
 
 def _read_discover(result, data, response):
+    from mboostrs._dispatch import is_gamboost
     from mboostrs.discover import NU
     from mboostrs.families import Gaussian
-    from mboostrs.gamboost import GAMBoostModel
     from mboostrs.gamlss import GaussianLSS
 
     if not result.log:
         raise ValueError("the discover result has no decision log to replay")
-    mean_family = (result.model.family if isinstance(result.model, GAMBoostModel)
+    mean_family = (result.model.family if is_gamboost(result.model)
                    else Gaussian())
     log = result.log
     draft = next(entry["candidate"] for entry in log if entry["stage"] == "draft")

@@ -772,4 +772,4 @@ def _nonfinite_message(subject: str, values: np.ndarray) -> str:
 
 
 def np_all_finite(arr: np.ndarray) -> bool:
-    return np.all(np.isfinite(arr))
+    return bool(np.all(np.isfinite(arr)))

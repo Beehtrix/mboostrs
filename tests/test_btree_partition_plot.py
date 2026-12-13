@@ -232,7 +232,7 @@ class TestBtreePartitionErrors:
         model = mb.glmboost("y ~ x", data={"x": x, "y": y},
                             family=Gaussian(),
                             control=mb.boost_control(10, 0.1))
-        with pytest.raises(ValueError, match="btree_splits"):
+        with pytest.raises(ValueError, match="no btree base-learner"):
             btree_partition_table(model)
 
     def test_term_is_not_a_btree(self):

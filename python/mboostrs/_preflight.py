@@ -259,15 +259,15 @@ def _model_terms(model):
     from mboostrs.glmboost import GLMBoostModel
 
     recipe = _recipe(model)
+    if isinstance(model, GLMBoostModel):
+        terms = [_Term(None, f"bols({quote_name(name)})", None, _resolve(name, recipe))
+                 for name in model._predictor_names or ()]
+        return model._family, terms, None
     if isinstance(model, GAMBoostModel):
         terms = [
             _Term(None, _spec_label(spec, recipe), spec, _spec_columns(spec, recipe))
             for spec in model._learners_spec or ()
         ]
-        return model._family, terms, None
-    if isinstance(model, GLMBoostModel):
-        terms = [_Term(None, f"bols({quote_name(name)})", None, _resolve(name, recipe))
-                 for name in model._predictor_names or ()]
         return model._family, terms, None
     if isinstance(model, LSSModel):
         terms = []

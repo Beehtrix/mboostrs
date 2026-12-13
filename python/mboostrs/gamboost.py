@@ -88,6 +88,7 @@ from mboostrs.learners import (
     Btree,
     Buser,
     Hinge,
+    _InterceptColumn,
 )
 from mboostrs.report import ExecutionReport, path_rows_output, standard_path_rows
 from mboostrs.transforms import (
@@ -227,9 +228,6 @@ try:
         fit_gamboost_specs as _fit_gamboost_specs,
     )
     from mboostrs._rust import (
-        fit_glmboost as _fit_glmboost,
-    )
-    from mboostrs._rust import (
         prepare_learner_store as _prepare_learner_store,
     )
 
@@ -239,7 +237,6 @@ except ImportError:
     _boost_control = None
     _fit_gamboost_specs = None
     _fit_gamboost_continue_specs = None
-    _fit_glmboost = None
     _prepare_learner_store = None
     _cv_weights = None
     _cvrisk_gamboost_specs = None
@@ -1220,7 +1217,8 @@ class GAMBoostModel(ModelAPIMixin):
         w = self._weights
         sumw = float(np.sum(w)) if w is not None else float(len(self._fitted))
         frame = self._replay_frame()
-        if frame is None:
+        response = self._response_name
+        if frame is None or (isinstance(response, str) and response not in frame):
             _, reason = refit_available(self)
             raise ValueError(
                 f"aic() needs the training response to form the risk, and "
@@ -1387,6 +1385,10 @@ class GAMBoostModel(ModelAPIMixin):
                 else:
                     design = spec.X
                 values = np.asarray(design, dtype=np.float64).ravel()
+            elif isinstance(spec, _InterceptColumn):
+                rows = (len(self._fitted) if source is None
+                        else _frame_length(source, "newdata"))
+                values = np.ones(rows, dtype=np.float64)
             else:
                 values = column(spec.name)
             x_data.append(np.ascontiguousarray(values, dtype=np.float64))
@@ -1738,6 +1740,8 @@ class GAMBoostModel(ModelAPIMixin):
         """
         names: list[str] = []
         for spec in self._learners_spec or ():
+            if isinstance(spec, _InterceptColumn):
+                continue
             if isinstance(spec, Bspatial):
                 candidates = [spec.name1, spec.name2]
             elif isinstance(spec, Btree):
@@ -2165,45 +2169,10 @@ class GAMBoostModel(ModelAPIMixin):
             else:
                 eta = self._predict_training(k)
         else:
-            if self._learners_spec is None:
-                raise ValueError("Cannot predict on new data: model was fitted without storing learner specs")
-            missing_buser = any(isinstance(s, Buser) and s._radial_basis is None
-                                and (buser_newdata is None or s.name not in buser_newdata)
-                                for s in self._learners_spec)
-            if missing_buser:
-                raise ValueError(
-                    "predict(newdata=...) with Buser learners requires "
-                    "buser_newdata: dict mapping Buser name -> X_new matrix "
-                    "(n_new, p). Pass the new design matrices for each "
-                    "Buser learner."
-                )
-            store = self._replay_store()
-            if store is None:
-                raise ValueError(
-                    "Cannot predict on new data: this model carries no learner "
-                    "store and none could be rebuilt from its specifications"
-                )
-            x_data, by_data = self._replay_slices(newdata, buser_newdata)
-            selected_rust = self._selected_rust()
-            coefs_rust = self._coefs_rust()
-
-            x_data, by_data = self._apply_extrapolation_policy(
-                x_data, extrapolation, by_data)
-            # An offset-only model has no learner column to count rows from,
-            # and multi-column learners (btree, bspatial, buser) store flattened
-            # n_rows * p slices in x_data[0], so always use n_rows.
-            n_rows = _frame_length(newdata, "newdata")
-            effective_offset = _resolve_prediction_offset(
-                self._offset, offset, self._family, n_rows,
-                requires_explicit=True)
-
-            eta = np.asarray(
-                store.predict_newdata_grouped(
-                    effective_offset, selected_rust, coefs_rust, x_data, mstop, by_data,
-                    unseen_levels=unseen_levels, n_rows=n_rows,
-                ),
-                dtype=np.float64,
-            )
+            eta = self._newdata_eta(
+                newdata, mstop=mstop, buser_newdata=buser_newdata,
+                extrapolation=extrapolation, unseen_levels=unseen_levels,
+                offset=offset)
         if isinstance(self._family, Multinomial):
             return self._multinomial_predict(eta, type)
         if isinstance(self._family, PropOdds) and type == "response":
@@ -2222,6 +2191,49 @@ class GAMBoostModel(ModelAPIMixin):
         if type == "response":
             return _inverse_link(eta, self._family)
         return eta
+
+    def _newdata_eta(self, newdata, *, mstop, buser_newdata, extrapolation,
+                     unseen_levels, offset):
+        """The link-scale prediction at new rows, after the recipe has run."""
+        if self._learners_spec is None:
+            raise ValueError("Cannot predict on new data: model was fitted without storing learner specs")
+        missing_buser = any(isinstance(s, Buser) and s._radial_basis is None
+                            and (buser_newdata is None or s.name not in buser_newdata)
+                            for s in self._learners_spec)
+        if missing_buser:
+            raise ValueError(
+                "predict(newdata=...) with Buser learners requires "
+                "buser_newdata: dict mapping Buser name -> X_new matrix "
+                "(n_new, p). Pass the new design matrices for each "
+                "Buser learner."
+            )
+        store = self._replay_store()
+        if store is None:
+            raise ValueError(
+                "Cannot predict on new data: this model carries no learner "
+                "store and none could be rebuilt from its specifications"
+            )
+        x_data, by_data = self._replay_slices(newdata, buser_newdata)
+        selected_rust = self._selected_rust()
+        coefs_rust = self._coefs_rust()
+
+        x_data, by_data = self._apply_extrapolation_policy(
+            x_data, extrapolation, by_data)
+        # An offset-only model has no learner column to count rows from,
+        # and multi-column learners (btree, bspatial, buser) store flattened
+        # n_rows * p slices in x_data[0], so always use n_rows.
+        n_rows = _frame_length(newdata, "newdata")
+        effective_offset = _resolve_prediction_offset(
+            self._offset, offset, self._family, n_rows,
+            requires_explicit=True)
+
+        return np.asarray(
+            store.predict_newdata_grouped(
+                effective_offset, selected_rust, coefs_rust, x_data, mstop, by_data,
+                unseen_levels=unseen_levels, n_rows=n_rows,
+            ),
+            dtype=np.float64,
+        )
 
     def _prediction_contributions(
         self, *, newdata=None, mstop=None, type="link", which=None, aggregate="sum",
@@ -4949,7 +4961,8 @@ class GAMBoostModel(ModelAPIMixin):
         # becomes a derived `buser`); show the one the caller wrote.
         bundle = getattr(self, "_refit_bundle", None) or {}
         formula = bundle.get("raw_formula") or self._formula
-        return f"GAMBoostModel(formula={formula!r}, family={family_name}, mstop={self.mstop})"
+        return (f"{type(self).__name__}(formula={formula!r}, family={family_name}, "
+                f"mstop={self.mstop})")
 
 
 

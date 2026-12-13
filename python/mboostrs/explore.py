@@ -3376,7 +3376,12 @@ def _model_predictor_schema(model) -> list[str]:
     persists those too, so a fresh fit and a reloaded one report the same
     schema. Only when a model has neither is the formula string parsed.
     """
-    specs = getattr(model, "_learners_spec", None)
+    from mboostrs._dispatch import is_glmboost
+
+    # A glmboost model's learners are its design columns, which name factor
+    # dummies rather than the columns the caller supplies; its formula names
+    # those.
+    specs = None if is_glmboost(model) else getattr(model, "_learners_spec", None)
     if specs:
         return _derived_column_sources(model, _learner_spec_schema(specs))
     formula = getattr(model, "_formula", None)

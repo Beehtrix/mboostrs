@@ -13,12 +13,10 @@ from mboostrs._validate import check_int_at_least, check_unit_interval
 
 try:
     from mboostrs._rust import cv_weights as _cv_weights
-    from mboostrs._rust import cvrisk_glmboost as _cvrisk_glmboost
     _HAS_RUST_ENGINE = True
 except ImportError:
     _HAS_RUST_ENGINE = False
     _cv_weights = None
-    _cvrisk_glmboost = None
 
 
 #: Share of a grid's end that counts as the boundary. An optimum within this

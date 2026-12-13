@@ -223,6 +223,7 @@ def _resolve(obj) -> _Spec:
     `_Spec`."""
     from mboostrs._autospec import SpecRecommendation
     from mboostrs._control import as_control
+    from mboostrs._dispatch import is_glmboost
     from mboostrs.gamboost import GAMBoostModel
 
     if isinstance(obj, _Spec):
@@ -243,7 +244,7 @@ def _resolve(obj) -> _Spec:
             measurements=tuple(obj.measurements),
             forbid=tuple(rule.get("forbid", ())),
             mandatory=tuple(rule.get("mandatory", ())))
-    if isinstance(obj, GAMBoostModel):
+    if isinstance(obj, GAMBoostModel) and not is_glmboost(obj):
         formula = obj._formula
         return _Spec(formula=formula, family=obj._family,
                      response=partition_tilde(formula)[0].strip(),
