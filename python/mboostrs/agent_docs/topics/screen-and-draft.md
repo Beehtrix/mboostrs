@@ -27,7 +27,7 @@ levels is the known trap (an ID, not a measurement); step 2's label logic
 uses the response to separate labels from measurements, so defer that call to
 step 2 rather than dropping the column now.
 
-## Step 2 — Draft a specification: `classify_columns` / `suggest_terms` / `autospec`
+## Step 2 — Draft a specification: `classify_columns` / `suggest_terms`
 
 What it does: `classify_columns` reads every predictor and returns one
 `ColumnKind` per column — a `kind` (numeric, categorical, datetime,
@@ -71,29 +71,14 @@ regions with sharp edges, such as flood zones or river bends) or has
 boundaries, compare `btree(x, y, maxdepth=3)` with `bspatial(x, y)` on
 held-out risk: the tree places cut points on both coordinates, and the surface
 smooths across the edges. A default `btree` is a stump, which splits on one
-coordinate per boosting step, so the depth is set here. `autospec` with a
-positive budget runs this comparison and records it in `rec.report()`.
+coordinate per boosting step, so the depth is set here.
 `insights()` reports when a coordinate tree beats a fitted `bspatial` by more
 than its paired fold standard error. To see the regions a fitted joint tree
 found, `GAMBoostModel.plot_btree_partition()` draws them as a heatmap and
 `btree_partition_table()` lists each leaf with its bounds and contribution;
 `btree_splits()` gives the raw cutpoints.
 
-The alternative is `autospec(data, response, ...)` — one call that drafts
-the specification *and* measures the choices. `budget=0` (default) costs no
-fits and returns the dtype-driven draft plus hygiene findings; a positive
-budget buys measured decisions (family probe, shape probe, mstop tuning)
-recorded so `rec.report()` distinguishes what was measured from what fell
-back to a default. Pass `search="fast"` to use the single-pass held-out
-screening radar (variable weeding, shape classification, interaction and spread
-screening in 1–3 sweeps while retaining shared-fold paired-SE adoption gates
-and histogram-subtraction `btree` terms); keep `search="exhaustive"` (default)
-when you want full per-column cross-validated probes. Use `autospec` with a
-budget when the frame is unfamiliar and the analyst has not committed to a
-family; use `classify_columns` + hand-editing when the analyst has. Watch its
-family inference: whole-number responses are read as counts, including floats
-that happen to be whole; a rounded continuous measurement needs
-`family=Gaussian()` declared by you. With `budget=0` a Poisson recommendation
-carries `step="line_search"`, not the fixed step: no fit runs to catch an
-overflow, and the fixed Poisson step grows with the mean. Read
-`rec.evidence["step"]` for the reason.
+The alternative is `mb.autofit(data, response)`, which chooses the family
+and the stages by cross-validation and returns a fitted model rather than a
+draft. Use it when the frame is unfamiliar and the analyst has not committed
+to a family; use `classify_columns` and hand-editing when the analyst has.

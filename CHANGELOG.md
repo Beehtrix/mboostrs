@@ -8,6 +8,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- `mb.autospec`, the specification search behind it, and its
+  `OrderedCategoryWarning`. In a run over 62 tables
+  (`benches/autofit_vs_autospec/`) the fast search beat `mb.autofit` on 24
+  of 61 tables and the exhaustive search on 14 of 59; the median held-out
+  loss of each was about 1% above autofit's. Use
+  `mb.autofit(data, response)` for an automatic model, and
+  `mb.discover(data, response)` to see what is in the data.
+- `mb.fit`, which was deprecated and wrapped the same search, together with
+  `Fit`, `DecisionTrail`, `mb.report`, `mb.reproduce`, `ReproductionResult`
+  and the `python -m mboostrs reproduce` command, which read or replayed its
+  decision trail.
+- The search session (`mb.open_search`, `SearchSession`, `SearchEvidence`),
+  the policy ladder (`mb.auto_policy`, `PolicyResult`, `CostBudget`, `Spent`,
+  `FitCache`, `PairedTest`) and `mb.modeler_loop` with `ModelerResult`,
+  `SpecificationJudgment` and `Transcript`. `LLMJudge`,
+  `elicit_causal_spec`, `Assumption`, `AssumptionLedger` and `CausalDraft`
+  remain.
+- `mb.check_declarations` now takes a fitted model only, and
+  `mb.specification_curve` a `DiscoveryResult` only; both used to accept an
+  `autospec` recommendation or a search session as well.
+
 - `mboostrs._rust.fit_glmboost` and `mboostrs._rust.cvrisk_glmboost`. A
   `glmboost` fit now goes through `fit_gamboost_specs`, with one learner per
   design column; only code calling `mboostrs._rust` directly is affected.
@@ -26,6 +47,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `compute_aic_trace_from_hats`, `compute_aic_trace_fast`, `compute_aic`).
   Their `try_` forms remain.
 
+Using a removed name raises an `AttributeError` that names its replacement:
+
+| Removed | Use instead |
+|---|---|
+| `mb.autospec(data, y)`, `mb.fit(data, y)` | `mb.autofit(data, y)` |
+| `mb.open_search`, `mb.auto_policy`, `mb.modeler_loop` | `mb.autofit`, or `mb.discover` for what the data holds |
+| `mb.check_declarations(rec, data)` | `mb.check_declarations(model, data)` on a fit with the declared terms |
+| `mb.specification_curve(session, data, y)` | `mb.specification_curve(mb.discover(data, y), data, y)` |
+| `mb.reproduce(trail, data)` | `mb.save_model` and `mb.load_model` |
+
 ### Deprecated
 
 - In the Rust crate `mboostrs-core`, twelve of the engine fit entry points
@@ -42,6 +73,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `mb.autofit(surrogate=)` now defaults to `"none"` instead of `"auto"`, so
+  the model it returns no longer depends on whether `onceover_kumo` is
+  installed, and the call downloads nothing. Pass `surrogate="auto"` for the
+  earlier behaviour.
 - `GLMBoostModel` is now a subclass of `GAMBoostModel`, and a `glmboost` fit
   runs through the same engine entry point as `gamboost`. Coefficients,
   fitted values and predictions are unchanged. `isinstance(fit,

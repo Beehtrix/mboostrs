@@ -9,7 +9,7 @@ unfamiliar call. These conventions differ from sklearn and from R's mboost.
 | Smooth boosting | `mb.gamboost(formula, data, family=..., control=mb.boost_control(mstop=...))` returns `GAMBoostModel` |
 | CV stopping search | `mb.tune_mstop(formula, data, family=..., folds=..., seed=...)` returns `MstopTuning`: `.mstop`, `.at_boundary`, `.risk`, `.model` |
 | Direct REML | `mb.gam(formula, data, family="gaussian")` returns `GamRefit`; inspect `.convergence` and `.summary()` |
-| Draft specification | `mb.autospec(data, "y")`: `.formula`, `.family`, `.report()` |
+| Automatic model | `mb.autofit(data, "y")` returns a `StagedBoostModel`: `.stage_names`, `.predict(newdata)` |
 | Classify columns | `mb.classify_columns(data, "y")` returns a list; column name is `.name`, not `.column` |
 | Screen columns | `mb.column_screen(data, "y")` returns a Polars frame; screening is exploratory, not a test of adjusted effects |
 | Predict means/probabilities | `model.predict(newdata=rows, type="response")` for boosted models returns a NumPy array |

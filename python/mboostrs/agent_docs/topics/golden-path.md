@@ -46,7 +46,7 @@ If you fit directly with `mb.gamboost`, use
 
 When there is no formula to start from, `mb.autofit(data, "y")` chooses
 the family and the stages by cross-validation and returns a model with the
-same `predict(newdata)`. `mb.fit` is deprecated; do not use it. The explicit
+same `predict(newdata)`. The explicit
 path above exposes the folds, stopping search, and evaluation rather than
 implying optional stages ran.
 

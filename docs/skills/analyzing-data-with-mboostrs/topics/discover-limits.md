@@ -103,7 +103,7 @@ the results, and a curve with any raised candidate is labelled post hoc.
 `joint_test` gives a one-sided sign-flip p-value for whether the adopted model
 beats the median candidate on the shared folds. The folds are the ones the run
 used, so the p-value describes this run. It does not confirm a finding on new
-data. The same call accepts an `autospec` recommendation or a `SearchSession`.
+data.
 
 ## Limits
 

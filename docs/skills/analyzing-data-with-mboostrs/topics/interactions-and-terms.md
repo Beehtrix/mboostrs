@@ -38,16 +38,6 @@ freedom, so it can find a product the tensor misses. Fit both directions
 whenever the screen is negative on binary data and score them with
 `compare_specifications`.
 
-**The autospec screen feeds Pearson residuals.** When `probe_interactions`
-screens a non-Gaussian fit it now passes *Pearson* residuals to
-`screen_interactions` (via `terms.pearson_residual`), not the raw
-response-scale residual `y - fitted`. The change is in what
-`probe_interactions` hands the screen, not in `screen_interactions` itself:
-a raw Binomial `y - p` has variance `p(1-p)`, so rows near `p = 0.5`
-dominate the screen's MSE, while Pearson residuals put every row on a common
-variance scale. `screen_interactions` called directly still expects the
-residual you pass it.
-
 **`term_report(formula, data, response=..., family=..., folds=...)`** answers
 two questions by refitting on shared folds. *What does each term earn?* —
 the model is refitted without it; the rise in out-of-fold error is its
@@ -113,7 +103,7 @@ maximum. On heavily right-skewed predictors (sample skewness > 2), most rows
 crowd into the first one or two knot intervals while sparse upper-tail values
 consume the rest. Three alternatives exist, each with different geometry:
 
-- **Domain-safe `log` / `sqrt` (default in `autospec` and `fit`).** Places the
+- **Domain-safe `log` / `sqrt`.** Places the
   smoothness prior on the multiplicative (`log`) or variance-stabilized (`sqrt`
   when zeros appear) scale, aligning knot density, uniform curvature penalty,
   log-linear null space, and logarithmic boundary extrapolation. Across 22

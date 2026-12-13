@@ -11,8 +11,8 @@ What you decide: the family and the initial `mstop`. The family comes from
 the response's support: continuous unbounded → `Gaussian`; 0/1 → `Binomial`;
 multi-class → `Multinomial`; counts → `Poisson` (and over-dispersion is
 step 8's job, not an excuse to guess `NBinomial` now); positive continuous
-→ `GammaReg`; positive with mass at zero or one → say so and let `autospec`'s
-family probe or `scan_lss_families` (step 8) propose the exotic ones. The
+→ `GammaReg`; positive with mass at zero or one → say so and let
+`scan_lss_families` (step 8) propose the exotic ones. The
 default `mstop=100` is a placeholder to be tuned away in step 4 — never
 report a fit whose `mstop` you did not choose deliberately. `nu=0.1` is the
 conservative default; count families with large responses may need
