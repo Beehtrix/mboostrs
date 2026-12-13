@@ -143,7 +143,8 @@ def _learner_label(model, formula_idx):
     specs = list(getattr(model, "_learners_spec", None) or ())
     spec = specs[formula_idx] if formula_idx < len(specs) else None
     name = names[formula_idx]
-    if spec is None or type(spec).__name__ == "Buser":
+    # A `glmboost` design column is named by the column alone, as R does.
+    if spec is None or type(spec).__name__ in ("Buser", "_DesignColumn", "_InterceptColumn"):
         return name
     return f"{type(spec).__name__.lower()}({name})"
 

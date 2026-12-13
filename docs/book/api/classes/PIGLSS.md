@@ -13,7 +13,7 @@ Poisson-inverse-Gaussian family: `mu` (log link, mean), `sigma`
 (log link, dispersion). Matches R `gamboostLSS::PIGLSS()` (wrapping
 gamlss.dist `PIG`). Requires non-negative integer counts.
 
-Source: [`python/mboostrs/gamlss.py` lines 2402-2422](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2402-L2422)
+Source: [`python/mboostrs/gamlss.py` lines 2416-2436](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2416-L2436)
 
 ## Members
 
@@ -39,7 +39,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2414-2418](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2414-L2418)
+Source: [`python/mboostrs/gamlss.py` lines 2428-2432](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2428-L2432)
 
 (piglss-mean)=
 ## `PIGLSS.mean`
@@ -52,4 +52,4 @@ PIGLSS.mean(params) -> ndarray
 
 Conditional count mean `mu`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2420-2422](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2420-L2422)
+Source: [`python/mboostrs/gamlss.py` lines 2434-2436](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2434-L2436)

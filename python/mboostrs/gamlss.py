@@ -39,6 +39,15 @@ from math import lgamma
 
 import numpy as np
 
+from mboostrs._boost_data import (
+    _extract_column,
+    _frame_length,
+    _merge_part,
+    _part_of,
+    _replay_interactions,
+    _tensor_margin_clamp,
+    _tensor_margin_rows,
+)
 from mboostrs._comparison_identity import fit_identity, record_data_identity
 from mboostrs._errors import MboostrsKeyError
 from mboostrs._model_api import capture_fit_warnings
@@ -58,14 +67,6 @@ from mboostrs._weights import (
 from mboostrs._workflow import call_fit, fit_checkpoint
 from mboostrs.families import _TYPE_DEFAULT, maybe_warn_link_scale, prediction_scale_text
 from mboostrs.formula import parse_formula, parse_gamboost_formula, parse_response
-from mboostrs.glmboost import (
-    _extract_column,
-    _merge_part,
-    _part_of,
-    _replay_interactions,
-    _tensor_margin_clamp,
-    _tensor_margin_rows,
-)
 from mboostrs.interactions import reject_factor_by
 from mboostrs.learners import (
     Bbs,
@@ -81,6 +82,8 @@ from mboostrs.learners import (
     Btree,
     Buser,
     Hinge,
+    _DesignColumn,
+    _InterceptColumn,
 )
 from mboostrs.report import ExecutionReport, lss_path_rows, path_rows_output
 from mboostrs.transforms import (
@@ -436,6 +439,11 @@ def learner_spec(learner, data, *, bols_form="block", kronecker_n_resp=None):
     # penalty — so it lowers here and every downstream path sees a `buser`.
     if isinstance(learner, Brad):
         learner = learner.as_buser(data)
+    if isinstance(learner, _InterceptColumn):
+        # `glmboost`'s intercept learner reads no column: it is all ones.
+        return {"kind": "bols", "name": learner.name, "by": None, "lambda": 0.0,
+                "x": np.ones(_frame_length(data, "data"), dtype=np.float64),
+                "center": False, "intercept": False, "df": None, "bins": None}
     if not isinstance(
         learner,
         (
@@ -572,6 +580,12 @@ def learner_spec(learner, data, *, bols_form="block", kronecker_n_resp=None):
             df=None if learner.df is None else float(learner.df),
             bins=learner.bins,
         )
+        if isinstance(learner, _DesignColumn):
+            # A `glmboost` design column: unpenalized, no intercept of its
+            # own, centered at the value the fit recorded.
+            spec.update(center=False, intercept=False, df=None, bins=None)
+            spec["lambda"] = 0.0
+            spec["centering"] = learner.centering
     elif isinstance(learner, Bbs) and learner.constraint is not None:
         spec.update(
             knots=int(learner.knots),
@@ -3484,7 +3498,7 @@ class LSSModel(WeightPolicyMixin):
             refuse_unfilled_missing(self, recipe, newdata)
             columns = frozenset()
             if unseen_levels in ("zero_effect", "average"):
-                from mboostrs.glmboost import _brandom_only_columns
+                from mboostrs._boost_data import _brandom_only_columns
 
                 learners = [spec for parameter in getattr(self, "_params", None) or ()
                             for spec in parameter.get("learners") or ()]

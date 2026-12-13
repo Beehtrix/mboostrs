@@ -3025,6 +3025,67 @@ mod tests {
     }
 
     #[test]
+    fn learner_blueprint_bols_fixed_centering_is_the_glmboost_column() {
+        // `glmboost` centers each design column at its unweighted mean, as R
+        // does, whatever the case weights. The blueprint with a fixed
+        // centering must build exactly the learner `glmboost` builds itself.
+        let x = array![-1.0, 0.5, 2.0, 3.0];
+        let weights = array![1.0, 2.0, 1.0, 0.5];
+        let mean = x.sum() / 4.0;
+        let blueprint =
+            LearnerBlueprint::scalar_bols(x.clone(), "x", Some(0.0), None, false, false, None)
+                .unwrap()
+                .with_fixed_centering(mean)
+                .unwrap();
+        let (learner, recipe) = blueprint.prepare(weights.view()).unwrap();
+        let direct = prepare_scalar_bols_fixed_center(x.view(), weights.view(), 0.0, mean, "x");
+        let (
+            PreparedLearner::ScalarBols {
+                design,
+                scalar_denom,
+                centering,
+                ..
+            },
+            PreparedLearner::ScalarBols {
+                design: want_design,
+                scalar_denom: want_denom,
+                centering: want_centering,
+                ..
+            },
+        ) = (&learner, &direct)
+        else {
+            panic!("both must be single-column learners");
+        };
+        assert_eq!(design, want_design);
+        assert_eq!(scalar_denom.to_bits(), want_denom.to_bits());
+        assert_eq!(centering.to_bits(), want_centering.to_bits());
+
+        let mut replay = vec![0.0; 4];
+        recipe
+            .predict_into(&[0.75], x.as_slice().unwrap(), &mut replay, 0.1, None)
+            .unwrap();
+        for row in 0..4 {
+            assert!((replay[row] - 0.1 * 0.75 * (x[row] - mean)).abs() < 1e-15);
+        }
+    }
+
+    #[test]
+    fn learner_blueprint_bols_fixed_centering_refuses_other_forms() {
+        let x = array![-1.0, 0.5, 2.0, 3.0];
+        let block =
+            LearnerBlueprint::scalar_bols(x.clone(), "x", Some(0.0), None, true, true, None)
+                .unwrap();
+        assert!(block.with_fixed_centering(0.5).is_err());
+        let by_df =
+            LearnerBlueprint::scalar_bols(x.clone(), "x", None, Some(1.0), true, false, None)
+                .unwrap();
+        assert!(by_df.with_fixed_centering(0.5).is_err());
+        let plain =
+            LearnerBlueprint::scalar_bols(x, "x", Some(0.0), None, true, false, None).unwrap();
+        assert!(plain.with_fixed_centering(f64::NAN).is_err());
+    }
+
+    #[test]
     fn learner_blueprint_bols_centered_scalar_replay_applies_by_before_centering() {
         // The centering constant is the weighted mean of `by * x` as it was at
         // fit time, so replay must scale before subtracting it. Doing it the

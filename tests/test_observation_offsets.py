@@ -132,7 +132,7 @@ def test_distributional_response_shapes_refuse_a_vector_offset():
 
 
 def test_a_constant_vector_collapses_to_the_scalar_it_means():
-    from mboostrs.glmboost import _prepare_offset
+    from mboostrs._boost_data import _prepare_offset
 
     assert _prepare_offset(np.full(80, 1.5), 80, mb.Poisson()) == 1.5
     assert _prepare_offset(2.0, 80, mb.Poisson()) == 2.0

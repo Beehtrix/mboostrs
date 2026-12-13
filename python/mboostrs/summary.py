@@ -639,13 +639,13 @@ def build_summary(model, cv=None):
     supplying it adds the cross-validation block, which compares the iteration
     the model stopped at with the one cross-validation prefers.
     """
-    from mboostrs._dispatch import is_lss
+    from mboostrs._dispatch import is_glmboost, is_lss
 
     if is_lss(model):
         return _lss_summary(model, cv=cv)
-    if getattr(model, "_learner_types", None) is not None:
-        return _gam_summary(model, cv=cv)
-    return _glm_summary(model, cv=cv)
+    if is_glmboost(model):
+        return _glm_summary(model, cv=cv)
+    return _gam_summary(model, cv=cv)
 
 
 # ---------------------------------------------------------------------------
@@ -653,13 +653,13 @@ def build_summary(model, cv=None):
 # ---------------------------------------------------------------------------
 
 def _model_kind(model):
-    from mboostrs._dispatch import is_lss
+    from mboostrs._dispatch import is_glmboost, is_lss
 
     if is_lss(model):
         return "gamboostLSS"
-    if getattr(model, "_learner_types", None) is not None:
-        return "gamboost"
-    return "glmboost"
+    if is_glmboost(model):
+        return "glmboost"
+    return "gamboost"
 
 
 def _comparison_facts(model, cv=None):

@@ -274,11 +274,17 @@ def test_what_a_loaded_artifact_can_still_do(loaded, unusual):
 def test_aic_refuses_rather_than_returning_none_after_a_load(loaded):
     """It used to answer `None`, which is a missing value with no reason
     attached -- the caller cannot tell "this family has no likelihood" from
-    "this artifact carries no learner store"."""
-    with pytest.raises(ValueError, match="hat-matrix trace"):
+    "this artifact leaves the response out"."""
+    with pytest.raises(ValueError, match="training response"):
         loaded.aic()
-    with pytest.raises(ValueError, match="hatvalues.. is unavailable"):
-        loaded.hatvalues()
+
+
+def test_hatvalues_survive_a_load(loaded, unusual):
+    """The learner store is rebuilt from the stored predictor columns, which
+    is all the hat matrix needs."""
+    model = mb.glmboost("y ~ x + z", data=unusual,
+                        control=mb.boost_control(30, 0.1))
+    np.testing.assert_allclose(loaded.hatvalues(), model.hatvalues(), rtol=1e-12)
 
 
 def test_hatvalues_refuses_by_name_for_a_learner_that_has_no_hat_matrix():

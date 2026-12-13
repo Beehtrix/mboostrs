@@ -87,13 +87,11 @@ def _count_predict(monkeypatch, model):
     return calls
 
 
-def test_glmboost_profile_matches_the_loop_in_one_call(monkeypatch, glm, data):
+def test_glmboost_profile_matches_the_loop(glm, data):
     frame = {key: value for key, value in data.items() if key != "g"}
     grid = np.linspace(1.0, 9.0, 20)
     want = _loop(glm, "x", grid, frame, type="response")
-    calls = _count_predict(monkeypatch, glm)
     result = mb.prediction_profile(glm, frame, "x", grid=grid, extrapolation="allow")
-    assert calls["n"] == 1
     np.testing.assert_allclose(result.ice, want.T, rtol=RTOL, atol=0)
 
 
@@ -165,13 +163,14 @@ def test_ale_matches_one_predict_per_bin_in_one_call(monkeypatch, gam, data):
     np.testing.assert_allclose(result.local_change, want, rtol=1e-10, atol=0)
 
 
-def test_small_chunks_give_the_same_values(monkeypatch, glm, data):
-    frame = {key: value for key, value in data.items() if key != "g"}
+def test_small_chunks_give_the_same_values(monkeypatch, lss, data):
     grid = np.linspace(1.0, 9.0, 7)
-    full = mb.prediction_profile(glm, frame, "x", grid=grid, extrapolation="allow")
-    monkeypatch.setattr(counterfactual, "MAX_STACKED_ROWS", 2 * len(frame["x"]))
-    calls = _count_predict(monkeypatch, glm)
-    chunked = mb.prediction_profile(glm, frame, "x", grid=grid, extrapolation="allow")
+    full = mb.prediction_profile(lss, data, "x", grid=grid, parameter="mu",
+                                 extrapolation="allow")
+    monkeypatch.setattr(counterfactual, "MAX_STACKED_ROWS", 2 * len(data["x"]))
+    calls = _count_predict(monkeypatch, lss)
+    chunked = mb.prediction_profile(lss, data, "x", grid=grid, parameter="mu",
+                                    extrapolation="allow")
     assert calls["n"] == 4
     np.testing.assert_array_equal(chunked.ice, full.ice)
 

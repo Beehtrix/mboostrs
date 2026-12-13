@@ -14,7 +14,7 @@ Zero-inflated negative-binomial (type I) family: `mu` (log link, mean),
 probability). Matches R `gamboostLSS::ZINBLSS()` (wrapping gamlss.dist
 `ZINBI`). Requires non-negative integer counts.
 
-Source: [`python/mboostrs/gamlss.py` lines 1606-1700](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1606-L1700)
+Source: [`python/mboostrs/gamlss.py` lines 1620-1714](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1620-L1714)
 
 ## Members
 
@@ -46,7 +46,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1621-1628](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1621-L1628)
+Source: [`python/mboostrs/gamlss.py` lines 1635-1642](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1635-L1642)
 
 (zinblss-mean)=
 ## `ZINBLSS.mean`
@@ -59,7 +59,7 @@ ZINBLSS.mean(params) -> ndarray
 
 Mixture mean `(1 - nu) * mu`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1630-1632](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1630-L1632)
+Source: [`python/mboostrs/gamlss.py` lines 1644-1646](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1644-L1646)
 
 (zinblss-pmf)=
 ## `ZINBLSS.pmf`
@@ -74,7 +74,7 @@ Return the ZINBI probability mass using the family parameterization.
 
 This is the same response-scale distribution used by `pdf`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1634-1639](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1634-L1639)
+Source: [`python/mboostrs/gamlss.py` lines 1648-1653](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1648-L1653)
 
 (zinblss-cdf)=
 ## `ZINBLSS.cdf`
@@ -93,7 +93,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1641-1651](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1641-L1651)
+Source: [`python/mboostrs/gamlss.py` lines 1655-1665](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1655-L1665)
 
 (zinblss-quantile)=
 ## `ZINBLSS.quantile`
@@ -106,7 +106,7 @@ ZINBLSS.quantile(p, params) -> ndarray
 
 ZINBI quantile: smallest k with nu + (1 - nu) * NBI_CDF(k) >= p (size 1/sigma).
 
-Source: [`python/mboostrs/gamlss.py` lines 1653-1655](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1653-L1655)
+Source: [`python/mboostrs/gamlss.py` lines 1667-1669](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1667-L1669)
 
 (zinblss-simulate)=
 ## `ZINBLSS.simulate`
@@ -125,7 +125,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1657-1668](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1657-L1668)
+Source: [`python/mboostrs/gamlss.py` lines 1671-1682](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1671-L1682)
 
 (zinblss-deviance_increment)=
 ## `ZINBLSS.deviance_increment`
@@ -138,7 +138,7 @@ ZINBLSS.deviance_increment(y, params) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1670-1672](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1670-L1672)
+Source: [`python/mboostrs/gamlss.py` lines 1684-1686](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1684-L1686)
 
 (zinblss-pdf)=
 ## `ZINBLSS.pdf`
@@ -161,4 +161,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1674-1700](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1674-L1700)
+Source: [`python/mboostrs/gamlss.py` lines 1688-1714](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1688-L1714)

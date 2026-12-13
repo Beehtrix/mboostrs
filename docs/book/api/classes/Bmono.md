@@ -56,4 +56,4 @@ Args:
     niter: iterative-only; max inner fixed-point iterations (default 10).
         Ignored when type="quad.prog".
 
-Source: [`python/mboostrs/learners.py` lines 518-590](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L518-L590)
+Source: [`python/mboostrs/learners.py` lines 540-612](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L540-L612)

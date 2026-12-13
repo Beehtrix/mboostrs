@@ -264,14 +264,13 @@ def test_glmboost_pairwise_rows_name_every_ordered_pair():
     assert all(np.isnan(row["worst"]) for row in intercept_rows)
 
 
-def test_glmboost_concurvity_after_pickle_raises_a_clean_error():
-    """The learner store cannot be pickled and a glmboost model keeps no
-    replay specifications, so a restored model says so rather than
-    returning numbers or crashing."""
+def test_glmboost_concurvity_survives_a_pickle():
+    """The learner store cannot be pickled, and a restored model rebuilds it
+    from the predictor columns it stores."""
     import pickle
 
     data = _glmboost_data()
     model = mb.glmboost("y ~ x + z", data, family=mb.Gaussian())
     restored = pickle.loads(pickle.dumps(model))
-    with pytest.raises(ValueError, match="learner store"):
-        restored.concurvity()
+    np.testing.assert_equal(restored.concurvity(output="records"),
+                            model.concurvity(output="records"))

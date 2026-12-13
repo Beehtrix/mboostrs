@@ -129,7 +129,7 @@ the test. Note the test itself is not neutral -- under `"ctree"` a
 factor with many levels has an edge over a number; `"ctree_pvalue"`
 compares p-values instead and removes it.
 
-Source: [`python/mboostrs/learners.py` lines 791-1053](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L791-L1053)
+Source: [`python/mboostrs/learners.py` lines 813-1075](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L813-L1075)
 
 ## Members
 
@@ -148,4 +148,4 @@ Btree.name
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/learners.py` lines 1002-1004](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1002-L1004)
+Source: [`python/mboostrs/learners.py` lines 1024-1026](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1024-L1026)

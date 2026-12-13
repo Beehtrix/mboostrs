@@ -394,10 +394,10 @@ def test_the_cv_engines_read_the_judge_mask(gaussian_frame=None):
     """A `judge` that nothing consults is documentation, not a fix."""
     import pathlib
 
+    # A glmboost model cross-validates through the gamboost engine.
     package = pathlib.Path(mb.__file__).parent
-    for name in ("gamboost.py", "glmboost.py"):
-        source = (package / name).read_text(encoding="utf-8")
-        assert "folds.judge" in source, name
+    source = (package / "gamboost.py").read_text(encoding="utf-8")
+    assert "folds.judge" in source
 
 
 def test_a_k_fold_scheme_leaves_judge_unset():

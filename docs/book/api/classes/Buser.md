@@ -28,4 +28,4 @@ Args:
         (default False).
     by: optional varying-coefficient variable name.
 
-Source: [`python/mboostrs/learners.py` lines 1216-1256](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1216-L1256)
+Source: [`python/mboostrs/learners.py` lines 1238-1278](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1238-L1278)

@@ -12,7 +12,7 @@ import pytest
 from mboostrs.families import Gaussian
 from mboostrs.formula import parse_gamboost_formula
 from mboostrs.gamboost import _extract_column as _extract_column_gam
-from mboostrs.glmboost import _extract_column as _extract_column_glm
+from mboostrs._boost_data import _extract_column as _extract_column_glm
 from mboostrs.learners import Bbs, Bkernel
 
 

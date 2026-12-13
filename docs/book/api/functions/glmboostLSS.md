@@ -80,4 +80,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `RuntimeError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 6018-6260](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6018-L6260)
+Source: [`python/mboostrs/gamlss.py` lines 6032-6274](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6032-L6274)

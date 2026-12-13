@@ -181,8 +181,8 @@ def evaluate_survival(model, data, *, horizons, data_role, weights=None,
     -------
     SurvivalEvaluationResult
     """
+    from mboostrs._boost_data import _extract_column
     from mboostrs._rust import ipcw_auc_at, ipcw_brier_at
-    from mboostrs.glmboost import _extract_column
 
     if data_role not in ("external", "training"):
         raise ValueError("data_role must be 'external' or 'training'")

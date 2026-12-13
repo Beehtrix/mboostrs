@@ -258,6 +258,7 @@ def test_the_glm_report_needs_the_stored_training_data():
     glm = mb.glmboost("y ~ bols(w)", data=data, control=mb.boost_control(10))
     assert isinstance(glm, GLMBoostModel)
     glm._data = None
+    glm._replay_columns = None
     with pytest.raises(ValueError, match="stored training data"):
         glm.extrapolation_report({"w": np.array([0.0])})
 

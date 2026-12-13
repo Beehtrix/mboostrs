@@ -30,13 +30,13 @@ def refitted_cv_path(model, folds_matrix, judge_mask, weights, cache=None):
     before are unchanged because a boosting path is prefix-consistent.
     """
     from mboostrs import _rust
-    from mboostrs._dispatch import is_glmboost
-    from mboostrs.glmboost import (
+    from mboostrs._boost_data import (
         _binomial_cbind_response,
         _extract_response,
         _is_binomial_cbind,
         _replay_transforms,
     )
+    from mboostrs._dispatch import is_glmboost
     from mboostrs.transforms import TransformRecipe, apply_recipe, exact_response_step
 
     spec = require_row_subsettable(model, "cvrisk(preprocessing='refit')",

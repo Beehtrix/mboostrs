@@ -471,7 +471,7 @@ def _glm_parts(model):
     A constant offset is the intercept the design already has, so it is
     dropped. A varying offset stays, because it is not in the column space.
     """
-    from mboostrs.glmboost import _extract_column
+    from mboostrs._boost_data import _extract_column
 
     names = list(model._predictor_names or [])
     n = _n_obs(model)
@@ -490,7 +490,7 @@ def _glm_parts(model):
 
 
 def _lss_parts(model, k):
-    from mboostrs.glmboost import _extract_column
+    from mboostrs._boost_data import _extract_column
 
     param = model._params[k]
     names = list(param.get("predictor_names") or [])

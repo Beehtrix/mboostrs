@@ -67,7 +67,7 @@ Returned by a model's `cvrisk()`. Slice the model to
 - `preprocessing` ({"fixed", "refit"}): Whether the full-data recipe was reused or preprocessing was learned
   within each training fold.
 
-Source: [`python/mboostrs/cvrisk.py` lines 97-415](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L97-L415)
+Source: [`python/mboostrs/cvrisk.py` lines 95-413](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L95-L413)
 
 ## Members
 
@@ -96,7 +96,7 @@ SHA-256 digest of the observation IDs, response and weights of the
 model this curve was computed for (`_comparison_identity.data_identity`),
 or `""` when the model recorded none.
 
-Source: [`python/mboostrs/cvrisk.py` lines 221-228](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L221-L228)
+Source: [`python/mboostrs/cvrisk.py` lines 219-226](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L219-L226)
 
 (cvriskresult-to_dict)=
 ## `CvRiskResult.to_dict`
@@ -120,7 +120,7 @@ dict
     JSON-serialisable record of the optimum, aggregate curve, fold
     design and fingerprints.
 
-Source: [`python/mboostrs/cvrisk.py` lines 230-264](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L230-L264)
+Source: [`python/mboostrs/cvrisk.py` lines 228-262](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L228-L262)
 
 (cvriskresult-standard_error)=
 ## `CvRiskResult.standard_error`
@@ -140,7 +140,7 @@ variation across datasets. `compare_to` applies the
 Nadeau-Bengio correction when comparing two models under its supported
 fold assumptions.
 
-Source: [`python/mboostrs/cvrisk.py` lines 268-282](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L268-L282)
+Source: [`python/mboostrs/cvrisk.py` lines 266-280](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L266-L280)
 
 (cvriskresult-mstop_1se)=
 ## `CvRiskResult.mstop_1se`
@@ -159,7 +159,7 @@ then returns the smallest positive grid point whose risk is no greater
 than that threshold. For boosting, the smallest grid point is the
 earliest stopping iteration within the rule's threshold.
 
-Source: [`python/mboostrs/cvrisk.py` lines 284-299](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L284-L299)
+Source: [`python/mboostrs/cvrisk.py` lines 282-297](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L282-L297)
 
 (cvriskresult-at_boundary)=
 ## `CvRiskResult.at_boundary`
@@ -176,7 +176,7 @@ The minimum lies at the last evaluated grid point. The selected step
 count may therefore depend on the grid limit; extend the path to check
 whether risk declines further.
 
-Source: [`python/mboostrs/cvrisk.py` lines 301-313](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L301-L313)
+Source: [`python/mboostrs/cvrisk.py` lines 299-311](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L299-L311)
 
 (cvriskresult-report)=
 ## `CvRiskResult.report`
@@ -190,7 +190,7 @@ CvRiskResult.report() -> CvReport
 Fold design, grid, optimum, held-out score and boundary flag as a
 `CvReport`, the shape an LSS result reports too.
 
-Source: [`python/mboostrs/cvrisk.py` lines 315-328](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L315-L328)
+Source: [`python/mboostrs/cvrisk.py` lines 313-326](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L313-L326)
 
 (cvriskresult-compare_to)=
 ## `CvRiskResult.compare_to`
@@ -236,7 +236,7 @@ CvComparison
 counts, fewer than two folds, or a fold design the
 Nadeau-Bengio correction does not cover.
 
-Source: [`python/mboostrs/cvrisk.py` lines 330-370](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L330-L370)
+Source: [`python/mboostrs/cvrisk.py` lines 328-368](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L328-L368)
 
 (cvriskresult-plot)=
 ## `CvRiskResult.plot`
@@ -253,7 +253,7 @@ Plot cross-validated risk.
 
 alt.LayerChart
 
-Source: [`python/mboostrs/cvrisk.py` lines 372-380](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L372-L380)
+Source: [`python/mboostrs/cvrisk.py` lines 370-378](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L370-L378)
 
 (cvriskresult-to_frame)=
 ## `CvRiskResult.to_frame`
@@ -279,4 +279,4 @@ Columns: `fold` (1-based), `mstop`, `risk`, `aggregate_risk`
 frame or list of dict
     `n_folds * n_grid` rows.
 
-Source: [`python/mboostrs/cvrisk.py` lines 382-415](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L382-L415)
+Source: [`python/mboostrs/cvrisk.py` lines 380-413](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L380-L413)

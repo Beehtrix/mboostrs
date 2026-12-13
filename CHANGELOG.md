@@ -8,6 +8,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- `mboostrs._rust.fit_glmboost` and `mboostrs._rust.cvrisk_glmboost`. A
+  `glmboost` fit now goes through `fit_gamboost_specs`, with one learner per
+  design column; only code calling `mboostrs._rust` directly is affected.
 - The wide array entry points `mboostrs._rust.fit_gamboost` and
   `mboostrs._rust.cvrisk_gamboost`, about 95 positional arguments each. The
   library has called the learner-spec entry points (`fit_gamboost_specs`,
@@ -39,6 +42,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `GLMBoostModel` is now a subclass of `GAMBoostModel`, and a `glmboost` fit
+  runs through the same engine entry point as `gamboost`. Coefficients,
+  fitted values and predictions are unchanged. `isinstance(fit,
+  GAMBoostModel)` is now true for a `glmboost` fit; use
+  `isinstance(fit, GLMBoostModel)` to tell the two apart. A `glmboost` model
+  restored from a pickle or a `save_model` file now rebuilds its learner
+  store, so `hatvalues()`, `concurvity()` and `aic()` work after loading
+  (`aic()` still needs the response, which a scoring-only artifact leaves
+  out). Models saved by 0.2.15 keep loading and predict as before.
 - The book's Node tooling (`package.json`, `package-lock.json`) moved from
   the repository root to `docs/book/`, unversioned and MIT-licensed like the
   package.

@@ -357,6 +357,28 @@ class Bols:
             raise ValueError("binned Bols with by= is not implemented; omit bins to use the exact learner")
 
 
+
+class _DesignColumn(Bols):
+    """One column of a `glmboost` design matrix, as a base-learner.
+
+    An unpenalized least-squares fit on the column alone, with no intercept of
+    its own, centered at the fixed value `centering`: R's `glmboost` centers
+    each column at its unweighted mean, and `centering=0.0` is `center=False`.
+    `glmboost` builds these from its formula; there is no formula spelling.
+    """
+
+    def __init__(self, name, centering=0.0):
+        super().__init__(name, intercept=False)
+        self.centering = float(centering)
+
+
+class _InterceptColumn(Bols):
+    """The intercept learner of a `glmboost` fit: a column of ones."""
+
+    def __init__(self):
+        super().__init__("(Intercept)", intercept=False)
+
+
 class Bbs:
     """Penalized B-spline (P-spline) base-learner (R `bbs`).
 

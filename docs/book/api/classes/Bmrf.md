@@ -37,4 +37,4 @@ Args:
     bins: optional quantile-bin count per coordinate axis. Only occupied
         two-dimensional cells are stored.
 
-Source: [`python/mboostrs/learners.py` lines 593-633](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L593-L633)
+Source: [`python/mboostrs/learners.py` lines 615-655](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L615-L655)

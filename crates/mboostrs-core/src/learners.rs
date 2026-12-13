@@ -1017,6 +1017,10 @@ pub enum LearnerBlueprint {
         center: bool,
         /// Whether the design is the two-column block `[1, x]`.
         intercept: bool,
+        /// A centering value fixed by the caller instead of the weighted
+        /// mean: `glmboost` centers every column at its unweighted mean, as
+        /// R's `glmboost(center = TRUE)` does. Only with `intercept = false`.
+        fixed_centering: Option<f64>,
         /// Optional varying-coefficient multiplier column.
         by: Option<Array1<f64>>,
     },
@@ -1438,8 +1442,41 @@ impl LearnerBlueprint {
             df,
             center,
             intercept,
+            fixed_centering: None,
             by,
         })
+    }
+
+    /// Center a one-column scalar `bols` at `value` instead of its weighted
+    /// mean. This is the learner `glmboost` builds for each design column.
+    pub fn with_fixed_centering(self, value: f64) -> Result<Self, MboostrsError> {
+        match self {
+            Self::ScalarBols {
+                x,
+                name,
+                lambda,
+                df: None,
+                center,
+                intercept: false,
+                by: None,
+                ..
+            } if value.is_finite() => Ok(Self::ScalarBols {
+                x,
+                name,
+                lambda,
+                df: None,
+                center,
+                intercept: false,
+                fixed_centering: Some(value),
+                by: None,
+            }),
+            other => Err(MboostrsError::LearnerSetup(
+                other.name().to_string(),
+                "a fixed centering needs a finite value and a one-column bols \
+                 with a lambda (no df), no intercept and no by"
+                    .to_string(),
+            )),
+        }
     }
 
     /// Construct a scalar `bols` blueprint with quantile-binned training
@@ -3613,8 +3650,25 @@ impl LearnerBlueprint {
                 df,
                 center,
                 intercept,
+                fixed_centering,
                 by,
             } => {
+                if let Some(centering) = fixed_centering {
+                    let lambda = lambda.unwrap_or(0.0);
+                    return Ok((
+                        prepare_scalar_bols_fixed_center(
+                            x.view(),
+                            weights,
+                            lambda,
+                            *centering,
+                            name,
+                        ),
+                        BasisInfo::ScalarBols {
+                            centering: *centering,
+                            by: None,
+                        },
+                    ));
+                }
                 if *intercept {
                     let n = x.len();
                     let mut design = Array2::ones((n, 2));

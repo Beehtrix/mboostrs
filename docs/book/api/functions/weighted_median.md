@@ -23,4 +23,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/cvrisk.py` lines 1108-1144](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L1108-L1144)
+Source: [`python/mboostrs/cvrisk.py` lines 1106-1142](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L1106-L1142)

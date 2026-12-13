@@ -35,10 +35,10 @@ def is_glmboost(model) -> bool:
 
 
 def is_gamboost(model) -> bool:
-    """True for an additive (`gamboost`) fit."""
+    """True for an additive (`gamboost`) fit, not a `glmboost` one."""
     from mboostrs.gamboost import GAMBoostModel
 
-    return isinstance(model, GAMBoostModel)
+    return isinstance(model, GAMBoostModel) and not is_glmboost(model)
 
 
 def is_standard(model) -> bool:

@@ -17,4 +17,4 @@ per iteration, and `"noncyclic"` for one that picks a parameter per
 update. `per_parameter` maps each predictor to its number of updates;
 `total` is their sum, which is the budget a non-cyclic refit takes.
 
-Source: [`python/mboostrs/_model_api.py` lines 371-384](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_model_api.py#L371-L384)
+Source: [`python/mboostrs/_model_api.py` lines 372-385](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_model_api.py#L372-L385)

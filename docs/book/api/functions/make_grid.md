@@ -51,4 +51,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 [1, 3, 6, 16, 40, 100]
 ```
 
-Source: [`python/mboostrs/cvrisk.py` lines 1012-1105](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L1012-L1105)
+Source: [`python/mboostrs/cvrisk.py` lines 1010-1103](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L1010-L1103)

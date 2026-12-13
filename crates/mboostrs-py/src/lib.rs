@@ -269,18 +269,6 @@ fn judge_mask_from_readonly(
     }
 }
 
-// (offset, selected, coefs_flat, risk, fitted, nuisance paths, learner store, execution report)
-type FitResult = (
-    f64,
-    Vec<usize>,
-    Vec<f64>,
-    Vec<f64>,
-    Vec<f64>,
-    Vec<f64>,
-    Vec<Vec<f64>>,
-    Py<LearnerStore>,
-    Py<PyAny>,
-);
 type GamFitResult = (
     f64,
     Vec<usize>,
@@ -806,195 +794,6 @@ impl OffsetArg {
     }
 }
 
-#[pyfunction(signature = (x_matrix, y, weights, mstop, nu, family_name, family_params, learner_names, offset=None, risk="inbag", trace=false, component_fraction=None, subsample_seed=0, center=true, step="fixed", step_iterations=4, selection="inbag", selection_folds=5, selection_seed=None, intercept=true))]
-#[allow(clippy::type_complexity)]
-#[allow(clippy::too_many_arguments)]
-fn fit_glmboost(
-    py: Python<'_>,
-    x_matrix: PyReadonlyArray2<'_, f64>,
-    y: PyReadonlyArray1<'_, f64>,
-    weights: PyReadonlyArray1<'_, f64>,
-    mstop: u32,
-    nu: f64,
-    family_name: &str,
-    family_params: HashMap<String, f64>,
-    learner_names: Vec<String>,
-    offset: Option<Bound<'_, PyAny>>,
-    risk: &str,
-    trace: bool,
-    component_fraction: Option<f64>,
-    subsample_seed: u64,
-    center: bool,
-    step: &str,
-    step_iterations: u32,
-    selection: &str,
-    selection_folds: usize,
-    selection_seed: Option<u64>,
-    intercept: bool,
-) -> PyResult<FitResult> {
-    let binding_started = trace.then(Instant::now);
-    let offset = extract_offset_arg(offset.as_ref())?;
-    let x = x_matrix.as_array();
-    let w = weights.as_array();
-
-    let y = y.as_array();
-
-    // Validate the response up front (previously every family's check_y was dead
-    // code), so invalid y gives a clear error instead of silently producing NaN
-    // gradients/risk deep in the fit.
-    family_config(family_name, &family_params)
-        .map(|config| config.build())
-        .map_err(pyo3::exceptions::PyValueError::new_err)?
-        .check_y(y)
-        .map_err(mboostrs_error_to_pyerr)?;
-
-    let is_survival = is_survival_family_name(family_name);
-    let n = if is_survival { y.len() / 2 } else { y.len() };
-
-    if x.nrows() != n {
-        return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "x_matrix has {} rows but y has {} elements",
-            x.nrows(),
-            n
-        )));
-    }
-
-    let risk_kind = match risk {
-        "inbag" => RiskKind::Inbag,
-        "oobag" => RiskKind::Oobag,
-        "none" => RiskKind::None,
-        _ => {
-            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "risk must be 'inbag', 'oobag', or 'none', got {risk:?}"
-            )))
-        }
-    };
-    let ctrl = BoostControl::new(mstop, nu)
-        .map_err(mboostrs_error_to_pyerr)?
-        .with_risk(risk_kind)
-        .with_trace(trace);
-    let ctrl = apply_step(
-        ctrl,
-        step,
-        step_iterations,
-        selection,
-        selection_folds,
-        selection_seed,
-    )?;
-    let ctrl = apply_subsampling(ctrl, component_fraction, subsample_seed)?;
-
-    let preparation_timer = trace.then(PreparationTimer::start);
-    let ones = ndarray::Array1::ones(n);
-    // Unweighted column means, matching R's glmboost(center=TRUE) which uses
-    // colMeans(x) (unweighted). R always uses unweighted centering regardless
-    // of case weights — weights only enter the OLS coefficient computation.
-    let n_f64 = n as f64;
-    // `center = false` reproduces R's glmboost(center = FALSE): the raw
-    // columns are used, which converges more slowly because each predictor
-    // stays correlated with the intercept. The same means must reach the
-    // Python model for prediction replay, or a replayed prediction disagrees
-    // with the fit it came from.
-    let column_means: Vec<f64> = (0..x.ncols())
-        .map(|j| {
-            if !center || n == 0 {
-                return 0.0;
-            }
-            x.column(j).iter().sum::<f64>() / n_f64
-        })
-        .collect();
-    let w_owned = w.to_owned();
-    let mut learners: Vec<PreparedLearner> = Vec::with_capacity(x.ncols() + 1);
-    // `y ~ x - 1`: R's model.matrix drops the intercept column, so mboost
-    // offers no constant learner; the offset is the only level.
-    if intercept {
-        learners.push(mboostrs_core::learners::prepare_scalar_bols(
-            ones.view(),
-            w_owned.view(),
-            0.0,
-            false,
-            "(Intercept)",
-            None,
-        ));
-    }
-    for j in 0..x.ncols() {
-        learners.push(mboostrs_core::learners::prepare_scalar_bols_fixed_center(
-            x.column(j),
-            w_owned.view(),
-            0.0,
-            column_means[j],
-            learner_names.get(j).unwrap_or(&"?".to_string()),
-        ));
-    }
-    let preparation_timing = preparation_timer.map(PreparationTimer::finish);
-
-    let family_name_owned = family_name.to_string();
-    let binding_input_ns = binding_started.map(|started| started.elapsed().as_nanos() as u64);
-    let mut path = py
-        .detach(|| {
-            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
-                &py_family_config(family_name_owned.as_str(), &family_params)?,
-                |fam| {
-                    match offset.vector() {
-                        Some(vector) => {
-                            let offset_owned = ndarray::Array1::from(vector.to_vec());
-                            FitRequest::new(&ctrl)
-                                .offset(Offset::Vector(offset_owned.view()))
-                                .increments(false)
-                                .run(&mut learners, y, w_owned.view(), &mut fam)
-                        }
-                        None => FitRequest::new(&ctrl)
-                            .offset(offset.scalar())
-                            .increments(false)
-                            .run(&mut learners, y, w_owned.view(), &mut fam),
-                    }
-                }
-            ))
-        })?
-        .map_err(mboostrs_error_to_pyerr)?;
-
-    let binding_output_started = trace.then(Instant::now);
-    reject_diverged(&path.risk, &path.fitted)?;
-    let nuisance_vec_path = path.nuisance_rows();
-    let offset_out = path.offset;
-    let selected = path.selected;
-    let coefs_flat: Vec<f64> = path.coefs.iter().map(|c| c[0]).collect();
-    let risk = path.risk;
-    let nuisance_vec = path.nuisance_vec;
-    let fitted = path.fitted.into_raw_vec_and_offset().0;
-
-    let store = Py::new(
-        py,
-        LearnerStore {
-            learners,
-            nu,
-            basis_info: Vec::new(),
-        },
-    )?;
-    attach_frontend_timings(
-        &mut path.report,
-        preparation_timing,
-        binding_input_ns,
-        binding_output_started,
-    );
-    let execution_report = fit_report_with_selection_to_py(
-        py,
-        &path.report,
-        &path.selection_fold,
-        &path.selection_criterion,
-    )?;
-    Ok((
-        offset_out,
-        selected,
-        coefs_flat,
-        risk,
-        fitted,
-        nuisance_vec,
-        nuisance_vec_path,
-        store,
-        execution_report,
-    ))
-}
-
 /// Per-parameter result for an LSS fit: (offset, selected, coefs_flat, fitted).
 type LssParamResult = (f64, Vec<usize>, Vec<f64>, Vec<f64>);
 /// (per-parameter results, joint risk, global parameter order, report).
@@ -1123,13 +922,26 @@ fn parse_learner_blueprint_list(
                         .or(optional_spec_value::<bool>(spec, "center")?)
                         .unwrap_or(true);
                     if let Some(bins) = optional_spec_value::<usize>(spec, "bins")? {
+                        if optional_spec_value::<f64>(spec, "centering")?.is_some() {
+                            return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                                "learner {name:?}: a fixed centering cannot be binned"
+                            )));
+                        }
                         LearnerBlueprint::scalar_bols_binned(
                             x, name, lambda, df, center, intercept, by, bins,
                         )
                     } else {
-                        LearnerBlueprint::scalar_bols(
+                        let blueprint = LearnerBlueprint::scalar_bols(
                             x, name, lambda, df, center, intercept, by,
-                        )
+                        );
+                        // `centering`: the fixed value `glmboost` centers a
+                        // design column at (its unweighted mean).
+                        match optional_spec_value::<f64>(spec, "centering")? {
+                            Some(value) => {
+                                blueprint.and_then(|bp| bp.with_fixed_centering(value))
+                            }
+                            None => blueprint,
+                        }
                     }
                 },
                 Some(LearnerKind::Bbs) => {
@@ -7259,141 +7071,6 @@ fn cv_weights(
     Ok(folds.into_pyarray(py).unbind())
 }
 
-#[pyfunction(signature = (x_matrix, y, weights, mstop, nu, family_name, family_params, learner_names, folds, judge=None, offset=None, risk="inbag", trace=false, parallel=true, fold_label="bootstrap", step="fixed", step_iterations=4, selection="inbag", selection_folds=5, selection_seed=None, intercept=true, center=true))]
-#[allow(clippy::too_many_arguments)]
-fn cvrisk_glmboost(
-    py: Python<'_>,
-    x_matrix: PyReadonlyArray2<'_, f64>,
-    y: PyReadonlyArray1<'_, f64>,
-    weights: PyReadonlyArray1<'_, f64>,
-    mstop: u32,
-    nu: f64,
-    family_name: &str,
-    family_params: HashMap<String, f64>,
-    learner_names: Vec<String>,
-    folds: PyArrayLike2<'_, f64, AllowTypeChange>,
-    judge: Option<PyArrayLike2<'_, bool, AllowTypeChange>>,
-    offset: Option<Bound<'_, PyAny>>,
-    risk: &str,
-    trace: bool,
-    parallel: bool,
-    fold_label: &str,
-    step: &str,
-    step_iterations: u32,
-    selection: &str,
-    selection_folds: usize,
-    selection_seed: Option<u64>,
-    intercept: bool,
-    center: bool,
-) -> PyResult<(Py<PyArray2<f64>>, Py<PyArray1<f64>>, Vec<usize>, usize)> {
-    let offset = extract_offset_arg(offset.as_ref())?;
-    let offset_vec_owned = offset
-        .vector()
-        .map(|values| ndarray::Array1::from(values.to_vec()));
-    let offset_vec_view = offset_vec_owned.as_ref().map(|vector| vector.view());
-    let x = x_matrix.as_array();
-    let y_arr = y.as_array();
-    let w_arr = weights.as_array();
-    let is_survival = is_survival_family_name(family_name);
-    let n = if is_survival {
-        y_arr.len() / 2
-    } else {
-        y_arr.len()
-    };
-
-    if x.nrows() != n {
-        return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "x_matrix has {} rows but y has {} elements",
-            x.nrows(),
-            n
-        )));
-    }
-
-    let x_cols: Vec<Vec<f64>> = (0..x.ncols()).map(|j| x.column(j).to_vec()).collect();
-
-    // center = false (glmboost(center=False)) refits every fold on the raw
-    // columns, as the model was fitted.
-    let column_means: Vec<f64> = x_cols
-        .iter()
-        .map(|col| {
-            if center {
-                col.iter().sum::<f64>() / col.len() as f64
-            } else {
-                0.0
-            }
-        })
-        .collect();
-
-    let preparer = GlmBoostPreparer {
-        x_cols,
-        names: learner_names,
-        family_name: family_name.to_string(),
-        family_params: family_params.clone(),
-        column_means,
-        intercept,
-    };
-
-    let folds_arr = fold_matrix_from_py(folds, n)?;
-    let judge_arr = judge_mask_from_py(judge, n)?;
-
-    let risk_kind = match risk {
-        "inbag" => RiskKind::Inbag,
-        "oobag" => RiskKind::Oobag,
-        "none" => RiskKind::None,
-        _ => {
-            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "risk must be 'inbag', 'oobag', or 'none', got {risk:?}"
-            )))
-        }
-    };
-    let ctrl = BoostControl::new(mstop, nu)
-        .map_err(mboostrs_error_to_pyerr)?
-        .with_risk(risk_kind)
-        .with_trace(trace);
-    let ctrl = apply_step(
-        ctrl,
-        step,
-        step_iterations,
-        selection,
-        selection_folds,
-        selection_seed,
-    )?;
-
-    let y_owned = y_arr.to_owned();
-    let w_owned = w_arr.to_owned();
-    let family_name_owned = family_name.to_string();
-    let family_params_owned = family_params.clone();
-    let result = py
-        .detach(|| {
-            Ok::<_, pyo3::PyErr>(mboostrs_core::with_family!(
-                &py_family_config(family_name_owned.as_str(), &family_params_owned)?,
-                |fam| {
-                    try_cvrisk_with(
-                        &preparer,
-                        y_owned.view(),
-                        w_owned.view(),
-                        &ctrl,
-                        &folds_arr,
-                        offset.scalar(),
-                        offset_vec_view,
-                        judge_arr.as_ref(),
-                        parallel,
-                        fam,
-                        fold_label,
-                    )
-                }
-            ))
-        })?
-        .map_err(mboostrs_error_to_pyerr)?;
-
-    let opt = result.optimal_mstop();
-    let grid = result.grid;
-    let risk_matrix = result.risk_matrix.into_pyarray(py).unbind();
-    let aggregate = result.aggregate.into_pyarray(py).unbind();
-
-    Ok((risk_matrix, aggregate, grid, opt))
-}
-
 #[pyfunction(signature = (x_matrix, y, weights, mstop, nu, family_name, family_params, learner_names, folds, offset=None, step="fixed", step_iterations=4, selection="inbag", selection_folds=5, selection_seed=None, intercept=true, center=true))]
 #[allow(clippy::too_many_arguments)]
 fn cvrisk_selected_glmboost(
@@ -9252,7 +8929,6 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     transform_bindings::register(m)?;
     m.add_function(wrap_pyfunction!(native_build_info, m)?)?;
     m.add_function(wrap_pyfunction!(boost_control, m)?)?;
-    m.add_function(wrap_pyfunction!(fit_glmboost, m)?)?;
     m.add_function(wrap_pyfunction!(fit_gamboost_specs, m)?)?;
     m.add_function(wrap_pyfunction!(fit_gamboost_continue_specs, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_learner_store, m)?)?;
@@ -9385,7 +9061,6 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(disc_scan, m)?)?;
     m.add_function(wrap_pyfunction!(disc_step_z, m)?)?;
     m.add_function(wrap_pyfunction!(screen_main_effects, m)?)?;
-    m.add_function(wrap_pyfunction!(cvrisk_glmboost, m)?)?;
     m.add_function(wrap_pyfunction!(cvrisk_gamboost_specs, m)?)?;
     m.add_function(wrap_pyfunction!(cvrisk_gamboost_specs_extending, m)?)?;
     m.add_function(wrap_pyfunction!(cvrisk_selected_gamboost_specs, m)?)?;
