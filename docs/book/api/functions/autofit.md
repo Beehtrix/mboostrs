@@ -55,6 +55,12 @@ and a pure-`mboostrs` CPU fallback:
 - `surrogate=<KumoModel or DgpSpec>`: reuses an already-loaded Kumo model
   or pre-computed DGP specification directly.
 
+Each stage picks its number of steps by predicting its held-out folds at a
+grid of steps, all in one pass. Setting the environment variable
+`MBOOSTRS_SLOW_STAGE_SCORING=1` predicts them one step at a time instead,
+which is slower and gives the same result up to rounding; it is there to
+check that.
+
 **Exceptions raised in the body**
 
 Found by reading the function's `raise` statements; conditions are in the source.
@@ -63,4 +69,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `ImportError`
 
-Source: [`python/mboostrs/staged.py` lines 2872-3119](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L2872-L3119)
+Source: [`python/mboostrs/staged.py` lines 2887-3140](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L2887-L3140)

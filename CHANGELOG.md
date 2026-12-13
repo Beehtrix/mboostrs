@@ -103,6 +103,13 @@ as the values of the last run with 0.2.15.
 - `mboostrs/_rust.pyi`, the type stub for the compiled extension, now gives
   the argument and return types of each function where it had `Any`, so a
   type checker can check calls into the extension.
+- `mb.autofit` picks the number of steps for its pairs and surface stages
+  by predicting the held-out folds at every candidate step in one pass,
+  instead of one prediction per step. The
+  chosen steps and the predictions are unchanged; on the ten slowest
+  `fresh_heldout` tables the mean fit time fell from 70.8 s to 61.5 s. Setting
+  the environment variable `MBOOSTRS_SLOW_STAGE_SCORING=1` makes every stage
+  predict one step at a time, to check a result against that path.
 - `mb.autofit(surrogate=)` now defaults to `"none"` instead of `"auto"`, so
   the model it returns no longer depends on whether `onceover_kumo` is
   installed, and the call downloads nothing. Pass `surrogate="auto"` for the
