@@ -251,10 +251,13 @@ def test_committed_policy_classifies_every_book_artifact():
                              cwd=real_root, check=True, capture_output=True,
                              text=True).stdout.split()
     tracked = {path.removeprefix("docs/book/") for path in tracked}
+    retired = policy.get("retired_record") or {}
     assert not set(policy["read_by_page"]) & set(policy["historical"])
-    assert set(policy["read_by_page"]) | set(policy["historical"]) == tracked
+    assert not set(policy["read_by_page"]) & set(retired)
+    assert not set(policy["historical"]) & set(retired)
+    assert set(policy["read_by_page"]) | set(retired) | set(policy["historical"]) == tracked
     assert all(reason.strip() for reason in
-               [*policy["read_by_page"].values(), *policy["historical"].values()])
+               [*policy["read_by_page"].values(), *retired.values(), *policy["historical"].values()])
 
 
 def _artifact_with_rows(commit, components):

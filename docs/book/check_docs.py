@@ -668,31 +668,69 @@ def stale_artifact_report() -> tuple[list[tuple[str, str]], dict[str, int]]:
     return lines, counts
 
 
-def load_artifact_policy() -> tuple[dict[str, str], dict[str, str], list[str]]:
-    """The `read_by_page` and `historical` maps of `artifact_policy.json`, and its defects.
+def load_artifact_policy() -> tuple[dict[str, str], dict[str, str], dict[str, str], list[str]]:
+    """The `read_by_page`, `retired_record`, and `historical` maps of `artifact_policy.json`, and its defects.
 
-    A defect is a missing or malformed file, an artifact listed in both maps, a
-    listed artifact git does not track, or a tracked artifact listed in neither.
+    A defect is a missing or malformed file, an artifact listed in more than one
+    map, a listed artifact git does not track, or a tracked artifact listed in
+    none. `retired_record` is optional (for minimal fixtures) and holds frozen
+    records of retired 0.2.x APIs rendered only on archived legacy pages.
     """
     policy_path = BOOK / ARTIFACT_POLICY_NAME
     try:
         policy = json.loads(policy_path.read_text(encoding="utf-8"))
         read_by_page = dict(policy["read_by_page"])
         historical = dict(policy["historical"])
+        retired_record = dict(policy.get("retired_record") or {})
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
-        return {}, {}, [f"invalid benchmark artifact policy {ARTIFACT_POLICY_NAME}: {exc}"]
+        return {}, {}, {}, [f"invalid benchmark artifact policy {ARTIFACT_POLICY_NAME}: {exc}"]
     problems: list[str] = []
     tracked = {str((ROOT / relative).relative_to(BOOK)) for relative in tracked_files(ARTIFACT_GLOB)}
-    for name in sorted(set(read_by_page) & set(historical)):
-        problems.append(f"{name} is listed as both read_by_page and historical in {ARTIFACT_POLICY_NAME}")
-    for name in sorted((set(read_by_page) | set(historical)) - tracked):
+    maps = (("read_by_page", read_by_page), ("retired_record", retired_record), ("historical", historical))
+    for i, (name_a, map_a) in enumerate(maps):
+        for name_b, map_b in maps[i + 1 :]:
+            for item in sorted(set(map_a) & set(map_b)):
+                problems.append(
+                    f"{item} is listed as both {name_a} and {name_b} in {ARTIFACT_POLICY_NAME}"
+                )
+    classified = set(read_by_page) | set(retired_record) | set(historical)
+    for name in sorted(classified - tracked):
         problems.append(f"{ARTIFACT_POLICY_NAME} lists {name}, which git does not track under docs/book")
-    for name in sorted(tracked - set(read_by_page) - set(historical)):
+    for name in sorted(tracked - classified):
         problems.append(
             f"{name} is not classified in {ARTIFACT_POLICY_NAME}; add it to read_by_page "
             f"if a page, notebook or release claim reads a number from it, else to historical"
         )
-    return read_by_page, historical, problems
+    return read_by_page, retired_record, historical, problems
+
+
+def retired_records_read_by_active_pages(retired_record: dict[str, str]) -> list[str]:
+    """Retired-API records that an active benchmark page loads (forbidden)."""
+    if not retired_record:
+        return []
+    problems: list[str] = []
+    names = {Path(key).name: key for key in retired_record}
+    for rel in sorted(ACTIVE_BENCHMARK_PAGES):
+        page_path = BOOK / rel
+        if not page_path.exists():
+            continue
+        try:
+            notebook = json.loads(page_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        declared = " ".join(str(item) for item in notebook.get("metadata", {}).get("mboostrs_artifacts", []))
+        code = "\n".join(
+            "".join(cell.get("source", []))
+            for cell in notebook.get("cells", [])
+            if cell.get("cell_type") == "code"
+        )
+        for name, key in sorted(names.items()):
+            if name in code or name in declared:
+                problems.append(
+                    f"{key} is classified retired_record in {ARTIFACT_POLICY_NAME}, but active page "
+                    f"{rel} loads it; move it to read_by_page and rerun it"
+                )
+    return problems
 
 
 def historical_artifacts_read_by_notebooks(historical: dict[str, str]) -> list[str]:
@@ -1024,13 +1062,16 @@ def main(argv: list[str] | None = None) -> int:
         errors.extend(release_docs_coverage_errors(next(iter(versions.values()))))
 
     artifact_lines, artifact_counts = stale_artifact_report()
-    read_by_page, historical, policy_problems = load_artifact_policy()
+    read_by_page, retired_record, historical, policy_problems = load_artifact_policy()
     errors.extend(policy_problems)
     errors.extend(historical_artifacts_read_by_notebooks(historical))
+    errors.extend(retired_records_read_by_active_pages(retired_record))
     pre_public = [line for _, line in artifact_lines if "predates public history" in line.split(";")[0]]
     pre_public_keys = {key for key, line in artifact_lines if line in pre_public}
     stale_read = [line for key, line in artifact_lines
-                  if key not in historical and key not in pre_public_keys]
+                  if key not in historical and key not in retired_record and key not in pre_public_keys]
+    stale_retired = [line for key, line in artifact_lines
+                     if key in retired_record and key not in pre_public_keys]
     stale_historical = [line for key, line in artifact_lines
                         if key in historical and key not in pre_public_keys]
     if pre_public:
@@ -1041,6 +1082,15 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         for line in pre_public:
+            print(f"- {line}", file=sys.stderr)
+    if stale_retired:
+        print(
+            f"Retired 0.2.x benchmark records ({ARTIFACT_POLICY_NAME} lists them as frozen "
+            "records of removed 0.2.x APIs rendered on Appendix archive pages; "
+            "--strict-artifacts makes them fail):",
+            file=sys.stderr,
+        )
+        for line in stale_retired:
             print(f"- {line}", file=sys.stderr)
     if stale_historical:
         print(
@@ -1063,6 +1113,11 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(
                 f"benchmark artifact read by a page is not current (rerun its benchmark): {line}"
             )
+    if stale_retired and arguments.strict_artifacts:
+        errors.append(
+            f"{len(stale_retired)} retired benchmark record(s) are stale (--strict-artifacts); "
+            "see the list above"
+        )
     if stale_historical and arguments.strict_artifacts:
         errors.append(
             f"{len(stale_historical)} historical benchmark artifact(s) are stale or record no "

@@ -58,7 +58,6 @@ project:
             - file: usage/result_json.ipynb
             - file: usage/llm_explanations.ipynb
             - file: usage/choosing_terms.ipynb
-            - file: usage/specification_search.ipynb
             - file: usage/interface_map.ipynb
             - file: usage/learning_path.ipynb
             - file: usage/case_studies.ipynb
@@ -230,6 +229,7 @@ project:
                 - file: cases/cz_llm_agent_search.ipynb
                 - file: cases/munich_agent_investigation.ipynb
                 - file: cases/specification_search_validation.ipynb
+                - file: usage/specification_search.ipynb
                 - file: cases/benchmark_insight.ipynb
                 - file: cases/benchmark_causal.ipynb
                 - file: cases/benchmark_runtime_api.ipynb

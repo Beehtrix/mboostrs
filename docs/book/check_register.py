@@ -80,6 +80,25 @@ def prose(path: Path) -> str:
     return text
 
 
+def code_output_text(path: Path) -> str:
+    if path.suffix != ".ipynb":
+        return ""
+    notebook = json.loads(path.read_text(encoding="utf-8"))
+    parts: list[str] = []
+    for cell in notebook.get("cells", []):
+        if cell.get("cell_type") != "code":
+            continue
+        for out in cell.get("outputs", []):
+            if out.get("output_type") == "stream" and "text" in out:
+                txt = out["text"]
+                parts.append("".join(txt) if isinstance(txt, list) else str(txt))
+            elif out.get("output_type") in ("execute_result", "display_data"):
+                txt = (out.get("data") or {}).get("text/plain")
+                if txt is not None:
+                    parts.append("".join(txt) if isinstance(txt, list) else str(txt))
+    return "\n".join(parts)
+
+
 def findings(path: Path) -> list[tuple[str, str]]:
     text = prose(path)
     out: list[tuple[str, str]] = []
@@ -95,6 +114,13 @@ def findings(path: Path) -> list[tuple[str, str]]:
         line_end = stripped.find("\n", match.end())
         line = stripped[line_start:line_end if line_end >= 0 else None].strip()
         out.append(("tracker reference", f"[{match.group(0)}] {line[:150]}"))
+    out_text = code_output_text(path)
+    if out_text:
+        for match in RULES["local path"].finditer(out_text):
+            line_start = out_text.rfind("\n", 0, match.start()) + 1
+            line_end = out_text.find("\n", match.end())
+            line = out_text[line_start:line_end if line_end >= 0 else None].strip()
+            out.append(("output local path", f"[{match.group(0)}] {line[:150]}"))
     return out
 
 

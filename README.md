@@ -3,8 +3,8 @@
 mboostrs is a statistical modeling library with a Rust engine and Python and
 R interfaces. It provides additive and distributional regression, model
 selection and refitting, effect estimation, prediction intervals, and causal
-analysis. Models can be specified directly with formulas or developed through
-specification-search tools.
+analysis. Models can be specified directly with formulas, layered interactively with
+`mb.staged(...)`, or built automatically with `mb.autofit(...)`.
 
 Its methods and interfaces build on the work of the authors of
 [`mboost`](https://cran.r-project.org/package=mboost),
@@ -20,9 +20,10 @@ The Python API includes:
   with linear, smooth, constrained, grouped, spatial and interaction terms.
 - **Distributional models:** predictors for multiple response-distribution
   parameters, with quantiles, centiles and distributional diagnostics.
-- **Model development:** specification search, cross-validation, stability
-  selection, and joint refitting with smoothing parameters estimated by
-  restricted maximum likelihood (REML).
+- **Model development:** CV-gated staged boosting (`mb.staged`, `mb.autofit`),
+  data-driven discovery (`mb.discover`), cross-validation, stability selection,
+  and joint refitting with smoothing parameters estimated by restricted maximum
+  likelihood (REML).
 - **Interpretation and prediction:** partial effects, contrasts, marginal
   effects, residual diagnostics, and conformal prediction intervals.
 - **Causal analysis:** cross-fitted average treatment effects, treatment-effect
@@ -50,7 +51,7 @@ fit = mb.gamboost(
     "y ~ bols(x) + bbs(z, df=4)",          # linear term + P-spline
     data=data,
     family=mb.Gaussian(),
-    control=mb.boost_control(mstop=200, nu=0.1),
+    control=mb.boost_control(mstop=400, nu=0.1),
 )
 
 # early-stopping iteration by cross-validated risk
@@ -61,9 +62,17 @@ yhat = fit.predict(newdata=data, mstop=m_opt, type="response")
 ```
 
 The example fits an additive model with a linear term in `x` and a P-spline in
-`z` for 200 iterations with step length `nu=0.1`, chooses the iteration with
+`z` for 400 iterations with step length `nu=0.1`, chooses the iteration with
 the lowest risk over five cross-validation folds, and predicts at that
 iteration on the scale of `y`.
+
+For automatic or layered modeling on a new table, use `mb.autofit` or `mb.staged`:
+
+```python
+auto = mb.autofit(data, "y", folds=5, seed=0)
+auto.summary()        # stage-by-stage CV risk, mstop, and glass-box share
+auto.decompose(data)  # per-row additive breakdown across stages
+```
 
 <!-- capability-summary:start -->
 The capability contract records **53 family/helper rows**, **15 learner rows** and **155 validation records**, and derives every status from the records. For model fitting, 21 Python and 8 R family entries are validated against an external reference using mboostrs defaults. Another 8 Python and 5 R entries are validated using R-matching settings where mboostrs defaults differ. See the [capability and validation matrix](docs/book/appendix/capabilities.ipynb).
@@ -195,10 +204,11 @@ records the supported learners and their operations.
 | `bols(x)` | linear / ordinary least-squares term |
 | `bbs(x, df=4)` | penalized B-spline (P-spline), smooth term |
 | `bmono(x, constraint="increasing")` | monotone / shape-constrained P-spline |
-| `btree(x1, x2, ...)` | regression tree term |
+| `btree(x1, x2, ...)` | regression tree (depth-6 symmetric histogram tree by default; `preset="classic"` for stumps) |
 | `brandom(g)` | random-effect / ridge-penalized factor |
-| `bmrf(region, bnd=...)` | Markov random field (areal / spatial) |
+| `bmrf(region, K=...)` | Markov random field (areal / spatial, matrix passed via `env=`) |
 | `bspatial(x1, x2, df=6)` | tensor-product spline (2-D surface) |
+| `brad(x1, x2, ...)` | Matérn / RBF radial-basis surface (2-D or multivariate, with optional ARD weights) |
 
 ### Families
 
@@ -215,26 +225,18 @@ clf = mb.glmboost("hit ~ x + z", data=binary, family=mb.Binomial(),
 proba = clf.predict(newdata=binary, type="response")  # P(hit = 1)
 ```
 
-## Specification search and refitting
+## Staged boosting, `autofit`, and REML refitting
 
-[`autospec`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/autospec.md) proposes a family, formula
-and stopping iteration from the data and the supplied validation design.
-With `search="fast"`, `autospec` screens variables, effect shapes,
-interactions, and residual spread in one to three held-out passes instead of
-running separate cross-validated probes for each step (`search="exhaustive"`,
-the default). Both modes still gate candidate additions on shared
-cross-validation folds using paired standard-error thresholds and produce
-interpretable formulas. Multi-column `btree` terms support a
-contiguous histogram-subtraction engine (`split_method="histogram"`), adopted
-automatically by `autospec` on larger tables. The recommendation can be
-inspected and fitted with `recommendation.fit(data)`.
-[`fit`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/fit.md) wraps `autospec` with safe defaults
-(`na_action="impute"`, `unseen_levels="average"`, `interactions="adopt"`,
-`residual_tree="auto"`), a 64-fit standard budget, active-term formula pruning
-and a structured decision trail.
-[`open_search`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/open_search.md) supports an interactive
-search with retained comparisons and fit accounting. Separate evaluation
-rows are needed to assess the selected procedure's predictive performance.
+[`autofit`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/autofit.md)
+and `staged` ([guide](https://github.com/fcela/mboostrs/blob/main/docs/book/usage/staged_and_autofit.ipynb))
+chain learners in sequential stages on the link scale (`main -> pairs -> surface -> tree`)
+using fold-local out-of-fold offsets, tuning each stage's `mstop` and skipping
+any stage that does not clear its cross-validation gate. `autofit` runs purely
+on CPU by default (`surrogate="none"`); pass `surrogate="auto"` or
+`surrogate="kumo"` to use an optional `onceover_kumo` surrogate when installed.
+[`discover`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/discover.md)
+runs rule-driven structure discovery when you want a compact logged report of
+main effects, interactions, and heteroscedastic scale terms.
 
 [`gam`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/gam.md) fits a penalized additive model
 with REML smoothing directly. After boosting,
@@ -279,7 +281,7 @@ Each call returns one summary of the fitted model:
 ```python
 fit.coef()                       # coefficients per selected base learner
 fit.varimp(percent=True)         # variable importance (risk reduction share)
-fit.confint(parm="x", level=0.95, B=1000)   # bootstrap confidence bands
+fit.confint(parm="x", level=0.95, method="refit")  # calibrated REML refit confidence bands
 fit.residuals()                  # response residuals y - mu; type="working" gives the negative gradient
 fit.extract("design")            # design matrices / penalties / etc.
 ```
@@ -292,11 +294,11 @@ compares model predictions under specified changes in predictors.
 summarizes prediction derivatives over observations. These describe the
 fitted model; a causal interpretation requires additional assumptions.
 
-[`aipw`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/aipw.md) estimates average treatment effects
+[`mboostrs.causal.aipw`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/aipw.md) estimates average treatment effects
 using cross-fitted outcome and propensity models.
-[`effect_model`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/effect_model.md) estimates how a
+[`mboostrs.causal.effect_model`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/effect_model.md) estimates how a
 treatment effect varies with covariates, and
-[`iv_effect`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/iv_effect.md) provides
+[`mboostrs.causal.iv_effect`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/iv_effect.md) provides
 instrumental-variable estimation. These functions require an explicit causal
 specification. Overlap diagnostics and sensitivity analyses help assess the
 conditions on which their estimates depend.
@@ -464,7 +466,7 @@ Example notebooks are in [`examples/python/`](https://github.com/fcela/mboostrs/
 | [`02_r_parity.ipynb`](https://github.com/fcela/mboostrs/blob/main/examples/python/02_r_parity.ipynb) | R parity test results across families and learners |
 | [`03_performance.ipynb`](https://github.com/fcela/mboostrs/blob/main/examples/python/03_performance.ipynb) | Benchmarks comparing mboostrs to R mboost |
 | [`04_families.ipynb`](https://github.com/fcela/mboostrs/blob/main/examples/python/04_families.ipynb) | 18 of the 22 families |
-| [`05_base_learners.ipynb`](https://github.com/fcela/mboostrs/blob/main/examples/python/05_base_learners.ipynb) | All 10+ base learners |
+| [`05_base_learners.ipynb`](https://github.com/fcela/mboostrs/blob/main/examples/python/05_base_learners.ipynb) | Base learners (`bols`, `bbs`, `bmono`, `bspatial`, `brad`, `btree`, etc.) |
 | [`06_model_selection.ipynb`](https://github.com/fcela/mboostrs/blob/main/examples/python/06_model_selection.ipynb) | CV, AIC, stability selection, model comparison, grid search |
 | [`07_sklearn_api.ipynb`](https://github.com/fcela/mboostrs/blob/main/examples/python/07_sklearn_api.ipynb) | scikit-learn wrappers, `cross_val_score`, `GridSearchCV`, `Pipeline` |
 | [`08_gamboostlss.ipynb`](https://github.com/fcela/mboostrs/blob/main/examples/python/08_gamboostlss.ipynb) | Distributional (GAMLSS) boosting: `GaussianLSS`, `GammaLSS`, etc. |
