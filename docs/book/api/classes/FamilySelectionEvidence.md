@@ -1,6 +1,6 @@
 # `FamilySelectionEvidence`
 
-Defined in `mboostrs.staged`; exported as `mboostrs.FamilySelectionEvidence`.
+Defined in `mboostrs.staged`; exported as `mboostrs.results.FamilySelectionEvidence`.
 
 
 *Class*

@@ -1,6 +1,6 @@
 # `AicResult`
 
-Defined in `mboostrs._results`; exported as `mboostrs.AicResult`.
+Defined in `mboostrs._results`; exported as `mboostrs.results.AicResult`.
 
 
 *Class*

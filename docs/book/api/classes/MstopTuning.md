@@ -1,6 +1,6 @@
 # `MstopTuning`
 
-Defined in `mboostrs.explore`; exported as `mboostrs.MstopTuning`.
+Defined in `mboostrs.explore`; exported as `mboostrs.results.MstopTuning`.
 
 
 *Class*

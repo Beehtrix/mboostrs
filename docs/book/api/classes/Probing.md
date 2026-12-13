@@ -1,6 +1,6 @@
 # `Probing`
 
-Defined in `mboostrs.selection`; exported as `mboostrs.Probing`.
+Defined in `mboostrs.selection`; exported as `mboostrs.results.Probing`.
 
 
 *Class*

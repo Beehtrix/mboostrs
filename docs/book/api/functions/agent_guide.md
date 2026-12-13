@@ -1,6 +1,6 @@
 # `agent_guide`
 
-Defined in `mboostrs.agent_docs`; exported as `mboostrs.agent_guide`.
+Defined in `mboostrs.agent_docs`; exported as `mboostrs.agent.agent_guide`.
 
 
 *Function*
@@ -21,8 +21,8 @@ Point an agent at it before its first fit:
 
 ```python
 import mboostrs
-print(mboostrs.agent_guide())
-print(mboostrs.agent_guide("index"))
+print(mboostrs.agent.agent_guide())
+print(mboostrs.agent.agent_guide("index"))
 ```
 
 

@@ -928,7 +928,7 @@ LSSModel.llm_explain_prompt(**kwargs)
 Render this fit as a prompt for a language model.
 
 One block per distribution parameter. See
-`mboostrs.llm_explain_prompt` for the arguments (`parameter`,
+`mboostrs.agent.llm_explain_prompt` for the arguments (`parameter`,
 `which`, `top`, `n_points`, `dataset_description`, `output`,
 ...).
 
@@ -945,9 +945,9 @@ LSSModel.llm_describe(**kwargs)
 
 Send this fit's description to a language model and return the reply.
 
-Makes a network request. See `mboostrs.llm_describe` for the
+Makes a network request. See `mboostrs.agent.llm_describe` for the
 arguments (`llm`, `base_url`, `api_key`, `client`, `reasoning`,
-plus everything `mboostrs.llm_explain_prompt` takes).
+plus everything `mboostrs.agent.llm_explain_prompt` takes).
 
 Source: [`python/mboostrs/gamlss.py` lines 4302-4311](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L4302-L4311)
 

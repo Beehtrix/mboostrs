@@ -1,6 +1,6 @@
 # `causal_trap_report`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.causal_trap_report`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.causal_trap_report`.
 
 
 *Function*
@@ -49,4 +49,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 157-330](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L157-L330)
+Source: [`python/mboostrs/causal.py` lines 160-333](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L160-L333)

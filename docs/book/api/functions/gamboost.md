@@ -25,7 +25,7 @@ gamboost(
 
 Fit a component-wise boosted additive model.
 
-Workflow, pitfalls and worked analyses: `mboostrs.agent_guide()`, or
+Workflow, pitfalls and worked analyses: `mboostrs.agent.agent_guide()`, or
 `python -m mboostrs guide index` from a shell. After a fit, run
 `mboostrs.reference_gap` to measure what a flexible model still gains.
 

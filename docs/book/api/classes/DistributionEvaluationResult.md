@@ -1,6 +1,6 @@
 # `DistributionEvaluationResult`
 
-Defined in `mboostrs.distribution_evaluation`; exported as `mboostrs.DistributionEvaluationResult`.
+Defined in `mboostrs.distribution_evaluation`; exported as `mboostrs.results.DistributionEvaluationResult`.
 
 
 *Class*

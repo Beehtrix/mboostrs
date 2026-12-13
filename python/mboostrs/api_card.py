@@ -96,13 +96,13 @@ _EXAMPLES: dict[str, str] = {
     ),
     "api_card": (
         "import mboostrs as mb\n"
-        "print(mb.api_card(mb.tune_mstop))\n"
+        "print(mb.agent.api_card(mb.tune_mstop))\n"
         "# or from a shell: python -m mboostrs sig tune_mstop"
     ),
     "agent_guide": (
         "import mboostrs as mb\n"
-        'print(mb.agent_guide("index"))\n'
-        'print(mb.agent_guide("fit-and-tune"))'
+        'print(mb.agent.agent_guide("index"))\n'
+        'print(mb.agent.agent_guide("fit-and-tune"))'
     ),
 }
 
@@ -112,27 +112,33 @@ _DOCTEST = re.compile(r"^\s*(?:>>>|\.\.\.)\s?(.*)$", re.M)
 def _resolve(obj):
     """``(target, display_name)`` for an object or a name.
 
-    A string is resolved from the ``mboostrs`` top level first, then as a
-    dotted path (``GAMBoostModel.predict``), then as a bare method name that
-    is unique across the fitted-model classes. An object keeps its own name.
+    A string is resolved as a public name first: the ``mboostrs`` top level,
+    or a name in the ``agent``, ``causal`` or ``results`` submodule, given
+    bare (``aipw``) or with the submodule (``causal.aipw``). Then as a dotted
+    path (``GAMBoostModel.predict``), then as a bare method name that is
+    unique across the fitted-model classes. An object keeps its own name.
     """
     if not isinstance(obj, str):
         return obj, getattr(obj, "__name__", type(obj).__name__)
     import mboostrs
 
     name = obj.strip()
+    api = mboostrs._public_api()
+    by_name = {key.rpartition(".")[2]: key for key in api}
+    if name in api:
+        return api[name], name
+    if name in by_name:
+        return api[by_name[name]], by_name[name]
     if "." in name:
         head, *rest = name.split(".")
-        target = getattr(mboostrs, head, None)
+        target = api.get(by_name.get(head, head))
         if target is None:
             raise KeyError(name)
         for attribute in rest:
             target = getattr(target, attribute)
         return target, name
-    if hasattr(mboostrs, name):
-        return getattr(mboostrs, name), name
     for owner in ("GAMBoostModel", "GLMBoostModel", "LSSModel", "GamlssRefit", "GamRefit"):
-        cls = getattr(mboostrs, owner, None)
+        cls = api.get(by_name.get(owner, owner))
         if cls is not None and hasattr(cls, name):
             return getattr(cls, name), f"{owner}.{name}"
     raise KeyError(name)
@@ -206,7 +212,7 @@ def api_card(obj, *, width: int = _WIDTH) -> str:
     its name (``"tune_mstop"``, ``"GAMBoostModel.predict"``)::
 
         import mboostrs as mb
-        print(mb.api_card(mb.tune_mstop))
+        print(mb.agent.api_card(mb.tune_mstop))
 
     From a shell::
 

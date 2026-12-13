@@ -1,6 +1,6 @@
 # `EffectModifiers`
 
-Defined in `mboostrs.effect_modifiers`; exported as `mboostrs.EffectModifiers`.
+Defined in `mboostrs.effect_modifiers`; exported as `mboostrs.causal.EffectModifiers`.
 
 
 *Class*

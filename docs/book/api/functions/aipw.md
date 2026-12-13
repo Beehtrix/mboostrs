@@ -1,6 +1,6 @@
 # `aipw`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.aipw`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.aipw`.
 
 
 *Function*
@@ -335,4 +335,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 1926-2917](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L1926-L2917)
+Source: [`python/mboostrs/causal.py` lines 1929-2920](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L1929-L2920)

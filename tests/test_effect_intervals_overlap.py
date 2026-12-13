@@ -10,7 +10,7 @@ import mboostrs as mb
 
 
 def spec(covariates=("x1", "x2", "x3")):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=tuple(covariates),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="the covariates are the common causes",
@@ -42,7 +42,7 @@ def test_per_row_intervals_cover_the_known_effect_near_nominal():
         # learner="r" is the unbounded R-learner pseudo-outcome. The default
         # clips its 1% tails, which shrinks the effect where the pseudo-outcome
         # is extreme and lowers the coverage of this clean design to about 0.84.
-        fx = mb.effect_model(data, spec(), seed=seed, terms="smooth", learner="r")
+        fx = mb.causal.effect_model(data, spec(), seed=seed, terms="smooth", learner="r")
         assert fx.terms == "smooth"
         newdata = {k: fresh[k] for k in ("x1", "x2", "x3")}
         for level, counter in ((0.95, "95"), (0.90, "90")):
@@ -87,7 +87,7 @@ def test_interval_standard_error_is_the_summed_prediction_se():
 
 def test_boosted_candidate_has_no_per_row_interval():
     data, _ = heterogeneous(400, seed=5)
-    fx = mb.effect_model(data, spec(), terms="stumps", seed=1)
+    fx = mb.causal.effect_model(data, spec(), terms="stumps", seed=1)
     with pytest.raises(NotImplementedError, match="terms='smooth'"):
         fx.predict({"x1": [0.0], "x2": [0.0], "x3": [0.0]}, interval=True)
 
@@ -101,7 +101,7 @@ def test_overlap_report_locates_a_deterministic_no_treatment_region():
     x1 = rng.uniform(-2, 2, n)
     x2 = rng.normal(size=n)
     propensity = np.where(x1 < -1, 0.005, 1 / (1 + np.exp(-(0.5 * x2 + 0.3 * x1))))
-    report = mb.overlap_report(propensity, data={"x1": x1, "x2": x2},
+    report = mb.causal.overlap_report(propensity, data={"x1": x1, "x2": x2},
                                covariates=("x1", "x2"))
     expected_share = np.mean(x1 < -1)
     assert report.share_outside == pytest.approx(expected_share, abs=0.01)
@@ -123,7 +123,7 @@ def test_overlap_report_lists_levels_of_a_categorical_covariate():
     rng = np.random.default_rng(9)
     site = np.where(rng.random(n) < 0.5, "north", "south")
     propensity = np.where(site == "north", 0.01, 0.5)
-    report = mb.overlap_report(propensity, data={"site": site}, covariates=("site",))
+    report = mb.causal.overlap_report(propensity, data={"site": site}, covariates=("site",))
     column = report.regions[0]
     assert column["kind"] == "categorical"
     assert column["flagged_levels"] == ("north",)
@@ -131,11 +131,11 @@ def test_overlap_report_lists_levels_of_a_categorical_covariate():
 
 def test_overlap_report_refuses_bad_inputs():
     with pytest.raises(ValueError, match="bounds"):
-        mb.overlap_report(np.array([0.3, 0.6]), bounds=(0.9, 0.1))
+        mb.causal.overlap_report(np.array([0.3, 0.6]), bounds=(0.9, 0.1))
     with pytest.raises(ValueError, match="\\[0, 1\\]"):
-        mb.overlap_report(np.array([0.3, 1.2]))
+        mb.causal.overlap_report(np.array([0.3, 1.2]))
     with pytest.raises(ValueError, match="covariates"):
-        mb.overlap_report(np.array([0.3, 0.6]), data={"x": [1.0, 2.0]})
+        mb.causal.overlap_report(np.array([0.3, 0.6]), data={"x": [1.0, 2.0]})
 
 
 def test_aipw_restricted_estimate_is_the_mean_score_inside_the_bounds():
@@ -150,12 +150,12 @@ def test_aipw_restricted_estimate_is_the_mean_score_inside_the_bounds():
     tau = 2.0
     y = x1 + 0.5 * x2 + tau * a + rng.normal(0, 1, n)
     data = {"a": a, "y": y, "x1": x1, "x2": x2}
-    item = mb.CausalSpec(
+    item = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="x1 and x2 are the common causes",
     )
-    result = mb.aipw(data, item, folds=4, mstop=100, tune=False, seed=3)
+    result = mb.causal.aipw(data, item, folds=4, mstop=100, tune=False, seed=3)
     overlap = result.diagnostics["overlap"]
     assert overlap["n"] == n
     assert overlap["n_outside"] == overlap["n_below"] + overlap["n_above"]
@@ -178,7 +178,7 @@ def test_effect_model_records_overlap_and_flags_new_rows_once():
     a = rng.binomial(1, e).astype(float)
     y = x2 + (1 + 0.5 * x2) * a + rng.normal(0, .5, n)
     data = {"a": a, "y": y, "x1": x1, "x2": x2, "x3": x3}
-    fx = mb.effect_model(data, spec(), seed=2, terms="smooth")
+    fx = mb.causal.effect_model(data, spec(), seed=2, terms="smooth")
     assert fx.diagnostics["overlap"]["n"] == n
     assert fx.overlap_bounds == (0.02, 0.98)
 
@@ -209,12 +209,12 @@ def test_predict_without_covariates_returns_effects_with_a_warning():
     x1, x2 = rng.uniform(-1, 1, (2, n))
     a = rng.binomial(1, 1 / (1 + np.exp(-x2))).astype(float)
     y = x1 + (1 + x1) * a + rng.normal(0, .5, n)
-    item = mb.CausalSpec(
+    item = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="x2 is the common cause",
     )
-    fx = mb.effect_model({"a": a, "y": y, "x1": x1, "x2": x2}, item,
+    fx = mb.causal.effect_model({"a": a, "y": y, "x1": x1, "x2": x2}, item,
                          modifiers=("x1",), seed=1, terms="smooth")
     with pytest.warns(UserWarning, match="cannot check overlap"):
         frame = fx.predict({"x1": [0.0, 0.5]}, interval=True)

@@ -1,6 +1,6 @@
 # `ContrastResult`
 
-Defined in `mboostrs.effects`; exported as `mboostrs.ContrastResult`.
+Defined in `mboostrs.effects`; exported as `mboostrs.results.ContrastResult`.
 
 
 *Class*

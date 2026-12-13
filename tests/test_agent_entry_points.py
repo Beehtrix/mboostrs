@@ -15,7 +15,7 @@ def test_insights_is_the_function_not_the_module():
     assert inspect.isfunction(mboostrs.insights)
     assert mboostrs.insights.__module__ == "mboostrs.insights"
     from mboostrs.insights import Finding, insights
-    assert insights is mboostrs.insights and Finding is mboostrs.Finding
+    assert insights is mboostrs.insights and Finding is mboostrs.results.Finding
 
 
 def test_explicit_submodule_import_does_not_rebind_the_attribute():
@@ -25,13 +25,13 @@ def test_explicit_submodule_import_does_not_rebind_the_attribute():
 
 
 def test_agent_guide_returns_the_skill():
-    text = mboostrs.agent_guide()
+    text = mboostrs.agent.agent_guide()
     assert "Analyzing data with mboostrs" in text
-    assert Path(mboostrs.agent_guide(path_only=True)).is_file()
+    assert Path(mboostrs.agent.agent_guide(path_only=True)).is_file()
 
 
 def test_shipped_skill_matches_the_docs_copy():
-    shipped = Path(mboostrs.agent_guide(path_only=True)).read_bytes()
+    shipped = Path(mboostrs.agent.agent_guide(path_only=True)).read_bytes()
     assert shipped == DOC_SKILL.read_bytes(), (
         "python/mboostrs/agent_docs/SKILL.md drifted from docs/skills/...; "
         "copy the docs file over it")

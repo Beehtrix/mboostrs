@@ -1,6 +1,6 @@
 # `GamRefit`
 
-Defined in `mboostrs.selection`; exported as `mboostrs.GamRefit`.
+Defined in `mboostrs.selection`; exported as `mboostrs.results.GamRefit`.
 
 
 *Class*

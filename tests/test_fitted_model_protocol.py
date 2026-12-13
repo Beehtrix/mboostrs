@@ -42,10 +42,10 @@ def test_stopping_budget(fitted):
     _, models = fitted
     for name, model in models.items():
         budget = model.stopping_budget()
-        assert isinstance(budget, mb.StoppingBudget), name
+        assert isinstance(budget, mb.results.StoppingBudget), name
         assert budget.total == sum(budget.per_parameter.values()), name
     assert models["glmboost"].stopping_budget().per_parameter == {"f": 20}
-    assert models["cyclic"].stopping_budget() == mb.StoppingBudget(
+    assert models["cyclic"].stopping_budget() == mb.results.StoppingBudget(
         "cyclic", 12, {"mu": 6, "sigma": 6})
     noncyclic = models["noncyclic"].stopping_budget()
     assert noncyclic.scheme == "noncyclic" and noncyclic.total == 9

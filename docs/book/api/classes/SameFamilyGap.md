@@ -1,6 +1,6 @@
 # `SameFamilyGap`
 
-Defined in `mboostrs._same_family`; exported as `mboostrs.SameFamilyGap`.
+Defined in `mboostrs._same_family`; exported as `mboostrs.results.SameFamilyGap`.
 
 
 *Class*

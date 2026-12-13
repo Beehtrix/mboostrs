@@ -1134,7 +1134,7 @@ def plot_causal_overlap(result):
     Parameters
     ----------
     result : AIPWResult
-        A fitted causal result from :func:`mboostrs.aipw`.
+        A fitted causal result from :func:`mboostrs.causal.aipw`.
 
     Returns
     -------

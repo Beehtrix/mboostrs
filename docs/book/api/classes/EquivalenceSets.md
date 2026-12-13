@@ -1,6 +1,6 @@
 # `EquivalenceSets`
 
-Defined in `mboostrs.equivalence`; exported as `mboostrs.EquivalenceSets`.
+Defined in `mboostrs.equivalence`; exported as `mboostrs.results.EquivalenceSets`.
 
 
 *Class*

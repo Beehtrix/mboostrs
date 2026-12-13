@@ -1,6 +1,6 @@
 # `Deselection`
 
-Defined in `mboostrs.selection`; exported as `mboostrs.Deselection`.
+Defined in `mboostrs.selection`; exported as `mboostrs.results.Deselection`.
 
 
 *Class*

@@ -26,7 +26,7 @@ effect, never across effects and never against zero.
   `gamlss_refit`, `confint(method="refit")`), and prediction intervals from
   `conformal_interval` or an LSS fit's `prediction_interval`; all of them
   are conditional on the terms boosting selected, which the report must
-  say. `agent_guide("uncertainty")` shows each call. The out-of-fold
+  say. `mb.agent.agent_guide("uncertainty")` shows each call. The out-of-fold
   comparisons in steps 4-7 remain the evidence for which terms belong.
 - Importance is a share of in-bag risk reduction. Two correlated covariates
   split the credit, so a small share can mean redundancy, and shares depend
@@ -57,5 +57,5 @@ confounding by something not in the model; the path having stopped where it
 did), which you consider most likely on subject-matter grounds, and what
 observation, analysis or experiment would settle it. The fit alone cannot
 settle it — commit to a judgment instead of listing possibilities. This is
-the middle turn of `llm_explain_prompt(output="turns")`; run it as your own
+the middle turn of `mb.agent.llm_explain_prompt(output="turns")`; run it as your own
 check even when no language model is in the loop.

@@ -1,6 +1,6 @@
 # `DeclarationCheck`
 
-Defined in `mboostrs.declarations`; exported as `mboostrs.DeclarationCheck`.
+Defined in `mboostrs.declarations`; exported as `mboostrs.results.DeclarationCheck`.
 
 
 *Class*

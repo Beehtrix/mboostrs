@@ -1,6 +1,6 @@
 # `StoppingBudget`
 
-Defined in `mboostrs._model_api`; exported as `mboostrs.StoppingBudget`.
+Defined in `mboostrs._model_api`; exported as `mboostrs.results.StoppingBudget`.
 
 
 *Class*

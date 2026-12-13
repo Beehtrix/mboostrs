@@ -1,6 +1,6 @@
 # `PathRow`
 
-Defined in `mboostrs.report`; exported as `mboostrs.PathRow`.
+Defined in `mboostrs.report`; exported as `mboostrs.results.PathRow`.
 
 
 *Class*

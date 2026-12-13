@@ -1,6 +1,6 @@
 # `llm_describe`
 
-Defined in `mboostrs.explain`; exported as `mboostrs.llm_describe`.
+Defined in `mboostrs.explain`; exported as `mboostrs.agent.llm_describe`.
 
 
 *Function*

@@ -15,7 +15,7 @@ def client(reply, usage=None):
 
 
 def test_client_usage_and_invalid_reply_are_audited():
-    judge = mb.LLMJudge(client=client("not JSON", {"total_tokens": 37}), max_calls=1)
+    judge = mb.agent.LLMJudge(client=client("not JSON", {"total_tokens": 37}), max_calls=1)
     with pytest.raises(ValueError, match="JSON"):
         judge({"evidence_id": "abc"})
     assert judge.tokens_used == 37
@@ -29,7 +29,7 @@ def test_client_usage_and_invalid_reply_are_audited():
 
 @pytest.mark.parametrize("usage", [None, {"total_tokens": 100}])
 def test_token_budget_stops_when_exhausted_or_unmeasurable(usage):
-    judge = mb.LLMJudge(client=client("{}", usage), max_total_tokens=100)
+    judge = mb.agent.LLMJudge(client=client("{}", usage), max_total_tokens=100)
     judge({})
     with pytest.raises(RuntimeError, match="token budget"):
         judge({})
@@ -50,7 +50,7 @@ def test_causal_interview_uses_design_prompt_not_predictive_edit_prompt():
         return {"choices": [{"message": {"content": "{}"}}]}
 
     supplied = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=send)))
-    mb.elicit_causal_spec(frame(), mb.LLMJudge(client=supplied))
+    mb.agent.elicit_causal_spec(frame(), mb.agent.LLMJudge(client=supplied))
     assert "eliciting a causal analysis design" in messages[0]["content"]
     assert json.loads(messages[1]["content"])["purpose"] == "causal_design"
 

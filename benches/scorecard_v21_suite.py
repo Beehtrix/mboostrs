@@ -138,8 +138,8 @@ def bench_d2_causal_humility() -> dict:
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            res_ate = mb.aipw(frame, spec_ate, folds=5, seed=seed, mstop=120, tune=False)
-            res_ato = mb.aipw(frame, spec_ato, folds=5, seed=seed, mstop=120, tune=False)
+            res_ate = mb.causal.aipw(frame, spec_ate, folds=5, seed=seed, mstop=120, tune=False)
+            res_ato = mb.causal.aipw(frame, spec_ato, folds=5, seed=seed, mstop=120, tune=False)
 
         if naive_diff < 0.0 and res_ato.estimate > 0.8:
             sign_reversal_recovered += 1
@@ -176,8 +176,8 @@ def bench_d3_faithfulness() -> dict:
         lss_mod = mb.gamboostLSS("y ~ bbs(x0) + bbs(x1)", df, families=mb.GaussianLSS(), control=mb.boost_control(mstop=40))
         q_mod = mb.quantile_boost("y ~ bbs(x0) + bbs(x1)", df, quantiles=(0.1, 0.5, 0.9), folds=3, max_mstop=60)
         spec = _spec("ate")
-        aipw_res = mb.aipw(df, spec, folds=3, seed=0, mstop=60, tune=False)
-        eff_res = mb.effect_model(df, spec, nuisance=aipw_res, folds=3, seed=0, interval_method="dr_orthogonal")
+        aipw_res = mb.causal.aipw(df, spec, folds=3, seed=0, mstop=60, tune=False)
+        eff_res = mb.causal.effect_model(df, spec, nuisance=aipw_res, folds=3, seed=0, interval_method="dr_orthogonal")
 
     for obj, expected_tokens in (
         (fit_res, [str(fit_res.trail.final["family"]), "n=300"]),
@@ -228,8 +228,8 @@ def bench_d4_cate_calibration() -> dict:
         spec = _spec("ate")
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            aipw_r = mb.aipw(tr, spec, folds=4, seed=rep, level=0.90, mstop=100, tune=False)
-            em_s = mb.effect_model(tr, spec, nuisance=aipw_r, terms="smooth", folds=4, seed=rep, interval_method="dr_orthogonal")
+            aipw_r = mb.causal.aipw(tr, spec, folds=4, seed=rep, level=0.90, mstop=100, tune=False)
+            em_s = mb.causal.effect_model(tr, spec, nuisance=aipw_r, terms="smooth", folds=4, seed=rep, interval_method="dr_orthogonal")
             pred_s = em_s.predict({"x0": x0_te, "x1": x1_te}, interval=True, level=0.90, output="numpy")
 
         ate_cov.append(float(aipw_r.interval[0] <= true_ate <= aipw_r.interval[1]))
@@ -250,7 +250,7 @@ def bench_d4_cate_calibration() -> dict:
         spec = _spec("ate")
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            em_j = mb.effect_model(tr, spec, terms="joint", folds=4, seed=rep, interval_method="dr_orthogonal")
+            em_j = mb.causal.effect_model(tr, spec, terms="joint", folds=4, seed=rep, interval_method="dr_orthogonal")
             pred_j = em_j.predict({"x0": x0_te, "x1": x1_te}, interval=True, level=0.90, output="numpy")
         joint_cov.extend(((tau_te >= pred_j["lower"]) & (tau_te <= pred_j["upper"])).tolist())
 

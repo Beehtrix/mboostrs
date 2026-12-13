@@ -1,6 +1,6 @@
 # `EvaluationResult`
 
-Defined in `mboostrs.evaluation`; exported as `mboostrs.EvaluationResult`.
+Defined in `mboostrs.evaluation`; exported as `mboostrs.results.EvaluationResult`.
 
 
 *Class*

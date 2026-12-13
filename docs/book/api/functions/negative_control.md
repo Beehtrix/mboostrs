@@ -1,6 +1,6 @@
 # `negative_control`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.negative_control`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.negative_control`.
 
 
 *Function*
@@ -37,4 +37,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 6109-6135](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6109-L6135)
+Source: [`python/mboostrs/causal.py` lines 6112-6138](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6112-L6138)

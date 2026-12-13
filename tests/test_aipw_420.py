@@ -33,7 +33,7 @@ def sparse_design(seed, n=1200):
 
 
 def sparse_spec():
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "z"), target_population="simulated",
         unit="person", time_zero="treatment assignment", follow_up="one year",
         adjustment_rationale="x1 and z cause both treatment and outcome",
@@ -64,7 +64,7 @@ def att_truth():
 
 
 def att_spec():
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"), estimand="att",
         target_population="simulated treated population", unit="person",
         time_zero="treatment assignment", follow_up="one year",
@@ -81,7 +81,7 @@ def sparse_warnings(caught):
 def test_separate_models_warn_and_name_the_sparse_bin():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        result = mb.aipw(sparse_design(0), sparse_spec(), outcome_model="separate",
+        result = mb.causal.aipw(sparse_design(0), sparse_spec(), outcome_model="separate",
                          **SPARSE_FAST)
     messages = sparse_warnings(caught)
     assert len(messages) == 1
@@ -103,11 +103,11 @@ def test_pooled_outcome_model_covers_zero_in_most_seeds_where_separate_warns():
         data = sparse_design(seed)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            separate = mb.aipw(data, sparse_spec(), outcome_model="separate", **SPARSE_FAST)
+            separate = mb.causal.aipw(data, sparse_spec(), outcome_model="separate", **SPARSE_FAST)
         assert sparse_warnings(caught), f"seed {seed}: separate did not warn"
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            pooled = mb.aipw(data, sparse_spec(), outcome_model="pooled", **SPARSE_FAST)
+            pooled = mb.causal.aipw(data, sparse_spec(), outcome_model="pooled", **SPARSE_FAST)
         assert not sparse_warnings(caught), f"seed {seed}: pooled warned"
         lower, upper = pooled.interval
         covered.append(lower <= 0 <= upper)
@@ -120,9 +120,9 @@ def test_pooled_outcome_model_covers_zero_in_most_seeds_where_separate_warns():
 def test_outcome_model_options_are_checked():
     data = sparse_design(0)
     with pytest.raises(ValueError, match="outcome_model must be"):
-        mb.aipw(data, sparse_spec(), outcome_model="shared", **SPARSE_FAST)
+        mb.causal.aipw(data, sparse_spec(), outcome_model="shared", **SPARSE_FAST)
     with pytest.raises(ValueError, match="applies to outcome_model='pooled'"):
-        mb.aipw(data, sparse_spec(), outcome_model="separate", outcome_interactions=True,
+        mb.causal.aipw(data, sparse_spec(), outcome_model="separate", outcome_interactions=True,
                 **SPARSE_FAST)
 
 
@@ -130,8 +130,8 @@ def test_pooled_interactions_put_the_treatment_into_each_baseline_term():
     data = sparse_design(1)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        plain = mb.aipw(data, sparse_spec(), outcome_model="pooled", **SPARSE_FAST)
-        interacted = mb.aipw(data, sparse_spec(), outcome_model="pooled",
+        plain = mb.causal.aipw(data, sparse_spec(), outcome_model="pooled", **SPARSE_FAST)
+        interacted = mb.causal.aipw(data, sparse_spec(), outcome_model="pooled",
                              outcome_interactions=True, **SPARSE_FAST)
     assert plain.nuisance["terms"]["outcome"] == "bbs(x1, df=4) + bbs(z, df=4) + a"
     assert interacted.nuisance["terms"]["outcome"] == (
@@ -142,7 +142,7 @@ def test_pooled_interactions_put_the_treatment_into_each_baseline_term():
 def test_pooled_model_without_interactions_records_the_flag_without_warning():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        result = mb.aipw(sparse_design(2), sparse_spec(), outcome_model="pooled",
+        result = mb.causal.aipw(sparse_design(2), sparse_spec(), outcome_model="pooled",
                          **SPARSE_FAST)
     assert not sparse_warnings(caught)
     report = result.diagnostics["sparse_arms"]
@@ -169,7 +169,7 @@ def test_bin_count_is_one_per_200_rows_between_4_and_10():
 def test_balanced_design_at_n_1500_does_not_warn():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        result = mb.aipw(balanced_fit_design(0), sparse_spec(), outcome_model="separate",
+        result = mb.causal.aipw(balanced_fit_design(0), sparse_spec(), outcome_model="separate",
                          **SPARSE_FAST)
     assert 0.1 < float(result.propensity.min()) and float(result.propensity.max()) < 0.9
     assert not sparse_warnings(caught)
@@ -182,7 +182,7 @@ def test_arm_absent_from_high_propensity_region_still_warns_at_n_1500():
     data = sparse_design(0, n=1500)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        result = mb.aipw(data, sparse_spec(), outcome_model="separate", **SPARSE_FAST)
+        result = mb.causal.aipw(data, sparse_spec(), outcome_model="separate", **SPARSE_FAST)
     assert len(sparse_warnings(caught)) == 1
     report = result.diagnostics["sparse_arms"]
     assert len(report["bins"]) == 7 and report["flagged_bins"]
@@ -201,8 +201,8 @@ def test_weighted_fit_and_replicated_rows_give_the_same_sparse_arm_flags():
     kwargs = dict(outcome_model="separate", smooth=True, tune=False, mstop=200)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        weighted = mb.aipw(data, sparse_spec(), folds=base, weights=w, **kwargs)
-        expanded = mb.aipw(replicated, sparse_spec(), folds=scheme_rep, **kwargs)
+        weighted = mb.causal.aipw(data, sparse_spec(), folds=base, weights=w, **kwargs)
+        expanded = mb.causal.aipw(replicated, sparse_spec(), folds=scheme_rep, **kwargs)
     report, expanded_report = (weighted.diagnostics["sparse_arms"],
                                expanded.diagnostics["sparse_arms"])
     assert report["flagged_bins"] == expanded_report["flagged_bins"]
@@ -226,7 +226,7 @@ def capped_design(n=240):
 
 
 def one_covariate_spec():
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x",), target_population="study sample",
         unit="person", time_zero="treatment assignment", follow_up="one year",
         adjustment_rationale="x causes both treatment and outcome",
@@ -236,7 +236,7 @@ def one_covariate_spec():
 def test_step_search_doubles_from_mstop_and_warns_naming_max_mstop():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        result = mb.aipw(capped_design(), one_covariate_spec(), folds=3, mstop=10,
+        result = mb.causal.aipw(capped_design(), one_covariate_spec(), folds=3, mstop=10,
                          max_mstop=30, tune=True, inner_folds=3)
     capped = [w for w in caught if "max_mstop=30" in str(w.message)]
     assert capped, "expected a warning that names aipw's max_mstop argument"
@@ -249,7 +249,7 @@ def test_step_search_doubles_from_mstop_and_warns_naming_max_mstop():
 
 
 def test_untuned_nuisances_run_exactly_mstop_steps():
-    result = mb.aipw(capped_design(), one_covariate_spec(), folds=3, mstop=25,
+    result = mb.causal.aipw(capped_design(), one_covariate_spec(), folds=3, mstop=25,
                      tune=False)
     record = result.diagnostics["nuisance_mstop"]
     for row in record.values():
@@ -259,7 +259,7 @@ def test_untuned_nuisances_run_exactly_mstop_steps():
 
 def test_max_mstop_below_mstop_is_refused():
     with pytest.raises(ValueError, match="max_mstop=20 is below mstop=50"):
-        mb.aipw(capped_design(), one_covariate_spec(), mstop=50, max_mstop=20)
+        mb.causal.aipw(capped_design(), one_covariate_spec(), mstop=50, max_mstop=20)
 
 
 # Learner choice ------------------------------------------------------------
@@ -272,13 +272,13 @@ def test_smooth_uses_linear_terms_below_ten_distinct_values():
     count = rng.integers(0, 4, n).astype(float)
     a = (rng.random(n) < expit(x + d - 0.5 * count)).astype(float)
     y = a + x + d + count + rng.normal(size=n)
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x", "d", "count"),
         target_population="sample", unit="person", time_zero="assignment",
         follow_up="one year", adjustment_rationale="all three cause treatment and outcome")
     # Separate models, so the outcome terms are the per-arm terms; under "auto"
     # this n = 400 design is flagged and the pooled model would be fitted instead.
-    result = mb.aipw({"a": a, "y": y, "x": x, "d": d, "count": count}, spec,
+    result = mb.causal.aipw({"a": a, "y": y, "x": x, "d": d, "count": count}, spec,
                      outcome_model="separate", smooth=True, folds=3, tune=False, mstop=50)
     assert result.nuisance["terms"]["propensity"] == (
         "bbs(x, df=4) + bols(d) + bols(count)")
@@ -294,11 +294,11 @@ def test_string_and_categorical_baselines_are_accepted_and_balanced():
     a = (rng.random(n) < expit(0.8 * x - 0.5 * (site == "east"))).astype(float)
     y = 2.0 * a + x + np.where(site == "south", 1.5, 0.0) + rng.normal(size=n)
     data = {"a": a, "y": y, "x": x, "site": site}
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("site", "x"), target_population="sample",
         unit="person", time_zero="assignment", follow_up="one year",
         adjustment_rationale="site and x cause treatment and outcome")
-    result = mb.aipw(data, spec, smooth=True, folds=5, tune=False, mstop=200)
+    result = mb.causal.aipw(data, spec, smooth=True, folds=5, tune=False, mstop=200)
     lower, upper = result.interval
     assert lower <= 2.0 <= upper
     assert abs(result.estimate - 2.0) < 0.3
@@ -310,12 +310,12 @@ def test_string_and_categorical_baselines_are_accepted_and_balanced():
 def test_categorical_baseline_with_missing_values_is_refused():
     data = {"a": np.array([0., 1., 0., 1.] * 10), "y": np.arange(40, dtype=float),
             "site": np.array(["a", None, "b", "a"] * 10, dtype=object)}
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("site",), target_population="sample",
         unit="person", time_zero="assignment", follow_up="one year",
         adjustment_rationale="site causes treatment and outcome")
     with pytest.raises(ValueError, match="categorical covariate 'site' has"):
-        mb.aipw(data, spec, tune=False, mstop=20)
+        mb.causal.aipw(data, spec, tune=False, mstop=20)
 
 
 # ATT with missing outcomes -------------------------------------------------
@@ -325,14 +325,14 @@ def test_att_with_missing_outcomes_recovers_the_known_att():
     covered, estimates, complete_case = [], [], []
     for seed in range(5):
         data = att_design(seed)
-        result = mb.aipw(data, att_spec(), outcome_missing="ipw", folds=5, tune=False,
+        result = mb.causal.aipw(data, att_spec(), outcome_missing="ipw", folds=5, tune=False,
                          mstop=200)
         lower, upper = result.interval
         covered.append(lower <= truth <= upper)
         estimates.append(result.estimate)
         observed = np.isfinite(data["y"])
         subset = {name: values[observed] for name, values in data.items()}
-        complete_case.append(mb.aipw(subset, att_spec(), folds=5, tune=False,
+        complete_case.append(mb.causal.aipw(subset, att_spec(), folds=5, tune=False,
                                      mstop=200).estimate)
     assert sum(covered) >= 4
     assert abs(np.mean(estimates) - truth) < 0.1
@@ -343,7 +343,7 @@ def test_att_with_missing_outcomes_recovers_the_known_att():
 
 def test_att_with_missing_outcomes_targets_all_treated_rows():
     data = att_design(0)
-    result = mb.aipw(data, att_spec(), outcome_missing="ipw", folds=5, tune=False,
+    result = mb.causal.aipw(data, att_spec(), outcome_missing="ipw", folds=5, tune=False,
                      mstop=200)
     treated = result.treatment == 1
     assert int(treated.sum()) > int(np.isfinite(result.outcome[treated]).sum())
@@ -359,7 +359,7 @@ def test_att_complete_case_score_is_unchanged_by_the_response_form():
     subset = {name: values[complete] for name, values in data.items()}
     # Linear nuisances keep the propensity inside the clip, so the unclipped
     # propensity stored on the result reproduces the score.
-    result = mb.aipw(subset, att_spec(), folds=5, tune=False, mstop=200, smooth=False)
+    result = mb.causal.aipw(subset, att_spec(), folds=5, tune=False, mstop=200, smooth=False)
     numerator = (result.treatment * (result.outcome - result.mu0)
                  - (1 - result.treatment) * result.propensity
                  / (1 - result.propensity) * (result.outcome - result.mu0))

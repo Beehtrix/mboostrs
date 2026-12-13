@@ -11,7 +11,7 @@ of rows with propensity outside the bounds, the covariate region where most
 rows are outside, and the estimate restricted to the rows inside the bounds.
 
 ```
-report = mb.overlap_report(res, data=data, bounds=(0.02, 0.98))
+report = mb.causal.overlap_report(res, data=data, bounds=(0.02, 0.98))
 print(report.share_outside, report.estimate, report.estimate_inside)
 ```
 
@@ -63,14 +63,14 @@ the assumed bias, and the grid reports the adjusted estimate and whether its
 sign changes.
 
 ```
-grid = mb.confounding_sensitivity(res, outcome_effects=[0.5, 1.0],
+grid = mb.causal.confounding_sensitivity(res, outcome_effects=[0.5, 1.0],
                                   imbalances=[-0.1, 0.1])
 ```
 
 `confounding_benchmark` reruns the analysis with one measured covariate
 removed at a time. Each shift is a scale for choosing the grid, not a bound on
-the omitted confounder. The canonical call is `mb.confounding_benchmark(data,
-res)`, data first. `mb.confounding_benchmark(res, data)` gives the same rows,
+the omitted confounder. The canonical call is `mb.causal.confounding_benchmark(data,
+res)`, data first. `mb.causal.confounding_benchmark(res, data)` gives the same rows,
 because the two arguments are told apart by type. `confounding_sensitivity`
 takes the result first, since its estimate can also be given as plain numbers.
 
@@ -93,22 +93,22 @@ a = rng.binomial(1, 1 / (1 + np.exp(-0.8 * x1))).astype(float)
 y = 1.5 * a + 2 * x1 + x2 + rng.normal(size=n)
 data = {"a": a, "y": y, "x1": x1, "x2": x2}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("x1", "x2"), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="treatment assignment", follow_up="one period",
     adjustment_rationale="x1 and x2 are measured before treatment and affect both treatment and outcome",
 )
-res = mb.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1)
-report = mb.overlap_report(res, data=data, bounds=(0.02, 0.98))
+res = mb.causal.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1)
+report = mb.causal.overlap_report(res, data=data, bounds=(0.02, 0.98))
 print(report.share_outside, report.estimate, report.estimate_inside)
 
 # The overlap-weighted target counts rows near propensity 0 or 1 less.
-res_overlap = mb.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1,
+res_overlap = mb.causal.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1,
                       target="overlap")
 print(res_overlap.estimate)
 
-grid = mb.confounding_sensitivity(res, outcome_effects=[0.5, 1.0],
+grid = mb.causal.confounding_sensitivity(res, outcome_effects=[0.5, 1.0],
                                   imbalances=[-0.1, 0.1])
 print(grid.shape)
 ```

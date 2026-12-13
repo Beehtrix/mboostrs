@@ -1,6 +1,6 @@
 # `Suggestion`
 
-Defined in `mboostrs.explore`; exported as `mboostrs.Suggestion`.
+Defined in `mboostrs.explore`; exported as `mboostrs.results.Suggestion`.
 
 
 *Class*

@@ -1,6 +1,6 @@
 # `overlap_report`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.overlap_report`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.overlap_report`.
 
 
 *Function*
@@ -44,4 +44,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 3166-3244](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3166-L3244)
+Source: [`python/mboostrs/causal.py` lines 3169-3247](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3169-L3247)

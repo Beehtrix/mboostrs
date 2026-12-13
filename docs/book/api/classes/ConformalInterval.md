@@ -1,6 +1,6 @@
 # `ConformalInterval`
 
-Defined in `mboostrs.conformal`; exported as `mboostrs.ConformalInterval`.
+Defined in `mboostrs.conformal`; exported as `mboostrs.results.ConformalInterval`.
 
 
 *Class*

@@ -14,8 +14,8 @@
 | `average_elasticity` | — | — | Python only. Average percentage change in the prediction for a percentage change in one variable. |
 | `sensitivity` | — | — | Python only. How far the fitted function moves across each variable's range. |
 | `term_report` | — | — | Python only. Refits without each term and reports what each term contributes. |
-| `llm_explain_prompt` | `llm_explain_prompt` | — | Renders a fitted model as text for a language model. No numerics. |
-| `llm_describe` | `llm_describe` | — | Sends that text to a language model. No numerics. |
+| `agent.llm_explain_prompt` | `llm_explain_prompt` | — | Renders a fitted model as text for a language model. No numerics. |
+| `agent.llm_describe` | `llm_describe` | — | Sends that text to a language model. No numerics. |
 
 ## Predict with uncertainty
 

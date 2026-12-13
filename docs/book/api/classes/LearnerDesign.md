@@ -1,6 +1,6 @@
 # `LearnerDesign`
 
-Defined in `mboostrs.interactions`; exported as `mboostrs.LearnerDesign`.
+Defined in `mboostrs.interactions`; exported as `mboostrs.results.LearnerDesign`.
 
 
 *Class*

@@ -46,7 +46,7 @@ def balanced_design(seed):
 
 
 def spec():
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "z"), target_population="simulated",
         unit="person", time_zero="treatment assignment", follow_up="one year",
         adjustment_rationale="x1 and z cause both treatment and outcome")
@@ -61,12 +61,12 @@ def fit(data, **options):
     options.setdefault("outcome_model", "auto")
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        result = mb.aipw(data, spec(), **options)
+        result = mb.causal.aipw(data, spec(), **options)
     return result, sparse_messages(caught)
 
 
 def test_outcome_model_defaults_to_cv_and_auto_is_requested_by_name():
-    assert inspect.signature(mb.aipw).parameters["outcome_model"].default == "cv"
+    assert inspect.signature(mb.causal.aipw).parameters["outcome_model"].default == "cv"
 
 
 def test_auto_picks_pooled_with_interactions_on_the_sparse_design():
@@ -107,13 +107,13 @@ def test_auto_with_interactions_requested_uses_the_pooled_model():
 
 def test_explicit_separate_with_interactions_is_refused():
     with np.testing.assert_raises_regex(ValueError, "applies to outcome_model='pooled' or 'auto'"):
-        mb.aipw(balanced_design(1), spec(), outcome_model="separate",
+        mb.causal.aipw(balanced_design(1), spec(), outcome_model="separate",
                 outcome_interactions=True, **FAST)
 
 
 def test_unknown_outcome_model_names_auto():
     with np.testing.assert_raises_regex(ValueError, "'auto'"):
-        mb.aipw(balanced_design(1), spec(), outcome_model="shared", **FAST)
+        mb.causal.aipw(balanced_design(1), spec(), outcome_model="shared", **FAST)
 
 
 def test_explicit_separate_keeps_its_warning_and_names_the_model():
@@ -151,7 +151,7 @@ def test_describe_states_the_model_and_the_reason():
     data, _ = sparse_design(0, effect=True)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        result = mb.aipw(data, spec(), outcome_model="auto", **FAST)
+        result = mb.causal.aipw(data, spec(), outcome_model="auto", **FAST)
     text = result.describe()
     assert ("Outcome model: pooled with treatment interactions, chosen by outcome_model='auto' "
             "because the sparse-arm check flagged propensity bin(s) [") in text

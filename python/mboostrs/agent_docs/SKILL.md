@@ -20,8 +20,8 @@ python -m mboostrs sig GAMBoostModel.predict
 python -m mboostrs guide index
 ```
 
-In Python, `mb.agent_guide("golden-path")` returns the same text;
-`mb.api_card("tune_mstop")` gives the signature, return type, and example.
+In Python, `mb.agent.agent_guide("golden-path")` returns the same text;
+`mb.agent.api_card("tune_mstop")` gives the signature, return type, and example.
 Use `help(mb.tune_mstop)` for details omitted by the short card. Inspect the
 returned object's type and documented fields instead of guessing sklearn
 methods. Fitting takes a formula and data together; prediction is
@@ -56,7 +56,7 @@ for what was kept; predict with `model.predict(newdata)`. Pass `groups=` or
 ## Fast v0.2.5 workflow
 
 - Multi-quantile: `mb.quantile_boost("y ~ bbs(x1) + bbs(x2)", data)` tunes quantiles together with `.predict_interval(...)` and `.crps(...)`.
-- Overlap & CATE intervals: `mb.CausalSpec(..., estimand="ato")` targets overlap weights (`.ato_companion` on thin-overlap `estimand="ate"`); `mb.effect_model(data, spec, interval_method="dr_orthogonal")` calibrates intervals for `"smooth"`, `"stumps"`, and `"joint"`.
+- Overlap & CATE intervals: `mb.causal.CausalSpec(..., estimand="ato")` targets overlap weights (`.ato_companion` on thin-overlap `estimand="ate"`); `mb.causal.effect_model(data, spec, interval_method="dr_orthogonal")` calibrates intervals for `"smooth"`, `"stumps"`, and `"joint"`.
 - Multi-topic guide: `python -m mboostrs guide fit-and-tune causal uncertainty`.
 
 ## Decisions that affect correctness

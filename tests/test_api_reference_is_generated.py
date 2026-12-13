@@ -233,7 +233,7 @@ MISSING_EXAMPLES = frozenset({
     "parse_formula", "parse_gamboost_formula",
     "scan_lss_families", "compare_summaries", "compare_to_r",
     "data_cards", "learner_capabilities", "model_capabilities",
-    "dataset_capabilities", "datasets", "plot",
+    "dataset_capabilities", "datasets", "plot", "agent", "causal", "results",
     "Assumption", "AssumptionLedger", "CausalDraft", "PairedTest",
     "FitCache", "LLMJudge", "ModelerResult", "PolicyResult", "Spent",
     "SpecificationJudgment", "Transcript", "TrapFinding", "TrapReport",

@@ -15,7 +15,7 @@ from mboostrs._warning_collect import once_per_call, warning_key
 
 
 def _iv_spec(**extra):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="enrolled", outcome="earn", covariates=("x",), estimand="ate",
         outcome_type="continuous", target_population="applicants", unit="applicant",
         time_zero="intake", follow_up="one year", treatment_contrast=(0, 1),
@@ -42,13 +42,13 @@ def _iv_data(seed, n=2500, missing=True):
 def test_iv_effect_refuses_a_missing_outcome_and_names_the_argument_it_accepts():
     data = _iv_data(0)
     with pytest.raises(ValueError, match="outcome_missing='ipw'") as info:
-        mb.iv_effect(data, _iv_spec(), "z", folds=4, mstop=100)
+        mb.causal.iv_effect(data, _iv_spec(), "z", folds=4, mstop=100)
     assert "outcome_missing" in str(info.value)
 
 
 def test_iv_effect_ipw_recovers_the_effect_on_missing_at_random_outcomes():
     data = _iv_data(1)
-    fit = mb.iv_effect(data, _iv_spec(), "z", folds=4, seed=1, mstop=100,
+    fit = mb.causal.iv_effect(data, _iv_spec(), "z", folds=4, seed=1, mstop=100,
                        outcome_missing="ipw")
     assert abs(fit.estimate - 2.0) < 0.8
     assert fit.nuisance["outcome_missing"] == "ipw"
@@ -60,15 +60,15 @@ def test_iv_effect_ipw_recovers_the_effect_on_missing_at_random_outcomes():
 
 def test_iv_effect_reads_outcome_missing_from_the_spec_when_the_call_omits_it():
     data = _iv_data(2)
-    fit = mb.iv_effect(data, _iv_spec(outcome_missing="ipw"), "z", folds=4, seed=2,
+    fit = mb.causal.iv_effect(data, _iv_spec(outcome_missing="ipw"), "z", folds=4, seed=2,
                        mstop=100)
     assert fit.nuisance["outcome_missing"] == "ipw"
 
 
 def test_iv_effect_ipw_without_missing_rows_is_the_complete_data_estimate():
     data = _iv_data(3, missing=False)
-    plain = mb.iv_effect(data, _iv_spec(), "z", folds=4, seed=3, mstop=100)
-    ipw = mb.iv_effect(data, _iv_spec(), "z", folds=4, seed=3, mstop=100,
+    plain = mb.causal.iv_effect(data, _iv_spec(), "z", folds=4, seed=3, mstop=100)
+    ipw = mb.causal.iv_effect(data, _iv_spec(), "z", folds=4, seed=3, mstop=100,
                        outcome_missing="ipw")
     assert ipw.estimate == plain.estimate
     assert ipw.nuisance["response_model"] is None
@@ -77,7 +77,7 @@ def test_iv_effect_ipw_without_missing_rows_is_the_complete_data_estimate():
 
 def test_iv_effect_outcome_missing_argument_is_checked():
     with pytest.raises(ValueError, match="outcome_missing must be"):
-        mb.iv_effect(_iv_data(4), _iv_spec(), "z", folds=4, mstop=100,
+        mb.causal.iv_effect(_iv_data(4), _iv_spec(), "z", folds=4, mstop=100,
                      outcome_missing="drop")
 
 
@@ -94,7 +94,7 @@ def _identity_data(seed=5, n=800):
 
 
 def test_an_x_that_is_an_identity_of_the_conditioning_set_is_not_tested_and_is_nan():
-    result = mb.ci_test(_identity_data(), "experience", "y", given=("age", "education"))
+    result = mb.causal.ci_test(_identity_data(), "experience", "y", given=("age", "education"))
     assert result.status == "dependent"
     assert result.skipped is True
     assert np.isnan(result.p_value)
@@ -103,7 +103,7 @@ def test_an_x_that_is_an_identity_of_the_conditioning_set_is_not_tested_and_is_n
 
 
 def test_the_identity_note_names_every_column_in_it_and_the_one_ci_test_suggests():
-    result = mb.ci_test(_identity_data(), "experience", "y", given=("age", "education"))
+    result = mb.causal.ci_test(_identity_data(), "experience", "y", given=("age", "education"))
     note = next(n for n in result.notes if n.startswith("'experience' is an exact"))
     assert "(experience = -6 * intercept +1 * age -1 * education)" in note
     assert "one of 'age', 'education' or 'experience' to leave the set" in note
@@ -115,7 +115,7 @@ def test_the_identity_note_names_every_column_in_it_and_the_one_ci_test_suggests
 def test_an_identity_in_y_names_the_column_to_drop():
     data = _identity_data()
     data["y"] = 3.0 * data["age"] - 2.0 * data["education"] + 1.0
-    result = mb.ci_test(data, "x", "y", given=("age", "education"))
+    result = mb.causal.ci_test(data, "x", "y", given=("age", "education"))
     assert result.status == "dependent"
     assert np.isnan(result.p_value)
     note = next(n for n in result.notes if n.startswith("'y' is an exact"))
@@ -125,7 +125,7 @@ def test_an_identity_in_y_names_the_column_to_drop():
 def test_a_negligible_term_is_not_reported_as_part_of_the_identity():
     # experience is an exact combination of age and education; x is unrelated and
     # enters the identity only at rounding level, so it is not named in it.
-    result = mb.ci_test(_identity_data(), "y", "experience",
+    result = mb.causal.ci_test(_identity_data(), "y", "experience",
                         given=("age", "education", "x"))
     note = next(n for n in result.notes if n.startswith("'experience' is an exact"))
     assert "* x" not in note
@@ -133,7 +133,7 @@ def test_a_negligible_term_is_not_reported_as_part_of_the_identity():
 
 
 def test_the_describe_text_of_a_skipped_test_says_no_test_was_run():
-    result = mb.ci_test(_identity_data(), "experience", "y", given=("age", "education"))
+    result = mb.causal.ci_test(_identity_data(), "experience", "y", given=("age", "education"))
     text = result.describe()
     assert text.startswith("UNDETERMINED")
     assert "no test was run" in text
@@ -151,7 +151,7 @@ def test_ci_test_warnings_name_the_conditioning_column_not_the_alias():
     reset_shown_summaries()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        mb.ci_test({"x": x, "y": y, "z": z, "w": w}, "x", "y", given=("w",))
+        mb.causal.ci_test({"x": x, "y": y, "z": z, "w": w}, "x", "y", given=("w",))
     texts = [str(item.message) for item in caught]
     extrapolation = [t for t in texts if "outside the range" in t]
     assert extrapolation, texts
@@ -210,13 +210,13 @@ def test_an_aipw_call_issues_no_two_warnings_with_the_same_wording():
     x = rng.normal(size=n)
     a = (rng.uniform(size=n) < 1 / (1 + np.exp(-x))).astype(float)
     y = a + x + rng.normal(size=n)
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x",), estimand="ate",
         target_population="sample", unit="person", time_zero="baseline",
         follow_up="one year", adjustment_rationale="x causes a and y")
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        mb.aipw({"a": a, "y": y, "x": x}, spec, folds=4, seed=3, smooth=True,
+        mb.causal.aipw({"a": a, "y": y, "x": x}, spec, folds=4, seed=3, smooth=True,
                 mstop=20, max_mstop=40, tune=True)
     keys = [warning_key(str(item.message)) for item in caught]
     assert len(keys) == len(set(keys))
@@ -234,7 +234,7 @@ def _trap_spec(**overrides):
         "adjustment_rationale": "x1 is measured at baseline and precedes a",
     }
     fields.update(overrides)
-    return mb.CausalSpec(**fields)
+    return mb.causal.CausalSpec(**fields)
 
 
 def _trap_frame(n=300, seed=3):
@@ -246,14 +246,14 @@ def _trap_frame(n=300, seed=3):
 
 
 def test_a_post_treatment_column_the_frame_lacks_is_not_a_blocking_finding():
-    report = mb.causal_trap_report(_trap_frame(),
+    report = mb.causal.causal_trap_report(_trap_frame(),
                                    _trap_spec(post_treatment=("certificate",)))
     assert "columns_absent" not in {f.name for f in report.findings}
     assert report.blocking == ()
 
 
 def test_a_covariate_the_frame_lacks_is_still_blocking_when_post_treatment_is_set():
-    report = mb.causal_trap_report(_trap_frame(),
+    report = mb.causal.causal_trap_report(_trap_frame(),
                                    _trap_spec(covariates=("x1", "absent"),
                                               post_treatment=("certificate",)))
     finding = next(f for f in report.findings if f.name == "columns_absent")
@@ -274,14 +274,14 @@ def _effect_data(seed=21, n=400):
 
 
 def _effect_spec():
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="the covariates are the common causes")
 
 
 def test_effect_model_smooth_reports_the_gain_over_constant_and_its_standard_error():
-    fit = mb.effect_model(_effect_data(), _effect_spec(), seed=0, terms="smooth",
+    fit = mb.causal.effect_model(_effect_data(), _effect_spec(), seed=0, terms="smooth",
                           folds=3, max_mstop=40)
     selection = fit.diagnostics["terms_selection"]
     assert selection["rule"] == "requested"
@@ -296,7 +296,7 @@ def test_effect_model_smooth_reports_the_gain_over_constant_and_its_standard_err
 def test_effect_model_issues_each_warning_text_once_per_call():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        mb.effect_model(_effect_data(), _effect_spec(), seed=0, terms="smooth",
+        mb.causal.effect_model(_effect_data(), _effect_spec(), seed=0, terms="smooth",
                         folds=3, max_mstop=40)
     texts = [str(item.message) for item in caught]
     assert len([t for t in texts if "still falling" in t]) == 1
@@ -306,7 +306,7 @@ def test_effect_model_issues_each_warning_text_once_per_call():
 # -- 9. aipw states its default interval level --------------------------------
 
 def test_aipw_documents_its_default_level_of_0_95():
-    assert "The default is 0.95" in mb.aipw.__doc__
-    assert "level=0.9" in mb.aipw.__doc__
+    assert "The default is 0.95" in mb.causal.aipw.__doc__
+    assert "level=0.9" in mb.causal.aipw.__doc__
     topic = Path(mb.__file__).parent / "agent_docs" / "topics" / "causal-average.md"
     assert "defaults to 0.95" in topic.read_text()

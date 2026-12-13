@@ -1,6 +1,6 @@
 # `Summary`
 
-Defined in `mboostrs.summary`; exported as `mboostrs.Summary`.
+Defined in `mboostrs.summary`; exported as `mboostrs.results.Summary`.
 
 
 *Class*

@@ -20,7 +20,7 @@ def expit(x):
 
 
 def _spec(outcome_type="continuous"):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"), outcome_type=outcome_type,
         target_population="simulated", unit="person", time_zero="treatment assignment",
         follow_up="one year", adjustment_rationale="x1 and x2 cause treatment and outcome")
@@ -45,18 +45,18 @@ def _fit(data, outcome_type="continuous", **kwargs):
     options.update(kwargs)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return mb.aipw(data, _spec(outcome_type), **options)
+        return mb.causal.aipw(data, _spec(outcome_type), **options)
 
 
 # --- defaults (issue 487 item 1, revised) ---
 
 def test_aipw_and_iv_effect_default_to_linear_nuisances():
-    assert inspect.signature(mb.aipw).parameters["smooth"].default is False
-    assert inspect.signature(mb.iv_effect).parameters["smooth"].default is False
+    assert inspect.signature(mb.causal.aipw).parameters["smooth"].default is False
+    assert inspect.signature(mb.causal.iv_effect).parameters["smooth"].default is False
 
 
 def test_aipw_defaults_to_the_cv_outcome_model():
-    assert inspect.signature(mb.aipw).parameters["outcome_model"].default == "cv"
+    assert inspect.signature(mb.causal.aipw).parameters["outcome_model"].default == "cv"
 
 
 def test_aipw_default_fits_linear_terms_and_smooth_true_fits_spline_terms():
@@ -86,9 +86,9 @@ def test_iv_effect_default_is_linear_and_smooth_true_uses_spline_terms():
     frame = pl.DataFrame({"a": d, "y": y, "x1": x1, "x2": x2, "z": z})
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        default = mb.iv_effect(frame, _spec(), "z", tune=False, mstop=60, folds=3)
-        linear = mb.iv_effect(frame, _spec(), "z", tune=False, mstop=60, folds=3, smooth=False)
-        spline = mb.iv_effect(frame, _spec(), "z", tune=False, mstop=60, folds=3, smooth=True)
+        default = mb.causal.iv_effect(frame, _spec(), "z", tune=False, mstop=60, folds=3)
+        linear = mb.causal.iv_effect(frame, _spec(), "z", tune=False, mstop=60, folds=3, smooth=False)
+        spline = mb.causal.iv_effect(frame, _spec(), "z", tune=False, mstop=60, folds=3, smooth=True)
     assert default.estimate == linear.estimate
     assert default.estimate != spline.estimate
 
@@ -185,11 +185,11 @@ def test_cv_step_summary_can_be_passed_back_to_a_cv_call():
     data = _data(300, seed=3, kind="zero_inflated")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        first = mb.aipw(data, _spec(), folds=3, seed=5, mstop=30)
+        first = mb.causal.aipw(data, _spec(), folds=3, seed=5, mstop=30)
         summary = first.diagnostics["nuisance_mstop_summary"]
         # Every candidate's nuisances have a step count, not only the chosen one's.
         assert {"outcome", "mu0", "mu1", "employment", "log_outcome"} <= set(summary)
-        again = mb.aipw(data, _spec(), folds=3, seed=5, mstop=summary, tune=False)
+        again = mb.causal.aipw(data, _spec(), folds=3, seed=5, mstop=summary, tune=False)
     assert again.diagnostics["outcome_model_cv"]["candidates"] == \
         first.diagnostics["outcome_model_cv"]["candidates"]
     assert np.isfinite(again.estimate)

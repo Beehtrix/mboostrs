@@ -14,7 +14,7 @@ def _fit(**kw):
     frame, _ = _failing_design(n=500, seed=3)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return mb.aipw(frame, _SPEC, folds=3, seed=5, mstop=20, tune=False,
+        return mb.causal.aipw(frame, _SPEC, folds=3, seed=5, mstop=20, tune=False,
                        outcome_model="pooled", **kw)
 
 
@@ -53,7 +53,7 @@ def test_failed_draws_are_counted(monkeypatch):
     monkeypatch.setattr(causal.aipw, "__wrapped__", flaky)
     # the primary call is also routed through the wrapper, not __wrapped__
     with pytest.warns(RuntimeWarning, match="failed and were dropped"):
-        r = mb.aipw(*_args(), folds=3, seed=5, mstop=20, tune=False,
+        r = mb.causal.aipw(*_args(), folds=3, seed=5, mstop=20, tune=False,
                     outcome_model="pooled", interval="bootstrap", bootstrap_draws=6)
     assert r.diagnostics["bootstrap"]["n_failed"] == 2
     assert r.diagnostics["bootstrap"]["n_used"] == 4

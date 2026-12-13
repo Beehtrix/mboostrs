@@ -1,6 +1,6 @@
 # `effect_model`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.effect_model`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.effect_model`.
 
 
 *Function*
@@ -220,4 +220,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 4171-4759](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L4171-L4759)
+Source: [`python/mboostrs/causal.py` lines 4174-4762](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L4174-L4762)

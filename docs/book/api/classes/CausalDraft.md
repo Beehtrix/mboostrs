@@ -1,6 +1,6 @@
 # `CausalDraft`
 
-Defined in `mboostrs.modeler`; exported as `mboostrs.CausalDraft`.
+Defined in `mboostrs.modeler`; exported as `mboostrs.agent.CausalDraft`.
 
 
 *Class*

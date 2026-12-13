@@ -21,7 +21,7 @@ DOC_EXAMPLES = REPO / "docs" / "skills" / "analyzing-data-with-mboostrs" / "exam
 
 @pytest.mark.parametrize("name", list(EXAMPLES))
 def test_shipped_example_matches_the_docs_copy(name):
-    shipped = Path(mb.agent_guide(f"example:{name}", path_only=True)).read_bytes()
+    shipped = Path(mb.agent.agent_guide(f"example:{name}", path_only=True)).read_bytes()
     assert shipped == (DOC_EXAMPLES / EXAMPLES[name][0]).read_bytes()
 
 
@@ -31,12 +31,12 @@ def test_every_docs_example_is_registered():
 
 @pytest.mark.parametrize("name", list(EXAMPLES))
 def test_example_fits_in_one_read(name):
-    assert len(mb.agent_guide(f"example:{name}")) < 9000
+    assert len(mb.agent.agent_guide(f"example:{name}")) < 9000
 
 
 def test_index_lists_the_examples_and_skill_names_them():
-    index = mb.agent_guide("index")
-    skill = mb.agent_guide()
+    index = mb.agent.agent_guide("index")
+    skill = mb.agent.agent_guide()
     for name in EXAMPLES:
         assert f"example:{name}" in index
         assert f"example:{name}" in skill
@@ -44,11 +44,11 @@ def test_index_lists_the_examples_and_skill_names_them():
 
 def test_unknown_example_names_the_examples():
     with pytest.raises(ValueError, match="example:rent-analysis"):
-        mb.agent_guide("example:no-such-analysis")
+        mb.agent.agent_guide("example:no-such-analysis")
 
 
 def test_install_skill_copies_the_examples(tmp_path):
-    target = mb.install_skill(tmp_path)
+    target = mb.agent.install_skill(tmp_path)
     for filename, _ in EXAMPLES.values():
         assert (target / "examples" / filename).is_file()
 

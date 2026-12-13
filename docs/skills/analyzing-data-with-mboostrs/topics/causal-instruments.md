@@ -14,7 +14,7 @@ reaches the outcome only through the treatment) and monotonicity (no unit is
 moved out of treatment by it).
 
 ```
-iv = mb.iv_effect(data, spec, "offer", folds=5, seed=0)
+iv = mb.causal.iv_effect(data, spec, "offer", folds=5, seed=0)
 print(iv.describe())
 iv.estimate, iv.interval, iv.first_stage_f
 ```
@@ -90,13 +90,13 @@ a = (0.8 * z + 0.5 * x1 + u + rng.normal(size=n) > 0.5).astype(float)
 y = 1.5 * a + 2 * x1 + u + rng.normal(size=n)
 data = {"a": a, "y": y, "x1": x1, "z": z}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("x1",), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="offer", follow_up="one period",
     adjustment_rationale="x1 is measured before the offer",
 )
-iv = mb.iv_effect(data, spec, "z", folds=3, seed=0)
+iv = mb.causal.iv_effect(data, spec, "z", folds=3, seed=0)
 print(iv.describe())
 print(iv.estimate, iv.interval, iv.first_stage_f)
 ```

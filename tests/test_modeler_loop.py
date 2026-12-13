@@ -33,7 +33,7 @@ def _causal_frame(n=400, seed=7):
 
 
 def _causal_spec():
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="admission", follow_up="30-day readmission",
         adjustment_rationale="x1 and x2 are measured at admission and cover "
@@ -58,7 +58,7 @@ def _steps(result, step):
 
 
 def test_ledger_provenance_rules():
-    ledger = mb.AssumptionLedger()
+    ledger = mb.agent.AssumptionLedger()
     entry = ledger.add("exchangeability holds", "llm-proposed-unconfirmed")
     assert ledger.confirm("exchangeability holds") is entry
     with pytest.raises(KeyError):
@@ -72,7 +72,7 @@ def test_ledger_provenance_rules():
 def test_llm_judge_needs_key_or_client(monkeypatch):
     for name in ("MBOOSTRS_LLM_API_KEY", "NVIDIA_API_KEY", "OPENAI_API_KEY"):
         monkeypatch.delenv(name, raising=False)
-    judge = mb.LLMJudge()
+    judge = mb.agent.LLMJudge()
     with pytest.raises(ValueError, match="API key"):
         judge({"round": 0})
 
@@ -100,8 +100,8 @@ def _elicit_reply(overrides=None, **patch):
 
 
 def test_elicitation_drafts_a_confirmable_spec():
-    judge = mb.LLMJudge(client=_StubClient([_elicit_reply()]))
-    draft = mb.elicit_causal_spec(_causal_frame(), judge,
+    judge = mb.agent.LLMJudge(client=_StubClient([_elicit_reply()]))
+    draft = mb.agent.elicit_causal_spec(_causal_frame(), judge,
                                   domain_context="hospital cohort")
     assert draft.spec is not None and not draft.problems
     assert draft.spec.treatment == "a"
@@ -114,31 +114,31 @@ def test_elicitation_drafts_a_confirmable_spec():
 
 
 def test_elicitation_refuses_columns_outside_the_frame():
-    judge = mb.LLMJudge(client=_StubClient([
+    judge = mb.agent.LLMJudge(client=_StubClient([
         _elicit_reply({"covariates": ["x1", "not_a_column"]})]))
-    draft = mb.elicit_causal_spec(_causal_frame(), judge)
+    draft = mb.agent.elicit_causal_spec(_causal_frame(), judge)
     assert draft.spec is None
     assert any("absent from the frame" in p for p in draft.problems)
 
 
 def test_elicitation_refuses_a_non_binary_treatment():
-    judge = mb.LLMJudge(client=_StubClient([_elicit_reply({"treatment": "x1"})]))
-    draft = mb.elicit_causal_spec(_causal_frame(), judge)
+    judge = mb.agent.LLMJudge(client=_StubClient([_elicit_reply({"treatment": "x1"})]))
+    draft = mb.agent.elicit_causal_spec(_causal_frame(), judge)
     assert draft.spec is None
     assert any("binary treatment" in p for p in draft.problems)
 
 
 def test_elicitation_requires_a_rationale():
-    judge = mb.LLMJudge(client=_StubClient([
+    judge = mb.agent.LLMJudge(client=_StubClient([
         _elicit_reply({"adjustment_rationale": ""})]))
-    draft = mb.elicit_causal_spec(_causal_frame(), judge)
+    draft = mb.agent.elicit_causal_spec(_causal_frame(), judge)
     assert draft.spec is None
     assert any("adjustment_rationale" in p for p in draft.problems)
 
 
 def test_elicitation_survives_a_failing_judge():
-    judge = mb.LLMJudge(client=_StubClient(["no JSON here"]))
-    draft = mb.elicit_causal_spec(_causal_frame(), judge)
+    judge = mb.agent.LLMJudge(client=_StubClient(["no JSON here"]))
+    draft = mb.agent.elicit_causal_spec(_causal_frame(), judge)
     assert draft.spec is None and draft.problems
 
 

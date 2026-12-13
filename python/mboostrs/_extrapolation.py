@@ -422,7 +422,7 @@ def show_summary_once(summary, stacklevel: int = 2) -> None:
     aside) was already issued in this process.
 
     A loop of calls that each leave the training range (for example
-    :func:`~mboostrs.ci_test` over many seeds) would otherwise print the same
+    :func:`~mboostrs.causal.ci_test` over many seeds) would otherwise print the same
     paragraph with different counts each time. Inside
     :func:`~mboostrs.collect_warnings` every summary is issued, and the block
     groups them."""

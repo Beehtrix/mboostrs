@@ -21,32 +21,32 @@ def test_golden_path_is_the_first_topic():
 
 
 def test_golden_path_is_registered_and_installable(tmp_path):
-    assert mboostrs.agent_guide("golden-path")
-    target = mboostrs.install_skill(tmp_path)
+    assert mboostrs.agent.agent_guide("golden-path")
+    target = mboostrs.agent.install_skill(tmp_path)
     assert (target / "topics" / "golden-path.md").is_file()
 
 
 def test_default_agent_guide_leads_with_the_golden_path():
-    head = mboostrs.agent_guide()[:2000]
+    head = mboostrs.agent.agent_guide()[:2000]
     assert "golden-path" in head
     assert "tune_mstop" in head
-    assert '"golden-path"' in mboostrs.agent_guide()
+    assert '"golden-path"' in mboostrs.agent.agent_guide()
 
 
 def test_index_lists_golden_path_first():
-    index = mboostrs.agent_guide("index")
+    index = mboostrs.agent.agent_guide("index")
     assert "golden-path" in index
     assert index.index("golden-path") < index.index("quick-reference")
 
 
 def test_topic_stays_within_the_one_page_budget():
-    text = mboostrs.agent_guide("golden-path")
+    text = mboostrs.agent.agent_guide("golden-path")
     assert len(text.splitlines()) <= 150, "golden-path climbed over 150 lines"
     assert len(text) <= 8000, "golden-path climbed over 8,000 characters"
 
 
 def test_first_analysis_uses_current_api_without_future_fallbacks():
-    text = mboostrs.agent_guide("golden-path")
+    text = mboostrs.agent.agent_guide("golden-path")
     for needle in ("mb.holdout", "mb.tune_mstop", "tuned.model",
                    "at_boundary", 'type="response"'):
         assert needle in text
@@ -55,12 +55,12 @@ def test_first_analysis_uses_current_api_without_future_fallbacks():
 
 
 def test_skill_and_agent_docs_trees_stay_in_sync():
-    shipped_skill = Path(mboostrs.agent_guide(path_only=True)).read_bytes()
+    shipped_skill = Path(mboostrs.agent.agent_guide(path_only=True)).read_bytes()
     assert shipped_skill == (DOC_TOPICS.parent / "SKILL.md").read_bytes()
-    shipped_topic = Path(mboostrs.agent_guide("golden-path", path_only=True)).read_bytes()
+    shipped_topic = Path(mboostrs.agent.agent_guide("golden-path", path_only=True)).read_bytes()
     assert shipped_topic == (DOC_TOPICS / "golden-path.md").read_bytes()
 
 
 @pytest.mark.parametrize("topic", list(TOPICS))
 def test_every_topic_resolves(topic):
-    assert mboostrs.agent_guide(topic)
+    assert mboostrs.agent.agent_guide(topic)

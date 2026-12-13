@@ -1,6 +1,6 @@
 # `RearrangedQuantiles`
 
-Defined in `mboostrs.rearrange`; exported as `mboostrs.RearrangedQuantiles`.
+Defined in `mboostrs.rearrange`; exported as `mboostrs.results.RearrangedQuantiles`.
 
 
 *Class*

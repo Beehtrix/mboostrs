@@ -1,6 +1,6 @@
 # `iv_effect`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.iv_effect`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.iv_effect`.
 
 
 *Function*
@@ -109,4 +109,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 6278-6543](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6278-L6543)
+Source: [`python/mboostrs/causal.py` lines 6281-6546](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6281-L6546)

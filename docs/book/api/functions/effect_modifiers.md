@@ -1,6 +1,6 @@
 # `effect_modifiers`
 
-Defined in `mboostrs.effect_modifiers`; exported as `mboostrs.effect_modifiers`.
+Defined in `mboostrs.effect_modifiers`; exported as `mboostrs.causal.effect_modifiers`.
 
 
 *Function*
@@ -29,11 +29,11 @@ the covariate (standardized for a numeric covariate), and GATES, the mean
 score in `groups` quantile groups of the covariate with the top-minus-bottom
 contrast. Both use heteroskedasticity-robust (HC1) standard errors. A joint
 regression on all covariates is also fit; its projection ranks rows (see
-`EffectModifiers.projection` and `mboostrs.rank_by_effect`).
+`EffectModifiers.projection` and `mboostrs.causal.rank_by_effect`).
 
 **Parameters**
 
-- `result` (AIPWResult): The result of `mboostrs.aipw`. Its per-row scores, cross-fitted
+- `result` (AIPWResult): The result of `mboostrs.causal.aipw`. Its per-row scores, cross-fitted
   propensities and observation weights (when present) are used.
 - `data` (mapping or data frame): The rows the result was fit on, with the covariates as columns.
 - `covariates` (sequence of str, optional): The covariates to test. Defaults to the covariates of `result.spec`. A
@@ -55,7 +55,7 @@ regression on all covariates is also fit; its projection ranks rows (see
 - `adjust` ({"holm", "none"}): Multiplicity adjustment across the covariates tested by the call. Holm
   controls the family-wise error rate over that set.
 - `gate` (bool): With `True` (the default) the function first runs an R-learner gate: it
-  fits the smooth second stage of `mboostrs.effect_model` on the
+  fits the smooth second stage of `mboostrs.causal.effect_model` on the
   tested covariates, using the cross-fitted nuisances of `result` and
   folds stratified by treatment, and compares its out-of-fold R-loss with
   that of a constant effect. The gate passes when the gain exceeds its
@@ -70,7 +70,7 @@ regression on all covariates is also fit; its projection ranks rows (see
   treat the scores as fixed and so omit the error of the nuisance fits; on
   data with no effect modification they can report a modifier, and the
   gate removes that claim. Cost: on a 2,000-row simulation with five
-  covariates, after `mboostrs.aipw` with its defaults, the
+  covariates, after `mboostrs.causal.aipw` with its defaults, the
   gate took 0.28 s of CPU time (median of five draws; about 1 s of wall time on a
   loaded machine), against 0.34 s for the `aipw` call and 0.001 s for the score
   tests. It reuses the nuisances of `result` and fits one penalized second stage

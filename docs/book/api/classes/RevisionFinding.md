@@ -1,6 +1,6 @@
 # `RevisionFinding`
 
-Defined in `mboostrs.residual_checks`; exported as `mboostrs.RevisionFinding`.
+Defined in `mboostrs.residual_checks`; exported as `mboostrs.results.RevisionFinding`.
 
 
 *Class*

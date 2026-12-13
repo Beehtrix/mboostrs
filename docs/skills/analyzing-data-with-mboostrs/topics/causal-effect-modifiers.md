@@ -11,13 +11,13 @@ covariates as its conditional mean, so a regression of the scores on a covariate
 measures how the effect changes along it.
 
 ```
-tests = mb.effect_modifiers(result, data, method="blp", level=0.9)
+tests = mb.causal.effect_modifiers(result, data, method="blp", level=0.9)
 tests.table(output="polars")      # one row per covariate
 tests.selected()                  # covariates whose decision is True
 tests.diagnostics["gate"]         # the R-learner gate: gain, gain_se, passed
 tests.message                     # why no modifier is claimed, when the gate failed
 proj = tests.projection("passing")
-ranking = mb.rank_by_effect(proj, new_rows, share=0.2, propensity=e_new)
+ranking = mb.causal.rank_by_effect(proj, new_rows, share=0.2, propensity=e_new)
 ```
 
 For each covariate, the function fits two tests on the rows whose propensity
@@ -70,7 +70,7 @@ written as in a formula (`log(x)`). A name that is a column of
 projection name the expression as written.
 
 ```
-tests = mb.effect_modifiers(result, data, covariates=["log(prior_earnings)", "education"])
+tests = mb.causal.effect_modifiers(result, data, covariates=["log(prior_earnings)", "education"])
 ```
 
 The slope of a numeric covariate is per standard deviation of the transformed
@@ -128,14 +128,14 @@ a = rng.binomial(1, 1 / (1 + np.exp(-0.8 * x1))).astype(float)
 y = (1.5 + 0.8 * x1) * a + 2 * x1 + x2 + rng.normal(size=n)
 data = {"a": a, "y": y, "x1": x1, "x2": x2}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("x1", "x2"), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="treatment assignment", follow_up="one period",
     adjustment_rationale="x1 and x2 are measured before treatment and affect both treatment and outcome",
 )
-res = mb.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1)
-tests = mb.effect_modifiers(res, data, method="blp", level=0.9)
+res = mb.causal.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1)
+tests = mb.causal.effect_modifiers(res, data, method="blp", level=0.9)
 print(tests.table(output="polars"))
 print(tests.selected())
 ```

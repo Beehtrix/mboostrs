@@ -1,6 +1,6 @@
 # `ci_test`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.ci_test`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.ci_test`.
 
 
 *Function*
@@ -99,4 +99,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `TypeError`
 
-Source: [`python/mboostrs/causal.py` lines 5601-5829](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5601-L5829)
+Source: [`python/mboostrs/causal.py` lines 5604-5832](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5604-L5832)

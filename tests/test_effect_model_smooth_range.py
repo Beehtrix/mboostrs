@@ -23,7 +23,7 @@ def skewed_positive(n, seed):
 
 
 def spec():
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("income", "x1"),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="the covariates are the common causes")
@@ -32,7 +32,7 @@ def spec():
 def fit_smooth(seed, n=400):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return mb.effect_model(skewed_positive(n, seed=seed), spec(), terms="smooth")
+        return mb.causal.effect_model(skewed_positive(n, seed=seed), spec(), terms="smooth")
 
 
 def test_heavy_positive_modifier_is_logged_and_a_normal_one_is_not():
@@ -56,7 +56,7 @@ def test_smooth_effect_is_held_flat_beyond_the_fitted_range():
 def test_boosted_candidate_keeps_raw_columns_and_warn_extrapolation():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        boosted = mb.effect_model(skewed_positive(300, seed=22), spec(), terms="stumps")
+        boosted = mb.causal.effect_model(skewed_positive(300, seed=22), spec(), terms="stumps")
     # The plan is recorded for the record, but the boosted fit does not use it.
     assert boosted.scale_plan == {}
     assert boosted.predict({"income": np.array([1e15]), "x1": np.array([0.0])}).shape == (1,)

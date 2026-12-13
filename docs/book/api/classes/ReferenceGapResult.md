@@ -1,6 +1,6 @@
 # `ReferenceGapResult`
 
-Defined in `mboostrs.reference_gap`; exported as `mboostrs.ReferenceGapResult`.
+Defined in `mboostrs.reference_gap`; exported as `mboostrs.results.ReferenceGapResult`.
 
 
 *Class*

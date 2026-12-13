@@ -1,6 +1,6 @@
 # `SubstitutionSets`
 
-Defined in `mboostrs.equivalence`; exported as `mboostrs.SubstitutionSets`.
+Defined in `mboostrs.equivalence`; exported as `mboostrs.results.SubstitutionSets`.
 
 
 *Class*

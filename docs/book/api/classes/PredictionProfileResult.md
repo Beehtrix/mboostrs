@@ -1,6 +1,6 @@
 # `PredictionProfileResult`
 
-Defined in `mboostrs.effects`; exported as `mboostrs.PredictionProfileResult`.
+Defined in `mboostrs.effects`; exported as `mboostrs.results.PredictionProfileResult`.
 
 
 *Class*

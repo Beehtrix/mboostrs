@@ -1,6 +1,6 @@
 # `elicit_causal_spec`
 
-Defined in `mboostrs.modeler`; exported as `mboostrs.elicit_causal_spec`.
+Defined in `mboostrs.modeler`; exported as `mboostrs.agent.elicit_causal_spec`.
 
 
 *Function*
@@ -16,7 +16,7 @@ a proposed treatment, outcome, timing, adjustment set and rationale.
 Mechanical checks then run against the frame: every named column must
 exist, the treatment must be binary for the supported estimators, the
 proposal must state timing and a rationale, and
-`mboostrs.CausalSpec`'s own validation must pass. A proposal
+`mboostrs.causal.CausalSpec`'s own validation must pass. A proposal
 that fails any check returns `CausalDraft(spec=None, problems=[...])`
 — it is never silently repaired.
 

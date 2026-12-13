@@ -12,7 +12,7 @@ Dev data, seed 1. Dollars are follow-up earnings one year after application. Int
 
 Enrolment raised follow-up earnings. The ATT is smaller than the ATE: enrolled applicants gained less than the average applicant.
 
-The estimator is an augmented inverse-probability score. Propensity and response propensity come from mboostrs.aipw. Earnings are modelled with one boosted baseline that does not contain enrolment. The arm-specific aipw estimate is 6,421 (5,084 to 7,758). I did not use it: on a no-effect draw I built from the control rows it gave -2,107, with an interval excluding zero, because its top prior-earnings stratum holds about eight enrolled rows.
+The estimator is an augmented inverse-probability score. Propensity and response propensity come from mboostrs.causal.aipw. Earnings are modelled with one boosted baseline that does not contain enrolment. The arm-specific aipw estimate is 6,421 (5,084 to 7,758). I did not use it: on a no-effect draw I built from the control rows it gave -2,107, with an interval excluding zero, because its top prior-earnings stratum holds about eight enrolled rows.
 
 Confidence is moderate. Two no-effect draws gave -509 and 367, both with intervals covering zero. A 1,500-row subsample gave 2,453 (249 to 4,656). The intervals ignore nuisance-model error.
 

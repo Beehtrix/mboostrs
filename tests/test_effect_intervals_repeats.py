@@ -10,7 +10,7 @@ from mboostrs import _rust
 
 
 def spec():
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2", "x3"),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="the covariates are the common causes",
@@ -70,17 +70,17 @@ def aipw_fits():
     kwargs = dict(folds=3, repeats=3, seed=11, tune=False, mstop=60,
                   outcome_missing="error")
     return {
-        "average": mb.aipw(data, spec(), **kwargs),
-        "median": mb.aipw(data, spec(), repeat_aggregation="median", **kwargs),
-        "single": mb.aipw(data, spec(), folds=3, repeats=1, seed=11, tune=False, mstop=60),
-        "single_median": mb.aipw(data, spec(), folds=3, repeats=1, seed=11, tune=False,
+        "average": mb.causal.aipw(data, spec(), **kwargs),
+        "median": mb.causal.aipw(data, spec(), repeat_aggregation="median", **kwargs),
+        "single": mb.causal.aipw(data, spec(), folds=3, repeats=1, seed=11, tune=False, mstop=60),
+        "single_median": mb.causal.aipw(data, spec(), folds=3, repeats=1, seed=11, tune=False,
                                  mstop=60, repeat_aggregation="median"),
     }
 
 
 def test_repeat_aggregation_is_average_or_median():
     with pytest.raises(ValueError, match="repeat_aggregation"):
-        mb.aipw(data_set(), spec(), folds=3, repeats=2, tune=False, mstop=20,
+        mb.causal.aipw(data_set(), spec(), folds=3, repeats=2, tune=False, mstop=20,
                 repeat_aggregation="mean")
 
 
@@ -117,10 +117,10 @@ def effect_fits():
     common = dict(terms="smooth", seed=5, folds=3)
     return {
         "data": data,
-        "refit": mb.effect_model(data, spec(), interval_method="refit", **common),
-        "repeats": mb.effect_model(data, spec(), interval_method="repeats",
+        "refit": mb.causal.effect_model(data, spec(), interval_method="refit", **common),
+        "repeats": mb.causal.effect_model(data, spec(), interval_method="repeats",
                                    interval_repeats=3, **common),
-        "bootstrap": mb.effect_model(data, spec(), interval_method="bootstrap",
+        "bootstrap": mb.causal.effect_model(data, spec(), interval_method="bootstrap",
                                      bootstrap_draws=4, **common),
     }
 
@@ -135,14 +135,14 @@ def test_refit_has_no_refits(effect_fits):
     assert fit.interval_fits == ()
     assert fit.second_stage is None
     assert fit.diagnostics["interval"]["method"] == "refit"
-    explicit = mb.effect_model(effect_fits["data"], spec(), terms="smooth", seed=5, folds=3,
+    explicit = mb.causal.effect_model(effect_fits["data"], spec(), terms="smooth", seed=5, folds=3,
                                interval_method="refit")
     np.testing.assert_allclose(fit.predict(NEW_ROWS), explicit.predict(NEW_ROWS))
 
 
 def test_the_default_interval_is_the_second_stage_bootstrap(effect_fits):
     """interval_method="auto" (the default) gives the second-stage bootstrap for a smooth fit."""
-    fit = mb.effect_model(effect_fits["data"], spec(), terms="smooth", seed=5, folds=3,
+    fit = mb.causal.effect_model(effect_fits["data"], spec(), terms="smooth", seed=5, folds=3,
                           bootstrap_draws=20)
     assert fit.interval_method == "second_stage_bootstrap"
     assert fit.second_stage.n_draws == 20
@@ -201,9 +201,9 @@ def test_bootstrap_interval_is_the_percentile_of_the_refits(effect_fits):
 def test_the_refit_methods_refuse_boosted_candidates_and_supplied_nuisance():
     data = data_set()
     with pytest.raises(ValueError, match="interval_method must be one of"):
-        mb.effect_model(data, spec(), interval_method="jackknife")
+        mb.causal.effect_model(data, spec(), interval_method="jackknife")
     with pytest.raises(ValueError, match="smooth second stage"):
-        mb.effect_model(data, spec(), terms="stumps", interval_method="repeats")
-    nuisance = mb.aipw(data, spec(), folds=3, tune=False, mstop=20)
+        mb.causal.effect_model(data, spec(), terms="stumps", interval_method="repeats")
+    nuisance = mb.causal.aipw(data, spec(), folds=3, tune=False, mstop=20)
     with pytest.raises(ValueError, match="nuisance=None"):
-        mb.effect_model(data, spec(), nuisance=nuisance, interval_method="bootstrap")
+        mb.causal.effect_model(data, spec(), nuisance=nuisance, interval_method="bootstrap")

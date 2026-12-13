@@ -1,6 +1,6 @@
 # `install_skill`
 
-Defined in `mboostrs.agent_docs`; exported as `mboostrs.install_skill`.
+Defined in `mboostrs.agent_docs`; exported as `mboostrs.agent.install_skill`.
 
 
 *Function*

@@ -9,7 +9,7 @@ Holm adjustment) are in the Rust core; this module builds the design matrices
 and assembles the results.
 
 Before it claims any modifier the function runs a gate: a cross-fitted
-R-learner effect model (:func:`mboostrs.effect_model`) on the tested covariates
+R-learner effect model (:func:`mboostrs.causal.effect_model`) on the tested covariates
 must beat a constant effect out of fold. The score regressions treat the scores
 as fixed numbers and omit the error of the nuisance fits, so on data with no
 effect modification they can report a modifier; the gate does not share that
@@ -237,7 +237,7 @@ def _run_gate(result, data, names, sources, seed):
     """Whether a cross-fitted R-learner on the tested covariates beats a constant
     effect out of fold.
 
-    The second stage is the smooth candidate of :func:`mboostrs.effect_model`, fit
+    The second stage is the smooth candidate of :func:`mboostrs.causal.effect_model`, fit
     on the pseudo-outcome built from the nuisances already cross-fitted in
     ``result``. The tested columns are the data columns the covariates read."""
     from mboostrs.causal import effect_model
@@ -293,7 +293,7 @@ class BLPProjection:
     ``a + sum_j b_j z_j(x)``, where ``z_j`` is a covariate standardized over the
     overlap region of the fit (or the dummy of a categorical level). Its values
     are estimated effects in outcome units at each row. Passing it to
-    :func:`mboostrs.rank_by_effect` ranks the rows inside the overlap region by
+    :func:`mboostrs.causal.rank_by_effect` ranks the rows inside the overlap region by
     this estimate.
     """
 
@@ -486,12 +486,12 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
     score in ``groups`` quantile groups of the covariate with the top-minus-bottom
     contrast. Both use heteroskedasticity-robust (HC1) standard errors. A joint
     regression on all covariates is also fit; its projection ranks rows (see
-    :meth:`EffectModifiers.projection` and :func:`mboostrs.rank_by_effect`).
+    :meth:`EffectModifiers.projection` and :func:`mboostrs.causal.rank_by_effect`).
 
     Parameters
     ----------
     result : AIPWResult
-        The result of :func:`mboostrs.aipw`. Its per-row scores, cross-fitted
+        The result of :func:`mboostrs.causal.aipw`. Its per-row scores, cross-fitted
         propensities and observation weights (when present) are used.
     data : mapping or data frame
         The rows the result was fit on, with the covariates as columns.
@@ -521,7 +521,7 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
         controls the family-wise error rate over that set.
     gate : bool
         With ``True`` (the default) the function first runs an R-learner gate: it
-        fits the smooth second stage of :func:`mboostrs.effect_model` on the
+        fits the smooth second stage of :func:`mboostrs.causal.effect_model` on the
         tested covariates, using the cross-fitted nuisances of ``result`` and
         folds stratified by treatment, and compares its out-of-fold R-loss with
         that of a constant effect. The gate passes when the gain exceeds its
@@ -536,7 +536,7 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
         treat the scores as fixed and so omit the error of the nuisance fits; on
         data with no effect modification they can report a modifier, and the
         gate removes that claim. Cost: on a 2,000-row simulation with five
-        covariates, after :func:`mboostrs.aipw` with its defaults, the
+        covariates, after :func:`mboostrs.causal.aipw` with its defaults, the
         gate took 0.28 s of CPU time (median of five draws; about 1 s of wall time on a
         loaded machine), against 0.34 s for the ``aipw`` call and 0.001 s for the score
         tests. It reuses the nuisances of ``result`` and fits one penalized second stage
@@ -562,7 +562,7 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
     looking at them does not carry the nominal error rate.
     """
     if not isinstance(result, AIPWResult):
-        raise TypeError("effect_modifiers needs an AIPWResult from mboostrs.aipw")
+        raise TypeError("effect_modifiers needs an AIPWResult from mboostrs.causal.aipw")
     if method not in _METHODS:
         raise ValueError(f"method must be 'blp' or 'gates'; got {method!r}")
     if adjust not in _ADJUST:

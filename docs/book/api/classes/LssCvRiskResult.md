@@ -1,6 +1,6 @@
 # `LssCvRiskResult`
 
-Defined in `mboostrs.gamlss`; exported as `mboostrs.LssCvRiskResult`.
+Defined in `mboostrs.gamlss`; exported as `mboostrs.results.LssCvRiskResult`.
 
 
 *Class*

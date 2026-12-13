@@ -1,6 +1,6 @@
 # `DiscontinuityHit`
 
-Defined in `mboostrs.terms`; exported as `mboostrs.DiscontinuityHit`.
+Defined in `mboostrs.terms`; exported as `mboostrs.results.DiscontinuityHit`.
 
 
 *Class*

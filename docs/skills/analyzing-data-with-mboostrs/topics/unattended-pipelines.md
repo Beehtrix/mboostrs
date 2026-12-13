@@ -64,7 +64,7 @@ every decision from the data it is given and leave a record of each one.
   check, and appear as `not_range_checked` warnings.
 - **Budget the run.** `compare_specifications(..., fit_budget=N)` refuses
   before any work when a comparison would exceed `N` fits; see
-  `agent_guide("costs")` for what each call costs.
+  `mb.agent.agent_guide("costs")` for what each call costs.
 
 ```python
 import json, warnings

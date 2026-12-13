@@ -350,7 +350,7 @@ def elicit_causal_spec(frame, judgment, *, domain_context=None):
     Mechanical checks then run against the frame: every named column must
     exist, the treatment must be binary for the supported estimators, the
     proposal must state timing and a rationale, and
-    :class:`~mboostrs.CausalSpec`'s own validation must pass. A proposal
+    :class:`~mboostrs.causal.CausalSpec`'s own validation must pass. A proposal
     that fails any check returns ``CausalDraft(spec=None, problems=[...])``
     — it is never silently repaired.
 

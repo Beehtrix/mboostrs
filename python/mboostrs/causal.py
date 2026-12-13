@@ -57,6 +57,9 @@ __all__ = [
     "rank_by_effect",
     "IVResult",
     "iv_effect",
+    "BLPProjection",
+    "EffectModifiers",
+    "effect_modifiers",
 ]
 
 
@@ -6541,3 +6544,12 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
         influence=np.asarray(influence), outcome_residual=residual_outcome,
         treatment_residual=residual_treatment, instrument_residual=residual_instrument,
         fold=fold_of)
+
+
+# At the end because effect_modifiers imports AIPWResult and helpers from this
+# module; by this point they are defined.
+from mboostrs.effect_modifiers import (  # noqa: E402
+    BLPProjection,
+    EffectModifiers,
+    effect_modifiers,
+)

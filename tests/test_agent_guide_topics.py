@@ -18,7 +18,7 @@ DOC_TOPICS = REPO / "docs" / "skills" / "analyzing-data-with-mboostrs" / "topics
 
 @pytest.mark.parametrize("topic", list(TOPICS))
 def test_shipped_topic_matches_the_docs_copy(topic):
-    shipped = Path(mboostrs.agent_guide(topic, path_only=True)).read_bytes()
+    shipped = Path(mboostrs.agent.agent_guide(topic, path_only=True)).read_bytes()
     assert shipped == (DOC_TOPICS / TOPICS[topic][0]).read_bytes(), (
         f"python/mboostrs/agent_docs/topics/{TOPICS[topic][0]} drifted from "
         "docs/skills/.../topics/; copy the docs file over it")
@@ -30,8 +30,8 @@ def test_every_docs_topic_is_registered():
 
 
 def test_index_lists_every_topic_and_the_skill_names_them():
-    index = mboostrs.agent_guide("index")
-    skill = mboostrs.agent_guide()
+    index = mboostrs.agent.agent_guide("index")
+    skill = mboostrs.agent.agent_guide()
     for topic in TOPICS:
         assert topic in index
         assert f'"{topic}"' in skill, f"SKILL.md does not point at topic {topic!r}"
@@ -39,7 +39,7 @@ def test_index_lists_every_topic_and_the_skill_names_them():
 
 def test_unknown_topic_names_the_topics():
     with pytest.raises(ValueError, match="missing-data"):
-        mboostrs.agent_guide("missing")
+        mboostrs.agent.agent_guide("missing")
 
 
 # Topics that state the method in prose and have no runnable block. A topic
@@ -70,7 +70,7 @@ _BLOCK_RE = re.compile(r"```python([^\n]*)\n(.*?)```", re.S)
 
 def _blocks(topic):
     """(info, code) for each python fence of a topic."""
-    return _BLOCK_RE.findall(mboostrs.agent_guide(topic))
+    return _BLOCK_RE.findall(mboostrs.agent.agent_guide(topic))
 
 
 def _requires(info):
@@ -105,9 +105,9 @@ def test_topic_example_runs(topic, k, requires, code):
 
 
 def test_no_guide_file_exceeds_the_size_limit():
-    files = {"SKILL.md": Path(mboostrs.agent_guide(path_only=True))}
+    files = {"SKILL.md": Path(mboostrs.agent.agent_guide(path_only=True))}
     for topic in TOPICS:
-        files[TOPICS[topic][0]] = Path(mboostrs.agent_guide(topic, path_only=True))
+        files[TOPICS[topic][0]] = Path(mboostrs.agent.agent_guide(topic, path_only=True))
     sizes = {name: len(path.read_text(encoding="utf-8")) for name, path in files.items()}
     too_long = {name: size for name, size in sizes.items() if size > GUIDE_LIMIT}
     assert not too_long, f"guide files over {GUIDE_LIMIT} characters: {too_long}"
@@ -117,24 +117,24 @@ def test_discover_topic_keeps_the_scale_documentation_within_the_limit():
     # The size guard can be met by deleting prose, so pin the fact the discover
     # topic must state: a spread model adds a `sigma` column to `predictions`.
     # The topic grew past GUIDE_LIMIT when `sigma` was documented (#589).
-    text = mboostrs.agent_guide("discover")
+    text = mboostrs.agent.agent_guide("discover")
     assert "`sigma`" in text, "the discover topic no longer documents `sigma`"
     assert len(text) <= GUIDE_LIMIT, f"discover topic is {len(text)} characters"
 
 
 def test_entry_point_stays_short_enough_to_read_whole():
-    size = len(mboostrs.agent_guide())
+    size = len(mboostrs.agent.agent_guide())
     assert size < ENTRY_LIMIT, f"SKILL.md is {size} characters; keep it under {ENTRY_LIMIT}"
 
 
 def test_install_skill_copies_skill_and_topics(tmp_path):
-    target = mboostrs.install_skill(tmp_path / "skills")
-    assert (target / "SKILL.md").read_text() == mboostrs.agent_guide()
+    target = mboostrs.agent.install_skill(tmp_path / "skills")
+    assert (target / "SKILL.md").read_text() == mboostrs.agent.agent_guide()
     for topic, (filename, _) in TOPICS.items():
-        assert (target / "topics" / filename).read_text() == mboostrs.agent_guide(topic)
+        assert (target / "topics" / filename).read_text() == mboostrs.agent.agent_guide(topic)
     with pytest.raises(FileExistsError, match="overwrite"):
-        mboostrs.install_skill(tmp_path / "skills")
-    assert mboostrs.install_skill(tmp_path / "skills", overwrite=True) == target
+        mboostrs.agent.install_skill(tmp_path / "skills")
+    assert mboostrs.agent.install_skill(tmp_path / "skills", overwrite=True) == target
 
 
 def test_command_line_guide_and_install(tmp_path):

@@ -8,7 +8,7 @@ Step 5 of the `causal` workflow: effects at each covariate pattern, with interva
 the R-learner. Pass `terms="smooth"` to get per-row intervals.
 
 ```
-fx = mb.effect_model(data, spec, terms="smooth")
+fx = mb.causal.effect_model(data, spec, terms="smooth")
 frame = fx.predict(new_rows, interval=True, level=0.95)
 ```
 
@@ -86,7 +86,7 @@ inside the overlap region. Outside it, the effect comes from extrapolation.
 and lists the other rows separately so they never fill the top group.
 
 ```
-ranking = mb.rank_by_effect(fx, new_rows, share=0.2, bounds=(0.02, 0.98))
+ranking = mb.causal.rank_by_effect(fx, new_rows, share=0.2, bounds=(0.02, 0.98))
 ranking.chosen          # positions in new_rows, best first
 ranking.outside         # positions outside the bounds, not ranked
 ranking.gain            # mean estimated effect of the chosen rows
@@ -149,19 +149,19 @@ a = rng.binomial(1, 1 / (1 + np.exp(-0.8 * x1))).astype(float)
 y = (1.5 + 0.8 * x1) * a + 2 * x1 + x2 + rng.normal(size=n)   # the effect rises with x1
 data = {"a": a, "y": y, "x1": x1, "x2": x2}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("x1", "x2"), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="treatment assignment", follow_up="one period",
     adjustment_rationale="x1 and x2 are measured before treatment and affect both treatment and outcome",
 )
-fx = mb.effect_model(data, spec, terms="smooth", modifiers=("x1",), folds=3, seed=1)
+fx = mb.causal.effect_model(data, spec, terms="smooth", modifiers=("x1",), folds=3, seed=1)
 frame = fx.predict({"x1": [-1.0, 0.0, 1.0], "x2": [0.0, 0.0, 0.0]},
                    interval=True, level=0.95)
 print(frame["estimate"].to_list())
 
 # Rank new rows by estimated effect, using only rows inside the overlap bounds.
 new_rows = {"x1": x1[:200], "x2": x2[:200]}
-ranking = mb.rank_by_effect(fx, new_rows, share=0.2, bounds=(0.02, 0.98))
+ranking = mb.causal.rank_by_effect(fx, new_rows, share=0.2, bounds=(0.02, 0.98))
 print(ranking.describe())
 ```

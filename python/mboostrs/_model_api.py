@@ -582,7 +582,7 @@ class ModelAPIMixin(WeightPolicyMixin):
     def llm_explain_prompt(self, **kwargs):
         """Render this fit as a prompt for a language model.
 
-        See :func:`mboostrs.llm_explain_prompt` for the arguments
+        See :func:`mboostrs.agent.llm_explain_prompt` for the arguments
         (``which``, ``top``, ``n_points``, ``dataset_description``, ``cv``,
         ``stabsel``, ``output``, ...).
         """
@@ -593,9 +593,9 @@ class ModelAPIMixin(WeightPolicyMixin):
     def llm_describe(self, **kwargs):
         """Send this fit's description to a language model and return the reply.
 
-        Makes a network request. See :func:`mboostrs.llm_describe` for the
+        Makes a network request. See :func:`mboostrs.agent.llm_describe` for the
         arguments (``llm``, ``base_url``, ``api_key``, ``client``, ``reasoning``,
-        plus everything :func:`mboostrs.llm_explain_prompt` takes).
+        plus everything :func:`mboostrs.agent.llm_explain_prompt` takes).
         """
         from mboostrs.explain import llm_describe
 

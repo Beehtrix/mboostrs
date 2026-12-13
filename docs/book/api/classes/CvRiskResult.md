@@ -1,6 +1,6 @@
 # `CvRiskResult`
 
-Defined in `mboostrs.cvrisk`; exported as `mboostrs.CvRiskResult`.
+Defined in `mboostrs.cvrisk`; exported as `mboostrs.results.CvRiskResult`.
 
 
 *Class*

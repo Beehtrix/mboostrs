@@ -1,6 +1,6 @@
 # `BLPProjection`
 
-Defined in `mboostrs.effect_modifiers`; exported as `mboostrs.BLPProjection`.
+Defined in `mboostrs.effect_modifiers`; exported as `mboostrs.causal.BLPProjection`.
 
 
 *Class*
@@ -25,7 +25,7 @@ covariates it was fit with: `predict(newdata)` returns the fitted value
 `a + sum_j b_j z_j(x)`, where `z_j` is a covariate standardized over the
 overlap region of the fit (or the dummy of a categorical level). Its values
 are estimated effects in outcome units at each row. Passing it to
-`mboostrs.rank_by_effect` ranks the rows inside the overlap region by
+`mboostrs.causal.rank_by_effect` ranks the rows inside the overlap region by
 this estimate.
 
 Source: [`python/mboostrs/effect_modifiers.py` lines 287-325](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L287-L325)

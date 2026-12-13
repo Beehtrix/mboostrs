@@ -12,7 +12,7 @@ import mboostrs.causal as causal
 
 
 def spec(covariates=("x1", "x2", "region")):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=tuple(covariates),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="the covariates are the common causes",
@@ -59,15 +59,15 @@ def test_winsorized_pseudo_outcome_clips_at_type_seven_quantiles():
 def test_unknown_learner_is_refused_with_the_choices_named():
     data = heavy_tailed(120, seed=1)
     with pytest.raises(ValueError, match="'r_winsorized' or 'r'"):
-        mb.effect_model(data, spec(), learner="dr")
+        mb.causal.effect_model(data, spec(), learner="dr")
 
 
 def test_default_clips_the_pseudo_outcome_and_r_keeps_it():
     data = heavy_tailed(400, seed=2)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        bounded = mb.effect_model(data, spec(), terms="smooth")
-        unbounded = mb.effect_model(data, spec(), terms="smooth", learner="r")
+        bounded = mb.causal.effect_model(data, spec(), terms="smooth")
+        unbounded = mb.causal.effect_model(data, spec(), terms="smooth", learner="r")
     assert bounded.diagnostics["learner"] == "r_winsorized"
     lower, upper = bounded.diagnostics["pseudo_bounds"]
     assert lower < upper
@@ -84,7 +84,7 @@ def test_effects_beyond_ten_outcome_iqrs_are_warned():
     # reaches hundreds of times the outcome's interquartile range.
     data = heavy_tailed(300, seed=3)
     with pytest.warns(UserWarning, match="times the interquartile range of the outcome"):
-        fx = mb.effect_model(data, spec(), terms="smooth")
+        fx = mb.causal.effect_model(data, spec(), terms="smooth")
     assert fx.diagnostics["effect_range"]["beyond_range"] is True
 
 
@@ -92,14 +92,14 @@ def test_the_warning_threshold_is_ten_times_the_outcome_iqr(monkeypatch):
     data = light_tailed(300, seed=4)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        fx = mb.effect_model(data, spec(), terms="smooth")
+        fx = mb.causal.effect_model(data, spec(), terms="smooth")
     assert not any("interquartile range" in str(w.message) for w in caught)
     assert fx.diagnostics["effect_range"]["beyond_range"] is False
     assert fx.diagnostics["effect_range"]["multiple"] == 10.0
     # The multiple is lowered so that the same fit now exceeds it.
     monkeypatch.setattr(causal, "_EFFECT_RANGE_MULTIPLE", 1e-3)
     with pytest.warns(UserWarning, match="times the interquartile range of the outcome"):
-        again = mb.effect_model(data, spec(), terms="smooth")
+        again = mb.causal.effect_model(data, spec(), terms="smooth")
     assert again.diagnostics["effect_range"]["beyond_range"] is True
 
 
@@ -107,7 +107,7 @@ def test_categorical_covariate_is_accepted_and_coded_the_same_for_new_rows():
     data = heavy_tailed(300, seed=5)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fx = mb.effect_model(data, spec(), terms="smooth")
+        fx = mb.causal.effect_model(data, spec(), terms="smooth")
     new = heavy_tailed(50, seed=6)
     tau = fx.predict(new)
     assert tau.shape == (50,)
@@ -120,7 +120,7 @@ def test_propensity_of_new_rows_is_a_probability_per_row():
     data = heavy_tailed(300, seed=7)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fx = mb.effect_model(data, spec(), terms="smooth")
+        fx = mb.causal.effect_model(data, spec(), terms="smooth")
     new = heavy_tailed(40, seed=8)
     e_new = fx.propensity(new)
     assert e_new.shape == (40,)
@@ -133,7 +133,7 @@ def test_propensity_names_a_missing_covariate():
     data = heavy_tailed(300, seed=9)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fx = mb.effect_model(data, spec(), terms="smooth")
+        fx = mb.causal.effect_model(data, spec(), terms="smooth")
     new = heavy_tailed(20, seed=10)
     del new["x2"]
     with pytest.raises(ValueError, match="'x2'"):
@@ -144,9 +144,9 @@ def test_rank_by_effect_takes_its_propensity_from_the_method():
     data = heavy_tailed(300, seed=11)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fx = mb.effect_model(data, spec(), terms="smooth")
+        fx = mb.causal.effect_model(data, spec(), terms="smooth")
     new = heavy_tailed(100, seed=12)
-    ranking = mb.rank_by_effect(fx, new, share=0.2)
+    ranking = mb.causal.rank_by_effect(fx, new, share=0.2)
     expected = fx.propensity(new)
     np.testing.assert_allclose([row["propensity"] for row in ranking.rows], expected)
     assert len(ranking.chosen) == 20

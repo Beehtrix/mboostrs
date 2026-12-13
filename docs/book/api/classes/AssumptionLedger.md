@@ -1,6 +1,6 @@
 # `AssumptionLedger`
 
-Defined in `mboostrs.modeler`; exported as `mboostrs.AssumptionLedger`.
+Defined in `mboostrs.modeler`; exported as `mboostrs.agent.AssumptionLedger`.
 
 
 *Class*

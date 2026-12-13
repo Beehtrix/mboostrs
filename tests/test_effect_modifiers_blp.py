@@ -19,7 +19,7 @@ effect_modifiers = partial(_effect_modifiers, gate=False)
 
 
 def spec(covariates=("x1", "x2", "x3")):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=tuple(covariates),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="the covariates are the common causes",
@@ -188,7 +188,7 @@ def test_projection_predicts_the_fitted_effect_and_ranks_within_overlap():
     assert np.corrcoef(pred, tau)[0, 1] > 0.8
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        ranking = mb.rank_by_effect(proj, data.drop("a"), share=0.2, propensity=e,
+        ranking = mb.causal.rank_by_effect(proj, data.drop("a"), share=0.2, propensity=e,
                                     bounds=(0.02, 0.98))
     chosen = np.asarray(ranking.chosen)
     assert chosen.size == round(0.2 * len(e))
@@ -200,7 +200,7 @@ def test_rank_by_effect_on_a_projection_needs_propensity():
     result, data, _, _ = synthetic(n=600)
     proj = effect_modifiers(result, data.drop("a")).projection("all")
     with pytest.raises(ValueError, match="needs propensity"):
-        mb.rank_by_effect(proj, data.drop("a"))
+        mb.causal.rank_by_effect(proj, data.drop("a"))
 
 
 def test_passing_projection_uses_only_the_covariates_that_pass():

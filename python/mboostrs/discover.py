@@ -552,7 +552,7 @@ def discover(data, response: str, *, newdata=None, calibration=None, family=None
              extrapolation: str = "warn", unseen_levels: str = "error") -> DiscoveryResult:
     """Run the rule-driven analysis of ``response`` on ``data``.
 
-    Workflow, pitfalls and worked analyses: ``mboostrs.agent_guide()``, or
+    Workflow, pitfalls and worked analyses: ``mboostrs.agent.agent_guide()``, or
     ``python -m mboostrs guide index`` from a shell. After a fit, run
     ``mboostrs.reference_gap`` to measure what a flexible model still gains.
 

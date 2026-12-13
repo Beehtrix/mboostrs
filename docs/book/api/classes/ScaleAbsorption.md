@@ -1,6 +1,6 @@
 # `ScaleAbsorption`
 
-Defined in `mboostrs.absorption`; exported as `mboostrs.ScaleAbsorption`.
+Defined in `mboostrs.absorption`; exported as `mboostrs.results.ScaleAbsorption`.
 
 
 *Class*

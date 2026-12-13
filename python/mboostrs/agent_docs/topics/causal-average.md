@@ -152,14 +152,14 @@ y = 1.5 * a + 2 * x1 + x2 + rng.normal(size=n)
 y = np.where(rng.uniform(size=n) > 0.15, y, np.nan)   # 15% of outcomes missing
 data = {"a": a, "y": y, "x1": x1, "x2": x2}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("x1", "x2"), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="treatment assignment", follow_up="one period",
     adjustment_rationale="x1 and x2 are measured before treatment and affect both treatment and outcome",
 )
 # Missing outcomes need outcome_missing="ipw"; without it they are refused.
-res = mb.aipw(data, spec, folds=4, mstop=150, tune=False, seed=1,
+res = mb.causal.aipw(data, spec, folds=4, mstop=150, tune=False, seed=1,
               outcome_missing="ipw")
 print(res.estimate, res.interval)
 print(res.describe())

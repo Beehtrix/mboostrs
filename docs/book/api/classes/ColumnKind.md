@@ -1,6 +1,6 @@
 # `ColumnKind`
 
-Defined in `mboostrs.terms`; exported as `mboostrs.ColumnKind`.
+Defined in `mboostrs.terms`; exported as `mboostrs.results.ColumnKind`.
 
 
 *Class*

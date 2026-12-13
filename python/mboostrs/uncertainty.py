@@ -6,8 +6,8 @@ uncertainty and irreducible (aleatoric / noise) uncertainty:
     std**2 == epistemic**2 + aleatoric**2
     epistemic_share == epistemic**2 / std**2
 
-Works across penalized REML refits (:class:`~mboostrs.GamRefit`,
-:class:`~mboostrs.GamlssRefit`), direct :func:`~mboostrs.gam` /
+Works across penalized REML refits (:class:`~mboostrs.results.GamRefit`,
+:class:`~mboostrs.results.GamlssRefit`), direct :func:`~mboostrs.gam` /
 :func:`~mboostrs.gamlss` fits (including ``brad`` Matérn-3/2 radial GP bases),
 and staged / automatic models (:class:`~mboostrs.StagedBoostModel`).
 """
@@ -671,7 +671,7 @@ def gam_refit_predict_uncertainty(
     extrapolation: str = "warn",
     output: str = "auto",
 ) -> Any:
-    """Epistemic vs. aleatoric uncertainty decomposition for :class:`~mboostrs.GamRefit`."""
+    """Epistemic vs. aleatoric uncertainty decomposition for :class:`~mboostrs.results.GamRefit`."""
     from mboostrs._output import output_frame
     from mboostrs.selection import _apply_range_policy, _outside_mask, _range_rows
 
@@ -795,7 +795,7 @@ def gamlss_refit_predict_uncertainty(
     extrapolation: str = "warn",
     output: str = "auto",
 ) -> Any:
-    """Epistemic vs. aleatoric decomposition for :class:`~mboostrs.GamlssRefit`.
+    """Epistemic vs. aleatoric decomposition for :class:`~mboostrs.results.GamlssRefit`.
 
     Uses exact Laplace posterior draws from ``refit.draws(...)`` so both
     location uncertainty and scale/shape parameter uncertainty propagate via the

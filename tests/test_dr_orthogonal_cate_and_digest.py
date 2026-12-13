@@ -37,8 +37,8 @@ def _joint_dgp(n: int, seed: int):
     return {"t": t, "y": y, "x0": x0, "x1": x1, "x2": x2}, tau
 
 
-def _spec(estimand: str = "ate") -> mb.CausalSpec:
-    return mb.CausalSpec(
+def _spec(estimand: str = "ate") -> mb.causal.CausalSpec:
+    return mb.causal.CausalSpec(
         treatment="t",
         outcome="y",
         covariates=("x0", "x1", "x2"),
@@ -60,7 +60,7 @@ def test_smooth_dr_orthogonal_monte_carlo_coverage_90():
             train, _ = _smooth_dgp(800, seed=1000 + rep)
             test, tau_test = _smooth_dgp(100, seed=2000 + rep)
             test_x = {k: test[k] for k in ("x0", "x1", "x2")}
-            fx = mb.effect_model(
+            fx = mb.causal.effect_model(
                 train, spec, terms="smooth", folds=5, seed=rep,
                 interval_method="dr_orthogonal",
             )
@@ -85,8 +85,8 @@ def test_dr_orthogonal_with_aipw_nuisance_uses_kennedy_dr_pseudo_outcome():
             train, _ = _smooth_dgp(800, seed=3000 + rep)
             test, tau_test = _smooth_dgp(150, seed=4000 + rep)
             test_x = {k: test[k] for k in ("x0", "x1", "x2")}
-            nuis = mb.aipw(train, spec, folds=5, seed=rep, smooth=True, tune=False, mstop=100)
-            fx = mb.effect_model(
+            nuis = mb.causal.aipw(train, spec, folds=5, seed=rep, smooth=True, tune=False, mstop=100)
+            fx = mb.causal.effect_model(
                 train, spec, nuisance=nuis, terms="smooth", seed=rep,
                 interval_method="dr_orthogonal",
             )
@@ -111,7 +111,7 @@ def test_joint_and_stumps_dr_orthogonal_intervals_cover_interactive_cate():
             train, _ = _joint_dgp(1200, seed=5000 + rep)
             test, tau_test = _joint_dgp(250, seed=6000 + rep)
             test_x = {k: test[k] for k in ("x0", "x1", "x2")}
-            fx = mb.effect_model(
+            fx = mb.causal.effect_model(
                 train, spec, terms="joint", folds=5, seed=rep,
                 interval_method="dr_orthogonal",
             )
@@ -130,7 +130,7 @@ def test_joint_and_stumps_dr_orthogonal_intervals_cover_interactive_cate():
     train_s, _ = _joint_dgp(600, seed=7001)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        fx_stumps = mb.effect_model(
+        fx_stumps = mb.causal.effect_model(
             train_s, spec, terms="stumps", folds=4, seed=1,
             interval_method="dr_orthogonal",
         )
@@ -159,8 +159,8 @@ def test_estimand_ato_and_thin_overlap_companion():
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        res_ato = mb.aipw(data, spec_ato, folds=4, smooth=True, tune=False, mstop=80, seed=3)
-        res_ate = mb.aipw(data, spec_ate, folds=4, smooth=True, tune=False, mstop=80, seed=3)
+        res_ato = mb.causal.aipw(data, spec_ato, folds=4, smooth=True, tune=False, mstop=80, seed=3)
+        res_ate = mb.causal.aipw(data, spec_ate, folds=4, smooth=True, tune=False, mstop=80, seed=3)
 
     assert res_ato.diagnostics["target"] == "overlap"
     assert res_ato.diagnostics["propensity_clip_applied"] is None
@@ -181,7 +181,7 @@ def test_estimand_ato_and_thin_overlap_companion():
     healthy_data, _ = _smooth_dgp(600, seed=88)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        res_healthy = mb.aipw(healthy_data, spec_ate, folds=3, tune=False, mstop=40, seed=1)
+        res_healthy = mb.causal.aipw(healthy_data, spec_ate, folds=3, tune=False, mstop=40, seed=1)
     assert res_healthy.ato_companion is None
 
 

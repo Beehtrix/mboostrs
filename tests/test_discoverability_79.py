@@ -89,7 +89,7 @@ def full_results():
                        control=ctrl)
     lss = mb.glmboostLSS("y ~ x1", data, families=mb.GaussianLSS(),
                          control=mb.boost_control(40, 0.1))
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"), estimand="ate",
         target_population="sample", unit="person", time_zero="assignment",
         follow_up="one year", adjustment_rationale="x1 and x2 precede a",
@@ -97,7 +97,7 @@ def full_results():
     cvr = glm.cvrisk(type="kfold", B=3, seed=1, parallel=False)
     return {
         "AicResult": glm.aic(),
-        "AIPWResult": mb.aipw(data, spec, folds=3, mstop=30, tune=False),
+        "AIPWResult": mb.causal.aipw(data, spec, folds=3, mstop=30, tune=False),
         "ALE1DResult": mb.accumulated_local_effect(glm, data, "x1", bins=4),
         "ContrastResult": mb.prediction_contrast(glm, data, "x1",
                                                  reference=-1.0, alternative=1.0),
@@ -120,7 +120,7 @@ def full_results():
                                                    seed=0),
         "SameFamilyGap": mb.same_family_gap(glm),
         "FoldScheme": mb.loo_folds(10),
-        "IVResult": mb.iv_effect(
+        "IVResult": mb.causal.iv_effect(
             dict(data, z=data["a"] + np.random.default_rng(0).normal(size=n)),
             spec, "z", folds=3, tune=False, mstop=40),
     }
@@ -135,7 +135,7 @@ def _zero_rows(name, full):
     if name == "AicResult":
         return dataclasses.replace(full, aic=full.aic[:0], df=full.df[:0], mstop=0)
     if name == "CvRiskResult":
-        return mb.CvRiskResult(
+        return mb.results.CvRiskResult(
             risk_matrix=full.risk_matrix[:0], aggregate=full.aggregate,
             grid=full.grid, optimal_mstop=full.optimal_mstop,
             fold_type=full.fold_type, provenance=full.provenance,
@@ -223,10 +223,10 @@ def test_one_row_table_keeps_its_columns_when_comparison_is_unavailable(full_res
 
 def _result_classes_with_to_frame():
     found = set()
-    for attr in dir(mb):
-        if attr == "plot":  # loads the plotting module; not a result class
+    # The top level and the agent, causal and results submodules.
+    for attr, obj in mb._public_api().items():
+        if attr == "plot":  # the plotting module; not a result class
             continue
-        obj = getattr(mb, attr)
         if isinstance(obj, type) and callable(getattr(obj, "to_frame", None)):
             found.add(obj.__name__)
     return found

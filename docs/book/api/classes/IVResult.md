@@ -1,6 +1,6 @@
 # `IVResult`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.IVResult`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.IVResult`.
 
 
 *Class*
@@ -34,7 +34,7 @@ IVResult(
 
 A cross-fitted instrumental-variable estimate, its interval and its first-stage diagnostics.
 
-Source: [`python/mboostrs/causal.py` lines 6153-6258](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6153-L6258)
+Source: [`python/mboostrs/causal.py` lines 6156-6261](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6156-L6261)
 
 ## Members
 
@@ -55,7 +55,7 @@ IVResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the per-row residuals and influence values only on request.
 
-Source: [`python/mboostrs/causal.py` lines 6197-6205](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6197-L6205)
+Source: [`python/mboostrs/causal.py` lines 6200-6208](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6200-L6208)
 
 (ivresult-to_frame)=
 ## `IVResult.to_frame`
@@ -68,7 +68,7 @@ IVResult.to_frame(output='auto')
 
 One row per observation: its fold, its three residuals and its influence value.
 
-Source: [`python/mboostrs/causal.py` lines 6207-6219](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6207-L6219)
+Source: [`python/mboostrs/causal.py` lines 6210-6222](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6210-L6222)
 
 (ivresult-describe)=
 ## `IVResult.describe`
@@ -81,4 +81,4 @@ IVResult.describe() -> str
 
 The estimand, the estimate with its interval, the first stage and the assumptions.
 
-Source: [`python/mboostrs/causal.py` lines 6221-6258](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6221-L6258)
+Source: [`python/mboostrs/causal.py` lines 6224-6261](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6224-L6261)

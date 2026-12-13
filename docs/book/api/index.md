@@ -1,6 +1,6 @@
 # Python API manual
 
-One page per public function and class exported by `mboostrs`, generated from the installed package by `tools/generate_api_manual.py`. Each page gives the live signature, the parameters, return value and errors from the docstring, and a link to the source lines. Class pages document every public method and property. The task-oriented [API reference](../appendix/api_reference.ipynb) groups the same names by purpose.
+One page per public function and class exported by `mboostrs` and its `agent`, `causal` and `results` submodules, generated from the installed package by `tools/generate_api_manual.py`. Each page gives the live signature, the parameters, return value and errors from the docstring, and a link to the source lines. Class pages document every public method and property. The task-oriented [API reference](../appendix/api_reference.ipynb) groups the same names by purpose.
 
 Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](functions/glmboost.md), [`GAMBoostModel.predict`](classes/GAMBoostModel.md#gamboostmodel-predict), [`LSSModel.predict`](classes/LSSModel.md#lssmodel-predict), [`CvRiskResult`](classes/CvRiskResult.md), [`FoldScheme`](classes/FoldScheme.md).
 
@@ -11,9 +11,9 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`accumulated_local_effect`](functions/accumulated_local_effect.md) | Estimate a centered univariate accumulated local effect. |
 | [`acf_residuals`](functions/acf_residuals.md) | Compute residual autocorrelation and autocorrelation of selected powers. |
 | [`adaptive_conformal_stream`](functions/adaptive_conformal_stream.md) | Online Adaptive Conformal Inference (Gibbs & Candès, 2021). |
-| [`agent_guide`](functions/agent_guide.md) | Return the agent skill text, a topic section, or a file path. |
-| [`aipw`](functions/aipw.md) | Cross-fitted augmented inverse-probability estimate for binary treatment. |
-| [`api_card`](functions/api_card.md) | A bounded card for one function, method or class. |
+| [`agent.agent_guide`](functions/agent_guide.md) | Return the agent skill text, a topic section, or a file path. |
+| [`causal.aipw`](functions/aipw.md) | Cross-fitted augmented inverse-probability estimate for binary treatment. |
+| [`agent.api_card`](functions/api_card.md) | A bounded card for one function, method or class. |
 | [`autofit`](functions/autofit.md) | Automatically discover structure, select family, and fit a CV-gated :class:`StagedBoostModel`. |
 | [`average_elasticity`](functions/average_elasticity.md) | Average a finite elasticity or semi-elasticity of response prediction. |
 | [`average_marginal_effect`](functions/average_marginal_effect.md) | Average row-specific finite derivatives of the full fitted prediction. |
@@ -22,10 +22,10 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`build_info`](functions/build_info.md) | Return immutable compile-time identity for the loaded Rust extension. |
 | [`calibration_frame`](functions/calibration_frame.md) | Compare observed and fitted means within bins. |
 | [`capabilities`](functions/capabilities.md) | Return family, learner, and Python-method capability tables. |
-| [`causal_trap_report`](functions/causal_trap_report.md) | Check a declared causal design against the data before estimating it. |
+| [`causal.causal_trap_report`](functions/causal_trap_report.md) | Check a declared causal design against the data before estimating it. |
 | [`centile_fan_data`](functions/centile_fan_data.md) | Observed responses and fitted centiles ordered by one numeric covariate. |
 | [`check_declarations`](functions/check_declarations.md) | Test each declaration of a specification against the data. |
-| [`ci_test`](functions/ci_test.md) | Test whether ``x`` and ``y`` are independent given ``given``. |
+| [`causal.ci_test`](functions/ci_test.md) | Test whether ``x`` and ``y`` are independent given ``given``. |
 | [`classify_columns`](functions/classify_columns.md) | Describe each predictor and name the learner suggested for it. |
 | [`cluster_residual_check`](functions/cluster_residual_check.md) | Measure the share of response-residual variance between clusters. |
 | [`coef_all`](functions/coef_all.md) | Return one coefficient row per learner, boosting step and component. |
@@ -36,8 +36,8 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`compare_summaries`](functions/compare_summaries.md) | Put several fitted models side by side as one :class:`Summary`. |
 | [`compare_to_r`](functions/compare_to_r.md) | Compare a mboostrs fit against R mboost. |
 | [`conformal_interval`](functions/conformal_interval.md) | Distribution-free prediction intervals for a fitted standard model. |
-| [`confounding_benchmark`](functions/confounding_benchmark.md) | Benchmark sensitivity by omitting one measured covariate at a time. |
-| [`confounding_sensitivity`](functions/confounding_sensitivity.md) | Bias grid for one omitted baseline confounder under an additive model. |
+| [`causal.confounding_benchmark`](functions/confounding_benchmark.md) | Benchmark sensitivity by omitting one measured covariate at a time. |
+| [`causal.confounding_sensitivity`](functions/confounding_sensitivity.md) | Bias grid for one omitted baseline confounder under an additive model. |
 | [`coverage`](functions/coverage.md) | Compute empirical coverage of prediction intervals. |
 | [`cv_risk`](functions/cv_risk.md) | Out-of-fold risk of a right-hand side. |
 | [`cv_weights`](functions/cv_weights.md) | Generate cross-validation fold weights. |
@@ -52,9 +52,9 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`discover`](functions/discover.md) | Run the rule-driven analysis of ``response`` on ``data``. |
 | [`distributional_contrast`](functions/distributional_contrast.md) | Contrast a fitted LSS mean, quantile, or exceedance probability. |
 | [`dump_result_json`](functions/dump_result_json.md) | Serialize a result dictionary or JSON data with reversible nonfinite values. |
-| [`effect_model`](functions/effect_model.md) | Estimate the conditional average treatment effect ``tau(x)``. |
-| [`effect_modifiers`](functions/effect_modifiers.md) | Test whether the effect changes along each covariate, using the AIPW scores. |
-| [`elicit_causal_spec`](functions/elicit_causal_spec.md) | Interview a judgment layer for a causal design and validate it. |
+| [`causal.effect_model`](functions/effect_model.md) | Estimate the conditional average treatment effect ``tau(x)``. |
+| [`causal.effect_modifiers`](functions/effect_modifiers.md) | Test whether the effect changes along each covariate, using the AIPW scores. |
+| [`agent.elicit_causal_spec`](functions/elicit_causal_spec.md) | Interview a judgment layer for a causal design and validate it. |
 | [`equivalence_sets`](functions/equivalence_sets.md) | Learners whose design spaces overlap at or above ``threshold``. |
 | [`estimate_cost`](functions/estimate_cost.md) | Count the fits of a call and time one fit, without running the call. |
 | [`evaluate_distribution`](functions/evaluate_distribution.md) | Evaluate a fitted scalar-response LSS distribution on supplied data. |
@@ -80,25 +80,25 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`imputation_diagnostics`](functions/imputation_diagnostics.md) | Report the R-squared of each model-based predictor fill, by column. |
 | [`influence_check`](functions/influence_check.md) | Use leverage and deletion refits to assess changes associated with individual rows. |
 | [`insights`](functions/insights.md) | Run screen -> fit -> diagnose -> propose; return ranked findings. |
-| [`install_skill`](functions/install_skill.md) | Copy the skill, its topics and examples to ``dest/analyzing-data-with-mboostrs/``. |
+| [`agent.install_skill`](functions/install_skill.md) | Copy the skill, its topics and examples to ``dest/analyzing-data-with-mboostrs/``. |
 | [`interval_metrics`](functions/interval_metrics.md) | Weighted coverage, width, and proper central-interval score. |
 | [`ipc_weights`](functions/ipc_weights.md) | Inverse probability of censoring weights (mboost ``IPCweights``). |
-| [`iv_effect`](functions/iv_effect.md) | Cross-fitted partially linear instrumental-variable estimate for a binary treatment. |
+| [`causal.iv_effect`](functions/iv_effect.md) | Cross-fitted partially linear instrumental-variable estimate for a binary treatment. |
 | [`known_group_folds`](functions/known_group_folds.md) | K-fold splits in which every held-out row has a group-mate in training. |
 | [`label_evidence`](functions/label_evidence.md) | Read a whole-number column against the response; see `LabelEvidence`. |
 | [`learner_capabilities`](functions/learner_capabilities.md) | Return base-learner support and evidence rows for both frontends. |
 | [`learner_design`](functions/learner_design.md) | Build a reusable design and penalty for one base-learner term. |
-| [`llm_describe`](functions/llm_describe.md) | Send the model's description to a language model and return the reply. |
-| [`llm_explain_prompt`](functions/llm_explain_prompt.md) | Render a fitted model as a prompt for a language model. |
+| [`agent.llm_describe`](functions/llm_describe.md) | Send the model's description to a language model and return the reply. |
+| [`agent.llm_explain_prompt`](functions/llm_explain_prompt.md) | Render a fitted model as a prompt for a language model. |
 | [`load_model`](functions/load_model.md) | Read a model artifact written by :func:`save_model`. |
 | [`load_result_json`](functions/load_result_json.md) | Decode a :func:`dump_result_json` document into plain Python result data. |
 | [`loo_folds`](functions/loo_folds.md) | Leave-one-out: fold ``i`` holds out row ``i`` alone (``n`` folds). |
 | [`make_grid`](functions/make_grid.md) | Build a per-parameter ``mstop`` grid for distributional cross-validation. |
 | [`make_grid_lss`](functions/make_grid_lss.md) | Per-parameter 1-D mstop grid, mirroring gamboostLSS::make.grid's marginal |
 | [`method_capabilities`](functions/method_capabilities.md) | Return public method support for ``frontend='python'`` or ``'r'``. |
-| [`negative_control`](functions/negative_control.md) | Estimate a prespecified negative-control exposure or outcome effect. |
+| [`causal.negative_control`](functions/negative_control.md) | Estimate a prespecified negative-control exposure or outcome effect. |
 | [`outlier_frame`](functions/outlier_frame.md) | Observations ranked by absolute residual, largest first. |
-| [`overlap_report`](functions/overlap_report.md) | Summarize where the estimated propensity leaves the overlap bounds. |
+| [`causal.overlap_report`](functions/overlap_report.md) | Summarize where the estimated propensity leaves the overlap bounds. |
 | [`pair_term_for`](functions/pair_term_for.md) | The learner that carries an interaction between two columns. |
 | [`parse_formula`](functions/parse_formula.md) | Split a linear formula into its response and predictor names. |
 | [`parse_gamboost_formula`](functions/parse_gamboost_formula.md) | Parse an additive formula into its response and learner objects. |
@@ -113,7 +113,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`quantile_boost`](functions/quantile_boost.md) | Simultaneously CV-tune and fit multiple conditional quantile models in one Rust pass. |
 | [`quantile_residuals`](functions/quantile_residuals.md) | Randomized quantile residuals. |
 | [`r_squared`](functions/r_squared.md) | Generalized R-squared for a distributional model, as ``gamlss::Rsq``. |
-| [`rank_by_effect`](functions/rank_by_effect.md) | Rank new rows by estimated effect, using only rows with overlap. |
+| [`causal.rank_by_effect`](functions/rank_by_effect.md) | Rank new rows by estimated effect, using only rows with overlap. |
 | [`rearrange_quantiles`](functions/rearrange_quantiles.md) | Predict several quantile or expectile fits and sort each row across levels. |
 | [`reference_gap`](functions/reference_gap.md) | Compare a specification with a tree reference and rank candidate revisions. |
 | [`repeated_kfold_folds`](functions/repeated_kfold_folds.md) | ``repeats`` independent k-fold partitions, side by side. |
@@ -151,18 +151,18 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 
 | Name | Summary |
 |---|---|
-| [`AIPWResult`](classes/AIPWResult.md) | Cross-fitted AIPW estimate with reconstructible row contributions. |
-| [`ALE1DResult`](classes/ALE1DResult.md) | A centered univariate accumulated-local-effect curve and its support. |
+| [`causal.AIPWResult`](classes/AIPWResult.md) | Cross-fitted AIPW estimate with reconstructible row contributions. |
+| [`results.ALE1DResult`](classes/ALE1DResult.md) | A centered univariate accumulated-local-effect curve and its support. |
 | [`AUC`](classes/AUC.md) | Smoothed 1 - AUC ranking loss (mboost::AUC()). |
 | [`AdaExp`](classes/AdaExp.md) | Exponential loss, ``exp(-(2y - 1) f)`` — the AdaBoost loss. |
-| [`AdaptiveConformalStream`](classes/AdaptiveConformalStream.md) | Online Adaptive Conformal Inference stream (Gibbs & Candès, 2021). |
-| [`AicResult`](classes/AicResult.md) | An information-criterion path: the value at each iteration, the |
-| [`Assumption`](classes/Assumption.md) | One causal statement with its provenance, never inferred from data. |
-| [`AssumptionLedger`](classes/AssumptionLedger.md) | The causal statements a run depends on, tagged by who vouched for them. |
+| [`results.AdaptiveConformalStream`](classes/AdaptiveConformalStream.md) | Online Adaptive Conformal Inference stream (Gibbs & Candès, 2021). |
+| [`results.AicResult`](classes/AicResult.md) | An information-criterion path: the value at each iteration, the |
+| [`agent.Assumption`](classes/Assumption.md) | One causal statement with its provenance, never inferred from data. |
+| [`agent.AssumptionLedger`](classes/AssumptionLedger.md) | The causal statements a run depends on, tagged by who vouched for them. |
 | [`BCCGLSS`](classes/BCCGLSS.md) | Box-Cox-Cole-Green family: ``mu`` (log link, median), ``sigma`` |
 | [`BCPELSS`](classes/BCPELSS.md) | Box-Cox power-exponential family with four fitted parameters. |
 | [`BCTLSS`](classes/BCTLSS.md) | Box-Cox t family with ``mu``, ``sigma``, ``nu``, and ``tau``. |
-| [`BLPProjection`](classes/BLPProjection.md) | A linear projection of the effect on covariates, usable as a ranking source. |
+| [`causal.BLPProjection`](classes/BLPProjection.md) | A linear projection of the effect on covariates, usable as a ranking source. |
 | [`Bbs`](classes/Bbs.md) | Penalized B-spline (P-spline) base-learner (R `bbs`). |
 | [`Bconstrained`](classes/Bconstrained.md) | Constrained P-spline base-learner (R `bconstrained`). |
 | [`BetaLSS`](classes/BetaLSS.md) | Beta location-precision family: ``mu`` (logit link, mean in (0,1)), |
@@ -179,43 +179,43 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`Bspatial`](classes/Bspatial.md) | Tensor-product P-spline base-learner (R `bspatial`). |
 | [`Btree`](classes/Btree.md) | Tree base-learner (R `btree`). Fits decision stumps by default. |
 | [`Buser`](classes/Buser.md) | User-supplied base-learner (R `buser`). |
-| [`CITest`](classes/CITest.md) | A test of ``x`` independent of ``y`` given the columns in ``given``. |
-| [`CapacitySelection`](classes/CapacitySelection.md) | The capacity ladder :func:`select_capacity` measured, and what it kept. |
-| [`CausalDraft`](classes/CausalDraft.md) | A proposed causal design: a spec a person has not yet confirmed. |
-| [`CausalSpec`](classes/CausalSpec.md) | A binary-treatment causal question and its adjustment design. |
+| [`causal.CITest`](classes/CITest.md) | A test of ``x`` independent of ``y`` given the columns in ``given``. |
+| [`results.CapacitySelection`](classes/CapacitySelection.md) | The capacity ladder :func:`select_capacity` measured, and what it kept. |
+| [`agent.CausalDraft`](classes/CausalDraft.md) | A proposed causal design: a spec a person has not yet confirmed. |
+| [`causal.CausalSpec`](classes/CausalSpec.md) | A binary-treatment causal question and its adjustment design. |
 | [`Cindex`](classes/Cindex.md) | Uno's IPCW-weighted concordance ("C-index") loss (mboost::Cindex()). |
-| [`ColumnKind`](classes/ColumnKind.md) | What a column looks like, the learner that follows, and what else it |
-| [`CompareReport`](classes/CompareReport.md) | Structured comparison report between Python and R. |
+| [`results.ColumnKind`](classes/ColumnKind.md) | What a column looks like, the learner that follows, and what else it |
+| [`results.CompareReport`](classes/CompareReport.md) | Structured comparison report between Python and R. |
 | [`CompareSpec`](classes/CompareSpec.md) | Specification for a single model comparison. |
-| [`ConformalInterval`](classes/ConformalInterval.md) | Prediction intervals with their calibration evidence attached. |
+| [`results.ConformalInterval`](classes/ConformalInterval.md) | Prediction intervals with their calibration evidence attached. |
 | [`ConformalReliabilityWarning`](classes/ConformalReliabilityWarning.md) | Warning emitted when conformal reliability diagnostics detect risk to coverage. |
-| [`ContrastResult`](classes/ContrastResult.md) | A standardized full-model prediction contrast and its row contributions. |
+| [`results.ContrastResult`](classes/ContrastResult.md) | A standardized full-model prediction contrast and its row contributions. |
 | [`CoxPH`](classes/CoxPH.md) | Cox partial likelihood for right-censored survival data. |
-| [`CvReport`](classes/CvReport.md) | Summary of a cross-validation run for standard and distributional models. |
-| [`CvRiskResult`](classes/CvRiskResult.md) | Cross-validated risk along the boosting path. |
-| [`DeclarationCheck`](classes/DeclarationCheck.md) | The test of one declaration against the fit. |
-| [`Deselection`](classes/Deselection.md) | The terms :func:`deselect` kept and dropped, and the refitted model. |
+| [`results.CvReport`](classes/CvReport.md) | Summary of a cross-validation run for standard and distributional models. |
+| [`results.CvRiskResult`](classes/CvRiskResult.md) | Cross-validated risk along the boosting path. |
+| [`results.DeclarationCheck`](classes/DeclarationCheck.md) | The test of one declaration against the fit. |
+| [`results.Deselection`](classes/Deselection.md) | The terms :func:`deselect` kept and dropped, and the refitted model. |
 | [`DirichletLSS`](classes/DirichletLSS.md) | Dirichlet family for compositional responses: ``K`` concentration |
-| [`DiscontinuityHit`](classes/DiscontinuityHit.md) | One evaluated boundary from :func:`screen_discontinuities`. |
-| [`DiscoveryResult`](classes/DiscoveryResult.md) | What :func:`discover` found, with the decisions that produced it. |
-| [`DistributionEvaluationResult`](classes/DistributionEvaluationResult.md) | Row-level distribution scores and aggregate predictive diagnostics. |
-| [`EffectContrast`](classes/EffectContrast.md) | The average change in a linear predictor when covariates move, with its interval. |
-| [`EffectModel`](classes/EffectModel.md) | A conditional average treatment effect ``tau(x)``, fitted by the |
-| [`EffectModifiers`](classes/EffectModifiers.md) | Per-covariate tests of effect modification, with a joint projection. |
-| [`ElasticityResult`](classes/ElasticityResult.md) | Average and row-specific finite log-response derivatives. |
+| [`results.DiscontinuityHit`](classes/DiscontinuityHit.md) | One evaluated boundary from :func:`screen_discontinuities`. |
+| [`results.DiscoveryResult`](classes/DiscoveryResult.md) | What :func:`discover` found, with the decisions that produced it. |
+| [`results.DistributionEvaluationResult`](classes/DistributionEvaluationResult.md) | Row-level distribution scores and aggregate predictive diagnostics. |
+| [`results.EffectContrast`](classes/EffectContrast.md) | The average change in a linear predictor when covariates move, with its interval. |
+| [`causal.EffectModel`](classes/EffectModel.md) | A conditional average treatment effect ``tau(x)``, fitted by the |
+| [`causal.EffectModifiers`](classes/EffectModifiers.md) | Per-covariate tests of effect modification, with a joint projection. |
+| [`results.ElasticityResult`](classes/ElasticityResult.md) | Average and row-specific finite log-response derivatives. |
 | [`EmpiricalCopulaWarp`](classes/EmpiricalCopulaWarp.md) | Invertible empirical rank-Gaussian target warp (``y <-> z``). |
-| [`EquivalenceSets`](classes/EquivalenceSets.md) | Groups of learners whose design spaces overlap at or above a threshold. |
-| [`EvaluationResult`](classes/EvaluationResult.md) | Held-out predictions, scoring semantics and provenance for one specification. |
-| [`ExecutionReport`](classes/ExecutionReport.md) | Versioned summary of the numerical route used by a fitted model. |
+| [`results.EquivalenceSets`](classes/EquivalenceSets.md) | Groups of learners whose design spaces overlap at or above a threshold. |
+| [`results.EvaluationResult`](classes/EvaluationResult.md) | Held-out predictions, scoring semantics and provenance for one specification. |
+| [`results.ExecutionReport`](classes/ExecutionReport.md) | Versioned summary of the numerical route used by a fitted model. |
 | [`Expectile`](classes/Expectile.md) | Asymmetric squared error loss for expectile regression. |
-| [`FamilySelectionEvidence`](classes/FamilySelectionEvidence.md) | Audit record of automatic family selection inside :func:`autofit`. |
-| [`Finding`](classes/Finding.md) | One thing the discovery pipeline found, and what to do about it. |
-| [`FittedStage`](classes/FittedStage.md) | Immutable record of one completed (kept or skipped) boosting stage. |
+| [`results.FamilySelectionEvidence`](classes/FamilySelectionEvidence.md) | Audit record of automatic family selection inside :func:`autofit`. |
+| [`results.Finding`](classes/Finding.md) | One thing the discovery pipeline found, and what to do about it. |
+| [`results.FittedStage`](classes/FittedStage.md) | Immutable record of one completed (kept or skipped) boosting stage. |
 | [`FoldScheme`](classes/FoldScheme.md) | An ``(n, B)`` in-bag weight matrix, and what it means. |
 | [`GAMBoostModel`](classes/GAMBoostModel.md) | Fitted generalized additive boosting model. |
 | [`GLMBoostModel`](classes/GLMBoostModel.md) | Fitted gradient boosting model with one linear learner per design column. |
-| [`GamRefit`](classes/GamRefit.md) | A jointly penalized refit of a set of terms, with Bayesian intervals. |
-| [`GamlssRefit`](classes/GamlssRefit.md) | A penalized refit of a distributional model's terms, all parameters |
+| [`results.GamRefit`](classes/GamRefit.md) | A jointly penalized refit of a set of terms, with Bayesian intervals. |
+| [`results.GamlssRefit`](classes/GamlssRefit.md) | A penalized refit of a distributional model's terms, all parameters |
 | [`GammaLSS`](classes/GammaLSS.md) | Gamma location-shape family: ``mu`` (log link, mean), ``sigma`` (log link, |
 | [`GammaReg`](classes/GammaReg.md) | Gamma log-likelihood with a log link, for a positive continuous response. |
 | [`GaussReg`](classes/GaussReg.md) | Squared error loss with an identity link, without R's `mboost` equivalent. |
@@ -229,68 +229,68 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`HingeLoss`](classes/HingeLoss.md) | Hinge loss, ``max(0, 1 - y f)`` — the support vector loss. |
 | [`Huber`](classes/Huber.md) | Huber's robust loss: quadratic near zero, linear in the tails. |
 | [`Hurdle`](classes/Hurdle.md) | The count part of a hurdle model: a zero-truncated negative binomial. |
-| [`IVResult`](classes/IVResult.md) | A cross-fitted instrumental-variable estimate, its interval and its first-stage diagnostics. |
-| [`InfluenceFinding`](classes/InfluenceFinding.md) | The influence check, with the per-row measures and exact deletion refits. |
+| [`causal.IVResult`](classes/IVResult.md) | A cross-fitted instrumental-variable estimate, its interval and its first-stage diagnostics. |
+| [`results.InfluenceFinding`](classes/InfluenceFinding.md) | The influence check, with the per-row measures and exact deletion refits. |
 | [`InverseGaussianLSS`](classes/InverseGaussianLSS.md) | Inverse Gaussian family: ``mu`` (log link, mean), ``sigma`` (log link, |
 | [`JSULSS`](classes/JSULSS.md) | Johnson's SU family: ``mu`` (identity link, location), ``sigma`` |
-| [`LLMJudge`](classes/LLMJudge.md) | A judge backed by any OpenAI-compatible chat endpoint. |
+| [`agent.LLMJudge`](classes/LLMJudge.md) | A judge backed by any OpenAI-compatible chat endpoint. |
 | [`LSSModel`](classes/LSSModel.md) | Fitted gamboostLSS/glmboostLSS model (one predictor per parameter). |
-| [`LabelEvidence`](classes/LabelEvidence.md) | Whether a whole-number column's values act as labels or as a measurement. |
+| [`results.LabelEvidence`](classes/LabelEvidence.md) | Whether a whole-number column's values act as labels or as a measurement. |
 | [`Laplace`](classes/Laplace.md) | Absolute error loss, ``\|y - f\|``, with an identity link. |
-| [`LearnerDesign`](classes/LearnerDesign.md) | A fitted design/penalty recipe for ``buser`` and inspection. |
+| [`results.LearnerDesign`](classes/LearnerDesign.md) | A fitted design/penalty recipe for ``buser`` and inspection. |
 | [`LogLogLSS`](classes/LogLogLSS.md) | Log-logistic AFT family. Takes a right-censored ``Surv(time, status)`` |
 | [`LogNormalLSS`](classes/LogNormalLSS.md) | Log-normal AFT family. Matches R ``gamboostLSS::LogNormalLSS()`` for a |
 | [`LogisticLSS`](classes/LogisticLSS.md) | Logistic family: ``mu`` (identity link, location), ``sigma`` (log link, |
 | [`Loglog`](classes/Loglog.md) | Log-logistic accelerated-failure-time model for right-censored data. |
 | [`Lognormal`](classes/Lognormal.md) | Log-normal accelerated-failure-time model for right-censored data. |
-| [`LssCvRiskResult`](classes/LssCvRiskResult.md) | Cross-validated LSS risk over a per-parameter mstop grid. |
-| [`LssStabSelResult`](classes/LssStabSelResult.md) | Stability-selection result for combined LSS learner/parameter effects. |
-| [`MarginalEffectResult`](classes/MarginalEffectResult.md) | Average and row-specific finite derivatives of the full prediction. |
+| [`results.LssCvRiskResult`](classes/LssCvRiskResult.md) | Cross-validated LSS risk over a per-parameter mstop grid. |
+| [`results.LssStabSelResult`](classes/LssStabSelResult.md) | Stability-selection result for combined LSS learner/parameter effects. |
+| [`results.MarginalEffectResult`](classes/MarginalEffectResult.md) | Average and row-specific finite derivatives of the full prediction. |
 | [`MboostrsError`](classes/MboostrsError.md) | Base class for every mboostrs error, carrying error attributes. |
 | [`MboostrsKeyError`](classes/MboostrsKeyError.md) | A missing map key, such as a column the model needs but the data lacks. |
 | [`MboostrsRuntimeError`](classes/MboostrsRuntimeError.md) | A numerical or solver failure in the Rust engine. |
 | [`MboostrsValueError`](classes/MboostrsValueError.md) | A failed validation: a bad argument, shape, parameter, or response. |
-| [`MstopTuning`](classes/MstopTuning.md) | A cross-validated step count, and whether the grid grew to find it. |
+| [`results.MstopTuning`](classes/MstopTuning.md) | A cross-validated step count, and whether the grid grew to find it. |
 | [`MultiQuantileModel`](classes/MultiQuantileModel.md) | Simultaneously fitted conditional quantile models sharing one learner basis. |
 | [`Multinomial`](classes/Multinomial.md) | Multinomial logistic likelihood for an unordered K-class response. |
 | [`NBinomial`](classes/NBinomial.md) | Negative binomial log-likelihood with a log link, for overdispersed counts. |
 | [`NBinomialLSS`](classes/NBinomialLSS.md) | Negative-binomial family: ``mu`` (log link, mean), ``sigma`` (log link, |
 | [`NegativeBinomialLSS`](classes/NegativeBinomialLSS.md) | Negative-binomial location-scale family: ``mu`` (log link, mean), ``sigma`` |
-| [`NegativeControlResult`](classes/NegativeControlResult.md) | A prespecified negative-control estimate and its expected null value. |
-| [`OverlapRanking`](classes/OverlapRanking.md) | The top group of rows by estimated effect, ranked inside the overlap region. |
-| [`OverlapReport`](classes/OverlapReport.md) | Rows whose estimated propensity lies outside ``bounds``, where they |
+| [`causal.NegativeControlResult`](classes/NegativeControlResult.md) | A prespecified negative-control estimate and its expected null value. |
+| [`causal.OverlapRanking`](classes/OverlapRanking.md) | The top group of rows by estimated effect, ranked inside the overlap region. |
+| [`causal.OverlapReport`](classes/OverlapReport.md) | Rows whose estimated propensity lies outside ``bounds``, where they |
 | [`PIGLSS`](classes/PIGLSS.md) | Poisson-inverse-Gaussian family: ``mu`` (log link, mean), ``sigma`` |
 | [`Pareto2LSS`](classes/Pareto2LSS.md) | Pareto type-2 (Lomax) family: ``mu`` (log link, scale), ``sigma`` (log |
-| [`PathRow`](classes/PathRow.md) | One learner update in a fitted boosting path. |
+| [`results.PathRow`](classes/PathRow.md) | One learner update in a fitted boosting path. |
 | [`Poisson`](classes/Poisson.md) | Poisson log-likelihood with a log link, for counts. |
 | [`PoissonLSS`](classes/PoissonLSS.md) | :math:`P(\mu)` Poisson location family: ``mu`` (log link, mean). |
-| [`PredictionProfileResult`](classes/PredictionProfileResult.md) | A weighted partial-dependence curve with optional ICE predictions. |
-| [`Probing`](classes/Probing.md) | Result of :func:`probe`: selected terms, the first shadow, and its entry iteration. |
+| [`results.PredictionProfileResult`](classes/PredictionProfileResult.md) | A weighted partial-dependence curve with optional ICE predictions. |
+| [`results.Probing`](classes/Probing.md) | Result of :func:`probe`: selected terms, the first shadow, and its entry iteration. |
 | [`PropOdds`](classes/PropOdds.md) | Proportional-odds cumulative model for an ordered categorical response. |
 | [`Quantile`](classes/Quantile.md) | Check (pinball) loss for quantile regression. |
-| [`RearrangedQuantiles`](classes/RearrangedQuantiles.md) | Sorted predictions at several levels and the crossings found before sorting. |
-| [`ReferenceGapResult`](classes/ReferenceGapResult.md) | Result of comparing a specification with a tree reference, including candidate revisions. |
-| [`RevisionFinding`](classes/RevisionFinding.md) | One residual check: what it found, the evidence, and the revision. |
-| [`RevisionReport`](classes/RevisionReport.md) | The three checks run together, in the order cluster, time, influence. |
-| [`SameFamilyGap`](classes/SameFamilyGap.md) | Log-likelihood gap between a boost and the same-family GLM. |
-| [`ScaleAbsorption`](classes/ScaleAbsorption.md) | Result of :func:`scale_absorption`. |
-| [`ScreenedPair`](classes/ScreenedPair.md) | One candidate interaction and the mean squared error it removed. |
-| [`SelectionReport`](classes/SelectionReport.md) | Equivalence sets, substitution sets, and the deselected learners they explain. |
-| [`SpecificationCurve`](classes/SpecificationCurve.md) | The candidate specifications of a search, scored on one fold partition. |
-| [`SplitRefitResult`](classes/SplitRefitResult.md) | The output of :func:`split_refit`: the aggregate, and the per-repeat records. |
-| [`StabSelResult`](classes/StabSelResult.md) | Stability-selection frequencies, selected learners, and error bound. |
+| [`results.RearrangedQuantiles`](classes/RearrangedQuantiles.md) | Sorted predictions at several levels and the crossings found before sorting. |
+| [`results.ReferenceGapResult`](classes/ReferenceGapResult.md) | Result of comparing a specification with a tree reference, including candidate revisions. |
+| [`results.RevisionFinding`](classes/RevisionFinding.md) | One residual check: what it found, the evidence, and the revision. |
+| [`results.RevisionReport`](classes/RevisionReport.md) | The three checks run together, in the order cluster, time, influence. |
+| [`results.SameFamilyGap`](classes/SameFamilyGap.md) | Log-likelihood gap between a boost and the same-family GLM. |
+| [`results.ScaleAbsorption`](classes/ScaleAbsorption.md) | Result of :func:`scale_absorption`. |
+| [`results.ScreenedPair`](classes/ScreenedPair.md) | One candidate interaction and the mean squared error it removed. |
+| [`results.SelectionReport`](classes/SelectionReport.md) | Equivalence sets, substitution sets, and the deselected learners they explain. |
+| [`results.SpecificationCurve`](classes/SpecificationCurve.md) | The candidate specifications of a search, scored on one fold partition. |
+| [`results.SplitRefitResult`](classes/SplitRefitResult.md) | The output of :func:`split_refit`: the aggregate, and the per-repeat records. |
+| [`results.StabSelResult`](classes/StabSelResult.md) | Stability-selection frequencies, selected learners, and error bound. |
 | [`StageSpec`](classes/StageSpec.md) | Declarative specification of one boosting stage. |
 | [`StagedBoostModel`](classes/StagedBoostModel.md) | Immutable multi-stage boosted model with exact fold-local OOF CV. |
-| [`StoppingBudget`](classes/StoppingBudget.md) | How far a fitted model was boosted, in the same shape for every model. |
+| [`results.StoppingBudget`](classes/StoppingBudget.md) | How far a fitted model was boosted, in the same shape for every model. |
 | [`StudentTLSS`](classes/StudentTLSS.md) | Student's t family: ``mu`` (identity link), ``sigma`` (log link, scale), |
-| [`SubstitutionSets`](classes/SubstitutionSets.md) | Substitute pairs and the groups they form, from a stability selection run. |
-| [`Suggestion`](classes/Suggestion.md) | One change worth trying, and the evidence for it. |
-| [`Summary`](classes/Summary.md) | A model summary that prints as text and displays as HTML. |
-| [`SummaryTable`](classes/SummaryTable.md) | A titled table of rows, rendered as text or HTML. |
-| [`SurvivalEvaluationResult`](classes/SurvivalEvaluationResult.md) | Fixed-horizon Brier score and time-dependent AUC of a CoxPH model. |
-| [`TermReport`](classes/TermReport.md) | Held-out contribution and alternative-shape scores for each term. |
-| [`TrapFinding`](classes/TrapFinding.md) | One design problem a causal claim would rest on. |
-| [`TrapReport`](classes/TrapReport.md) | Findings from checking a declared causal design against the supplied data. |
+| [`results.SubstitutionSets`](classes/SubstitutionSets.md) | Substitute pairs and the groups they form, from a stability selection run. |
+| [`results.Suggestion`](classes/Suggestion.md) | One change worth trying, and the evidence for it. |
+| [`results.Summary`](classes/Summary.md) | A model summary that prints as text and displays as HTML. |
+| [`results.SummaryTable`](classes/SummaryTable.md) | A titled table of rows, rendered as text or HTML. |
+| [`results.SurvivalEvaluationResult`](classes/SurvivalEvaluationResult.md) | Fixed-horizon Brier score and time-dependent AUC of a CoxPH model. |
+| [`results.TermReport`](classes/TermReport.md) | Held-out contribution and alternative-shape scores for each term. |
+| [`causal.TrapFinding`](classes/TrapFinding.md) | One design problem a causal claim would rest on. |
+| [`causal.TrapReport`](classes/TrapReport.md) | Findings from checking a declared causal design against the supplied data. |
 | [`Weibull`](classes/Weibull.md) | Weibull accelerated-failure-time model for right-censored data. |
 | [`WeibullLSS`](classes/WeibullLSS.md) | Weibull AFT family. Takes a right-censored ``Surv(time, status)`` |
 | [`ZINBLSS`](classes/ZINBLSS.md) | Zero-inflated negative-binomial (type I) family: ``mu`` (log link, mean), |

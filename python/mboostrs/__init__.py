@@ -1,7 +1,7 @@
 """mboostrs — Component-wise functional gradient boosting (R mboost semantics in Rust).
 
-AI agents and new users: call ``mboostrs.agent_guide()`` for the analysis
-workflow and ``mboostrs.agent_guide("index")`` for its topic sections
+AI agents and new users: call ``mboostrs.agent.agent_guide()`` for the analysis
+workflow and ``mboostrs.agent.agent_guide("index")`` for its topic sections
 (missing values, uncertainty, categoricals, costs, unattended pipelines);
 ``python -m mboostrs skill install`` installs it as a coding-agent skill
 (also at ``docs/skills/analyzing-data-with-mboostrs/SKILL.md``);
@@ -9,6 +9,8 @@ workflow and ``mboostrs.agent_guide("index")`` for its topic sections
 """
 
 from mboostrs import datasets
+from mboostrs._compat import MOVED_IN_0_3_0 as _MOVED_IN_0_3_0
+from mboostrs._compat import warn_deprecated as _warn_deprecated
 from mboostrs._control import BoostControl, boost_control
 from mboostrs._errors import (
     MboostrsError,
@@ -16,14 +18,10 @@ from mboostrs._errors import (
     MboostrsRuntimeError,
     MboostrsValueError,
 )
-from mboostrs._model_api import StoppingBudget
 from mboostrs._preflight import validate
 from mboostrs._provenance import provenance
-from mboostrs._results import AicResult
 from mboostrs._warning_collect import collect_warnings
-from mboostrs.absorption import ScaleAbsorption, scale_absorption
-from mboostrs.agent_docs import agent_guide, install_skill
-from mboostrs.api_card import api_card
+from mboostrs.absorption import scale_absorption
 from mboostrs.build import build_info
 from mboostrs.capabilities import (
     capabilities,
@@ -32,42 +30,17 @@ from mboostrs.capabilities import (
     method_capabilities,
     validation_capabilities,
 )
-from mboostrs.capacity import CapacitySelection, select_capacity
-from mboostrs.causal import (
-    AIPWResult,
-    CausalSpec,
-    CITest,
-    EffectModel,
-    IVResult,
-    NegativeControlResult,
-    OverlapRanking,
-    OverlapReport,
-    TrapFinding,
-    TrapReport,
-    aipw,
-    causal_trap_report,
-    ci_test,
-    confounding_benchmark,
-    confounding_sensitivity,
-    effect_model,
-    iv_effect,
-    negative_control,
-    overlap_report,
-    rank_by_effect,
-)
-from mboostrs.compare import CompareReport, CompareSpec, compare_to_r
+from mboostrs.capacity import select_capacity
+from mboostrs.compare import CompareSpec, compare_to_r
 from mboostrs.conformal import (
-    AdaptiveConformalStream,
-    ConformalInterval,
     ConformalReliabilityWarning,
     adaptive_conformal_stream,
     conformal_interval,
 )
 from mboostrs.cost import estimate_cost
-from mboostrs.cvrisk import CvReport, CvRiskResult, cv_weights, make_grid, weighted_median
-from mboostrs.declarations import DeclarationCheck, check_declarations
+from mboostrs.cvrisk import cv_weights, make_grid, weighted_median
+from mboostrs.declarations import check_declarations
 from mboostrs.diagnostics import (
-    SameFamilyGap,
     acf_residuals,
     calibration_frame,
     centile_fan_data,
@@ -88,18 +61,11 @@ from mboostrs.diagnostics import (
     worm_data,
 )
 from mboostrs.direct_gam import gam
-from mboostrs.discover import DiscoveryResult, discover
+from mboostrs.discover import discover
 from mboostrs.distribution_evaluation import (
-    DistributionEvaluationResult,
     evaluate_distribution,
 )
-from mboostrs.effect_modifiers import BLPProjection, EffectModifiers, effect_modifiers
 from mboostrs.effects import (
-    ALE1DResult,
-    ContrastResult,
-    ElasticityResult,
-    MarginalEffectResult,
-    PredictionProfileResult,
     accumulated_local_effect,
     average_elasticity,
     average_marginal_effect,
@@ -108,19 +74,11 @@ from mboostrs.effects import (
     prediction_profile,
 )
 from mboostrs.equivalence import (
-    EquivalenceSets,
-    SelectionReport,
-    SubstitutionSets,
     equivalence_sets,
     selection_report,
     substitution_sets,
 )
-from mboostrs.evaluation import EvaluationResult
-from mboostrs.explain import llm_describe, llm_explain_prompt
 from mboostrs.explore import (
-    MstopTuning,
-    Suggestion,
-    TermReport,
     compare_specifications,
     cv_risk,
     evaluate_specification,
@@ -187,9 +145,7 @@ from mboostrs.gamlss import (
     LogisticLSS,
     LogLogLSS,
     LogNormalLSS,
-    LssCvRiskResult,
     LSSModel,
-    LssStabSelResult,
     NBinomialLSS,
     NegativeBinomialLSS,
     Pareto2LSS,
@@ -212,8 +168,8 @@ from mboostrs.glmboost import GLMBoostModel, glmboost
 
 # `insights` is bound to the function, not the submodule of the same name: the
 # from-import runs after the submodule is bound on the package and replaces it.
-from mboostrs.insights import Finding, insights
-from mboostrs.interactions import LearnerDesign, expand_interactions, learner_design
+from mboostrs.insights import insights
+from mboostrs.interactions import expand_interactions, learner_design
 from mboostrs.learners import (
     Bbs,
     Bconstrained,
@@ -238,21 +194,10 @@ from mboostrs.model_selection import (
     r_squared,
     scan_lss_families,
 )
-from mboostrs.modeler import (
-    Assumption,
-    AssumptionLedger,
-    CausalDraft,
-    LLMJudge,
-    elicit_causal_spec,
-)
 from mboostrs.quantile import MultiQuantileModel, quantile_boost
-from mboostrs.rearrange import RearrangedQuantiles, rearrange_quantiles
-from mboostrs.reference_gap import ReferenceGapResult, reference_gap
-from mboostrs.report import ExecutionReport, PathRow
+from mboostrs.rearrange import rearrange_quantiles
+from mboostrs.reference_gap import reference_gap
 from mboostrs.residual_checks import (
-    InfluenceFinding,
-    RevisionFinding,
-    RevisionReport,
     cluster_residual_check,
     influence_check,
     revision_checks,
@@ -260,36 +205,25 @@ from mboostrs.residual_checks import (
 )
 from mboostrs.result_json import dump_result_json, load_result_json
 from mboostrs.selection import (
-    Deselection,
-    EffectContrast,
-    GamlssRefit,
-    GamRefit,
-    Probing,
     deselect,
     gam_refit,
     gamlss_refit,
     probe,
 )
 from mboostrs.serialize import load_model, save_model
-from mboostrs.specification_curve import SpecificationCurve, specification_curve
-from mboostrs.split_refit import SplitRefitResult, split_refit
-from mboostrs.stabsel import StabSelResult, stabsel
+from mboostrs.specification_curve import specification_curve
+from mboostrs.split_refit import split_refit
+from mboostrs.stabsel import stabsel
 from mboostrs.staged import (
-    FamilySelectionEvidence,
-    FittedStage,
     StagedBoostModel,
     StageSpec,
     autofit,
     staged,
     stages_from_spec,
 )
-from mboostrs.summary import Summary, SummaryTable, compare_summaries
-from mboostrs.survival_evaluation import SurvivalEvaluationResult, evaluate_survival
+from mboostrs.summary import compare_summaries
+from mboostrs.survival_evaluation import evaluate_survival
 from mboostrs.terms import (
-    ColumnKind,
-    DiscontinuityHit,
-    LabelEvidence,
-    ScreenedPair,
     classify_columns,
     column_screen,
     expand_pairs,
@@ -313,12 +247,14 @@ def digest(obj) -> str:
     return fn()
 
 from mboostrs import (  # noqa: F401
+    agent,
     causal,
     conformal,
     diagnostics,
     families,
     learners,
     quantile,
+    results,
 )
 
 # Importing public names from these submodules causes Python to bind the
@@ -327,6 +263,13 @@ from mboostrs import (  # noqa: F401
 for _submodule in (
     "build", "compare", "cvrisk", "explain", "serialize",
 ):
+    globals().pop(_submodule, None)
+del _submodule
+# These two submodules share their name with a function that moved in 0.3.0
+# (``mb.agent.api_card``, ``mb.causal.effect_modifiers``). Unbinding them
+# lets ``mb.api_card`` reach ``__getattr__``, which warns and returns the
+# function, as it did before the move.
+for _submodule in ("api_card", "effect_modifiers"):
     globals().pop(_submodule, None)
 del _submodule
 
@@ -362,6 +305,15 @@ def __getattr__(name):
             raise AttributeError(str(exc)) from exc
         globals()["plot"] = module
         return module
+    if name in _MOVED_IN_0_3_0:
+        # `from mboostrs import X` looks X up twice: once inside importlib
+        # (a hasattr check) and once from the caller's line. Warn on the
+        # second, so the warning points at the caller and appears once.
+        import sys
+
+        if not sys._getframe(1).f_code.co_filename.startswith("<frozen importlib"):
+            _warn_deprecated(f"mboostrs.{name}")
+        return getattr(globals()[_MOVED_IN_0_3_0[name]], name)
     if name in _REMOVED_IN_0_3_0:
         raise AttributeError(
             f"mboostrs.{name} was removed in 0.3.0. {_REMOVED_IN_0_3_0[name]}")
@@ -397,67 +349,43 @@ _REMOVED_IN_0_3_0 = {
 }
 
 
+#: Submodules that hold public names outside the top level, as
+#: ``mb.<submodule>.<name>``. Tools that list the whole API read this.
+_PUBLIC_SUBMODULES = ("agent", "causal", "results")
+
+
+def _public_api():
+    """Every public name and its object: the top level, then each name in
+    :data:`_PUBLIC_SUBMODULES`, keyed as ``"causal.aipw"``."""
+    names = {name: globals()[name] if name != "plot" else __getattr__("plot")
+             for name in __all__}
+    for module_name in _PUBLIC_SUBMODULES:
+        module = globals()[module_name]
+        names.update({f"{module_name}.{name}": getattr(module, name)
+                      for name in module.__all__})
+    return names
+
+
 def __dir__():
     return sorted([*globals(), "plot"])
 
 __all__ = [
     "dump_result_json",
     "load_result_json",
-    "agent_guide",
-    "api_card",
-    "install_skill",
     "digest",
-    "Finding",
     "insights",
     "discover",
-    "DiscoveryResult",
     "reference_gap",
-    "ReferenceGapResult",
-    "aipw",
-    "AIPWResult",
-    "CausalSpec",
-    "NegativeControlResult",
-    "causal_trap_report",
-    "TrapFinding",
-    "TrapReport",
-    "confounding_benchmark",
-    "confounding_sensitivity",
-    "effect_model",
-    "EffectModel",
-    "ci_test",
-    "CITest",
     "collect_warnings",
-    "negative_control",
-    "overlap_report",
-    "OverlapReport",
-    "rank_by_effect",
-    "OverlapRanking",
-    "effect_modifiers",
-    "EffectModifiers",
-    "BLPProjection",
-    "iv_effect",
-    "IVResult",
     "check_declarations",
-    "DeclarationCheck",
-    "CapacitySelection",
     "select_capacity",
     "compare_specifications",
-
-    "Suggestion",
-    "TermReport",
     "cv_risk",
-    "DistributionEvaluationResult",
-    "ContrastResult",
-    "ElasticityResult",
-    "ALE1DResult",
-    "MarginalEffectResult",
-    "PredictionProfileResult",
     "average_marginal_effect",
     "accumulated_local_effect",
     "average_elasticity",
     "distributional_contrast",
     "prediction_profile",
-    "EvaluationResult",
     "evaluate_specification",
     "evaluate_distribution",
     "holdout",
@@ -466,43 +394,21 @@ __all__ = [
     "suggest_specifications",
     "pair_term_for",
     "tune_mstop",
-    "SpecificationCurve",
     "specification_curve",
-    "SurvivalEvaluationResult",
     "evaluate_survival",
-    "LLMJudge",
-    "AssumptionLedger",
-    "Assumption",
-    "CausalDraft",
-    "elicit_causal_spec",
-    "MstopTuning",
     "deselect",
-    "Deselection",
     "equivalence_sets",
-    "EquivalenceSets",
     "substitution_sets",
-    "SubstitutionSets",
     "selection_report",
-    "SelectionReport",
     "probe",
-    "Probing",
     "gam",
     "gamlss",
     "gam_refit",
-    "GamRefit",
-    "EffectContrast",
     "gamlss_refit",
-    "GamlssRefit",
     "split_refit",
-    "SplitRefitResult",
     "term_report",
-
-    "ColumnKind",
-    "ScreenedPair",
-    "DiscontinuityHit",
     "classify_columns",
     "label_evidence",
-    "LabelEvidence",
     "expand_pairs",
     "screen_interactions",
     "screen_discontinuities",
@@ -515,24 +421,17 @@ __all__ = [
     "provenance",
     "BoostControl",
     "compare_summaries",
-    "ExecutionReport",
-    "PathRow",
     "capabilities",
     "family_capabilities",
     "learner_capabilities",
     "method_capabilities",
-    "Summary",
-    "SummaryTable",
     "validation_capabilities",
-    "AdaptiveConformalStream",
-    "ConformalInterval",
     "ConformalReliabilityWarning",
     "load_model",
     "save_model",
     "adaptive_conformal_stream",
     "conformal_interval",
     "rearrange_quantiles",
-    "RearrangedQuantiles",
     "calibration_frame",
     "centile_fan_data",
     "coef_all",
@@ -549,7 +448,6 @@ __all__ = [
     "quantile_residuals",
     "residual_frame",
     "same_family_gap",
-    "SameFamilyGap",
     "worm_data",
     "glmboost",
     "GLMBoostModel",
@@ -598,8 +496,6 @@ __all__ = [
     "JSULSS",
     "LogLogLSS",
     "LogNormalLSS",
-    "LssCvRiskResult",
-    "LssStabSelResult",
     "NBinomialLSS",
     "NegativeBinomialLSS",
     "Pareto2LSS",
@@ -633,7 +529,6 @@ __all__ = [
     "expand_formula",
     "expand_interactions",
     "learner_design",
-    "LearnerDesign",
     "parse_formula",
     "parse_gamboost_formula",
     "acf_residuals",
@@ -644,40 +539,28 @@ __all__ = [
     "influence_check",
     "time_residual_check",
     "revision_checks",
-    "RevisionFinding",
-    "InfluenceFinding",
-    "RevisionReport",
     "scale_absorption",
-    "ScaleAbsorption",
     "diagonal_grid",
     "FoldScheme",
     "blocked_folds",
     "grouped_folds",
     "known_group_folds",
     "loo_folds",
-    "StoppingBudget",
-    "CvReport",
     "repeated_kfold_folds",
     "rolling_folds",
     "stratified_folds",
     "r_squared",
     "weighted_median",
     "make_grid",
-    "CvRiskResult",
-    "AicResult",
     "stabsel",
-    "StabSelResult",
     "staged",
     "autofit",
     "stages_from_spec",
     "StagedBoostModel",
     "StageSpec",
-    "FittedStage",
-    "FamilySelectionEvidence",
     "EmpiricalCopulaWarp",
     "validate",
     "compare_models",
-    "CompareReport",
     "CompareSpec",
     "compare_to_r",
     "gaic_table",
@@ -685,10 +568,11 @@ __all__ = [
     "scan_lss_families",
     "FAMILY_SETS",
     "family_set",
-    "llm_explain_prompt",
-    "llm_describe",
+    "agent",
+    "causal",
     "datasets",
     "plot",
+    "results",
     "MboostrsError",
     "MboostrsValueError",
     "MboostrsRuntimeError",

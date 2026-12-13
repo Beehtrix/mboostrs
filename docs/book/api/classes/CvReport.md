@@ -1,6 +1,6 @@
 # `CvReport`
 
-Defined in `mboostrs.cvrisk`; exported as `mboostrs.CvReport`.
+Defined in `mboostrs.cvrisk`; exported as `mboostrs.results.CvReport`.
 
 
 *Class*

@@ -9,12 +9,12 @@ names its nuisance model and the argument that controls it:
 
 - A prediction outside a spline's training range. The text names the model
   (propensity, response, pooled outcome, control-arm outcome or treated-arm
-  outcome) and `aipw(extrapolation=...)`. `extrapolation="warn"` (the default)
-  predicts and warns; `"clip"` holds the prediction at the range edge;
-  `"allow"` is silent; `"error"` refuses.
+  outcome) and `mb.causal.aipw(extrapolation=...)`. `extrapolation="warn"`
+  (the default) predicts and warns; `"clip"` holds the prediction at the
+  range edge; `"allow"` is silent; `"error"` refuses.
 - A tuned step count on a flat cross-validated curve. The chosen count's risk
   lies within `flat_tolerance` (default 0.01, or 1%) of the risk at step 0, so
-  the nuisance is close to a constant. The text names `aipw(flat_tolerance=...)`;
+  the nuisance is close to a constant. The text names `flat_tolerance`;
   `flat_tolerance=None` turns the check off.
 
 `mstop` is the first step grid of each nuisance model. `max_mstop` (default
@@ -149,13 +149,13 @@ earn = np.where(rng.uniform(size=n) < 0.3, 0.0,
                 np.exp(9 + 0.5 * x1 + 0.3 * a + rng.normal(scale=0.4, size=n)))
 data = {"a": a, "earn": earn, "x1": x1}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="earn", covariates=("x1",), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="treatment assignment", follow_up="one period",
     adjustment_rationale="x1 is measured before treatment and affects both treatment and earnings",
 )
-res = mb.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1,
+res = mb.causal.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1,
               outcome_model="two_part")
 print(res.diagnostics["outcome_model_choice"])
 print(res.estimate, res.interval)

@@ -1,6 +1,6 @@
 # `api_card`
 
-Defined in `mboostrs.api_card`; exported as `mboostrs.api_card`.
+Defined in `mboostrs.api_card`; exported as `mboostrs.agent.api_card`.
 
 
 *Function*
@@ -17,7 +17,7 @@ its name (`"tune_mstop"`, `"GAMBoostModel.predict"`):
 
 ```python
 import mboostrs as mb
-print(mb.api_card(mb.tune_mstop))
+print(mb.agent.api_card(mb.tune_mstop))
 ```
 
 From a shell:
@@ -28,4 +28,4 @@ python -m mboostrs sig tune_mstop
 
 Raises `KeyError` when a name does not resolve.
 
-Source: [`python/mboostrs/api_card.py` lines 201-231](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/api_card.py#L201-L231)
+Source: [`python/mboostrs/api_card.py` lines 207-237](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/api_card.py#L207-L237)

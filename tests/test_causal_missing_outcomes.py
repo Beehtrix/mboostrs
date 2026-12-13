@@ -35,7 +35,7 @@ def mar_data(seed, n=2000):
 
 
 def mar_spec(estimand="ate"):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"), estimand=estimand,
         target_population="simulated population", unit="person",
         time_zero="treatment assignment", follow_up="one year",
@@ -50,7 +50,7 @@ def test_error_message_names_the_column_the_count_and_both_remedies():
     data, _ = mar_data(seed=0)
     missing = int(np.isnan(data["y"]).sum())
     with pytest.raises(ValueError) as caught:
-        mb.aipw(data, mar_spec(), **FAST)
+        mb.causal.aipw(data, mar_spec(), **FAST)
     message = str(caught.value)
     assert "'y'" in message
     assert f"missing for {missing} of 2000 rows" in message
@@ -62,7 +62,7 @@ def test_complete_case_aipw_is_biased_under_missing_at_random():
     data, truth = mar_data(seed=0)
     observed = ~np.isnan(data["y"])
     complete = {name: values[observed] for name, values in data.items()}
-    result = mb.aipw(complete, mar_spec(), **FAST)
+    result = mb.causal.aipw(complete, mar_spec(), **FAST)
     assert result.estimate - truth > 0.25
 
 
@@ -70,7 +70,7 @@ def test_ipw_route_recovers_the_effect_within_its_interval_in_most_seeds():
     covered, errors = 0, []
     for seed in range(20):
         data, truth = mar_data(seed)
-        result = mb.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
+        result = mb.causal.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
         lower, upper = result.interval
         covered += lower <= truth <= upper
         errors.append(result.estimate - truth)
@@ -80,7 +80,7 @@ def test_ipw_route_recovers_the_effect_within_its_interval_in_most_seeds():
 
 def test_ipw_result_reports_the_response_model_and_targets_all_rows():
     data, _ = mar_data(seed=3)
-    result = mb.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
+    result = mb.causal.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
     observed = ~np.isnan(data["y"])
     assert len(result.scores) == len(observed)
     np.testing.assert_array_equal(result.observed, observed.astype(float))
@@ -95,7 +95,7 @@ def test_ipw_result_reports_the_response_model_and_targets_all_rows():
 
 def test_ipw_score_is_the_augmented_formula_with_clipped_propensities():
     data, _ = mar_data(seed=5)
-    result = mb.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
+    result = mb.causal.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
     a, y = result.treatment, result.outcome
     observed = result.observed
     lo, hi = result.diagnostics["propensity_clip"]
@@ -114,8 +114,8 @@ def test_outcome_missing_with_no_missing_rows_is_the_complete_case_estimate():
     data, _ = mar_data(seed=1)
     observed = ~np.isnan(data["y"])
     complete = {name: values[observed] for name, values in data.items()}
-    plain = mb.aipw(complete, mar_spec(), **FAST)
-    routed = mb.aipw(complete, mar_spec(), outcome_missing="ipw", **FAST)
+    plain = mb.causal.aipw(complete, mar_spec(), **FAST)
+    routed = mb.causal.aipw(complete, mar_spec(), outcome_missing="ipw", **FAST)
     assert routed.diagnostics["response_model"].startswith("not fitted")
     assert routed.estimate == pytest.approx(plain.estimate, rel=1e-12)
 
@@ -123,7 +123,7 @@ def test_outcome_missing_with_no_missing_rows_is_the_complete_case_estimate():
 def test_outcome_missing_argument_is_checked():
     data, _ = mar_data(seed=0, n=400)
     with pytest.raises(ValueError, match="outcome_missing must be 'error' or 'ipw'"):
-        mb.aipw(data, mar_spec(), outcome_missing="drop", **FAST)
+        mb.causal.aipw(data, mar_spec(), outcome_missing="drop", **FAST)
 
 
 def test_integer_weights_equal_the_estimator_on_replicated_rows():
@@ -143,8 +143,8 @@ def test_integer_weights_equal_the_estimator_on_replicated_rows():
         scheme=base.scheme, seed=base.seed,
     )
     kwargs = dict(outcome_missing="ipw", tune=False, mstop=1000)
-    weighted = mb.aipw(data, mar_spec(), folds=base, weights=w, **kwargs)
-    replicated = mb.aipw(rep, mar_spec(), folds=scheme_rep, **kwargs)
+    weighted = mb.causal.aipw(data, mar_spec(), folds=base, weights=w, **kwargs)
+    replicated = mb.causal.aipw(rep, mar_spec(), folds=scheme_rep, **kwargs)
     assert weighted.estimate == pytest.approx(replicated.estimate, rel=1e-6)
     assert weighted.standard_error == pytest.approx(replicated.standard_error, rel=1e-6)
     assert weighted.diagnostics["weight_total"] == pytest.approx(w.sum())
@@ -155,19 +155,19 @@ def test_weights_must_match_the_sample():
     observed = ~np.isnan(data["y"])
     data = {name: values[observed] for name, values in data.items()}
     with pytest.raises(ValueError, match="weights has shape"):
-        mb.aipw(data, mar_spec(), weights=np.ones(10), **FAST)
+        mb.causal.aipw(data, mar_spec(), weights=np.ones(10), **FAST)
     with pytest.raises(ValueError, match="non-negative"):
-        mb.aipw(data, mar_spec(), weights=-np.ones(len(data["a"])), **FAST)
+        mb.causal.aipw(data, mar_spec(), weights=-np.ones(len(data["a"])), **FAST)
 
 
 def test_effect_model_with_ipw_recovers_the_modifier():
     data, _ = mar_data(seed=2, n=1500)
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="treatment assignment", follow_up="one year",
         adjustment_rationale="x1 and x2 cause both treatment and outcome",
     )
-    fx = mb.effect_model(data, spec, outcome_missing="ipw", terms="smooth", seed=1)
+    fx = mb.causal.effect_model(data, spec, outcome_missing="ipw", terms="smooth", seed=1)
     assert fx.diagnostics["outcome_missing"] == "ipw"
     assert fx.diagnostics["response_model"] == "fitted"
     assert np.corrcoef(fx.tau, data["x1"])[0, 1] > 0.8
@@ -177,21 +177,21 @@ def test_propensity_clip_default_is_the_same_in_aipw_and_effect_model():
     # Both defer to the spec's propensity_clip, whose default is (0.01, 0.99).
     from mboostrs.causal import FROM_SPEC
 
-    aipw_default = inspect.signature(mb.aipw).parameters["propensity_clip"].default
-    effect_default = inspect.signature(mb.effect_model).parameters["propensity_clip"].default
+    aipw_default = inspect.signature(mb.causal.aipw).parameters["propensity_clip"].default
+    effect_default = inspect.signature(mb.causal.effect_model).parameters["propensity_clip"].default
     assert aipw_default is effect_default is FROM_SPEC
     assert mar_spec().propensity_clip == (0.01, 0.99)
 
 
 def test_confounding_sensitivity_estimate_path_matches_the_result_path():
     data, _ = mar_data(seed=4, n=800)
-    result = mb.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
-    from_result = mb.confounding_sensitivity(
+    result = mb.causal.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
+    from_result = mb.causal.confounding_sensitivity(
         result, outcome_effects=[0, 1, 2], imbalances=[0, .5], output="records")
-    from_estimate = mb.confounding_sensitivity(
+    from_estimate = mb.causal.confounding_sensitivity(
         estimate=result.estimate, se=result.standard_error, level=result.level,
         outcome_effects=[0, 1, 2], imbalances=[0, .5], output="records")
-    from_scores = mb.confounding_sensitivity(
+    from_scores = mb.causal.confounding_sensitivity(
         scores=result.scores, level=result.level,
         outcome_effects=[0, 1, 2], imbalances=[0, .5], output="records")
     assert from_result[0]["lower"] is not None
@@ -206,14 +206,14 @@ def test_confounding_sensitivity_estimate_path_matches_the_result_path():
 
 
 def test_confounding_sensitivity_without_se_has_no_interval():
-    rows = mb.confounding_sensitivity(
+    rows = mb.causal.confounding_sensitivity(
         estimate=1.5, outcome_effects=[1], imbalances=[0.5], output="records")
     assert rows[0]["adjusted_estimate"] == pytest.approx(1.0)
     assert rows[0]["lower"] is None and rows[0]["interval_includes_zero"] is None
 
 
 def test_confounding_sensitivity_interval_uses_the_normal_critical_value():
-    rows = mb.confounding_sensitivity(
+    rows = mb.causal.confounding_sensitivity(
         estimate=1.0, se=0.5, level=.9, outcome_effects=[0], imbalances=[0],
         output="records")
     critical = NormalDist().inv_cdf(.95)
@@ -223,34 +223,34 @@ def test_confounding_sensitivity_interval_uses_the_normal_critical_value():
 
 def test_confounding_sensitivity_needs_exactly_one_kind_of_input():
     data, _ = mar_data(seed=0, n=400)
-    result = mb.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
+    result = mb.causal.aipw(data, mar_spec(), outcome_missing="ipw", **FAST)
     with pytest.raises(TypeError, match="not both"):
-        mb.confounding_sensitivity(result, estimate=1.0, outcome_effects=[0],
+        mb.causal.confounding_sensitivity(result, estimate=1.0, outcome_effects=[0],
                                    imbalances=[0])
     with pytest.raises(TypeError, match="pass result"):
-        mb.confounding_sensitivity(outcome_effects=[0], imbalances=[0])
+        mb.causal.confounding_sensitivity(outcome_effects=[0], imbalances=[0])
 
 
 def test_effect_model_refuses_a_missing_outcome_by_default():
     data, _ = mar_data(seed=2, n=300)
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="treatment assignment", follow_up="one year",
         adjustment_rationale="x1 and x2 cause both treatment and outcome",
     )
     with pytest.raises(ValueError, match="outcome 'y' is missing for"):
-        mb.effect_model(data, spec, terms="smooth")
+        mb.causal.effect_model(data, spec, terms="smooth")
 
 
 def test_effect_model_reuses_ipw_nuisances_only_with_the_same_option():
     data, _ = mar_data(seed=2, n=800)
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="treatment assignment", follow_up="one year",
         adjustment_rationale="x1 and x2 cause both treatment and outcome",
     )
-    result = mb.aipw(data, spec, outcome_missing="ipw", **FAST)
-    fx = mb.effect_model(data, spec, nuisance=result, outcome_missing="ipw",
+    result = mb.causal.aipw(data, spec, outcome_missing="ipw", **FAST)
+    fx = mb.causal.effect_model(data, spec, nuisance=result, outcome_missing="ipw",
                          terms="smooth", modifiers=("x1",), seed=1)
     np.testing.assert_allclose(fx.propensity, result.propensity)
     np.testing.assert_allclose(fx.outcome_mean,
@@ -260,7 +260,7 @@ def test_effect_model_reuses_ipw_nuisances_only_with_the_same_option():
     # the result and the call is the error that is reached.
     observed = ~np.isnan(data["y"])
     complete = {name: values[observed] for name, values in data.items()}
-    complete_result = mb.aipw(complete, spec, outcome_missing="ipw", **FAST)
+    complete_result = mb.causal.aipw(complete, spec, outcome_missing="ipw", **FAST)
     with pytest.raises(ValueError, match="outcome_missing='ipw'"):
-        mb.effect_model(complete, spec, nuisance=complete_result, terms="smooth",
+        mb.causal.effect_model(complete, spec, nuisance=complete_result, terms="smooth",
                         modifiers=("x1",))

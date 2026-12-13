@@ -1,6 +1,6 @@
 # `InfluenceFinding`
 
-Defined in `mboostrs.residual_checks`; exported as `mboostrs.InfluenceFinding`.
+Defined in `mboostrs.residual_checks`; exported as `mboostrs.results.InfluenceFinding`.
 
 
 *Class*

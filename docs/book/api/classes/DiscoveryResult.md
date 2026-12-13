@@ -1,6 +1,6 @@
 # `DiscoveryResult`
 
-Defined in `mboostrs.discover`; exported as `mboostrs.DiscoveryResult`.
+Defined in `mboostrs.discover`; exported as `mboostrs.results.DiscoveryResult`.
 
 
 *Class*
