@@ -436,34 +436,16 @@ def _infer_family_and_target(
             if len(levels) != 2:
                 raise ValueError(f"Binomial family requires 2 target levels, found {len(levels)}: {levels[:5]}")
             pos_label = str(levels[1])
-
-            def _recode_str(frame: pl.DataFrame, _t=target, _pos=pos_label) -> pl.DataFrame:
-                if _t not in frame.columns:
-                    return frame
-                return frame.with_columns((pl.col(_t).cast(pl.Utf8) == _pos).cast(pl.Int64).alias(_t))
-
-            target_fn = _recode_str
+            target_fn = _RecodeBinaryTarget(target, "string", pos_label)
         elif dt == pl.Boolean:
             pos_label = "True"
-
-            def _recode_bool(frame: pl.DataFrame, _t=target) -> pl.DataFrame:
-                if _t not in frame.columns:
-                    return frame
-                return frame.with_columns(pl.col(_t).cast(pl.Int64).alias(_t))
-
-            target_fn = _recode_bool
+            target_fn = _RecodeBinaryTarget(target, "boolean", None)
         else:
             vals = sorted(col.drop_nulls().cast(pl.Float64).unique().to_list())
             if vals != [0.0, 1.0] and len(vals) == 2:
                 pos_val = vals[1]
                 pos_label = str(pos_val)
-
-                def _recode_num(frame: pl.DataFrame, _t=target, _pv=pos_val) -> pl.DataFrame:
-                    if _t not in frame.columns:
-                        return frame
-                    return frame.with_columns((pl.col(_t).cast(pl.Float64) == _pv).cast(pl.Int64).alias(_t))
-
-                target_fn = _recode_num
+                target_fn = _RecodeBinaryTarget(target, "number", pos_val)
             else:
                 pos_label = "1"
     return fam, pos_label, target_fn
@@ -717,6 +699,59 @@ class _SanitizeColumns:
             if parsed_str:
                 t_num = t_arr.astype("datetime64[s]").astype(np.float64) / 86400.0
                 out = out.with_columns(pl.Series(tc, t_num))
+        return out
+
+
+@dataclass(frozen=True, eq=False)
+class _RecodeBinaryTarget:
+    """Recode a two-level target to 0/1, leaving a frame without it alone.
+
+    `kind` is "string" (1 where the value equals `positive`), "boolean"
+    (True is 1) or "number" (1 where the value equals `positive`)."""
+
+    target: str
+    kind: str
+    positive: Any
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        t = self.target
+        if t not in frame.columns:
+            return frame
+        if self.kind == "string":
+            expr = pl.col(t).cast(pl.Utf8) == self.positive
+        elif self.kind == "number":
+            expr = pl.col(t).cast(pl.Float64) == self.positive
+        else:
+            expr = pl.col(t)
+        return frame.with_columns(expr.cast(pl.Int64).alias(t))
+
+
+@dataclass(frozen=True, eq=False)
+class _Then:
+    """Apply `pre` (if any), then `then`."""
+
+    pre: Callable[[pl.DataFrame], pl.DataFrame] | None
+    then: Callable[[pl.DataFrame], pl.DataFrame]
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        out = self.pre(frame) if self.pre is not None else frame
+        return self.then(out)
+
+
+@dataclass(frozen=True, eq=False)
+class _ParseTimeColumn:
+    """Apply `pre` (if any), then parse a string `time_col` to days."""
+
+    pre: Callable[[pl.DataFrame], pl.DataFrame] | None
+    time_col: str
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        out = self.pre(frame) if self.pre is not None else frame
+        tc = self.time_col
+        if tc in out.columns and out[tc].dtype in (pl.Utf8, pl.String, pl.Categorical, pl.Enum):
+            t_arr, _ = _parse_time_series(out[tc])
+            t_num = t_arr.astype("datetime64[s]").astype(np.float64) / 86400.0
+            out = out.with_columns(pl.Series(tc, t_num))
         return out
 
 
@@ -1830,37 +1865,14 @@ class _StagedEntryPoint:
         time_col = _validate_time_col(time, df_t.columns, target)
 
         if target_fn is not None:
-            prev_tf = transform
-
-            def _combined_tf(frame: pl.DataFrame, _p=prev_tf, _t=target_fn) -> pl.DataFrame:
-                out = _p(frame) if _p is not None else frame
-                return _t(out)
-
-            transform = _combined_tf
+            transform = _Then(transform, target_fn)
             df_t = target_fn(df_t)
 
         if time_col is not None:
             _, parsed_str_time = _parse_time_series(df_t[time_col])
             if parsed_str_time:
-                prev_tf_t = transform
-
-                def _time_parse_tf(
-                    frame: pl.DataFrame, _p=prev_tf_t, _tc=time_col
-                ) -> pl.DataFrame:
-                    out = _p(frame) if _p is not None else frame
-                    if _tc in out.columns and out[_tc].dtype in (
-                        pl.Utf8,
-                        pl.String,
-                        pl.Categorical,
-                        pl.Enum,
-                    ):
-                        t_arr, _ = _parse_time_series(out[_tc])
-                        t_num = t_arr.astype("datetime64[s]").astype(np.float64) / 86400.0
-                        out = out.with_columns(pl.Series(_tc, t_num))
-                    return out
-
-                transform = _time_parse_tf
-                df_t = _time_parse_tf(raw_df)
+                transform = _ParseTimeColumn(transform, time_col)
+                df_t = transform(raw_df)
 
         clean = _prepare_clean_frame(df_t, target)
         y = clean[target].cast(pl.Float64).to_numpy()

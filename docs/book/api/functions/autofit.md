@@ -60,4 +60,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `ImportError`
 
-Source: [`python/mboostrs/staged.py` lines 2858-3102](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L2858-L3102)
+Source: [`python/mboostrs/staged.py` lines 2870-3114](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L2870-L3114)

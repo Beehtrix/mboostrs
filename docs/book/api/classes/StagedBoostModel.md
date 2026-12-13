@@ -45,7 +45,7 @@ Immutable multi-stage boosted model with exact fold-local OOF CV.
 Every `boost` call returns a new `StagedBoostModel` leaving the
 receiver unchanged, so branching and notebook re-runs are safe.
 
-Source: [`python/mboostrs/staged.py` lines 806-1676](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L806-L1676)
+Source: [`python/mboostrs/staged.py` lines 841-1711](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L841-L1711)
 
 ## Members
 
@@ -81,7 +81,7 @@ StagedBoostModel.stage_names  # -> list[str]
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 879-881](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L879-L881)
+Source: [`python/mboostrs/staged.py` lines 914-916](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L914-L916)
 
 (stagedboostmodel-active_stages)=
 ## `StagedBoostModel.active_stages`
@@ -94,7 +94,7 @@ StagedBoostModel.active_stages  # -> list[FittedStage]
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 883-885](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L883-L885)
+Source: [`python/mboostrs/staged.py` lines 918-920](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L918-L920)
 
 (stagedboostmodel-cv_risk)=
 ## `StagedBoostModel.cv_risk`
@@ -107,7 +107,7 @@ StagedBoostModel.cv_risk  # -> float
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 887-892](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L887-L892)
+Source: [`python/mboostrs/staged.py` lines 922-927](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L922-L927)
 
 (stagedboostmodel-recipe)=
 ## `StagedBoostModel.recipe`
@@ -120,7 +120,7 @@ StagedBoostModel.recipe  # -> list[StageSpec]
 
 Pure declarative stage specs reusable across datasets or CV splits.
 
-Source: [`python/mboostrs/staged.py` lines 894-897](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L894-L897)
+Source: [`python/mboostrs/staged.py` lines 929-932](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L929-L932)
 
 (stagedboostmodel-drop)=
 ## `StagedBoostModel.drop`
@@ -140,7 +140,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `KeyError`
 - `RuntimeError`
 
-Source: [`python/mboostrs/staged.py` lines 918-963](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L918-L963)
+Source: [`python/mboostrs/staged.py` lines 953-998](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L953-L998)
 
 (stagedboostmodel-freeze)=
 ## `StagedBoostModel.freeze`
@@ -153,7 +153,7 @@ StagedBoostModel.freeze() -> StagedBoostModel
 
 Drop training data and fold offset caches for lightweight inference/storage.
 
-Source: [`python/mboostrs/staged.py` lines 1014-1055](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1014-L1055)
+Source: [`python/mboostrs/staged.py` lines 1049-1090](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1049-L1090)
 
 (stagedboostmodel-refit)=
 ## `StagedBoostModel.refit`
@@ -169,7 +169,7 @@ StagedBoostModel.refit(
 
 Replay this model's stage recipe cleanly on a new training dataset.
 
-Source: [`python/mboostrs/staged.py` lines 1057-1096](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1057-L1096)
+Source: [`python/mboostrs/staged.py` lines 1092-1131](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1092-L1131)
 
 (stagedboostmodel-boost)=
 ## `StagedBoostModel.boost`
@@ -200,7 +200,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `RuntimeError`
 - `ValueError`
 
-Source: [`python/mboostrs/staged.py` lines 1098-1394](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1098-L1394)
+Source: [`python/mboostrs/staged.py` lines 1133-1429](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1133-L1429)
 
 (stagedboostmodel-decompose)=
 ## `StagedBoostModel.decompose`
@@ -213,7 +213,7 @@ StagedBoostModel.decompose(newdata: Any) -> DataFrame
 
 Per-row link contribution of intercept and each stage, plus total eta & response.
 
-Source: [`python/mboostrs/staged.py` lines 1443-1475](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1443-L1475)
+Source: [`python/mboostrs/staged.py` lines 1478-1510](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1478-L1510)
 
 (stagedboostmodel-predict)=
 ## `StagedBoostModel.predict`
@@ -232,7 +232,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/staged.py` lines 1477-1482](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1477-L1482)
+Source: [`python/mboostrs/staged.py` lines 1512-1517](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1512-L1517)
 
 (stagedboostmodel-predict_uncertainty)=
 ## `StagedBoostModel.predict_uncertainty`
@@ -274,7 +274,7 @@ identity `std**2 == epistemic**2 + aleatoric**2`.
 - `decompose_epistemic=True` appends per-stage epistemic variance
   columns (`epi_var::stage_<name>`).
 
-Source: [`python/mboostrs/staged.py` lines 1484-1532](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1484-L1532)
+Source: [`python/mboostrs/staged.py` lines 1519-1567](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1519-L1567)
 
 (stagedboostmodel-predict_cov)=
 ## `StagedBoostModel.predict_cov`
@@ -293,7 +293,7 @@ StagedBoostModel.predict_cov(
 
 Joint `(n_new, n_new)` link/latent predictive covariance matrix.
 
-Source: [`python/mboostrs/staged.py` lines 1534-1553](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1534-L1553)
+Source: [`python/mboostrs/staged.py` lines 1569-1588](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1569-L1588)
 
 (stagedboostmodel-oof_predictions)=
 ## `StagedBoostModel.oof_predictions`
@@ -316,7 +316,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `RuntimeError`
 
-Source: [`python/mboostrs/staged.py` lines 1555-1575](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1555-L1575)
+Source: [`python/mboostrs/staged.py` lines 1590-1610](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1590-L1610)
 
 (stagedboostmodel-residuals)=
 ## `StagedBoostModel.residuals`
@@ -340,7 +340,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `RuntimeError`
 
-Source: [`python/mboostrs/staged.py` lines 1577-1604](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1577-L1604)
+Source: [`python/mboostrs/staged.py` lines 1612-1639](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1612-L1639)
 
 (stagedboostmodel-stage_shares)=
 ## `StagedBoostModel.stage_shares`
@@ -353,7 +353,7 @@ StagedBoostModel.stage_shares(newdata: typing.Any | None = None) -> dict[str, fl
 
 Fraction of total link-predictor variance contributed by each stage.
 
-Source: [`python/mboostrs/staged.py` lines 1606-1616](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1606-L1616)
+Source: [`python/mboostrs/staged.py` lines 1641-1651](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1641-L1651)
 
 (stagedboostmodel-summary_frame)=
 ## `StagedBoostModel.summary_frame`
@@ -366,7 +366,7 @@ StagedBoostModel.summary_frame() -> DataFrame
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 1618-1636](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1618-L1636)
+Source: [`python/mboostrs/staged.py` lines 1653-1671](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1653-L1671)
 
 (stagedboostmodel-summary)=
 ## `StagedBoostModel.summary`
@@ -379,7 +379,7 @@ StagedBoostModel.summary() -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 1638-1670](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1638-L1670)
+Source: [`python/mboostrs/staged.py` lines 1673-1705](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1673-L1705)
 
 (stagedboostmodel-digest)=
 ## `StagedBoostModel.digest`
@@ -392,4 +392,4 @@ StagedBoostModel.digest() -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 1672-1673](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1672-L1673)
+Source: [`python/mboostrs/staged.py` lines 1707-1708](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1707-L1708)
