@@ -44,11 +44,11 @@ the search observed the minimum turn. Reusing `.model` avoids an extra refit.
 If you fit directly with `mb.gamboost`, use
 `control=mb.boost_control(mstop=chosen_count)`; its default count is not CV tuning.
 
-`mb.fit(data, "y")` is also available, with `mb.report(result)` and
-`result.model`. It currently delegates to `autospec`; its budget labels do
-not change compute, and time handling and selection-aware uncertainty options
-are not implemented. The explicit path above exposes the folds, stopping
-search, and evaluation rather than implying those optional stages ran.
+When there is no formula to start from, `mb.autofit(data, "y")` chooses
+the family and the stages by cross-validation and returns a model with the
+same `predict(newdata)`. `mb.fit` is deprecated; do not use it. The explicit
+path above exposes the folds, stopping search, and evaluation rather than
+implying optional stages ran.
 
 ## Adapt the example before running on real data
 
