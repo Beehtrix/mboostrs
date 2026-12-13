@@ -31,31 +31,30 @@ methods. Fitting takes a formula and data together; prediction is
 
 | User's task | Start with | Read next |
 |---|---|---|
-| Additive prediction, shrinkage, or learner selection | `mb.gamboost` + `mb.tune_mstop`; `mb.glmboost` for linear learners | [first analysis](topics/golden-path.md) |
+| Additive prediction, shrinkage, or learner selection, with a formula | `mb.gamboost` + `mb.tune_mstop`; `mb.glmboost` for linear learners | [first analysis](topics/golden-path.md) |
+| A predictive model on a table when no formula is given | `mb.autofit(data, "y")` | `help(mb.autofit)` |
+| Stages added by hand: a smooth model, then a tree on its residual | `mb.staged(data, "y", formula)` then `.boost(...)` | `help(mb.staged)` |
 | Penalized smooth regression with REML and effect intervals, without a boosting path | `mb.gam` | [direct REML](topics/direct-reml-gam.md) |
 | Model location and scale or other distribution parameters | `mb.gamboostLSS` (boosting) or `mb.gamlss` (REML) | [distributional branch](topics/distributional-branch.md), [direct REML](topics/direct-reml-gam.md) |
 | Automated exploratory search requested by the user | `mb.discover` | [discover](topics/discover.md), [limits](topics/discover-limits.md) |
 | Observational treatment effect | The estimators and assumptions in the causal route | [causal](topics/causal.md) |
 
 A supplied formula is a starting specification; do not replace it with an
-automatic search unless the task calls for that. `autospec` can draft a
-formula when one is needed (pass `search="fast"` for the single-pass radar).
-Its recommendation has `.formula`, `.family`, and `.report()`; it is not
-evidence that every proposed term matters.
+automatic search unless the task calls for that.
 
-## Limits of the convenience wrapper
+## The automatic model
 
-`mb.fit(data, "y")` and `mb.report(result)` wrap `autospec` (`na_action="impute"`,
-`interactions="adopt"`, `residual_tree="auto"`, `unseen_levels="average"`) with a
-trail. `budget="quick"/"standard"/"thorough"` allows 16/64/512 fits (60/120/1200 s;
-default `"standard"`). Above 3,000 rows without `folds`/`groups`, search
-subsamples 3,000 rows preserving extremes and refits on all rows.
-`result.trail.final["formula"]` keeps terms with >=1% risk reduction (or LSS
-variance). Read `result.trail` (`result.model` is the underlying fit) as what ran.
+`mb.autofit(data, "y")` picks the family on held-out log-likelihood and fits
+stages (main effects, screened pairs, a smooth surface, a residual tree),
+keeping each only if it lowers the cross-validated risk. Read `.stage_names`
+for what was kept; predict with `model.predict(newdata)`. Pass `groups=` or
+`time=` so the stages are gated on the split the model will meet.
+
+`mb.fit` is deprecated and will be removed; use `mb.autofit` or `mb.staged`,
+not `mb.fit` or the `autospec` search it wraps.
 
 ## Fast v0.2.5 workflow
 
-- Temporal/conformal fit & digest: `r = mb.fit(data, "y", time="t", uncertainty="conformal")`; `r.digest()` or `mb.digest(model)` gives a compact summary card.
 - Multi-quantile: `mb.quantile_boost("y ~ bbs(x1) + bbs(x2)", data)` tunes quantiles together with `.predict_interval(...)` and `.crps(...)`.
 - Overlap & CATE intervals: `mb.CausalSpec(..., estimand="ato")` targets overlap weights (`.ato_companion` on thin-overlap `estimand="ate"`); `mb.effect_model(data, spec, interval_method="dr_orthogonal")` calibrates intervals for `"smooth"`, `"stumps"`, and `"joint"`.
 - Multi-topic guide: `python -m mboostrs guide fit-and-tune causal uncertainty`.
