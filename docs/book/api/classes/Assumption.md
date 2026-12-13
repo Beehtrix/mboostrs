@@ -1,6 +1,6 @@
 # `Assumption`
 
-Defined in `mboostrs.modeler`; exported as `mboostrs.Assumption`.
+Defined in `mboostrs.modeler`; exported as `mboostrs.agent.Assumption`.
 
 
 *Class*

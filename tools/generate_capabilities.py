@@ -438,14 +438,28 @@ def validate_nodes(manifest: dict[str, Any]) -> None:
             raise ContractError(f"validation node id uses an unsupported test namespace: {node_id}")
 
 
-def parse_python_all() -> set[str]:
-    tree = ast.parse((ROOT / "python/mboostrs/__init__.py").read_text(encoding="utf-8"))
+#: Submodules whose public names are part of the API as ``<module>.<name>``
+#: (``causal.aipw``); the same list as ``mboostrs._PUBLIC_SUBMODULES``.
+PUBLIC_SUBMODULES = ("agent", "causal", "results")
+
+
+def _literal_all(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
             isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets
         ):
             return set(ast.literal_eval(node.value))
-    raise ContractError("python/mboostrs/__init__.py has no literal __all__")
+    raise ContractError(f"{path.relative_to(ROOT)} has no literal __all__")
+
+
+def parse_python_all() -> set[str]:
+    """The top-level ``__all__`` and each public submodule's names as ``module.name``."""
+    names = _literal_all(ROOT / "python/mboostrs/__init__.py")
+    for module in PUBLIC_SUBMODULES:
+        names |= {f"{module}.{name}"
+                  for name in _literal_all(ROOT / f"python/mboostrs/{module}.py")}
+    return names
 
 
 def module_classes(path: Path, *, suffix: str | None = None) -> set[str]:

@@ -1,6 +1,6 @@
 # `FittedStage`
 
-Defined in `mboostrs.staged`; exported as `mboostrs.FittedStage`.
+Defined in `mboostrs.staged`; exported as `mboostrs.results.FittedStage`.
 
 
 *Class*

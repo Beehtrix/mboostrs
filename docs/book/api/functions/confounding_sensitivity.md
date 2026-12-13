@@ -1,6 +1,6 @@
 # `confounding_sensitivity`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.confounding_sensitivity`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.confounding_sensitivity`.
 
 
 *Function*
@@ -61,4 +61,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `TypeError`
 
-Source: [`python/mboostrs/causal.py` lines 5843-5938](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5843-L5938)
+Source: [`python/mboostrs/causal.py` lines 5846-5941](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5846-L5941)

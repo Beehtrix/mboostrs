@@ -1,6 +1,6 @@
 # `llm_explain_prompt`
 
-Defined in `mboostrs.explain`; exported as `mboostrs.llm_explain_prompt`.
+Defined in `mboostrs.explain`; exported as `mboostrs.agent.llm_explain_prompt`.
 
 
 *Function*

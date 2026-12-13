@@ -1,6 +1,6 @@
 # `ExecutionReport`
 
-Defined in `mboostrs.report`; exported as `mboostrs.ExecutionReport`.
+Defined in `mboostrs.report`; exported as `mboostrs.results.ExecutionReport`.
 
 
 *Class*

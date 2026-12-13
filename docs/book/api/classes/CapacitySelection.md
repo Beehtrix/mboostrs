@@ -1,6 +1,6 @@
 # `CapacitySelection`
 
-Defined in `mboostrs.capacity`; exported as `mboostrs.CapacitySelection`.
+Defined in `mboostrs.capacity`; exported as `mboostrs.results.CapacitySelection`.
 
 
 *Class*

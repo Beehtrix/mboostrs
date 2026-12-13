@@ -31,7 +31,7 @@ def spec(**extra):
         time_zero="t0", follow_up="1y", treatment_contrast=(0, 1),
         adjustment_rationale="r")
     fields.update(extra)
-    return mb.CausalSpec(**fields)
+    return mb.causal.CausalSpec(**fields)
 
 
 def causal_data(n=300, seed=0, missing=False):
@@ -91,7 +91,7 @@ def test_aipw_estimate_equals_the_fits(monkeypatch, options):
     data = causal_data()
     cost = estimate_cost("aipw", data, spec(), **options)
     counter = FitCounter(monkeypatch)
-    mb.aipw(data, spec(), **options)
+    mb.causal.aipw(data, spec(), **options)
     assert cost.fits == counter.fits
     assert cost.seconds_per_fit > 0
 
@@ -101,7 +101,7 @@ def test_aipw_estimate_counts_the_response_model(monkeypatch):
     options = dict(folds=3, outcome_model="separate", outcome_missing="ipw")
     cost = estimate_cost("aipw", data, spec(), **options)
     counter = FitCounter(monkeypatch)
-    mb.aipw(data, spec(), **options)
+    mb.causal.aipw(data, spec(), **options)
     assert cost.fits == counter.fits
 
 
@@ -123,7 +123,7 @@ def test_aipw_auto_is_an_upper_bound(monkeypatch):
     data = causal_data()
     cost = estimate_cost("aipw", data, spec(), folds=3, outcome_model="auto")
     counter = FitCounter(monkeypatch)
-    mb.aipw(data, spec(), folds=3, outcome_model="auto")
+    mb.causal.aipw(data, spec(), folds=3, outcome_model="auto")
     assert counter.fits <= cost.fits
     assert "upper bound" in cost.explanation
 
@@ -133,7 +133,7 @@ def test_aipw_default_counts_every_cv_candidate(monkeypatch):
     data = causal_data()
     cost = estimate_cost("aipw", data, spec(), folds=3)
     counter = FitCounter(monkeypatch)
-    mb.aipw(data, spec(), folds=3)
+    mb.causal.aipw(data, spec(), folds=3)
     assert counter.fits <= cost.fits
     assert "every candidate" in cost.explanation
     pooled = estimate_cost("aipw", data, spec(), folds=3, outcome_model="pooled")
@@ -167,7 +167,7 @@ def test_effect_model_estimate_equals_the_fits(monkeypatch, options):
     data = causal_data()
     cost = estimate_cost("effect_model", data, spec(), **options)
     counter = FitCounter(monkeypatch)
-    mb.effect_model(data, spec(), **options)
+    mb.causal.effect_model(data, spec(), **options)
     assert cost.fits == counter.fits
 
 
@@ -175,18 +175,18 @@ def test_effect_model_auto_is_exact_or_one_above(monkeypatch):
     data = causal_data()
     cost = estimate_cost("effect_model", data, spec(), folds=3)
     counter = FitCounter(monkeypatch)
-    model = mb.effect_model(data, spec(), folds=3)
+    model = mb.causal.effect_model(data, spec(), folds=3)
     assert counter.fits in (cost.fits, cost.fits - 1)
     assert (counter.fits == cost.fits) == (model.terms == "smooth")
 
 
 def test_effect_model_with_supplied_nuisances_skips_them(monkeypatch):
     data = causal_data()
-    result = mb.aipw(data, spec(), folds=3, outcome_model="separate")
+    result = mb.causal.aipw(data, spec(), folds=3, outcome_model="separate")
     cost = estimate_cost("effect_model", data, spec(), nuisance=result, folds=3,
                          terms="smooth")
     counter = FitCounter(monkeypatch)
-    mb.effect_model(data, spec(), nuisance=result, folds=3, terms="smooth")
+    mb.causal.effect_model(data, spec(), nuisance=result, folds=3, terms="smooth")
     assert cost.fits == counter.fits
 
 
@@ -198,7 +198,7 @@ def test_ci_test_estimate_equals_the_fits(monkeypatch, given):
     data["w"] = data["x"] * 0.5 + np.random.default_rng(3).normal(size=len(data["x"]))
     cost = estimate_cost("ci_test", data, "x", "y", given, folds=3)
     counter = FitCounter(monkeypatch)
-    mb.ci_test(data, "x", "y", given, folds=3)
+    mb.causal.ci_test(data, "x", "y", given, folds=3)
     assert cost.fits == counter.fits
     assert cost.fits > 0
 
@@ -228,7 +228,7 @@ def test_iv_effect_estimate_equals_the_fits(monkeypatch, options):
     data = causal_data()
     cost = estimate_cost("iv_effect", data, spec(), "inst", **options)
     counter = FitCounter(monkeypatch)
-    mb.iv_effect(data, spec(), "inst", **options)
+    mb.causal.iv_effect(data, spec(), "inst", **options)
     assert cost.fits == counter.fits
 
 
@@ -237,7 +237,7 @@ def test_iv_effect_estimate_counts_the_response_model(monkeypatch):
     options = dict(folds=3, outcome_missing="ipw")
     cost = estimate_cost("iv_effect", data, spec(), "inst", **options)
     counter = FitCounter(monkeypatch)
-    mb.iv_effect(data, spec(), "inst", **options)
+    mb.causal.iv_effect(data, spec(), "inst", **options)
     assert cost.fits == counter.fits
 
 
@@ -246,16 +246,16 @@ def test_iv_effect_estimate_counts_the_response_model(monkeypatch):
 @pytest.mark.parametrize("tune", [True, False])
 def test_confounding_benchmark_estimate_equals_the_fits(monkeypatch, tune):
     data = causal_data()
-    result = mb.aipw(data, spec(), folds=3, outcome_model="separate", tune=tune)
+    result = mb.causal.aipw(data, spec(), folds=3, outcome_model="separate", tune=tune)
     cost = estimate_cost("confounding_benchmark", data, result)
     counter = FitCounter(monkeypatch)
-    mb.confounding_benchmark(data, result)
+    mb.causal.confounding_benchmark(data, result)
     assert cost.fits == counter.fits
 
 
 def test_confounding_benchmark_estimate_follows_the_variables(monkeypatch):
     data = causal_data()
-    result = mb.aipw(data, spec(), folds=3, outcome_model="separate", tune=False)
+    result = mb.causal.aipw(data, spec(), folds=3, outcome_model="separate", tune=False)
     both = estimate_cost("confounding_benchmark", data, result)
     one = estimate_cost("confounding_benchmark", data, result, variables=["x"])
     assert both.fits == 2 * one.fits

@@ -1,6 +1,6 @@
 # `TermReport`
 
-Defined in `mboostrs.explore`; exported as `mboostrs.TermReport`.
+Defined in `mboostrs.explore`; exported as `mboostrs.results.TermReport`.
 
 
 *Class*

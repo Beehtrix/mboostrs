@@ -14,7 +14,7 @@ details.
 1. Declare the question with `CausalSpec`: the treatment and outcome columns,
    the baseline covariates, the estimand, the time zero and the follow-up.
    Read `causal-roles`.
-2. Check the spec against the data with `causal_trap_report(frame, spec)`. A
+2. Check the spec against the data with `mb.causal.causal_trap_report(frame, spec)`. A
    blocking finding means the estimand cannot be identified on those rows.
    Read `causal-roles`.
 3. Choose the adjustment set: measured baseline confounders only. A variable
@@ -104,7 +104,7 @@ print("95% interval", np.round(est.ate_inference(X=x[:, [1]]).conf_int_mean(), 3
 
 ## Sub-topics
 
-Each name is a topic of `mboostrs.agent_guide(name)`.
+Each name is a topic of `mboostrs.agent.agent_guide(name)`.
 
 - `causal-roles`: the spec and its effect scale, `causal_trap_report`, the
   adjustment set, post-treatment variables, and `ci_test`.
@@ -142,25 +142,25 @@ y = 1.5 * a + 2 * x1 + x2 + rng.normal(size=n)
 y = np.where(rng.uniform(size=n) > 0.15, y, np.nan)
 data = {"a": a, "y": y, "x1": x1, "x2": x2}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("x1", "x2"), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="treatment assignment", follow_up="one period",
     adjustment_rationale="x1 and x2 are measured before treatment and affect both treatment and outcome",
 )
-res = mb.aipw(data, spec, folds=4, mstop=150, tune=False, seed=1,
+res = mb.causal.aipw(data, spec, folds=4, mstop=150, tune=False, seed=1,
               outcome_missing="ipw")
 print(res.estimate, res.interval)
 
-report = mb.overlap_report(res, data=data, bounds=(0.02, 0.98))
+report = mb.causal.overlap_report(res, data=data, bounds=(0.02, 0.98))
 print(report.share_outside, report.estimate, report.estimate_inside)
 
-fx = mb.effect_model(data, spec, terms="smooth", modifiers=("x1",),
+fx = mb.causal.effect_model(data, spec, terms="smooth", modifiers=("x1",),
                      outcome_missing="ipw", seed=1)
 frame = fx.predict({"x1": [-1.0, 0.0, 1.0], "x2": [0.0, 0.0, 0.0]}, interval=True)
 print(frame["estimate"].to_list())
 
-grid = mb.confounding_sensitivity(res, outcome_effects=[0.5, 1.0],
+grid = mb.causal.confounding_sensitivity(res, outcome_effects=[0.5, 1.0],
                                   imbalances=[-0.1, 0.1])
 print(grid.shape)
 ```

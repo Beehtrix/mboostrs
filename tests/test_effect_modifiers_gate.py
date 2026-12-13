@@ -12,7 +12,7 @@ from mboostrs.effect_modifiers import effect_modifiers
 
 
 def _spec(covariates):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=tuple(covariates), estimand="ate",
         target_population="simulated", unit="row", time_zero="assignment",
         follow_up="one period",
@@ -41,7 +41,7 @@ NULL_SEEDS = [8, 28]
 @pytest.mark.parametrize("seed", NULL_SEEDS)
 def test_gate_removes_the_claim_on_a_no_effect_draw(seed):
     data, spec = _draw(2000, seed, modifier=False)
-    result = mb.aipw(data, spec, seed=seed, smooth=False)
+    result = mb.causal.aipw(data, spec, seed=seed, smooth=False)
     ungated = effect_modifiers(result, data, gate=False)
     assert ungated.selected(), "the draw is chosen so the score tests alone claim a modifier"
     with warnings.catch_warnings():
@@ -60,7 +60,7 @@ def test_gate_removes_the_claim_on_a_no_effect_draw(seed):
 
 def test_gate_keeps_the_modifier_on_an_effect_modifier_draw():
     data, spec = _draw(2000, 0, modifier=True)
-    result = mb.aipw(data, spec, seed=0)
+    result = mb.causal.aipw(data, spec, seed=0)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         gated = effect_modifiers(result, data)
@@ -74,7 +74,7 @@ def test_gate_keeps_the_modifier_on_an_effect_modifier_draw():
 
 def test_gate_false_runs_no_gate_and_records_that():
     data, spec = _draw(600, 1, modifier=True)
-    result = mb.aipw(data, spec, seed=1, tune=False, mstop=60)
+    result = mb.causal.aipw(data, spec, seed=1, tune=False, mstop=60)
     out = effect_modifiers(result, data, gate=False)
     assert out.diagnostics["gate"] == {"run": False}
     assert out.message == ""
@@ -83,7 +83,7 @@ def test_gate_false_runs_no_gate_and_records_that():
 
 def test_gate_names_covariates_the_effect_model_cannot_use():
     data, spec = _draw(600, 1, modifier=True)
-    result = mb.aipw(data, spec, seed=1, tune=False, mstop=60)
+    result = mb.causal.aipw(data, spec, seed=1, tune=False, mstop=60)
     data = {**data, "extra": np.arange(600.0)}
     with pytest.raises(ValueError, match=r"gate=False"):
         effect_modifiers(result, data, covariates=["extra"])
@@ -162,7 +162,7 @@ def test_missing_column_error_names_the_argument():
 def test_gate_runs_on_an_expression_through_its_source_column():
     data, spec = _draw(800, 4, modifier=True)
     data["x3"] = np.exp(0.5 * data["x3"])
-    result = mb.aipw(data, spec, seed=4, tune=False, mstop=80)
+    result = mb.causal.aipw(data, spec, seed=4, tune=False, mstop=80)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         out = effect_modifiers(result, data, covariates=["log(x3)", "x1"])

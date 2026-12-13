@@ -1,6 +1,6 @@
 # `Finding`
 
-Defined in `mboostrs.insights`; exported as `mboostrs.Finding`.
+Defined in `mboostrs.insights`; exported as `mboostrs.results.Finding`.
 
 
 *Class*

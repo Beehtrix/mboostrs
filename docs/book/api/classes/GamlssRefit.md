@@ -1,6 +1,6 @@
 # `GamlssRefit`
 
-Defined in `mboostrs.selection`; exported as `mboostrs.GamlssRefit`.
+Defined in `mboostrs.selection`; exported as `mboostrs.results.GamlssRefit`.
 
 
 *Class*

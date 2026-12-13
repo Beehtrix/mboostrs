@@ -3,7 +3,7 @@
 Called as a function, ``mboostrs.gamlss(formulas, data)`` fits a
 distributional regression by REML with no boosting; its arguments are those
 of ``mboostrs.direct_gam.gamlss``. Workflow, pitfalls and worked analyses:
-``mboostrs.agent_guide()``, or ``python -m mboostrs guide index`` from a
+``mboostrs.agent.agent_guide()``, or ``python -m mboostrs guide index`` from a
 shell. After a fit, run ``mboostrs.reference_gap`` to measure what a
 flexible model still gains.
 
@@ -4291,7 +4291,7 @@ class LSSModel(WeightPolicyMixin):
         """Render this fit as a prompt for a language model.
 
         One block per distribution parameter. See
-        :func:`mboostrs.llm_explain_prompt` for the arguments (``parameter``,
+        :func:`mboostrs.agent.llm_explain_prompt` for the arguments (``parameter``,
         ``which``, ``top``, ``n_points``, ``dataset_description``, ``output``,
         ...).
         """
@@ -4302,9 +4302,9 @@ class LSSModel(WeightPolicyMixin):
     def llm_describe(self, **kwargs):
         """Send this fit's description to a language model and return the reply.
 
-        Makes a network request. See :func:`mboostrs.llm_describe` for the
+        Makes a network request. See :func:`mboostrs.agent.llm_describe` for the
         arguments (``llm``, ``base_url``, ``api_key``, ``client``, ``reasoning``,
-        plus everything :func:`mboostrs.llm_explain_prompt` takes).
+        plus everything :func:`mboostrs.agent.llm_explain_prompt` takes).
         """
         from mboostrs.explain import llm_describe
 
@@ -6037,7 +6037,7 @@ def glmboostLSS(formula, data, *, families=None, family=None, control=None,
                 nu=None, na_action="error", response_scale="auto"):
     """Fit a linear GAMLSS by component-wise boosting.
 
-    Workflow, pitfalls and worked analyses: ``mboostrs.agent_guide()``, or
+    Workflow, pitfalls and worked analyses: ``mboostrs.agent.agent_guide()``, or
     ``python -m mboostrs guide index`` from a shell. After a fit, run
     ``mboostrs.reference_gap`` to measure what a flexible model still gains.
 
@@ -6585,7 +6585,7 @@ def gamboostLSS(
 ):
     """Fit a distributional additive model with linear, spline, and structured learners.
 
-    Workflow, pitfalls and worked analyses: ``mboostrs.agent_guide()``, or
+    Workflow, pitfalls and worked analyses: ``mboostrs.agent.agent_guide()``, or
     ``python -m mboostrs guide index`` from a shell. After a fit, run
     ``mboostrs.reference_gap`` to measure what a flexible model still gains.
 

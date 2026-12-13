@@ -42,7 +42,7 @@ def thin_overlap(seed, *, effect=True, missing=0.0):
     return data, truth_all, truth_overlap
 
 
-SPEC = mb.CausalSpec(
+SPEC = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("z", "x"), target_population="simulated thin-overlap population",
     unit="person", time_zero="treatment assignment", follow_up="one year",
     adjustment_rationale="z and x cause both treatment and outcome")
@@ -52,7 +52,7 @@ def fit(data, **options):
     with warnings.catch_warnings():
         # The sparse-arm warning is the subject of tests/test_aipw_auto_outcome.py.
         warnings.simplefilter("ignore")
-        return mb.aipw(data, SPEC, **{**FAST, **options})
+        return mb.causal.aipw(data, SPEC, **{**FAST, **options})
 
 
 def test_default_target_is_the_ate_over_every_row_and_says_so():
@@ -62,7 +62,7 @@ def test_default_target_is_the_ate_over_every_row_and_says_so():
     assert default.estimate == explicit.estimate
     assert default.diagnostics["target"] == "all"
     assert "over every row" in default.describe()
-    assert inspect.signature(mb.aipw).parameters["target"].default == "all"
+    assert inspect.signature(mb.causal.aipw).parameters["target"].default == "all"
 
 
 def test_all_rows_estimate_is_biased_on_this_design_and_the_result_flags_thin_overlap():
@@ -143,14 +143,14 @@ def test_target_argument_is_checked():
     data, _, _ = thin_overlap(1)
     with pytest.raises(ValueError, match="target must be 'all'"):
         fit(data, target="trimmed")
-    att = mb.CausalSpec(
+    att = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("z", "x"), estimand="att",
         target_population="simulated", unit="person", time_zero="assignment",
         follow_up="one year", adjustment_rationale="z and x cause both")
     with pytest.raises(ValueError, match="defined for estimand='ate' only"):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            mb.aipw(data, att, **{**FAST, "target": "overlap"})
+            mb.causal.aipw(data, att, **{**FAST, "target": "overlap"})
 
 
 def test_overlap_target_survives_a_confounding_benchmark_refit():

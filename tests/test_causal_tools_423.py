@@ -213,13 +213,13 @@ def test_overlap_report_reads_the_spec_bounds_and_an_explicit_bound_wins():
     with warnings.catch_warnings():
         # The sparse-arm warning is the subject of its own test; this one is noise.
         warnings.simplefilter("ignore")
-        result = mb.aipw(data, spec, folds=3, mstop=40, tune=False, seed=1)
-    from_spec = mb.overlap_report(result, data=data)
-    explicit = mb.overlap_report(result, data=data, bounds=(0.02, 0.98))
+        result = mb.causal.aipw(data, spec, folds=3, mstop=40, tune=False, seed=1)
+    from_spec = mb.causal.overlap_report(result, data=data)
+    explicit = mb.causal.overlap_report(result, data=data, bounds=(0.02, 0.98))
     assert from_spec.bounds == (0.3, 0.7)
     assert explicit.bounds == (0.02, 0.98)
     assert from_spec.share_outside >= explicit.share_outside
-    bare = mb.overlap_report(np.asarray(result.propensity), covariates=("x1",), data=data)
+    bare = mb.causal.overlap_report(np.asarray(result.propensity), covariates=("x1",), data=data)
     assert bare.bounds == DEFAULT_OVERLAP_BOUNDS
 
 
@@ -228,7 +228,7 @@ def test_overlap_report_reads_the_spec_bounds_and_an_explicit_bound_wins():
 def test_causal_trap_report_is_exported_at_the_top_level():
     from mboostrs.causal import causal_trap_report
 
-    assert mb.causal_trap_report is causal_trap_report
+    assert mb.causal.causal_trap_report is causal_trap_report
 
 
 def _frame_with_missing_outcome(n=200, seed=8):
@@ -242,7 +242,7 @@ def _frame_with_missing_outcome(n=200, seed=8):
 
 def test_trap_report_states_the_subpopulation_for_the_default_policy():
     frame = _frame_with_missing_outcome()
-    report = mb.causal_trap_report(frame, _spec(treatment="a", outcome="y",
+    report = mb.causal.causal_trap_report(frame, _spec(treatment="a", outcome="y",
                                                 covariates=("x1",)))
     names = {f.name for f in report.findings}
     assert "outcome_missing" in names
@@ -254,7 +254,7 @@ def test_trap_report_states_the_subpopulation_for_the_default_policy():
 def test_trap_report_says_all_rows_under_outcome_missing_ipw():
     frame = _frame_with_missing_outcome()
     spec = _spec(treatment="a", outcome="y", covariates=("x1",), outcome_missing="ipw")
-    report = mb.causal_trap_report(frame, spec)
+    report = mb.causal.causal_trap_report(frame, spec)
     names = {f.name for f in report.findings}
     assert "outcome_missing" not in names
     finding = next(f for f in report.findings if f.name == "outcome_missing_ipw")
@@ -266,7 +266,7 @@ def test_trap_report_says_all_rows_under_outcome_missing_ipw():
 def test_trap_report_argument_overrides_the_spec():
     frame = _frame_with_missing_outcome()
     spec = _spec(treatment="a", outcome="y", covariates=("x1",), outcome_missing="ipw")
-    report = mb.causal_trap_report(frame, spec, outcome_missing="error")
+    report = mb.causal.causal_trap_report(frame, spec, outcome_missing="error")
     assert "outcome_missing" in {f.name for f in report.findings}
 
 

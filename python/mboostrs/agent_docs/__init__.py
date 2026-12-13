@@ -183,10 +183,10 @@ def _root():
 
 def _index() -> str:
     width = max(len(name) for name in TOPICS)
-    lines = ["mboostrs agent guide topics. Read one with mboostrs.agent_guide(\"<topic>\");",
-             "the full workflow is mboostrs.agent_guide().", ""]
+    lines = ["mboostrs agent guide topics. Read one with mboostrs.agent.agent_guide(\"<topic>\");",
+             "the full workflow is mboostrs.agent.agent_guide().", ""]
     lines += [f"  {name:<{width}}  {description}" for name, (_, description) in TOPICS.items()]
-    lines += ["", "Worked analyses. Read one with mboostrs.agent_guide(\"example:<name>\").", ""]
+    lines += ["", "Worked analyses. Read one with mboostrs.agent.agent_guide(\"example:<name>\").", ""]
     width = max(len(name) for name in EXAMPLES)
     lines += [f"  example:{name:<{width}}  {description}"
               for name, (_, description) in EXAMPLES.items()]
@@ -205,8 +205,8 @@ def agent_guide(topic: str | None = None, path_only: bool = False) -> str:
     Point an agent at it before its first fit::
 
         import mboostrs
-        print(mboostrs.agent_guide())
-        print(mboostrs.agent_guide("index"))
+        print(mboostrs.agent.agent_guide())
+        print(mboostrs.agent.agent_guide("index"))
     """
     root = _root()
     if topic is None:

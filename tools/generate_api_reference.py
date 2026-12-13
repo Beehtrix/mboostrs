@@ -47,8 +47,6 @@ SECTIONS: list[tuple[str, str, Any]] = [
                 "trees) with strict out-of-fold stage gating and variance-share "
                 "attribution. `stages_from_spec(...)` extracts ordered stage "
                 "definitions from an `onceover` Kumo `DgpSpec`. "
-                "`fit(data, response, ...)` is the legacy specification-search "
-                "entry point returning a `Fit` and its decision trail. "
                 "`glmboost` and `gamboost` fit a supplied formula; `glmboostLSS` "
                 "and `gamboostLSS` fit distributional models (LSS: location, scale "
                 "and shape), in which each distribution parameter has its own "
@@ -177,7 +175,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "MboostrsRuntimeError", "MboostrsKeyError")),
     ("Utilities", "",
      lambda name, obj: name in ("weighted_median", "datasets", "plot",
-                                "collect_warnings")),
+                                "collect_warnings", "agent", "causal", "results")),
 ]
 
 #: One minimal copyable snippet per public name, where a hand-written one
@@ -215,17 +213,17 @@ EXAMPLES: dict[str, str] = {
         '             # fold SE, whether it was selected, and why it was built'
     ),
     "SpecificationCurve": 'curve.joint_test["p_value"], curve.label',
-    "CausalSpec": 'design = mb.CausalSpec(\n'
+    "CausalSpec": 'design = mb.causal.CausalSpec(\n'
                   '    treatment="treated", outcome="outcome",\n'
                   '    covariates=("age", "baseline"), estimand="ate",\n'
                   '    time_zero="treatment assignment", follow_up="one year",\n'
                   '    adjustment_rationale="age and baseline precede treatment and are common causes",\n'
                   ')',
-    "aipw": 'result = mb.aipw(data, design, folds=5, mstop=200)',
+    "aipw": 'result = mb.causal.aipw(data, design, folds=5, mstop=200)',
     "AIPWResult": 'rows = result.to_frame(output="polars")\nresult.describe()',
-    "effect_model": 'fx = mb.effect_model(data, design, nuisance=result)',
-    "ci_test": 'mb.ci_test(data, "proxy", "y", given=["driver"]).describe()',
-    "collect_warnings": 'with mb.collect_warnings():\n    for seed in range(20):\n        mb.ci_test(data, "x", "y", given=["z"], seed=seed)',
+    "effect_model": 'fx = mb.causal.effect_model(data, design, nuisance=result)',
+    "ci_test": 'mb.causal.ci_test(data, "proxy", "y", given=["driver"]).describe()',
+    "collect_warnings": 'with mb.collect_warnings():\n    for seed in range(20):\n        mb.causal.ci_test(data, "x", "y", given=["z"], seed=seed)',
     "column_screen": 'mb.column_screen(data, "y")',
     "insights": 'for f in mb.insights(data, "y"):\n    print(f.finding, f.basis, f.next_action)',
     "Finding": 'f.finding, f.effect_size, f.uncertainty, f.basis, f.evidence, f.next_action',
@@ -233,44 +231,44 @@ EXAMPLES: dict[str, str] = {
     "DiscoveryResult": 'result.contrast("x", -1.0, 1.0).estimate\nresult.log[:3]  # stage, candidate, change, se, adopted, reason',
     "reference_gap": 'res = mb.reference_gap("y ~ bbs(x, df=4) + bols(g)", data, folds=5, seed=0)\nprint(res.describe())\nres.candidates  # ranked terms, with measured held-out gains',
     "ReferenceGapResult": 'res.gap, res.gap_se, res.material, res.closed_share\nres.to_dict()',
-    "agent_guide": 'print(mb.agent_guide())\nprint(mb.agent_guide("index"))\nprint(mb.agent_guide("missing-data"))',
-    "install_skill": 'mb.install_skill(".claude/skills")  # or: python -m mboostrs skill install',
-    "api_card": 'print(mb.api_card(mb.tune_mstop))\n# or: python -m mboostrs sig tune_mstop',
+    "agent_guide": 'print(mb.agent.agent_guide())\nprint(mb.agent.agent_guide("index"))\nprint(mb.agent.agent_guide("missing-data"))',
+    "install_skill": 'mb.agent.install_skill(".claude/skills")  # or: python -m mboostrs skill install',
+    "api_card": 'print(mb.agent.api_card(mb.tune_mstop))\n# or: python -m mboostrs sig tune_mstop',
     "CITest": 'test.p_value, test.residual_correlation, test.describe()',
     "EffectModel": 'fx.predict(new_rows)\nfx.model.partial_effects()\nfx.describe()',
     "confounding_sensitivity": (
-        'grid = mb.confounding_sensitivity(result, outcome_effects=[0, 1],\n'
+        'grid = mb.causal.confounding_sensitivity(result, outcome_effects=[0, 1],\n'
         '                                   imbalances=[0, 0.5])'
     ),
     "confounding_benchmark": (
-        'benchmarks = mb.confounding_benchmark(data, result,\n'
+        'benchmarks = mb.causal.confounding_benchmark(data, result,\n'
         '                                      variables=["age", "baseline"])'
     ),
     "negative_control": (
-        'check = mb.negative_control(data, control_design, kind="outcome",\n'
+        'check = mb.causal.negative_control(data, control_design, kind="outcome",\n'
         '                            rationale="measured before treatment",\n'
         '                            folds=5, mstop=200)'
     ),
     "NegativeControlResult": 'check.interval_excludes_expected\ncheck.describe()',
     "overlap_report": (
-        'report = mb.overlap_report(result, data=data, bounds=(0.02, 0.98))\n'
+        'report = mb.causal.overlap_report(result, data=data, bounds=(0.02, 0.98))\n'
         'report.share_outside, report.estimate, report.estimate_inside'
     ),
     "OverlapReport": 'report.describe()\nreport.regions',
     "rank_by_effect": (
-        'ranking = mb.rank_by_effect(fx, new_rows, share=0.2)\n'
+        'ranking = mb.causal.rank_by_effect(fx, new_rows, share=0.2)\n'
         'ranking.chosen, ranking.outside, ranking.gain_interval'
     ),
     "OverlapRanking": 'ranking.describe()\nranking.table(output="polars")',
     "effect_modifiers": (
-        'tests = mb.effect_modifiers(result, data, method="blp", level=0.9)\n'
+        'tests = mb.causal.effect_modifiers(result, data, method="blp", level=0.9)\n'
         'tests.table(output="polars"), tests.selected()'
     ),
     "EffectModifiers": 'tests.describe()\ntests.projection("passing")',
     "BLPProjection": 'tau_hat = proj.predict(new_rows)\n'
-        'ranking = mb.rank_by_effect(proj, new_rows, share=0.2, propensity=e_new)',
+        'ranking = mb.causal.rank_by_effect(proj, new_rows, share=0.2, propensity=e_new)',
     "iv_effect": (
-        'iv = mb.iv_effect(data, design, "offer", folds=5, mstop=200)\n'
+        'iv = mb.causal.iv_effect(data, design, "offer", folds=5, mstop=200)\n'
         'iv.estimate, iv.interval, iv.first_stage_f'
     ),
     "IVResult": 'iv.describe()\niv.to_frame(output="polars")',
@@ -561,7 +559,7 @@ EXAMPLES: dict[str, str] = {
     "density_overlay_data": 'table = mb.density_overlay_data(lss_fit)',
     "deviance_profile": 'table = mb.deviance_profile(lss_fit, xvar="x")',
     "llm_explain_prompt": 'print(fit.llm_explain_prompt(include=("importance",)))',
-    "llm_describe": 'reply = mb.llm_describe(fit)',
+    "llm_describe": 'reply = mb.agent.llm_describe(fit)',
     "weighted_median": 'mb.weighted_median(values, weights)',
     "data_card": 'mb.datasets.data_card("bodyfat")',
     "family_capabilities": 'caps = mb.family_capabilities(output="polars")',
@@ -896,7 +894,11 @@ def markdown_table(header: list[str], rows: list[list[str]]) -> str:
 def render_markdown() -> str:
     capabilities = capability_rows()
     # `__version__` is exported but is a string, not an API entry.
-    exported = {name: getattr(mb, name) for name in sorted(mb.__all__)
+    # Names in the agent, causal and results submodules are listed by their
+    # own name and shown with the submodule in front (`causal.aipw`).
+    api = mb._public_api()
+    qualified = {key.rpartition(".")[2]: key for key in api}
+    exported = {name: api[qualified[name]] for name in sorted(qualified)
                 if not name.startswith("_")}
     placed: set[str] = set()
     parts = [
@@ -909,7 +911,9 @@ def render_markdown() -> str:
         "For argument descriptions, return values and raised errors, open the "
         "symbol's page in the [Python API manual](../api/index.md), for example "
         "[`glmboost`](../api/functions/glmboost.md). In the snippets below, "
-        "`mb` refers to `mboostrs` and `fit` refers to a fitted model.",
+        "`mb` refers to `mboostrs` and `fit` refers to a fitted model. A name "
+        "shown as `causal.aipw`, `results.CvRiskResult` or `agent.api_card` "
+        "lives in that submodule: write `mb.causal.aipw`.",
         "",
     ]
 
@@ -924,6 +928,8 @@ def render_markdown() -> str:
             signature = (name if title == "Fitted models"
                          else render_signature(obj))
             entry = f"`{signature}`" if signature else f"`{name}`"
+            prefix = qualified[name][: -len(name)]
+            entry = entry.replace("`", "`" + prefix, 1)
             capability = capabilities.get(name)
             if capability is None:
                 rows.append([entry, summary_line(obj) or ""])
@@ -945,7 +951,7 @@ def render_markdown() -> str:
         examples = [(name, snippet) for name, snippet in examples if snippet]
         if examples:
             for name, snippet in examples:
-                parts += [f"**`{name}`**", "", "```python", snippet, "```", ""]
+                parts += [f"**`{qualified[name]}`**", "", "```python", snippet, "```", ""]
             parts.append("")
 
     remaining = [name for name in exported if name not in placed]
@@ -1079,7 +1085,7 @@ def main() -> int:
         return 0
 
     OUTPUT.write_text(generated)
-    print(f"API reference generated: {len(mb.__all__)} public names")
+    print(f"API reference generated: {len(mb._public_api())} public names")
     return 0
 
 

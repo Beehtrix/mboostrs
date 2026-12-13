@@ -1,6 +1,6 @@
 # `SurvivalEvaluationResult`
 
-Defined in `mboostrs.survival_evaluation`; exported as `mboostrs.SurvivalEvaluationResult`.
+Defined in `mboostrs.survival_evaluation`; exported as `mboostrs.results.SurvivalEvaluationResult`.
 
 
 *Class*

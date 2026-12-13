@@ -1,6 +1,6 @@
 # `CompareReport`
 
-Defined in `mboostrs.compare`; exported as `mboostrs.CompareReport`.
+Defined in `mboostrs.compare`; exported as `mboostrs.results.CompareReport`.
 
 
 *Class*

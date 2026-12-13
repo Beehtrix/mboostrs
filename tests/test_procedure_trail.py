@@ -137,7 +137,9 @@ def test_c12_submodule_namespaces_and_diagnostics_all():
     for mod_name in ("families", "learners", "causal", "conformal", "diagnostics", "quantile"):
         submod = getattr(mb, mod_name)
         assert isinstance(submod, types.ModuleType), f"mb.{mod_name} is not a module"
-        assert mod_name not in mb.__all__
+        # Since 0.3.0 `causal` holds names that are not at the top level, so
+        # it is listed in __all__; the others only group top-level names.
+        assert (mod_name in mb.__all__) == (mod_name in mb._PUBLIC_SUBMODULES)
 
     assert hasattr(mb.diagnostics, "__all__")
     for name in mb.diagnostics.__all__:

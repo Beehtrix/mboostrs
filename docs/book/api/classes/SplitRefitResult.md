@@ -1,6 +1,6 @@
 # `SplitRefitResult`
 
-Defined in `mboostrs.split_refit`; exported as `mboostrs.SplitRefitResult`.
+Defined in `mboostrs.split_refit`; exported as `mboostrs.results.SplitRefitResult`.
 
 
 *Class*

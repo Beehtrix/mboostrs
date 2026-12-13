@@ -1,6 +1,6 @@
 # `SummaryTable`
 
-Defined in `mboostrs.summary`; exported as `mboostrs.SummaryTable`.
+Defined in `mboostrs.summary`; exported as `mboostrs.results.SummaryTable`.
 
 
 *Class*

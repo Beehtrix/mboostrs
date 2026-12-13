@@ -1,6 +1,6 @@
 # `SpecificationCurve`
 
-Defined in `mboostrs.specification_curve`; exported as `mboostrs.SpecificationCurve`.
+Defined in `mboostrs.specification_curve`; exported as `mboostrs.results.SpecificationCurve`.
 
 
 *Class*

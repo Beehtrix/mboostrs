@@ -1,6 +1,6 @@
 # `ElasticityResult`
 
-Defined in `mboostrs.effects`; exported as `mboostrs.ElasticityResult`.
+Defined in `mboostrs.effects`; exported as `mboostrs.results.ElasticityResult`.
 
 
 *Class*

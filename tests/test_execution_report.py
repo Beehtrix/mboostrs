@@ -22,7 +22,7 @@ def test_glmboost_reports_packed_scalar_route_and_json_schema():
     )
     report = model.execution_report()
 
-    assert isinstance(report, mb.ExecutionReport)
+    assert isinstance(report, mb.results.ExecutionReport)
     assert report.schema_version == 1
     assert report.route == "packed_scalar"
     assert report.n_observations == 40
@@ -104,7 +104,7 @@ def test_summary_instrumentation_preserves_results_and_records_timings(capsys):
     assert report.reconstruction_ns is None
     assert report.total_ns is not None
     # Equality intentionally ignores machine-dependent timings.
-    assert report == mb.ExecutionReport.from_mapping(
+    assert report == mb.results.ExecutionReport.from_mapping(
         {**report.to_dict(), "setup_ns": 1, "iteration_ns": 2, "total_ns": 3}
     )
 

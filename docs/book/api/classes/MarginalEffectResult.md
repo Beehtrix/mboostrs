@@ -1,6 +1,6 @@
 # `MarginalEffectResult`
 
-Defined in `mboostrs.effects`; exported as `mboostrs.MarginalEffectResult`.
+Defined in `mboostrs.effects`; exported as `mboostrs.results.MarginalEffectResult`.
 
 
 *Class*

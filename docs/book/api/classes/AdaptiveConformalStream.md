@@ -1,6 +1,6 @@
 # `AdaptiveConformalStream`
 
-Defined in `mboostrs.conformal`; exported as `mboostrs.AdaptiveConformalStream`.
+Defined in `mboostrs.conformal`; exported as `mboostrs.results.AdaptiveConformalStream`.
 
 
 *Class*

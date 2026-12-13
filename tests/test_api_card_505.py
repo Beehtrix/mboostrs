@@ -15,7 +15,7 @@ HIGH_CHURN = [
     mb.tune_mstop,
     mb.compare_specifications,
     mb.scan_lss_families,
-    mb.GamlssRefit,
+    mb.results.GamlssRefit,
     mb.conformal_interval,
     mb.GAMBoostModel.predict,
     mb.save_model,
@@ -25,17 +25,17 @@ HIGH_CHURN = [
 
 
 def test_api_card_is_exported():
-    assert "api_card" in mb.__all__
-    assert callable(mb.api_card)
-    assert mb.api_card.__module__ == "mboostrs.api_card"
+    assert "api_card" in mb.agent.__all__
+    assert callable(mb.agent.api_card)
+    assert mb.agent.api_card.__module__ == "mboostrs.api_card"
     from mboostrs.api_card import api_card
 
-    assert api_card is mb.api_card
+    assert api_card is mb.agent.api_card
 
 
 @pytest.mark.parametrize("obj", [mb.tune_mstop, mb.stabsel])
 def test_api_card_is_one_bounded_read(obj):
-    card = mb.api_card(obj)
+    card = mb.agent.api_card(obj)
     lines = card.splitlines()
     assert len(lines) <= 20
     assert obj.__name__ in card
@@ -46,28 +46,28 @@ def test_api_card_is_one_bounded_read(obj):
 
 
 def test_api_card_resolves_a_name_string():
-    card = mb.api_card("tune_mstop")
-    assert card == mb.api_card(mb.tune_mstop)
+    card = mb.agent.api_card("tune_mstop")
+    assert card == mb.agent.api_card(mb.tune_mstop)
     assert "tune_mstop(" in card
 
 
 def test_api_card_resolves_a_dotted_method_path():
-    card = mb.api_card("GAMBoostModel.predict")
+    card = mb.agent.api_card("GAMBoostModel.predict")
     assert "GAMBoostModel.predict(" in card
     assert "->" in card
     assert "import mboostrs" in card
-    as_object = mb.api_card(mb.GAMBoostModel.predict)
+    as_object = mb.agent.api_card(mb.GAMBoostModel.predict)
     assert as_object.startswith("predict(")  # the object's own name
 
 
 def test_api_card_unknown_name_raises():
     with pytest.raises(KeyError):
-        mb.api_card("no_such_name_505")
+        mb.agent.api_card("no_such_name_505")
 
 
 def test_every_high_churn_name_resolves_and_is_bounded():
     for obj in HIGH_CHURN:
-        card = mb.api_card(obj)
+        card = mb.agent.api_card(obj)
         assert len(card.splitlines()) <= 20, obj.__name__
         assert callable(obj) and "(" in card, obj.__name__
 

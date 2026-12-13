@@ -1,6 +1,6 @@
 # `TrapReport`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.TrapReport`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.TrapReport`.
 
 
 *Class*
@@ -14,7 +14,7 @@ TrapReport(
 
 Findings from checking a declared causal design against the supplied data.
 
-Source: [`python/mboostrs/causal.py` lines 105-145](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L105-L145)
+Source: [`python/mboostrs/causal.py` lines 108-148](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L108-L148)
 
 ## Members
 
@@ -36,7 +36,7 @@ TrapReport.blocking
 
 Findings that leave the estimand unidentified.
 
-Source: [`python/mboostrs/causal.py` lines 112-115](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L112-L115)
+Source: [`python/mboostrs/causal.py` lines 115-118](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L115-L118)
 
 (trapreport-advisory)=
 ## `TrapReport.advisory`
@@ -49,7 +49,7 @@ TrapReport.advisory
 
 Findings that change which population the estimate describes.
 
-Source: [`python/mboostrs/causal.py` lines 117-120](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L117-L120)
+Source: [`python/mboostrs/causal.py` lines 120-123](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L120-L123)
 
 (trapreport-clean)=
 ## `TrapReport.clean`
@@ -62,7 +62,7 @@ TrapReport.clean
 
 True when the design raises no finding at all.
 
-Source: [`python/mboostrs/causal.py` lines 122-125](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L122-L125)
+Source: [`python/mboostrs/causal.py` lines 125-128](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L125-L128)
 
 (trapreport-to_dict)=
 ## `TrapReport.to_dict`
@@ -75,4 +75,4 @@ TrapReport.to_dict(*, include_arrays=False)
 
 A JSON-safe record of the findings.
 
-Source: [`python/mboostrs/causal.py` lines 127-140](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L127-L140)
+Source: [`python/mboostrs/causal.py` lines 130-143](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L130-L143)

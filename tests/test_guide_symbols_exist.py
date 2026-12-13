@@ -28,11 +28,14 @@ from mboostrs.families import Gaussian
 _INLINE_CODE = re.compile(r"`([^`\n]+)`")
 #: A fenced code block, whatever its language tag.
 _FENCED_CODE = re.compile(r"```[a-zA-Z0-9_+.-]*\n(.*?)```", re.S)
-#: A call, with an optional ``mb.`` / ``mboostrs.`` receiver. The lookbehind
-#: keeps ``result.describe(`` from reading as a top-level ``describe``.
-_CALL = re.compile(r"(?<![\w.])(?:(mb|mboostrs)\.)?([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+#: A call, with an optional ``mb.`` / ``mboostrs.`` receiver and, after it,
+#: an optional public submodule (``mb.causal.aipw(``). The lookbehind keeps
+#: ``result.describe(`` from reading as a top-level ``describe``.
+_CALL = re.compile(r"(?<![\w.])(?:(mb|mboostrs)\.((?:agent|causal|results)\.)?)?"
+                   r"([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 #: The same call, restricted to an explicit module receiver.
-_PREFIXED_CALL = re.compile(r"(?<![\w.])(?:mb|mboostrs)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+_PREFIXED_CALL = re.compile(r"(?<![\w.])(?:mb|mboostrs)\.((?:agent|causal|results)\.)?"
+                            r"([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 #: Python builtins the guide happens to spell as calls.
 PYTHON_BUILTINS = frozenset({"hasattr", "help", "repr", "round", "sum"})
 #: Math and transform spellings used inside formulas or expressions.
@@ -55,9 +58,9 @@ _ALLOWED = PYTHON_BUILTINS | MATH_SPELLINGS | FORMULA_TERMS | RESULT_METHODS | P
 
 def _guide_files() -> list[Path]:
     """The shipped guide entry point, topics and worked examples."""
-    files = [Path(mb.agent_guide(path_only=True))]
-    files += [Path(mb.agent_guide(topic, path_only=True)) for topic in TOPICS]
-    files += [Path(mb.agent_guide(f"example:{name}", path_only=True))
+    files = [Path(mb.agent.agent_guide(path_only=True))]
+    files += [Path(mb.agent.agent_guide(topic, path_only=True)) for topic in TOPICS]
+    files += [Path(mb.agent.agent_guide(f"example:{name}", path_only=True))
               for name in EXAMPLES]
     return files
 
@@ -72,10 +75,11 @@ def _referenced(text: str) -> set[tuple[bool, str]]:
     """
     refs: set[tuple[bool, str]] = set()
     for span in _INLINE_CODE.findall(text):
-        for module, name in _CALL.findall(span):
-            refs.add((bool(module), name))
+        for module, submodule, name in _CALL.findall(span):
+            refs.add((bool(module), submodule + name))
     for block in _FENCED_CODE.findall(text):
-        refs.update((True, name) for name in _PREFIXED_CALL.findall(block))
+        refs.update((True, submodule + name)
+                    for submodule, name in _PREFIXED_CALL.findall(block))
     return refs
 
 
@@ -86,7 +90,9 @@ def _missing(texts: dict[str, str]) -> dict[str, list[str]]:
         for prefixed, name in _referenced(text):
             if not prefixed and name in _ALLOWED:
                 continue
-            if not hasattr(mb, name):
+            # The public names, by the spelling a reader should type: a name
+            # that moved into a submodule in 0.3.0 counts only with it.
+            if name not in mb._public_api() and name not in dir(mb):
                 missing.setdefault(name, set()).add(filename)
     return {name: sorted(files) for name, files in sorted(missing.items())}
 
@@ -125,5 +131,5 @@ def test_reference_gap_is_importable_and_callable_on_a_tiny_frame():
 
     result = mb.reference_gap("y ~ bbs(x1, df=4) + bols(g)", data,
                               family=Gaussian(), folds=2, max_mstop=100, top=0)
-    assert isinstance(result, mb.ReferenceGapResult)
+    assert isinstance(result, mb.results.ReferenceGapResult)
     assert np.isfinite(result.gap)

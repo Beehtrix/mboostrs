@@ -34,7 +34,7 @@ relative change is `exp(estimate) - 1`.
 
 ## Checking the design with causal_trap_report
 
-`mb.causal_trap_report(frame, spec)` checks the spec against the data before
+`mb.causal.causal_trap_report(frame, spec)` checks the spec against the data before
 an estimate is computed. It returns a `TrapReport` whose `findings` have a
 `name`, a `severity` (`"blocking"` or `"advisory"`) and a `message`. A
 blocking finding means the estimand is not identified on these rows, for
@@ -83,7 +83,7 @@ common kinds.
   outcome. Conditioning on response, or analysing responders only, opens a
   path between treatment and outcome that the design did not intend.
 
-`CausalSpec(post_treatment=...)` refuses a listed variable in the adjustment
+`mb.causal.CausalSpec(post_treatment=...)` refuses a listed variable in the adjustment
 set. The list is the analyst's statement of which variables are downstream of
 treatment, so it must be written from the study's timeline, not from which
 variables improve the fit.
@@ -94,7 +94,7 @@ outcome well.
 
 ## Conditional independence with ci_test
 
-`ci_test(data, x, y, given=...)` tests whether `x` and `y` are independent
+`mb.causal.ci_test(data, x, y, given=...)` tests whether `x` and `y` are independent
 given the columns in `given`, with the generalised covariance measure. `x` may
 be numeric (a 0/1 column is fine) or categorical. A categorical `x` is tested
 jointly as a factor: each level after the first observed level is one 0/1
@@ -106,7 +106,7 @@ column for each level of interest. `given` takes numeric, boolean, string or
 categorical columns; a factor is coded with treatment contrasts.
 
 ```
-test = mb.ci_test(data, x="income", y="enrolled", given=["age", "region"], folds=3)
+test = mb.causal.ci_test(data, x="income", y="enrolled", given=["age", "region"], folds=3)
 print(test.describe())
 ```
 
@@ -147,16 +147,16 @@ a = rng.binomial(1, 1 / (1 + np.exp(-0.8 * x1))).astype(float)
 y = 1.5 * a + 2 * x1 + x2 + rng.normal(size=n)
 data = {"a": a, "y": y, "x1": x1, "x2": x2}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("x1", "x2"), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="treatment assignment", follow_up="one period",
     adjustment_rationale="x1 and x2 are measured before treatment",
 )
-report = mb.causal_trap_report(data, spec)
+report = mb.causal.causal_trap_report(data, spec)
 print([(finding.name, finding.severity) for finding in report.findings])
 
 # Check whether x2 is associated with treatment after conditioning on x1.
-test = mb.ci_test(data, x="x2", y="a", given=["x1"], folds=3, seed=1)
+test = mb.causal.ci_test(data, x="x2", y="a", given=["x1"], folds=3, seed=1)
 print(test.describe())
 ```

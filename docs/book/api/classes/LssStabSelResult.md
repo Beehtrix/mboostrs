@@ -1,6 +1,6 @@
 # `LssStabSelResult`
 
-Defined in `mboostrs.gamlss`; exported as `mboostrs.LssStabSelResult`.
+Defined in `mboostrs.gamlss`; exported as `mboostrs.results.LssStabSelResult`.
 
 
 *Class*

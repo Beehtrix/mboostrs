@@ -2,7 +2,7 @@
 
 Dev run: `python run.py --train train.parquet --test test.parquet --out dev_out --seed 1`. Dollars per applicant; intervals are 90%.
 
-Model: cross-fitted augmented IPW (`mboostrs.aipw`) with the propensity formula chosen by out-of-fold deviance (spline plus depth-one trees won), an outcome model pooled with treatment interactions (chosen by the sparse-arm rule), and inverse weighting on response for missing follow-up earnings. Three cross-fitting partitions. Per-applicant effects: smooth R-learner on age, prior earnings and education.
+Model: cross-fitted augmented IPW (`mboostrs.causal.aipw`) with the propensity formula chosen by out-of-fold deviance (spline plus depth-one trees won), an outcome model pooled with treatment interactions (chosen by the sparse-arm rule), and inverse weighting on response for missing follow-up earnings. Three cross-fitting partitions. Per-applicant effects: smooth R-learner on age, prior earnings and education.
 
 ## 1. Average effects
 

@@ -215,7 +215,7 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
         na_action="error", method="REML", factor_ridge=False, env=None):
     """Fit a penalized GAM by REML from a formula, with no boosting.
 
-    Workflow, pitfalls and worked analyses: ``mboostrs.agent_guide()``, or
+    Workflow, pitfalls and worked analyses: ``mboostrs.agent.agent_guide()``, or
     ``python -m mboostrs guide index`` from a shell. After a fit, run
     ``mboostrs.reference_gap`` to measure what a flexible model still gains.
 
@@ -351,7 +351,7 @@ def gamlss(formulas, data, *, family=None, weights=None, na_action="error",
            method="REML", factor_ridge=False, env=None):
     """Fit a distributional regression by REML from one formula per parameter.
 
-    Workflow, pitfalls and worked analyses: ``mboostrs.agent_guide()``, or
+    Workflow, pitfalls and worked analyses: ``mboostrs.agent.agent_guide()``, or
     ``python -m mboostrs guide index`` from a shell. After a fit, run
     ``mboostrs.reference_gap`` to measure what a flexible model still gains.
 

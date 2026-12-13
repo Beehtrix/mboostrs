@@ -1,6 +1,6 @@
 # `RevisionReport`
 
-Defined in `mboostrs.residual_checks`; exported as `mboostrs.RevisionReport`.
+Defined in `mboostrs.residual_checks`; exported as `mboostrs.results.RevisionReport`.
 
 
 *Class*

@@ -321,5 +321,5 @@ def test_rank_by_effect_on_a_smooth_effect_model_gives_a_gain_interval():
 
 
 def test_rank_by_effect_is_exported():
-    assert "rank_by_effect" in mb.__all__ and "OverlapRanking" in mb.__all__
-    assert mb.rank_by_effect is causal.rank_by_effect
+    assert "rank_by_effect" in mb.causal.__all__ and "OverlapRanking" in mb.causal.__all__
+    assert mb.causal.rank_by_effect is causal.rank_by_effect

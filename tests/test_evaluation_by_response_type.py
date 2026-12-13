@@ -26,7 +26,7 @@ from mboostrs.gamlss import (
 def _result(records, *, prediction_scale="response", family="Poisson",
             independent_unit="record", score_name="mse"):
     n = len(records)
-    return mb.EvaluationResult(
+    return mb.results.EvaluationResult(
         score=.4, fold_scores=np.array([.4]), formula="y ~ x",
         response="y", family=family, score_name=score_name,
         score_parameter=None, prediction_scale=prediction_scale,

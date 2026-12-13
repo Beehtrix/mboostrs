@@ -1,6 +1,6 @@
 # Calls, formulas, and returned objects
 
-Use `mb.api_card("name")` or `python -m mboostrs sig NAME` before an
+Use `mb.agent.api_card("name")` or `python -m mboostrs sig NAME` before an
 unfamiliar call. These conventions differ from sklearn and from R's mboost.
 
 | Operation | Call / returned value |

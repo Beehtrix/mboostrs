@@ -23,7 +23,7 @@ def _fresh_summary_state():
 
 
 def _spec(covariates=("x1", "x2")):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=tuple(covariates),
         time_zero="assignment", follow_up="one year",
         adjustment_rationale="the covariates are the common causes",
@@ -68,7 +68,7 @@ def test_ci_test_refuses_a_missing_outcome_and_names_both_remedies():
     data = _missing_outcome_data()
     missing = int(np.isnan(data["y"]).sum())
     with pytest.raises(ValueError) as caught:
-        mb.ci_test(data, "x", "y", given=("z",), folds=4)
+        mb.causal.ci_test(data, "x", "y", given=("z",), folds=4)
     message = str(caught.value)
     assert f"{missing} missing values" in message
     assert "outcome_missing='ipw'" in message
@@ -80,7 +80,7 @@ def test_ci_test_refuses_a_missing_outcome_and_names_both_remedies():
 def test_ci_test_ipw_keeps_every_row_and_reports_the_missing_count():
     data = _missing_outcome_data()
     missing = int(np.isnan(data["y"]).sum())
-    result = mb.ci_test(data, "x", "y", given=("z",), folds=4, outcome_missing="ipw")
+    result = mb.causal.ci_test(data, "x", "y", given=("z",), folds=4, outcome_missing="ipw")
     assert result.status == "tested"
     assert result.skipped is False
     assert result.outcome_missing == "ipw"
@@ -92,17 +92,17 @@ def test_ci_test_ipw_keeps_every_row_and_reports_the_missing_count():
 def test_ci_test_ipw_with_a_complete_outcome_matches_the_default():
     data = _missing_outcome_data()
     data["y"] = np.nan_to_num(data["y"], nan=0.0)
-    default = mb.ci_test(data, "x", "y", given=("z",), folds=4)
-    ipw = mb.ci_test(data, "x", "y", given=("z",), folds=4, outcome_missing="ipw")
+    default = mb.causal.ci_test(data, "x", "y", given=("z",), folds=4)
+    ipw = mb.causal.ci_test(data, "x", "y", given=("z",), folds=4, outcome_missing="ipw")
     assert ipw.statistic == default.statistic
     assert ipw.p_value == default.p_value
     assert ipw.n_missing_outcome == 0
 
 
 def test_ci_test_ipw_detects_a_dependence_among_the_rows_with_an_outcome():
-    dependent = mb.ci_test(_missing_outcome_data(dependent=True), "x", "y", given=("z",),
+    dependent = mb.causal.ci_test(_missing_outcome_data(dependent=True), "x", "y", given=("z",),
                            folds=4, outcome_missing="ipw")
-    independent = mb.ci_test(_missing_outcome_data(), "x", "y", given=("z",), folds=4,
+    independent = mb.causal.ci_test(_missing_outcome_data(), "x", "y", given=("z",), folds=4,
                              outcome_missing="ipw")
     assert dependent.p_value < 0.01
     assert independent.p_value > 0.05
@@ -112,12 +112,12 @@ def test_ci_test_still_refuses_a_missing_x_under_ipw():
     data = _missing_outcome_data()
     data["x"] = np.where(np.arange(data["x"].size) < 5, np.nan, data["x"])
     with pytest.raises(ValueError, match="'x'"):
-        mb.ci_test(data, "x", "y", given=("z",), folds=4, outcome_missing="ipw")
+        mb.causal.ci_test(data, "x", "y", given=("z",), folds=4, outcome_missing="ipw")
 
 
 def test_ci_test_rejects_an_unknown_outcome_missing_value():
     with pytest.raises(ValueError, match="outcome_missing must be 'error' or 'ipw'"):
-        mb.ci_test(_missing_outcome_data(), "x", "y", given=("z",), outcome_missing="drop")
+        mb.causal.ci_test(_missing_outcome_data(), "x", "y", given=("z",), outcome_missing="drop")
 
 
 # Item 2: an exact linear dependence is reported as dependent, not as a test.
@@ -130,7 +130,7 @@ def _dependent_data(n=400, seed=4):
 
 
 def test_an_exactly_dependent_x_is_flagged_as_dependent_and_not_tested():
-    result = mb.ci_test(_dependent_data(), "w", "y", given=("z",), folds=4)
+    result = mb.causal.ci_test(_dependent_data(), "w", "y", given=("z",), folds=4)
     assert result.status == "dependent"
     assert result.skipped is True
     assert np.isnan(result.p_value)
@@ -145,7 +145,7 @@ def test_an_exactly_dependent_x_is_flagged_as_dependent_and_not_tested():
 def test_an_exactly_dependent_y_is_flagged_as_dependent():
     data = _dependent_data()
     data["y"] = 3.0 * data["z"] - 2.0
-    result = mb.ci_test(data, "x", "y", given=("z",), folds=4)
+    result = mb.causal.ci_test(data, "x", "y", given=("z",), folds=4)
     assert result.status == "dependent"
     assert result.skipped is True
     assert "y" in result.describe()
@@ -154,7 +154,7 @@ def test_an_exactly_dependent_y_is_flagged_as_dependent():
 def test_a_tested_result_says_so_and_does_not_read_as_undetermined():
     rng = np.random.default_rng(6)
     data = {"x": rng.normal(size=300), "y": rng.normal(size=300), "z": rng.normal(size=300)}
-    result = mb.ci_test(data, "x", "y", given=("z",), folds=4)
+    result = mb.causal.ci_test(data, "x", "y", given=("z",), folds=4)
     assert result.status == "tested"
     assert result.skipped is False
     assert not result.describe().startswith("UNDETERMINED")
@@ -167,7 +167,7 @@ def test_a_tested_result_says_so_and_does_not_read_as_undetermined():
 @pytest.mark.parametrize("tune", [False, True])
 def test_aipw_runs_with_a_four_level_string_column(smooth, tune):
     data = _confounded(n=400, region=True)
-    result = mb.aipw(data, _spec(("x1", "x2", "region")), smooth=smooth, tune=tune,
+    result = mb.causal.aipw(data, _spec(("x1", "x2", "region")), smooth=smooth, tune=tune,
                      folds=4, mstop=100, max_mstop=400, seed=1)
     assert np.isfinite(result.estimate)
     assert np.isfinite(result.standard_error)
@@ -178,8 +178,8 @@ def test_aipw_runs_with_a_four_level_string_column(smooth, tune):
 def test_smooth_changes_the_fitted_propensity_under_propensity_learner_auto():
     data = _confounded(n=600)
     kwargs = dict(tune=False, mstop=150, folds=4, seed=2, propensity_learner="auto")
-    smooth_fit = mb.aipw(data, _spec(), smooth=True, **kwargs)
-    linear_fit = mb.aipw(data, _spec(), smooth=False, **kwargs)
+    smooth_fit = mb.causal.aipw(data, _spec(), smooth=True, **kwargs)
+    linear_fit = mb.causal.aipw(data, _spec(), smooth=False, **kwargs)
     assert not np.allclose(smooth_fit.propensity, linear_fit.propensity)
     deviances_smooth = smooth_fit.diagnostics["propensity_learner"]["out_of_fold_deviance"]
     deviances_linear = linear_fit.diagnostics["propensity_learner"]["out_of_fold_deviance"]
@@ -187,7 +187,7 @@ def test_smooth_changes_the_fitted_propensity_under_propensity_learner_auto():
 
 
 def test_the_linear_propensity_formula_is_spelled_with_bols():
-    result = mb.aipw(_confounded(n=300), _spec(), smooth=False, tune=False, mstop=80,
+    result = mb.causal.aipw(_confounded(n=300), _spec(), smooth=False, tune=False, mstop=80,
                      folds=3, seed=2)
     assert result.nuisance["terms"]["propensity"] == "bols(x1) + bols(x2)"
 
@@ -203,7 +203,7 @@ def effect_fit():
     tau = 1 + 0.8 * x1
     y = np.sin(x1) + 0.7 * x2 + tau * a + rng.normal(0, 0.5, n)
     data = {"a": a, "y": y, "x1": x1, "x2": x2, "x3": x3}
-    fit = mb.effect_model(data, _spec(("x1", "x2", "x3")), seed=0, terms="smooth",
+    fit = mb.causal.effect_model(data, _spec(("x1", "x2", "x3")), seed=0, terms="smooth",
                           learner="r")
     new = {"x1": x1[:40], "x2": x2[:40], "x3": x3[:40]}
     return fit, new
@@ -255,11 +255,11 @@ def test_predict_refuses_an_unknown_output(effect_fit):
 
 def test_the_tuned_step_summary_refits_each_nuisance_at_its_fixed_steps():
     data = _confounded(n=300)
-    tuned = mb.aipw(data, _spec(), tune=True, mstop=60, max_mstop=240, folds=3,
+    tuned = mb.causal.aipw(data, _spec(), tune=True, mstop=60, max_mstop=240, folds=3,
                     seed=5, propensity_learner="smooth", outcome_model="auto")
     summary = tuned.diagnostics["nuisance_mstop_summary"]
     assert summary and all(isinstance(v, int) and v >= 1 for v in summary.values())
-    fixed = mb.aipw(data, _spec(), tune=False, mstop=summary, folds=3, seed=5,
+    fixed = mb.causal.aipw(data, _spec(), tune=False, mstop=summary, folds=3, seed=5,
                     propensity_learner="smooth", outcome_model="auto")
     for name, steps in summary.items():
         record = fixed.diagnostics["nuisance_mstop"][name]
@@ -269,19 +269,19 @@ def test_the_tuned_step_summary_refits_each_nuisance_at_its_fixed_steps():
 
 def test_a_step_mapping_needs_tune_false():
     with pytest.raises(ValueError, match="tune=False"):
-        mb.aipw(_confounded(n=200), _spec(), tune=True, mstop={"propensity": 50},
+        mb.causal.aipw(_confounded(n=200), _spec(), tune=True, mstop={"propensity": 50},
                 folds=3)
 
 
 def test_a_step_mapping_names_only_known_nuisances():
     with pytest.raises(ValueError, match="unknown nuisance"):
-        mb.aipw(_confounded(n=200), _spec(), tune=False, mstop={"propensity_model": 50},
+        mb.causal.aipw(_confounded(n=200), _spec(), tune=False, mstop={"propensity_model": 50},
                 folds=3)
 
 
 def test_a_step_mapping_must_cover_every_nuisance_the_call_fits():
     with pytest.raises(ValueError, match="no step count for the 'outcome' nuisance"):
-        mb.aipw(_confounded(n=200), _spec(), tune=False, mstop={"propensity": 50},
+        mb.causal.aipw(_confounded(n=200), _spec(), tune=False, mstop={"propensity": 50},
                 folds=3, outcome_model="pooled")
 
 
@@ -293,8 +293,8 @@ def test_effect_modifiers_describe_says_what_its_tests_are_about():
     x1, x2 = rng.normal(size=(2, n))
     a = rng.binomial(1, 1 / (1 + np.exp(-(0.6 * x1)))).astype(float)
     data = {"a": a, "y": x1 + a * (1 + x1) + rng.normal(size=n), "x1": x1, "x2": x2}
-    fit = mb.aipw(data, _spec(), tune=False, mstop=120, folds=4, seed=3)
-    text = mb.effect_modifiers(fit, data).describe()
+    fit = mb.causal.aipw(data, _spec(), tune=False, mstop=120, folds=4, seed=3)
+    text = mb.causal.effect_modifiers(fit, data).describe()
     assert "average effect changes along a covariate" in text
     assert "R-learner gate" in text
 
@@ -307,7 +307,7 @@ def test_the_constant_effect_warning_names_effect_modifiers():
     data = {"a": a, "y": x1 + 1.0 * a + rng.normal(size=n), "x1": x1, "x2": x2}
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        mb.effect_model(data, _spec(), seed=0, terms="smooth", learner="r")
+        mb.causal.effect_model(data, _spec(), seed=0, terms="smooth", learner="r")
     texts = [str(w.message) for w in caught if "does not beat a constant effect" in str(w.message)]
     if not texts:
         pytest.skip("this sample does not trigger the constant-effect warning")
@@ -329,7 +329,7 @@ def test_ci_test_extrapolation_summary_is_shown_once_across_calls():
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         for seed in range(3):
-            mb.ci_test(data, "x", "y", given=("z",), folds=2, seed=seed)
+            mb.causal.ci_test(data, "x", "y", given=("z",), folds=2, seed=seed)
     extrapolation = [w for w in caught if issubclass(w.category, ExtrapolationWarning)]
     assert len(extrapolation) == 1
 
@@ -340,7 +340,7 @@ def test_collect_warnings_shows_a_repeated_warning_once_with_its_count():
         warnings.simplefilter("always")
         with mb.collect_warnings():
             for seed in range(3):
-                mb.ci_test(data, "x", "y", given=("z",), folds=2, seed=seed)
+                mb.causal.ci_test(data, "x", "y", given=("z",), folds=2, seed=seed)
     extrapolation = [w for w in caught if issubclass(w.category, ExtrapolationWarning)]
     assert len(extrapolation) == 1
     assert "raised 3 times" in str(extrapolation[0].message)
@@ -351,9 +351,9 @@ def test_collect_warnings_passes_a_single_warning_through_unchanged():
     data = _extrapolating_data()
     with warnings.catch_warnings(record=True) as plain:
         warnings.simplefilter("always")
-        mb.ci_test(data, "x", "y", given=("z",), folds=2, seed=0)
+        mb.causal.ci_test(data, "x", "y", given=("z",), folds=2, seed=0)
     with warnings.catch_warnings(record=True) as collected:
         warnings.simplefilter("always")
         with mb.collect_warnings():
-            mb.ci_test(data, "x", "y", given=("z",), folds=2, seed=0)
+            mb.causal.ci_test(data, "x", "y", given=("z",), folds=2, seed=0)
     assert [str(w.message) for w in collected] == [str(w.message) for w in plain]

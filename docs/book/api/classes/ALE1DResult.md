@@ -1,6 +1,6 @@
 # `ALE1DResult`
 
-Defined in `mboostrs.effects`; exported as `mboostrs.ALE1DResult`.
+Defined in `mboostrs.effects`; exported as `mboostrs.results.ALE1DResult`.
 
 
 *Class*

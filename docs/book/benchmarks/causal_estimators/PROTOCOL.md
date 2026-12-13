@@ -5,7 +5,7 @@ this file and of the scripts are in `PREREG_HASHES.txt`.
 
 Before this file was frozen, the API calls were checked on the first 2,500
 training rows of study draw E01 (`run_arms.py --limit-rows 2500`, output
-discarded). That check changed the arm list in one way: the `mboostrs.aipw`
+discarded). That check changed the arm list in one way: the `mboostrs.causal.aipw`
 `target` argument accepts only `"all"` and `"overlap"`, so the ATT arm was
 removed. No estimate from that check is reported.
 
@@ -52,7 +52,7 @@ covariates come from `AER::CPS1988` (`/tmp/cps1988.csv`, sha256
 - CATE: the true individual effect of each test applicant (`test_truth.cate`).
 - Overlap pool: test applicants whose true enrolment probability `e(x)` lies in
   `[0.02, 0.98]`, the `DEFAULT_OVERLAP_BOUNDS` of mboostrs.
-- ATT is not compared. `mboostrs.aipw` has no ATT target, and DoubleML's ATTE
+- ATT is not compared. `mboostrs.causal.aipw` has no ATT target, and DoubleML's ATTE
   score refuses the `weights` argument this study needs.
 
 ## Response handling (every arm)
@@ -70,7 +70,7 @@ not a random sample. Every arm uses the same inverse response weights:
   responder. Non-responders are dropped from every arm. Weights run from about
   1.05 to 1.65 in every draw, with a mean near 1.19 (see the erratum at the end).
 - How each library receives `w`:
-  - `mboostrs.aipw` and `mboostrs.effect_model`: `weights=w`. The library
+  - `mboostrs.causal.aipw` and `mboostrs.causal.effect_model`: `weights=w`. The library
     treats weights as frequencies (`_sample_weights`).
   - EconML `LinearDML` and `CausalForestDML`: `sample_weight=w`, passed to both
     nuisance fits and the final stage.

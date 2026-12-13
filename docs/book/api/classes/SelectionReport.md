@@ -1,6 +1,6 @@
 # `SelectionReport`
 
-Defined in `mboostrs.equivalence`; exported as `mboostrs.SelectionReport`.
+Defined in `mboostrs.equivalence`; exported as `mboostrs.results.SelectionReport`.
 
 
 *Class*

@@ -45,7 +45,7 @@ def collect_warnings():
 
         with mb.collect_warnings():
             for seed in range(50):
-                result = mb.ci_test(data, "x", "y", given=("z",), seed=seed)
+                result = mb.causal.ci_test(data, "x", "y", given=("z",), seed=seed)
 
     Every warning raised inside the block is recorded, from mboostrs or from
     any other package. At exit, warnings with the same wording (numbers aside)

@@ -18,7 +18,7 @@ def _spec(**extra):
         time_zero="t0", follow_up="1y", treatment_contrast=(0, 1),
         adjustment_rationale="r")
     fields.update(extra)
-    return mb.CausalSpec(**fields)
+    return mb.causal.CausalSpec(**fields)
 
 
 def _data(seed=0, n=300):
@@ -33,7 +33,7 @@ def _data(seed=0, n=300):
 
 def test_effect_model_level_error_names_predict_and_still_rejects_the_call():
     with pytest.raises(TypeError, match="argument 'level'") as info:
-        mb.effect_model(_data(), _spec(), level=0.9)
+        mb.causal.effect_model(_data(), _spec(), level=0.9)
     message = str(info.value)
     assert "predict" in message
     assert "interval=True, level=0.9" in message
@@ -41,7 +41,7 @@ def test_effect_model_level_error_names_predict_and_still_rejects_the_call():
 
 def test_effect_model_other_unknown_keyword_keeps_the_plain_message():
     with pytest.raises(TypeError, match="unexpected keyword argument 'lvl'"):
-        mb.effect_model(_data(), _spec(), lvl=0.9)
+        mb.causal.effect_model(_data(), _spec(), lvl=0.9)
 
 
 # -- 7. aipw with a covariate that is not a column -----------------------------
@@ -49,20 +49,20 @@ def test_effect_model_other_unknown_keyword_keeps_the_plain_message():
 def test_aipw_missing_covariate_error_names_the_argument_and_the_column():
     spec = _spec(covariates=("nope",))
     with pytest.raises(ValueError, match="covariates='nope'") as info:
-        mb.aipw(_data(), spec, folds=2, mstop=20)
+        mb.causal.aipw(_data(), spec, folds=2, mstop=20)
     assert "data has no column" in str(info.value)
 
 
 def test_aipw_missing_treatment_error_names_the_treatment_argument():
     spec = _spec(treatment="missing_t")
     with pytest.raises(ValueError, match="treatment='missing_t'"):
-        mb.aipw(_data(), spec, folds=2, mstop=20)
+        mb.causal.aipw(_data(), spec, folds=2, mstop=20)
 
 
 # -- 6. diagnostics["overlap"] -------------------------------------------------
 
 def test_aipw_overlap_diagnostic_is_a_dict_with_the_documented_keys():
-    fit = mb.aipw(_data(), _spec(), folds=2, mstop=20)
+    fit = mb.causal.aipw(_data(), _spec(), folds=2, mstop=20)
     overlap = fit.diagnostics["overlap"]
     assert isinstance(overlap, dict)
     expected = {"bounds", "n", "n_below", "n_above", "regions", "estimand",

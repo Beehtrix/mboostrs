@@ -83,14 +83,14 @@ a = rng.binomial(1, 1 / (1 + np.exp(-0.8 * x1))).astype(float)
 y = (1.5 + 0.8 * x1) * a + 2 * x1 + x2 + rng.normal(size=n)
 data = {"a": a, "y": y, "x1": x1, "x2": x2}
 
-spec = mb.CausalSpec(
+spec = mb.causal.CausalSpec(
     treatment="a", outcome="y", covariates=("x1", "x2"), estimand="ate",
     target_population="simulated sample", unit="person",
     time_zero="treatment assignment", follow_up="one period",
     adjustment_rationale="x1 and x2 are measured before treatment and affect both treatment and outcome",
 )
 # terms="auto" compares the candidates on the same folds and keeps the best.
-fx = mb.effect_model(data, spec, terms="auto", folds=3, seed=1)
+fx = mb.causal.effect_model(data, spec, terms="auto", folds=3, seed=1)
 print(fx.constant_rloss)
 print(fx.describe())
 ```

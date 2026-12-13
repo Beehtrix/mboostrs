@@ -124,7 +124,7 @@ def test_description_is_deterministic(gam_model):
 
 
 def test_module_function_and_method_agree(gam_model):
-    assert mboost.llm_explain_prompt(gam_model) == gam_model.llm_explain_prompt()
+    assert mboost.agent.llm_explain_prompt(gam_model) == gam_model.llm_explain_prompt()
 
 
 # ---------------------------------------------------------------------------

@@ -24,7 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `FitCache`, `PairedTest`) and `mb.modeler_loop` with `ModelerResult`,
   `SpecificationJudgment` and `Transcript`. `LLMJudge`,
   `elicit_causal_spec`, `Assumption`, `AssumptionLedger` and `CausalDraft`
-  remain.
+  remain, now in `mb.agent`.
 - `mb.check_declarations` now takes a fitted model only, and
   `mb.specification_curve` a `DiscoveryResult` only; both used to accept an
   `autospec` recommendation or a search session as well.
@@ -65,6 +65,27 @@ as the values of the last run with 0.2.15.
 
 ### Deprecated
 
+- 86 names at the top level of `mboostrs`, which now lists 206 names
+  instead of 289. They moved to three submodules:
+  - `mb.results`: the 53 classes that functions and fitted models return,
+    such as `CvRiskResult`, `DiscoveryResult` and `ConformalInterval`.
+  - `mb.causal`: the causal estimators and their specifications and
+    results, such as `aipw`, `CausalSpec` and `AIPWResult`, together with
+    `effect_modifiers`, `EffectModifiers` and `BLPProjection`.
+  - `mb.agent`: `agent_guide`, `api_card`, `install_skill`, `llm_describe`,
+    `llm_explain_prompt`, `LLMJudge`, `elicit_causal_spec`, `Assumption`,
+    `AssumptionLedger` and `CausalDraft`.
+
+  The old names still work until 0.4.0 and raise a `FutureWarning` that
+  gives the new one. `mb.__all__` lists the names that stay, plus the three
+  submodules.
+
+  | Before | After |
+  |---|---|
+  | `mb.CvRiskResult` | `mb.results.CvRiskResult` |
+  | `mb.aipw(data, spec)` | `mb.causal.aipw(data, spec)` |
+  | `from mboostrs import CausalSpec` | `from mboostrs.causal import CausalSpec` |
+  | `mb.agent_guide()` | `mb.agent.agent_guide()` |
 - In the Rust crate `mboostrs-core`, twelve of the engine fit entry points
   (`fit*` and `try_fit*` other than `try_fit`) and four of the
   `try_compute_aic_trace*` variants. Each is now a thin wrapper that warns at

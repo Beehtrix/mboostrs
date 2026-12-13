@@ -143,7 +143,7 @@ def test_randomization_chunks_and_empty_count_sets_are_explicit():
     _, part = _rust.conformal_count_uniforms(15, seed, 1, 7)
     np.testing.assert_array_equal(whole[7:22], part)
     lo, hi = _rust.conformal_count_rank_band(np.array([0.,0.]), 0., 0., np.array([.3,.95]), .9)
-    result = mb.ConformalInterval(lo, hi, np.zeros(2), .9, 'split', 500,
+    result = mb.results.ConformalInterval(lo, hi, np.zeros(2), .9, 'split', 500,
                                   score='count_rank', support='nonnegative_integers')
     np.testing.assert_array_equal(result.count_size, [1.,0.])
     np.testing.assert_array_equal(result.contains([0.,0.]), [True,False])
@@ -172,7 +172,7 @@ def test_invalid_auxiliary_seeds_refuse_cleanly(seed):
 
 
 def test_count_dictionary_includes_computed_cardinality_only_with_arrays():
-    from mboostrs import ConformalInterval
+    from mboostrs.results import ConformalInterval
 
     band = ConformalInterval(np.array([0., -1., 2.2]), np.array([np.inf, -1., 4.8]),
         np.array([1., 0., 3.]), .9, "split", 20, support="nonnegative_integers")

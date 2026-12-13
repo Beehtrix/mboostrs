@@ -1,6 +1,6 @@
 # `LabelEvidence`
 
-Defined in `mboostrs.terms`; exported as `mboostrs.LabelEvidence`.
+Defined in `mboostrs.terms`; exported as `mboostrs.results.LabelEvidence`.
 
 
 *Class*

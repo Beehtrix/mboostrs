@@ -2,7 +2,8 @@
 """Generate the per-symbol Python API manual under docs/book/api/.
 
 One Markdown page is written for every public function and class exported by
-``mboostrs`` (``mboostrs.__all__``). A class page also documents each public
+``mboostrs`` (``mboostrs.__all__``) and by its ``agent``, ``causal`` and
+``results`` submodules. A class page also documents each public
 method and property defined on the class, as a section with a stable anchor.
 Each entry shows
 
@@ -314,12 +315,12 @@ def public_members(cls) -> list[tuple[str, object, str]]:
     return rows
 
 
-def page_for(name: str, obj) -> str:
+def page_for(name: str, obj, qualified: str | None = None) -> str:
     is_cls = inspect.isclass(obj)
     kind = "Class" if is_cls else "Function"
     mod = getattr(obj, "__module__", "mboostrs")
     out = [f"# `{name}`", "",
-           f"Defined in `{mod}`; exported as `mboostrs.{name}`.", ""]
+           f"Defined in `{mod}`; exported as `mboostrs.{qualified or name}`.", ""]
     out += render_entry(2, name, obj, kind=kind)[2:]  # drop duplicate heading
     # render_entry emits an anchor and heading first; keep body only.
     members = public_members(obj) if is_cls else []
@@ -341,14 +342,19 @@ def page_for(name: str, obj) -> str:
 
 # ------------------------------------------------------------------ driver
 def public_symbols() -> list[tuple[str, object]]:
+    return [(name, obj) for name, obj, _ in qualified_symbols()]
+
+
+def qualified_symbols() -> list[tuple[str, object, str]]:
+    """``(name, object, path under mboostrs)``: ``("aipw", aipw, "causal.aipw")``."""
     rows = []
-    for name in sorted(mb.__all__):
-        obj = getattr(mb, name, None)
+    for qualified, obj in mb._public_api().items():
+        name = qualified.rpartition(".")[2]
         if inspect.ismodule(obj) and callable(obj) and inspect.isfunction(getattr(obj, "__wrapped__", None)):
             obj = obj.__wrapped__
         if inspect.isclass(obj) or inspect.isfunction(obj):
-            rows.append((name, obj))
-    return rows
+            rows.append((name, obj, qualified))
+    return sorted(rows, key=lambda row: row[0])
 
 
 def page_path(name: str, obj) -> str:
@@ -360,7 +366,8 @@ def page_path(name: str, obj) -> str:
 def build() -> dict[str, str]:
     pages: dict[str, str] = {}
     index = ["# Python API manual", "",
-             "One page per public function and class exported by `mboostrs`, "
+             "One page per public function and class exported by `mboostrs` "
+             "and its `agent`, `causal` and `results` submodules, "
              "generated from the installed package by "
              "`tools/generate_api_manual.py`. Each page gives the live "
              "signature, the parameters, return value and errors from the "
@@ -375,13 +382,13 @@ def build() -> dict[str, str]:
              "[`CvRiskResult`](classes/CvRiskResult.md), [`FoldScheme`](classes/FoldScheme.md).",
              "", "## Functions", "", "| Name | Summary |", "|---|---|"]
     classes, funcs = [], []
-    for name, obj in public_symbols():
+    for name, obj, qualified in qualified_symbols():
         rel = page_path(name, obj)
-        pages[rel] = page_for(name, obj)
+        pages[rel] = page_for(name, obj, qualified)
         d = (inspect.getdoc(obj) or "").strip()
         summary = d.splitlines()[0].replace("|", "\\|") if d else ""
         (classes if inspect.isclass(obj) else funcs).append(
-            f"| [`{name}`]({rel}) | {summary} |")
+            f"| [`{qualified}`]({rel}) | {summary} |")
     index += funcs + ["", "## Classes", "", "| Name | Summary |", "|---|---|"]
     index += classes
     pages["index.md"] = "\n".join(index) + "\n"

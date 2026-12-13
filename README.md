@@ -471,7 +471,7 @@ Example notebooks are in [`examples/python/`](https://github.com/fcela/mboostrs/
 
 ### For AI agents
 
-- `mboostrs.agent_guide()` returns the analysis workflow written for coding
+- `mboostrs.agent.agent_guide()` returns the analysis workflow written for coding
   agents. It is the same text as
   [`docs/skills/analyzing-data-with-mboostrs/SKILL.md`](https://github.com/fcela/mboostrs/blob/main/docs/skills/analyzing-data-with-mboostrs/SKILL.md);
   installed as an agent skill, that file is picked up automatically.

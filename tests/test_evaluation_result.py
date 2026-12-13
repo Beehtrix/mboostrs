@@ -20,7 +20,7 @@ def test_evaluation_result_reconstructs_equal_fold_mse():
         "bols(x)", frame, "y", folds=3, seed=5, mstop=30,
         score="mse", observation_ids=ids,
     )
-    assert isinstance(result, mb.EvaluationResult)
+    assert isinstance(result, mb.results.EvaluationResult)
     assert result.prediction_scale == "response"
     assert result.score_parameter is None
     assert result.aggregation == "equal_fold_mean"
@@ -372,7 +372,7 @@ def known_classification_result():
         "observed": observed[i], "prediction": probability[i],
         "evaluation_weight": weights[i], "loss": np.nan,
     } for i in range(4))
-    return mb.EvaluationResult(
+    return mb.results.EvaluationResult(
         score=.3, fold_scores=np.array([.3]), formula="y ~ score",
         response="y", family="Binomial", score_name="log_loss",
         score_parameter=None, prediction_scale="response",
@@ -479,7 +479,7 @@ def known_count_result(prediction):
         "observed": observed[i], "prediction": prediction[i],
         "evaluation_weight": weights[i], "loss": np.nan,
     } for i in range(3))
-    return mb.EvaluationResult(
+    return mb.results.EvaluationResult(
         score=.4, fold_scores=np.array([.4]), formula="y ~ x",
         response="y", family="Poisson", score_name="mse",
         score_parameter=None, prediction_scale="response",
@@ -569,7 +569,7 @@ def known_multiclass_result():
         "observed": int(observed[i]), "prediction": probability[i].tolist(),
         "evaluation_weight": weights[i], "loss": np.nan,
     } for i in range(4))
-    return mb.EvaluationResult(
+    return mb.results.EvaluationResult(
         score=.7, fold_scores=np.array([.7]), formula="y ~ x",
         response="y", family="Multinomial", score_name="log_loss",
         score_parameter=None, prediction_scale="response",

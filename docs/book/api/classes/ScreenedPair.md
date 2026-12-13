@@ -1,6 +1,6 @@
 # `ScreenedPair`
 
-Defined in `mboostrs.terms`; exported as `mboostrs.ScreenedPair`.
+Defined in `mboostrs.terms`; exported as `mboostrs.results.ScreenedPair`.
 
 
 *Class*

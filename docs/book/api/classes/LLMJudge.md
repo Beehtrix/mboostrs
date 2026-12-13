@@ -1,6 +1,6 @@
 # `LLMJudge`
 
-Defined in `mboostrs.modeler`; exported as `mboostrs.LLMJudge`.
+Defined in `mboostrs.modeler`; exported as `mboostrs.agent.LLMJudge`.
 
 
 *Class*

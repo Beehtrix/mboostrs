@@ -23,7 +23,7 @@ number inherits them:
   missing-value indicator term per incomplete numeric predictor (a
   `"(missing)"` level for a categorical one), replayed when predicting new
   rows. Both work on `gamboost`, `glmboost`, `gamboostLSS` and
-  `glmboostLSS`. Decide once, not per call; `agent_guide("missing-data")`
+  `glmboostLSS`. Decide once, not per call; `mb.agent.agent_guide("missing-data")`
   has the details.
 
 A predictive association does not identify an intervention effect. If the

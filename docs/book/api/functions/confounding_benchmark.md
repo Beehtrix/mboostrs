@@ -1,6 +1,6 @@
 # `confounding_benchmark`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.confounding_benchmark`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.confounding_benchmark`.
 
 
 *Function*
@@ -55,4 +55,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 5941-6063](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5941-L6063)
+Source: [`python/mboostrs/causal.py` lines 5944-6066](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5944-L6066)

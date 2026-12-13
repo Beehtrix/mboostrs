@@ -16,7 +16,7 @@ Use it around a loop or a script that calls mboostrs many times:
 ```python
 with mb.collect_warnings():
     for seed in range(50):
-        result = mb.ci_test(data, "x", "y", given=("z",), seed=seed)
+        result = mb.causal.ci_test(data, "x", "y", given=("z",), seed=seed)
 ```
 
 Every warning raised inside the block is recorded, from mboostrs or from

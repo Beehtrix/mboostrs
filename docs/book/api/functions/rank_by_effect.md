@@ -1,6 +1,6 @@
 # `rank_by_effect`
 
-Defined in `mboostrs.causal`; exported as `mboostrs.rank_by_effect`.
+Defined in `mboostrs.causal`; exported as `mboostrs.causal.rank_by_effect`.
 
 
 *Function*
@@ -57,4 +57,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 5035-5189](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5035-L5189)
+Source: [`python/mboostrs/causal.py` lines 5038-5192](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5038-L5192)

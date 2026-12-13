@@ -30,7 +30,7 @@ def test_external_gaussian_distribution_scores_are_row_reconstructible(
         fit, test, data_role="external", levels=(.8, .9),
         thresholds=(0, 2), random_state=17,
     )
-    assert isinstance(result, mb.DistributionEvaluationResult)
+    assert isinstance(result, mb.results.DistributionEvaluationResult)
     assert result.family == "GaussianLSS"
     assert result.data_role == "external"
     assert result.observed.shape == (300,)

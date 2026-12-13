@@ -38,7 +38,7 @@ def test_root_scalar_categories(value):
 
 
 def test_unbounded_interval_round_trip_preserves_numerics_and_default_dictionary():
-    interval = mb.ConformalInterval(
+    interval = mb.results.ConformalInterval(
         np.array([0.0, -1.0]),
         np.array([np.inf, -1.0]),
         np.array([1.0, 0.0]),

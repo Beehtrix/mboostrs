@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _spec(treatment="d", outcome="y", covariates=("x",)):
-    return mb.CausalSpec(
+    return mb.causal.CausalSpec(
         treatment=treatment, outcome=outcome, covariates=covariates,
         time_zero="assignment", follow_up="end of study",
         adjustment_rationale="baseline covariates precede the instrument",
@@ -44,10 +44,10 @@ def _factor_data(seed, dependent):
 
 
 def test_ci_test_tests_a_three_level_factor_jointly_with_one_df_per_indicator():
-    dependent = mb.ci_test(_factor_data(3, True), "x", "y", given=["z"], folds=4)
+    dependent = mb.causal.ci_test(_factor_data(3, True), "x", "y", given=["z"], folds=4)
     assert dependent.functions == 2
     assert dependent.p_value < 1e-6
-    independent = mb.ci_test(_factor_data(4, False), "x", "y", given=["z"], folds=4)
+    independent = mb.causal.ci_test(_factor_data(4, False), "x", "y", given=["z"], folds=4)
     assert independent.functions == 2
     assert independent.p_value > 0.01
 
@@ -55,12 +55,12 @@ def test_ci_test_tests_a_three_level_factor_jointly_with_one_df_per_indicator():
 def test_ci_test_accepts_a_two_level_categorical_y_and_refuses_three_levels():
     data = _factor_data(5, True)
     binary_y = np.where(data["x"] == "a", "yes", "no")
-    test = mb.ci_test({"x": data["y"], "y": binary_y, "z": data["z"]}, "x", "y",
+    test = mb.causal.ci_test({"x": data["y"], "y": binary_y, "z": data["z"]}, "x", "y",
                       given=["z"], folds=3)
     assert 0 <= test.p_value <= 1
     assert test.functions == 4  # a continuous x with many values: x and three hinges
     with pytest.raises(TypeError, match="one level at a time"):
-        mb.ci_test(data, "y", "x", given=["z"], folds=3)
+        mb.causal.ci_test(data, "y", "x", given=["z"], folds=3)
 
 
 # Item 6: cv_risk result and grid, GAMBoost fold count, tune_mstop fold scores.
@@ -153,7 +153,7 @@ def test_tune_mstop_reports_one_fold_score_per_fold_whose_mean_is_the_curve():
 
 def _ranking(**columns):
     frame = pl.DataFrame(columns)
-    return mb.rank_by_effect(frame, {}, share=0.5, propensity=[0.5] * frame.height)
+    return mb.causal.rank_by_effect(frame, {}, share=0.5, propensity=[0.5] * frame.height)
 
 
 def test_rank_by_effect_reports_ties_and_breaks_them_by_narrower_interval():
@@ -192,19 +192,19 @@ def _aipw_fixture():
     a = rng.binomial(1, 1 / (1 + np.exp(-0.7 * x1))).astype(float)
     y = 1.0 * a + x1 + 0.5 * x2 + rng.normal(size=n)
     data = {"a": a, "y": y, "x1": x1, "x2": x2}
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="assignment", follow_up="end of study",
         adjustment_rationale="x1 and x2 are measured before treatment",
     )
-    result = mb.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1)
+    result = mb.causal.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1)
     return data, result
 
 
 def test_confounding_benchmark_accepts_either_argument_order():
     data, result = _aipw_fixture()
-    canonical = mb.confounding_benchmark(data, result, output="records")
-    reversed_order = mb.confounding_benchmark(result, data, output="records")
+    canonical = mb.causal.confounding_benchmark(data, result, output="records")
+    reversed_order = mb.causal.confounding_benchmark(result, data, output="records")
     assert canonical == reversed_order
     assert [row["omitted_covariate"] for row in canonical] == ["x1", "x2"]
 
@@ -212,19 +212,19 @@ def test_confounding_benchmark_accepts_either_argument_order():
 def test_confounding_benchmark_refuses_two_results_or_no_result():
     data, result = _aipw_fixture()
     with pytest.raises(TypeError, match="confounding_benchmark"):
-        mb.confounding_benchmark(data, data)
+        mb.causal.confounding_benchmark(data, data)
     with pytest.raises(TypeError, match="confounding_benchmark"):
-        mb.confounding_benchmark(data, result=None)
+        mb.causal.confounding_benchmark(data, result=None)
 
 
 def _custom_fixture(**terms):
     data, _ = _aipw_fixture()
-    spec = mb.CausalSpec(
+    spec = mb.causal.CausalSpec(
         treatment="a", outcome="y", covariates=("x1", "x2"),
         time_zero="assignment", follow_up="end of study",
         adjustment_rationale="x1 and x2 are measured before treatment",
     )
-    result = mb.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1, **terms)
+    result = mb.causal.aipw(data, spec, folds=3, mstop=60, tune=False, seed=1, **terms)
     return data, result
 
 
@@ -233,7 +233,7 @@ def test_confounding_benchmark_refits_custom_terms_minus_the_omitted_covariate()
                                    outcome_terms="x1 + x2")
     assert result.nuisance["custom_terms"] == {"propensity": True, "outcome": True}
     rows = {row["omitted_covariate"]: row for row in
-            mb.confounding_benchmark(data, result, output="records")}
+            mb.causal.confounding_benchmark(data, result, output="records")}
     # Omitting x1 keeps the x2 term of the propensity formula and the pooled outcome.
     assert rows["x1"]["propensity_terms"] == "x2"
     assert rows["x1"]["outcome_terms"] == "x2"
@@ -244,7 +244,7 @@ def test_confounding_benchmark_refits_custom_terms_minus_the_omitted_covariate()
 
 def test_confounding_benchmark_reports_default_formulas_as_none():
     data, result = _custom_fixture(outcome_terms="x1 + x2")
-    rows = mb.confounding_benchmark(data, result, output="records")
+    rows = mb.causal.confounding_benchmark(data, result, output="records")
     assert all(row["propensity_terms"] is None for row in rows)
     assert all(row["outcome_terms"] is not None for row in rows)
 
@@ -252,10 +252,10 @@ def test_confounding_benchmark_reports_default_formulas_as_none():
 def test_confounding_benchmark_refuses_a_custom_formula_left_with_no_terms():
     data, result = _custom_fixture(propensity_terms="x1")
     with pytest.raises(ValueError, match="custom propensity_terms='x1'") as caught:
-        mb.confounding_benchmark(data, result, variables=["x1"])
+        mb.causal.confounding_benchmark(data, result, variables=["x1"])
     assert "'x1'" in str(caught.value)
     # Omitting the other covariate leaves the custom term, so that call succeeds.
-    rows = mb.confounding_benchmark(data, result, variables=["x2"], output="records")
+    rows = mb.causal.confounding_benchmark(data, result, variables=["x2"], output="records")
     assert rows[0]["propensity_terms"] == "x1"
 
 
@@ -279,7 +279,7 @@ def _late_data(seed=7, n=4000, effect=2.0):
 
 def test_iv_effect_recovers_a_known_complier_effect():
     data = _late_data()
-    iv = mb.iv_effect(data, _spec(covariates=("x1", "x2")), "z", folds=5, seed=0,
+    iv = mb.causal.iv_effect(data, _spec(covariates=("x1", "x2")), "z", folds=5, seed=0,
                       tune=False, mstop=200)
     assert abs(iv.estimate - 2.0) < 0.25
     assert iv.standard_error > 0
@@ -306,7 +306,7 @@ def test_iv_effect_matches_linear_2sls_on_a_linear_design():
         return v - design @ beta
 
     tsls = (residual(z) @ residual(y)) / (residual(z) @ residual(d))
-    iv = mb.iv_effect({"y": y, "d": d, "z": z, "x": x}, _spec(covariates=("x",)), "z",
+    iv = mb.causal.iv_effect({"y": y, "d": d, "z": z, "x": x}, _spec(covariates=("x",)), "z",
                       folds=5, seed=3, tune=False, mstop=200)
     assert iv.estimate == pytest.approx(tsls, abs=0.03)
 
@@ -314,7 +314,7 @@ def test_iv_effect_matches_linear_2sls_on_a_linear_design():
 def test_iv_effect_accepts_a_binary_instrument_and_reports_the_first_stage():
     data = _late_data(seed=8, n=3000)
     data["z"] = data["z"].astype(float)
-    iv = mb.iv_effect(data, _spec(covariates=("x1", "x2")), "z", folds=4, seed=2,
+    iv = mb.causal.iv_effect(data, _spec(covariates=("x1", "x2")), "z", folds=4, seed=2,
                       tune=False, mstop=150)
     assert iv.nuisance["binary_instrument"] is True
     assert abs(iv.estimate - 2.0) < 0.4
@@ -329,7 +329,7 @@ def test_iv_effect_warns_for_a_weak_instrument():
     d = (rng.uniform(size=n) < np.clip(0.4 + 0.2 * u + 0.01 * z, 0.02, 0.98)).astype(float)
     y = 1.5 * d + x + 0.5 * u + rng.normal(size=n)
     with pytest.warns(RuntimeWarning, match="weak"):
-        iv = mb.iv_effect({"y": y, "d": d, "z": z, "x": x}, _spec(covariates=("x",)), "z",
+        iv = mb.causal.iv_effect({"y": y, "d": d, "z": z, "x": x}, _spec(covariates=("x",)), "z",
                           folds=4, tune=False, mstop=150)
     assert iv.weak_instrument is True
     assert "WEAK INSTRUMENT" in iv.describe()
@@ -337,7 +337,7 @@ def test_iv_effect_warns_for_a_weak_instrument():
 
 def test_iv_describe_states_the_estimand_and_the_assumptions():
     data = _late_data(seed=9, n=1500)
-    iv = mb.iv_effect(data, _spec(covariates=("x1", "x2")), "z", folds=3, tune=False,
+    iv = mb.causal.iv_effect(data, _spec(covariates=("x1", "x2")), "z", folds=3, tune=False,
                       mstop=120)
     text = iv.describe()
     assert "complier" in text
@@ -349,7 +349,7 @@ def test_iv_describe_states_the_estimand_and_the_assumptions():
 
 def test_iv_result_exports_to_json_and_a_frame():
     data = _late_data(seed=10, n=800)
-    iv = mb.iv_effect(data, _spec(covariates=("x1", "x2")), "z", folds=3, tune=False,
+    iv = mb.causal.iv_effect(data, _spec(covariates=("x1", "x2")), "z", folds=3, tune=False,
                       mstop=100)
     record = iv.to_dict()
     json.dumps(record)
@@ -363,22 +363,22 @@ def test_iv_result_exports_to_json_and_a_frame():
 def test_iv_effect_refuses_a_bad_instrument():
     data = _late_data(seed=11, n=300)
     with pytest.raises(ValueError, match="distinct"):
-        mb.iv_effect(data, _spec(covariates=("x1", "x2")), "x1", tune=False, mstop=50)
+        mb.causal.iv_effect(data, _spec(covariates=("x1", "x2")), "x1", tune=False, mstop=50)
     categorical = dict(data, z=np.where(data["z"] > 0, "on", "off"))
     with pytest.raises(TypeError, match="categorical"):
-        mb.iv_effect(categorical, _spec(covariates=("x1", "x2")), "z", tune=False, mstop=50)
+        mb.causal.iv_effect(categorical, _spec(covariates=("x1", "x2")), "z", tune=False, mstop=50)
     constant = dict(data, z=np.ones(300))
     with pytest.raises(ValueError, match="constant"):
-        mb.iv_effect(constant, _spec(covariates=("x1", "x2")), "z", tune=False, mstop=50)
+        mb.causal.iv_effect(constant, _spec(covariates=("x1", "x2")), "z", tune=False, mstop=50)
 
 
 # Exports and the agent guide.
 
 
 def test_new_names_are_exported():
-    assert "iv_effect" in mb.__all__
-    assert "IVResult" in mb.__all__
-    assert callable(mb.iv_effect)
+    assert "iv_effect" in mb.causal.__all__
+    assert "IVResult" in mb.causal.__all__
+    assert callable(mb.causal.iv_effect)
 
 
 def test_causal_and_uncertainty_guides_are_byte_identical_across_both_copies():

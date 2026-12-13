@@ -1,6 +1,6 @@
 # `EffectContrast`
 
-Defined in `mboostrs.selection`; exported as `mboostrs.EffectContrast`.
+Defined in `mboostrs.selection`; exported as `mboostrs.results.EffectContrast`.
 
 
 *Class*

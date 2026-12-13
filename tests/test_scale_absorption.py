@@ -53,7 +53,7 @@ def _fit(data, formula=FORMULA, family=None):
 
 def test_scale_absorption_is_exported():
     assert callable(mb.scale_absorption)
-    assert mb.ScaleAbsorption.__name__ == "ScaleAbsorption"
+    assert mb.results.ScaleAbsorption.__name__ == "ScaleAbsorption"
 
 
 @pytest.mark.parametrize("seed", [1000, 1001, 1002])

@@ -17,7 +17,7 @@ from __future__ import annotations
 import warnings
 from dataclasses import dataclass
 
-__all__ = ["DEPRECATIONS", "Deprecation", "warn_deprecated"]
+__all__ = ["DEPRECATIONS", "MOVED_IN_0_3_0", "Deprecation", "warn_deprecated"]
 
 
 @dataclass(frozen=True)
@@ -42,9 +42,58 @@ class Deprecation:
         )
 
 
-#: Empty since 0.3.0, which removed the 0.2.0 accessor call forms
-#: (``fit.control()``, ``fit.offset()``, ``fit.selected(...)``).
-DEPRECATIONS: dict[str, Deprecation] = {}
+#: Top-level names that 0.3.0 moved into a submodule, and the submodule.
+#: ``mboostrs.__getattr__`` still answers the old name, with a warning.
+MOVED_IN_0_3_0: dict[str, str] = {
+    **dict.fromkeys((
+        "AdaptiveConformalStream", "AicResult", "ALE1DResult", "CapacitySelection",
+        "ColumnKind", "CompareReport", "ConformalInterval", "ContrastResult",
+        "CvReport", "CvRiskResult", "DeclarationCheck", "Deselection",
+        "DiscontinuityHit", "DiscoveryResult", "DistributionEvaluationResult",
+        "EffectContrast", "ElasticityResult", "EquivalenceSets", "EvaluationResult",
+        "ExecutionReport", "FamilySelectionEvidence", "Finding", "FittedStage",
+        "GamlssRefit", "GamRefit", "InfluenceFinding", "LabelEvidence",
+        "LearnerDesign", "LssCvRiskResult", "LssStabSelResult",
+        "MarginalEffectResult", "MstopTuning", "PathRow", "PredictionProfileResult",
+        "Probing", "RearrangedQuantiles", "ReferenceGapResult", "RevisionFinding",
+        "RevisionReport", "SameFamilyGap", "ScaleAbsorption", "ScreenedPair",
+        "SelectionReport", "SpecificationCurve", "SplitRefitResult",
+        "StabSelResult", "StoppingBudget", "SubstitutionSets", "Suggestion",
+        "Summary", "SummaryTable", "SurvivalEvaluationResult", "TermReport",
+    ), "results"),
+    **dict.fromkeys((
+        "aipw", "AIPWResult", "BLPProjection", "causal_trap_report", "CausalSpec",
+        "ci_test", "CITest", "confounding_benchmark", "confounding_sensitivity",
+        "effect_model", "effect_modifiers", "EffectModel", "EffectModifiers",
+        "iv_effect", "IVResult", "negative_control", "NegativeControlResult",
+        "overlap_report", "OverlapRanking", "OverlapReport", "rank_by_effect",
+        "TrapFinding", "TrapReport",
+    ), "causal"),
+    **dict.fromkeys((
+        "agent_guide", "api_card", "Assumption", "AssumptionLedger", "CausalDraft",
+        "elicit_causal_spec", "install_skill", "llm_describe",
+        "llm_explain_prompt", "LLMJudge",
+    ), "agent"),
+}
+
+_WHY_MOVED = {
+    "results": "The classes that functions return moved to mboostrs.results.",
+    "causal": "Causal estimation moved to mboostrs.causal.",
+    "agent": "Helpers for AI agents moved to mboostrs.agent.",
+}
+
+#: The 0.3.0 accessor call forms (``fit.control()``, ``fit.offset()``,
+#: ``fit.selected(...)``) were removed; what is left are the moved names.
+DEPRECATIONS: dict[str, Deprecation] = {
+    f"mboostrs.{name}": Deprecation(
+        old=f"mboostrs.{name}",
+        new=f"mboostrs.{home}.{name}",
+        reason=_WHY_MOVED[home],
+        since="0.3.0",
+        removed_in="0.4.0",
+    )
+    for name, home in MOVED_IN_0_3_0.items()
+}
 
 
 def warn_deprecated(key: str, stacklevel: int = 3) -> None:

@@ -1,6 +1,6 @@
 # `StabSelResult`
 
-Defined in `mboostrs.stabsel`; exported as `mboostrs.StabSelResult`.
+Defined in `mboostrs.stabsel`; exported as `mboostrs.results.StabSelResult`.
 
 
 *Class*
