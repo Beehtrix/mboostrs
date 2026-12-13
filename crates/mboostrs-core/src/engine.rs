@@ -501,7 +501,7 @@ impl<'a, 'w> ResumeRequest<'a, 'w> {
     }
 }
 
-/// Deprecated: [`FitRequest`] replaces this.
+/// Deprecated: [`ResumeRequest`] replaces this.
 #[deprecated(
     since = "0.3.0",
     note = "use ResumeRequest::new(&control, &warm).run(..); this wrapper is removed in 0.4.0"
@@ -1023,7 +1023,7 @@ pub fn try_fit_with_vector_offset<F: Family + ?Sized>(
 /// Deprecated: [`FitRequest`] replaces this.
 #[deprecated(
     since = "0.3.0",
-    note = "use FitRequest::new(&control).oob_weights(w).run(..); this wrapper is removed in 0.4.0"
+    note = "use FitRequest::new(&control).increments(false).oob_weights(w).run(..); this wrapper is removed in 0.4.0"
 )]
 #[allow(clippy::too_many_arguments)]
 pub fn try_fit_with_oob_weights<F: Family + ?Sized>(
