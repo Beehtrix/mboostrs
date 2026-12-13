@@ -270,7 +270,26 @@ pub fn row_nll_and_parameters(
 /// (`"gaussianlss"`, `"gammalss"`, ...). `n_params` is checked against the
 /// family and sets the number of components for `"dirichletlss"`.
 pub fn make_family(name: &str, n_params: usize) -> Result<Box<dyn LssFamily>, MboostrsError> {
-    let family: Box<dyn LssFamily> = match name {
+    let family = family_by_name(name, n_params)?;
+    if n_params != family.n_params() {
+        return Err(MboostrsError::Shape(format!(
+            "expected {} parameter blocks, got {}",
+            family.n_params(),
+            n_params
+        )));
+    }
+    Ok(family)
+}
+
+/// The LSS family called `name`, without checking a parameter count against
+/// it. `dirichlet_components` is used only by `"dirichletlss"`, whose number
+/// of components it sets. [`make_family`] is this plus that check; a binding
+/// that checks the count itself, with its own wording, calls this.
+pub fn family_by_name(
+    name: &str,
+    dirichlet_components: usize,
+) -> Result<Box<dyn LssFamily>, MboostrsError> {
+    Ok(match name {
         "gaussianlss" => Box::new(GaussianLSS),
         "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
         "gammalss" => Box::new(GammaLSS),
@@ -300,21 +319,13 @@ pub fn make_family(name: &str, n_params: usize) -> Result<Box<dyn LssFamily>, Mb
         "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
         "zipolss" => Box::new(ZIPoLSS),
         "zinblss" => Box::new(ZINBLSS),
-        "dirichletlss" => Box::new(DirichletLSS::try_new(n_params)?),
+        "dirichletlss" => Box::new(DirichletLSS::try_new(dirichlet_components)?),
         other => {
             return Err(MboostrsError::Control(format!(
                 "Unknown LSS family: {other}"
             )))
         }
-    };
-    if n_params != family.n_params() {
-        return Err(MboostrsError::Shape(format!(
-            "expected {} parameter blocks, got {}",
-            family.n_params(),
-            n_params
-        )));
-    }
-    Ok(family)
+    })
 }
 
 /// How one distribution parameter's linear predictor changes when the

@@ -24,6 +24,8 @@
 #![warn(missing_docs)]
 
 pub mod artifact;
+#[doc(hidden)]
+pub mod binding;
 pub mod build_info;
 pub mod causal;
 pub mod conformal;
@@ -40,12 +42,10 @@ pub mod engine;
 pub mod engine_test_parity_perf;
 /// Boosting families: loss, risk, and negative-gradient definitions.
 pub mod families;
-pub mod family_config;
 pub mod gam;
 pub mod grid_search;
 pub mod impute;
 pub mod inference;
-pub mod learner_kind;
 pub mod learners;
 /// Linear-algebra primitives: packed Cholesky and the cached Gram solver.
 pub mod linalg;
@@ -74,8 +74,6 @@ pub mod transform;
 pub use artifact::{Artifact, ArtifactError, FamilySpec, NewData, Scale};
 pub use build_info::{build_info, BuildInfo, NATIVE_ABI_VERSION};
 pub use control::{BoostControl, RiskKind, SelectionRule, StepRule};
-pub use family_config::{is_survival_family_name, FamilyConfig, FamilyConfigError, FAMILY_NAMES};
-pub use learner_kind::{LearnerKind, LEARNER_KINDS};
 // The deprecated panicking wrappers stay re-exported until their 0.2.0 removal
 // (P0.8 deprecation schedule); new code should use the try_* forms.
 #[allow(deprecated)]

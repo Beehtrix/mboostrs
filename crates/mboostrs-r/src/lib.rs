@@ -31,9 +31,10 @@ use mboostrs_core::learners::{
 use std::collections::HashMap;
 use std::time::Instant;
 
-use mboostrs_core::{
-    FamilyConfig, FamilyConfigError, LearnerKind, PreparationTimer, PreparationTiming,
+use mboostrs_core::binding::{
+    is_survival_family_name, FamilyConfig, FamilyConfigError, LearnerKind,
 };
+use mboostrs_core::{PreparationTimer, PreparationTiming};
 
 /// Identity embedded in the loaded native R library.
 #[extendr]
@@ -801,7 +802,10 @@ fn grouped_effect_r(
         }
         _ => Vec::new(),
     };
-    let is_bmrf = list_named_elt(&spec, "type").as_str() == Some("bmrf");
+    let is_bmrf = list_named_elt(&spec, "type")
+        .as_str()
+        .and_then(LearnerKind::parse)
+        == Some(LearnerKind::Bmrf);
     let centered = list_optional_elt(&spec, "center")
         .and_then(|c| c.as_bool())
         .unwrap_or(false);
@@ -932,7 +936,7 @@ fn fit_glmboost(
     check_finite(weights, "weights");
     check_finite(x_matrix, "x_matrix");
 
-    let is_survival = mboostrs_core::is_survival_family_name(family_name);
+    let is_survival = is_survival_family_name(family_name);
     let n_y = if is_survival { y.len() / 2 } else { y.len() };
 
     if weights.len() != n_y {
@@ -2966,13 +2970,7 @@ fn fit_glmboostlss(
     step_iterations: i32,
     response_scale: &str,
 ) -> List {
-    use mboostrs_core::lss::{
-        try_fit_lss, BetaLSS, BinomialLSS, DirichletLSS, GammaLSS, GaussianKnownVarLSS,
-        GaussianLSS, GeometricLSS, GumbelLSS, InverseGaussianLSS, LogisticLSS, LssFamily,
-        NBinomialLSS, NegativeBinomialLSS, Pareto2LSS, PoissonLSS, StudentTLSS, SurvivalLSS,
-        ZIPoLSS, ZeroAdjustedGammaLSS, ZeroAdjustedPoissonLSS, BCCGLSS, BCPELSS, BCTLSS, JSULSS,
-        PIGLSS, ZINBLSS,
-    };
+    use mboostrs_core::lss::{try_fit_lss, LssFamily};
     let binding_started = trace.then(Instant::now);
     if n <= 0 {
         throw_r_error("n must be a positive integer");
@@ -2999,39 +2997,7 @@ fn fit_glmboostlss(
     let w_owned = ndarray::Array1::from_vec(weights.to_vec());
     let ones = ndarray::Array1::ones(n);
 
-    let family: Box<dyn LssFamily> = match family_name {
-        "gaussianlss" => Box::new(GaussianLSS),
-        "gammalss" => Box::new(GammaLSS),
-        "studenttlss" => Box::new(StudentTLSS),
-        "betalss" => Box::new(BetaLSS),
-        "nbinomiallss" => Box::new(NBinomialLSS),
-        "poissonlss" => Box::new(PoissonLSS),
-        "bccglss" => Box::new(BCCGLSS),
-        "binomiallss" => Box::new(BinomialLSS),
-        "geometriclss" => Box::new(GeometricLSS),
-        "gumbellss" => Box::new(GumbelLSS),
-        "inversegaussianlss" => Box::new(InverseGaussianLSS),
-        "jsulss" => Box::new(JSULSS),
-        "bctlss" => Box::new(BCTLSS),
-        "bcpelss" => Box::new(BCPELSS),
-        "logisticlss" => Box::new(LogisticLSS),
-        "zeroadjustedgammalss" => Box::new(ZeroAdjustedGammaLSS),
-        "negativebinomiallss" => Box::new(NegativeBinomialLSS),
-        "pareto2lss" => Box::new(Pareto2LSS),
-        "piglss" => Box::new(PIGLSS),
-        "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
-        "lognormallss" => Box::new(SurvivalLSS::log_normal()),
-        "logloglss" => Box::new(SurvivalLSS::log_log()),
-        "weibulllss" => Box::new(SurvivalLSS::weibull()),
-        "zipolss" => Box::new(ZIPoLSS),
-        "zinblss" => Box::new(ZINBLSS),
-        "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
-        "dirichletlss" => Box::new(
-            DirichletLSS::try_new(param_ncols.len())
-                .unwrap_or_else(|error| throw_r_error(error.to_string())),
-        ),
-        other => throw_r_error(format!("Unknown LSS family: {other}")),
-    };
+    let family: Box<dyn LssFamily> = r_lss_family(family_name, param_ncols.len());
     if param_ncols.len() != family.n_params() {
         throw_r_error(format!(
             "expected {} parameter blocks, got {}",
@@ -3656,48 +3622,13 @@ fn prepare_lss_blueprints_r(
         .collect()
 }
 
-fn make_lss_family_r(family_name: &str, n_params: usize) -> Box<dyn mboostrs_core::lss::LssFamily> {
-    use mboostrs_core::lss::{
-        BetaLSS, BinomialLSS, DirichletLSS, GammaLSS, GaussianKnownVarLSS, GaussianLSS,
-        GeometricLSS, GumbelLSS, InverseGaussianLSS, LogisticLSS, NBinomialLSS,
-        NegativeBinomialLSS, Pareto2LSS, PoissonLSS, StudentTLSS, SurvivalLSS, ZIPoLSS,
-        ZeroAdjustedGammaLSS, ZeroAdjustedPoissonLSS, BCCGLSS, BCPELSS, BCTLSS, JSULSS, PIGLSS,
-        ZINBLSS,
-    };
-
-    match family_name {
-        "gaussianlss" => Box::new(GaussianLSS),
-        "gammalss" => Box::new(GammaLSS),
-        "studenttlss" => Box::new(StudentTLSS),
-        "betalss" => Box::new(BetaLSS),
-        "nbinomiallss" => Box::new(NBinomialLSS),
-        "poissonlss" => Box::new(PoissonLSS),
-        "bccglss" => Box::new(BCCGLSS),
-        "binomiallss" => Box::new(BinomialLSS),
-        "geometriclss" => Box::new(GeometricLSS),
-        "gumbellss" => Box::new(GumbelLSS),
-        "inversegaussianlss" => Box::new(InverseGaussianLSS),
-        "jsulss" => Box::new(JSULSS),
-        "bctlss" => Box::new(BCTLSS),
-        "bcpelss" => Box::new(BCPELSS),
-        "logisticlss" => Box::new(LogisticLSS),
-        "zeroadjustedgammalss" => Box::new(ZeroAdjustedGammaLSS),
-        "negativebinomiallss" => Box::new(NegativeBinomialLSS),
-        "pareto2lss" => Box::new(Pareto2LSS),
-        "piglss" => Box::new(PIGLSS),
-        "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
-        "lognormallss" => Box::new(SurvivalLSS::log_normal()),
-        "logloglss" => Box::new(SurvivalLSS::log_log()),
-        "weibulllss" => Box::new(SurvivalLSS::weibull()),
-        "zipolss" => Box::new(ZIPoLSS),
-        "zinblss" => Box::new(ZINBLSS),
-        "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
-        "dirichletlss" => Box::new(
-            DirichletLSS::try_new(n_params)
-                .unwrap_or_else(|error| throw_r_error(error.to_string())),
-        ),
-        other => throw_r_error(format!("Unknown LSS family: {other}")),
-    }
+/// The LSS family `family_name` names, from core's one table
+/// ([`mboostrs_core::lss::family_by_name`]), with a failure raised as an R
+/// error. `n_params` sets the number of components for `"dirichletlss"`;
+/// callers check the parameter count against the family themselves.
+fn r_lss_family(family_name: &str, n_params: usize) -> Box<dyn mboostrs_core::lss::LssFamily> {
+    mboostrs_core::lss::family_by_name(family_name, n_params)
+        .unwrap_or_else(|error| throw_r_error(error.to_string()))
 }
 
 /// Replay one distribution parameter's heterogeneous gamboostLSS path using
@@ -3868,13 +3799,7 @@ fn fit_gamboostlss(
     mstop_per_param: &[i32],
     trace: bool,
 ) -> List {
-    use mboostrs_core::lss::{
-        try_fit_lss, BetaLSS, BinomialLSS, DirichletLSS, GammaLSS, GaussianKnownVarLSS,
-        GaussianLSS, GeometricLSS, GumbelLSS, InverseGaussianLSS, LogisticLSS, LssFamily,
-        NBinomialLSS, NegativeBinomialLSS, Pareto2LSS, PoissonLSS, StudentTLSS, SurvivalLSS,
-        ZIPoLSS, ZeroAdjustedGammaLSS, ZeroAdjustedPoissonLSS, BCCGLSS, BCPELSS, BCTLSS, JSULSS,
-        PIGLSS, ZINBLSS,
-    };
+    use mboostrs_core::lss::{try_fit_lss, LssFamily};
     let binding_started = trace.then(Instant::now);
     if n <= 0 {
         throw_r_error("n must be a positive integer");
@@ -3908,39 +3833,7 @@ fn fit_gamboostlss(
         .unwrap_or_else(|e| throw_r_error(format!("invalid bbs_x dimensions: {e}")));
     let w_owned = ndarray::Array1::from_vec(weights.to_vec());
 
-    let family: Box<dyn LssFamily> = match family_name {
-        "gaussianlss" => Box::new(GaussianLSS),
-        "gammalss" => Box::new(GammaLSS),
-        "studenttlss" => Box::new(StudentTLSS),
-        "betalss" => Box::new(BetaLSS),
-        "nbinomiallss" => Box::new(NBinomialLSS),
-        "poissonlss" => Box::new(PoissonLSS),
-        "bccglss" => Box::new(BCCGLSS),
-        "binomiallss" => Box::new(BinomialLSS),
-        "geometriclss" => Box::new(GeometricLSS),
-        "gumbellss" => Box::new(GumbelLSS),
-        "inversegaussianlss" => Box::new(InverseGaussianLSS),
-        "jsulss" => Box::new(JSULSS),
-        "bctlss" => Box::new(BCTLSS),
-        "bcpelss" => Box::new(BCPELSS),
-        "logisticlss" => Box::new(LogisticLSS),
-        "zeroadjustedgammalss" => Box::new(ZeroAdjustedGammaLSS),
-        "negativebinomiallss" => Box::new(NegativeBinomialLSS),
-        "pareto2lss" => Box::new(Pareto2LSS),
-        "piglss" => Box::new(PIGLSS),
-        "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
-        "lognormallss" => Box::new(SurvivalLSS::log_normal()),
-        "logloglss" => Box::new(SurvivalLSS::log_log()),
-        "weibulllss" => Box::new(SurvivalLSS::weibull()),
-        "zipolss" => Box::new(ZIPoLSS),
-        "zinblss" => Box::new(ZINBLSS),
-        "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
-        "dirichletlss" => Box::new(
-            DirichletLSS::try_new(param_nlearners.len())
-                .unwrap_or_else(|error| throw_r_error(error.to_string())),
-        ),
-        other => throw_r_error(format!("Unknown LSS family: {other}")),
-    };
+    let family: Box<dyn LssFamily> = r_lss_family(family_name, param_nlearners.len());
     if param_nlearners.len() != family.n_params() {
         throw_r_error(format!(
             "expected {} parameter blocks, got {}",
@@ -4060,13 +3953,7 @@ fn fit_gamboostlss_mixed(
     step_iterations: i32,
     response_scale: &str,
 ) -> List {
-    use mboostrs_core::lss::{
-        try_fit_lss, try_fit_lss_noncyclic, BetaLSS, BinomialLSS, DirichletLSS, GammaLSS,
-        GaussianKnownVarLSS, GaussianLSS, GeometricLSS, GumbelLSS, InverseGaussianLSS, LogisticLSS,
-        LssFamily, NBinomialLSS, NegativeBinomialLSS, Pareto2LSS, PoissonLSS, StudentTLSS,
-        SurvivalLSS, ZIPoLSS, ZeroAdjustedGammaLSS, ZeroAdjustedPoissonLSS, BCCGLSS, BCPELSS,
-        BCTLSS, JSULSS, PIGLSS, ZINBLSS,
-    };
+    use mboostrs_core::lss::{try_fit_lss, try_fit_lss_noncyclic, LssFamily};
 
     if method != "cyclic" && method != "noncyclic" {
         throw_r_error("method must be 'cyclic' or 'noncyclic'");
@@ -4080,39 +3967,7 @@ fn fit_gamboostlss_mixed(
     let mstop = checked_mstop(mstop);
     let blueprints = parse_lss_learner_blueprints_r(&learner_specs);
     let n_params = blueprints.len();
-    let family: Box<dyn LssFamily> = match family_name {
-        "gaussianlss" => Box::new(GaussianLSS),
-        "gammalss" => Box::new(GammaLSS),
-        "studenttlss" => Box::new(StudentTLSS),
-        "betalss" => Box::new(BetaLSS),
-        "nbinomiallss" => Box::new(NBinomialLSS),
-        "poissonlss" => Box::new(PoissonLSS),
-        "bccglss" => Box::new(BCCGLSS),
-        "binomiallss" => Box::new(BinomialLSS),
-        "geometriclss" => Box::new(GeometricLSS),
-        "gumbellss" => Box::new(GumbelLSS),
-        "inversegaussianlss" => Box::new(InverseGaussianLSS),
-        "jsulss" => Box::new(JSULSS),
-        "bctlss" => Box::new(BCTLSS),
-        "bcpelss" => Box::new(BCPELSS),
-        "logisticlss" => Box::new(LogisticLSS),
-        "zeroadjustedgammalss" => Box::new(ZeroAdjustedGammaLSS),
-        "negativebinomiallss" => Box::new(NegativeBinomialLSS),
-        "pareto2lss" => Box::new(Pareto2LSS),
-        "piglss" => Box::new(PIGLSS),
-        "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
-        "lognormallss" => Box::new(SurvivalLSS::log_normal()),
-        "logloglss" => Box::new(SurvivalLSS::log_log()),
-        "weibulllss" => Box::new(SurvivalLSS::weibull()),
-        "zipolss" => Box::new(ZIPoLSS),
-        "zinblss" => Box::new(ZINBLSS),
-        "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
-        "dirichletlss" => Box::new(
-            DirichletLSS::try_new(n_params)
-                .unwrap_or_else(|error| throw_r_error(error.to_string())),
-        ),
-        other => throw_r_error(format!("Unknown LSS family: {other}")),
-    };
+    let family: Box<dyn LssFamily> = r_lss_family(family_name, n_params);
     if family.n_params() != n_params {
         throw_r_error(format!(
             "expected {} parameter learner sets, got {n_params}",
@@ -4263,7 +4118,7 @@ fn cvrisk_gamboostlss_mixed(
             "grid must contain {n_grid} non-negative rows of length {n_params}"
         ));
     }
-    let family = make_lss_family_r(family_name, n_params);
+    let family = r_lss_family(family_name, n_params);
     if family.n_params() != n_params {
         throw_r_error(format!(
             "expected {} parameter learner sets, got {n_params}",
@@ -4336,7 +4191,7 @@ fn stabsel_selected_gamboostlss_mixed(
     check_finite(folds, "folds");
     let blueprints = parse_lss_learner_blueprints_r(&learner_specs);
     let n_params = blueprints.len();
-    let family = make_lss_family_r(family_name, n_params);
+    let family = r_lss_family(family_name, n_params);
     if family.n_params() != n_params {
         throw_r_error(format!(
             "expected {} parameter learner sets, got {n_params}",
@@ -4434,13 +4289,7 @@ fn cvrisk_glmboostlss(
     step_iterations: i32,
     response_scale: &str,
 ) -> Vec<f64> {
-    use mboostrs_core::lss::{
-        BetaLSS, BinomialLSS, DirichletLSS, GammaLSS, GaussianKnownVarLSS, GaussianLSS,
-        GeometricLSS, GumbelLSS, InverseGaussianLSS, LogisticLSS, LssFamily, NBinomialLSS,
-        NegativeBinomialLSS, Pareto2LSS, PoissonLSS, StudentTLSS, SurvivalLSS, ZIPoLSS,
-        ZeroAdjustedGammaLSS, ZeroAdjustedPoissonLSS, BCCGLSS, BCPELSS, BCTLSS, JSULSS, PIGLSS,
-        ZINBLSS,
-    };
+    use mboostrs_core::lss::LssFamily;
     let n = n as usize;
     let b = b as usize;
     let n_grid = n_grid as usize;
@@ -4457,39 +4306,7 @@ fn cvrisk_glmboostlss(
     let w_owned = ndarray::Array1::from_vec(weights.to_vec());
     let ones = ndarray::Array1::ones(n);
 
-    let family: Box<dyn LssFamily> = match family_name {
-        "gaussianlss" => Box::new(GaussianLSS),
-        "gammalss" => Box::new(GammaLSS),
-        "studenttlss" => Box::new(StudentTLSS),
-        "betalss" => Box::new(BetaLSS),
-        "nbinomiallss" => Box::new(NBinomialLSS),
-        "poissonlss" => Box::new(PoissonLSS),
-        "bccglss" => Box::new(BCCGLSS),
-        "binomiallss" => Box::new(BinomialLSS),
-        "geometriclss" => Box::new(GeometricLSS),
-        "gumbellss" => Box::new(GumbelLSS),
-        "inversegaussianlss" => Box::new(InverseGaussianLSS),
-        "jsulss" => Box::new(JSULSS),
-        "bctlss" => Box::new(BCTLSS),
-        "bcpelss" => Box::new(BCPELSS),
-        "logisticlss" => Box::new(LogisticLSS),
-        "zeroadjustedgammalss" => Box::new(ZeroAdjustedGammaLSS),
-        "negativebinomiallss" => Box::new(NegativeBinomialLSS),
-        "pareto2lss" => Box::new(Pareto2LSS),
-        "piglss" => Box::new(PIGLSS),
-        "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
-        "lognormallss" => Box::new(SurvivalLSS::log_normal()),
-        "logloglss" => Box::new(SurvivalLSS::log_log()),
-        "weibulllss" => Box::new(SurvivalLSS::weibull()),
-        "zipolss" => Box::new(ZIPoLSS),
-        "zinblss" => Box::new(ZINBLSS),
-        "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
-        "dirichletlss" => Box::new(
-            DirichletLSS::try_new(param_ncols.len())
-                .unwrap_or_else(|error| throw_r_error(error.to_string())),
-        ),
-        other => throw_r_error(format!("Unknown LSS family: {other}")),
-    };
+    let family: Box<dyn LssFamily> = r_lss_family(family_name, param_ncols.len());
     let ctrl = BoostControl::new(mstop, nu)
         .unwrap_or_else(|e| throw_r_error(format!("invalid BoostControl: {e}")));
     let ctrl = lss_settings(
@@ -4577,13 +4394,7 @@ fn fit_glmboostlss_noncyclic(
     step_iterations: i32,
     response_scale: &str,
 ) -> List {
-    use mboostrs_core::lss::{
-        try_fit_lss_noncyclic, BetaLSS, BinomialLSS, DirichletLSS, GammaLSS, GaussianKnownVarLSS,
-        GaussianLSS, GeometricLSS, GumbelLSS, InverseGaussianLSS, LogisticLSS, LssFamily,
-        NBinomialLSS, NegativeBinomialLSS, Pareto2LSS, PoissonLSS, StudentTLSS, SurvivalLSS,
-        ZIPoLSS, ZeroAdjustedGammaLSS, ZeroAdjustedPoissonLSS, BCCGLSS, BCPELSS, BCTLSS, JSULSS,
-        PIGLSS, ZINBLSS,
-    };
+    use mboostrs_core::lss::{try_fit_lss_noncyclic, LssFamily};
     let binding_started = trace.then(Instant::now);
     let n = n as usize;
     let mstop = checked_mstop(mstop);
@@ -4597,39 +4408,7 @@ fn fit_glmboostlss_noncyclic(
         .unwrap_or_else(|e| throw_r_error(format!("invalid x_matrix dimensions: {e}")));
     let w_owned = ndarray::Array1::from_vec(weights.to_vec());
     let ones = ndarray::Array1::ones(n);
-    let family: Box<dyn LssFamily> = match family_name {
-        "gaussianlss" => Box::new(GaussianLSS),
-        "gammalss" => Box::new(GammaLSS),
-        "studenttlss" => Box::new(StudentTLSS),
-        "betalss" => Box::new(BetaLSS),
-        "nbinomiallss" => Box::new(NBinomialLSS),
-        "poissonlss" => Box::new(PoissonLSS),
-        "bccglss" => Box::new(BCCGLSS),
-        "binomiallss" => Box::new(BinomialLSS),
-        "geometriclss" => Box::new(GeometricLSS),
-        "gumbellss" => Box::new(GumbelLSS),
-        "inversegaussianlss" => Box::new(InverseGaussianLSS),
-        "jsulss" => Box::new(JSULSS),
-        "bctlss" => Box::new(BCTLSS),
-        "bcpelss" => Box::new(BCPELSS),
-        "logisticlss" => Box::new(LogisticLSS),
-        "zeroadjustedgammalss" => Box::new(ZeroAdjustedGammaLSS),
-        "negativebinomiallss" => Box::new(NegativeBinomialLSS),
-        "pareto2lss" => Box::new(Pareto2LSS),
-        "piglss" => Box::new(PIGLSS),
-        "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
-        "lognormallss" => Box::new(SurvivalLSS::log_normal()),
-        "logloglss" => Box::new(SurvivalLSS::log_log()),
-        "weibulllss" => Box::new(SurvivalLSS::weibull()),
-        "zipolss" => Box::new(ZIPoLSS),
-        "zinblss" => Box::new(ZINBLSS),
-        "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
-        "dirichletlss" => Box::new(
-            DirichletLSS::try_new(param_ncols.len())
-                .unwrap_or_else(|error| throw_r_error(error.to_string())),
-        ),
-        other => throw_r_error(format!("Unknown LSS family: {other}")),
-    };
+    let family: Box<dyn LssFamily> = r_lss_family(family_name, param_ncols.len());
     let ctrl = BoostControl::new(mstop, nu)
         .unwrap_or_else(|e| throw_r_error(format!("invalid BoostControl: {e}")))
         .with_trace(trace);
@@ -4748,13 +4527,7 @@ fn stabsel_selected_glmboostlss(
     step_iterations: i32,
     response_scale: &str,
 ) -> List {
-    use mboostrs_core::lss::{
-        try_fit_lss_noncyclic, BetaLSS, BinomialLSS, DirichletLSS, GammaLSS, GaussianKnownVarLSS,
-        GaussianLSS, GeometricLSS, GumbelLSS, InverseGaussianLSS, LogisticLSS, LssFamily,
-        NBinomialLSS, NegativeBinomialLSS, Pareto2LSS, PoissonLSS, StudentTLSS, SurvivalLSS,
-        ZIPoLSS, ZeroAdjustedGammaLSS, ZeroAdjustedPoissonLSS, BCCGLSS, BCPELSS, BCTLSS, JSULSS,
-        PIGLSS, ZINBLSS,
-    };
+    use mboostrs_core::lss::{try_fit_lss_noncyclic, LssFamily};
     let n = n as usize;
     let b = b as usize;
     let mstop = checked_mstop(mstop);
@@ -4764,39 +4537,7 @@ fn stabsel_selected_glmboostlss(
         .unwrap_or_else(|e| throw_r_error(format!("invalid x_matrix dimensions: {e}")));
     let folds_arr = ndarray::Array2::from_shape_vec((n, b), folds.to_vec())
         .unwrap_or_else(|e| throw_r_error(format!("invalid folds dimensions: {e}")));
-    let family: Box<dyn LssFamily> = match family_name {
-        "gaussianlss" => Box::new(GaussianLSS),
-        "gammalss" => Box::new(GammaLSS),
-        "studenttlss" => Box::new(StudentTLSS),
-        "betalss" => Box::new(BetaLSS),
-        "nbinomiallss" => Box::new(NBinomialLSS),
-        "poissonlss" => Box::new(PoissonLSS),
-        "bccglss" => Box::new(BCCGLSS),
-        "binomiallss" => Box::new(BinomialLSS),
-        "geometriclss" => Box::new(GeometricLSS),
-        "gumbellss" => Box::new(GumbelLSS),
-        "inversegaussianlss" => Box::new(InverseGaussianLSS),
-        "jsulss" => Box::new(JSULSS),
-        "bctlss" => Box::new(BCTLSS),
-        "bcpelss" => Box::new(BCPELSS),
-        "logisticlss" => Box::new(LogisticLSS),
-        "zeroadjustedgammalss" => Box::new(ZeroAdjustedGammaLSS),
-        "negativebinomiallss" => Box::new(NegativeBinomialLSS),
-        "pareto2lss" => Box::new(Pareto2LSS),
-        "piglss" => Box::new(PIGLSS),
-        "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
-        "lognormallss" => Box::new(SurvivalLSS::log_normal()),
-        "logloglss" => Box::new(SurvivalLSS::log_log()),
-        "weibulllss" => Box::new(SurvivalLSS::weibull()),
-        "zipolss" => Box::new(ZIPoLSS),
-        "zinblss" => Box::new(ZINBLSS),
-        "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
-        "dirichletlss" => Box::new(
-            DirichletLSS::try_new(param_ncols.len())
-                .unwrap_or_else(|error| throw_r_error(error.to_string())),
-        ),
-        other => throw_r_error(format!("Unknown LSS family: {other}")),
-    };
+    let family: Box<dyn LssFamily> = r_lss_family(family_name, param_ncols.len());
     let ctrl = BoostControl::new(mstop, nu)
         .unwrap_or_else(|e| throw_r_error(format!("invalid BoostControl: {e}")));
     let ctrl = lss_settings(
@@ -5120,13 +4861,7 @@ fn cvrisk_gamboostlss(
     grid: &[i32],
     n_grid: i32,
 ) -> Vec<f64> {
-    use mboostrs_core::lss::{
-        try_cvrisk_lss_with, BetaLSS, BinomialLSS, DirichletLSS, GammaLSS, GaussianKnownVarLSS,
-        GaussianLSS, GeometricLSS, GumbelLSS, InverseGaussianLSS, LogisticLSS, LssFamily,
-        NBinomialLSS, NegativeBinomialLSS, Pareto2LSS, PoissonLSS, StudentTLSS, SurvivalLSS,
-        ZIPoLSS, ZeroAdjustedGammaLSS, ZeroAdjustedPoissonLSS, BCCGLSS, BCPELSS, BCTLSS, JSULSS,
-        PIGLSS, ZINBLSS,
-    };
+    use mboostrs_core::lss::{try_cvrisk_lss_with, LssFamily};
     let n = n as usize;
     let b = b as usize;
     let n_grid = n_grid as usize;
@@ -5155,38 +4890,7 @@ fn cvrisk_gamboostlss(
         throw_r_error("all bbs spec vectors must have length sum(param_nlearners)");
     }
 
-    let family: Box<dyn LssFamily> = match family_name {
-        "gaussianlss" => Box::new(GaussianLSS),
-        "gammalss" => Box::new(GammaLSS),
-        "studenttlss" => Box::new(StudentTLSS),
-        "betalss" => Box::new(BetaLSS),
-        "nbinomiallss" => Box::new(NBinomialLSS),
-        "poissonlss" => Box::new(PoissonLSS),
-        "bccglss" => Box::new(BCCGLSS),
-        "binomiallss" => Box::new(BinomialLSS),
-        "geometriclss" => Box::new(GeometricLSS),
-        "gumbellss" => Box::new(GumbelLSS),
-        "inversegaussianlss" => Box::new(InverseGaussianLSS),
-        "jsulss" => Box::new(JSULSS),
-        "bctlss" => Box::new(BCTLSS),
-        "bcpelss" => Box::new(BCPELSS),
-        "logisticlss" => Box::new(LogisticLSS),
-        "zeroadjustedgammalss" => Box::new(ZeroAdjustedGammaLSS),
-        "negativebinomiallss" => Box::new(NegativeBinomialLSS),
-        "pareto2lss" => Box::new(Pareto2LSS),
-        "piglss" => Box::new(PIGLSS),
-        "zeroadjustedpoissonlss" => Box::new(ZeroAdjustedPoissonLSS),
-        "lognormallss" => Box::new(SurvivalLSS::log_normal()),
-        "logloglss" => Box::new(SurvivalLSS::log_log()),
-        "weibulllss" => Box::new(SurvivalLSS::weibull()),
-        "zipolss" => Box::new(ZIPoLSS),
-        "zinblss" => Box::new(ZINBLSS),
-        "gaussianknownvarlss" => Box::new(GaussianKnownVarLSS),
-        "dirichletlss" => Box::new(
-            DirichletLSS::try_new(k).unwrap_or_else(|error| throw_r_error(error.to_string())),
-        ),
-        other => throw_r_error(format!("Unknown LSS family: {other}")),
-    };
+    let family: Box<dyn LssFamily> = r_lss_family(family_name, k);
     if k != family.n_params() {
         throw_r_error(format!(
             "expected {} parameter blocks, got {}",

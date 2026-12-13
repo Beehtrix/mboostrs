@@ -192,13 +192,59 @@ fn category_count(
 
 /// A parameter map's `response_scale`: absent fits the raw response (R
 /// mboost), `0` asks for the automatic scale, a positive value fixes it.
-fn response_scale(params: &HashMap<String, f64>) -> ResponseScale {
+/// Anything else (negative, NaN, infinite) is refused, as the Python and R
+/// constructors refuse it.
+fn response_scale(
+    family: &str,
+    params: &HashMap<String, f64>,
+) -> Result<ResponseScale, FamilyConfigError> {
     match params.get("response_scale").copied() {
-        None => ResponseScale::Raw,
-        Some(0.0) => ResponseScale::Auto,
-        Some(v) if v.is_finite() && v > 0.0 => ResponseScale::Fixed(v),
-        Some(_) => ResponseScale::Raw,
+        None => Ok(ResponseScale::Raw),
+        Some(0.0) => Ok(ResponseScale::Auto),
+        Some(v) if v.is_finite() && v > 0.0 => Ok(ResponseScale::Fixed(v)),
+        Some(v) => Err(FamilyConfigError::Parameter(format!(
+            "{family}: response_scale must be 0 (automatic) or finite and positive, got {v}"
+        ))),
     }
+}
+
+/// The parameter keys each family reads. A key outside this list is a
+/// misspelling or a parameter of another family, so it is refused rather
+/// than ignored: ignoring it would fit the default the caller did not ask for.
+fn parameter_keys(name: &str) -> &'static [&'static str] {
+    match name {
+        "laplace" => &["response_scale"],
+        "quantreg" => &["tau", "qoffset", "response_scale"],
+        "expectreg" => &["tau"],
+        "huber" => &["delta"],
+        "propodds" => &["n_levels"],
+        "hingeloss" => &["alpha_cost"],
+        "cindex" => &["sigma"],
+        "multinomial" => &["n_classes"],
+        _ => &[],
+    }
+}
+
+fn check_keys(name: &str, params: &HashMap<String, f64>) -> Result<(), FamilyConfigError> {
+    let known = parameter_keys(name);
+    let mut unknown: Vec<&str> = params
+        .keys()
+        .map(String::as_str)
+        .filter(|key| !known.contains(key))
+        .collect();
+    if unknown.is_empty() {
+        return Ok(());
+    }
+    unknown.sort_unstable();
+    let takes = if known.is_empty() {
+        "it takes no parameters".to_string()
+    } else {
+        format!("it takes {}", known.join(", "))
+    };
+    Err(FamilyConfigError::Parameter(format!(
+        "{name}: unknown parameter {}; {takes}",
+        unknown.join(", ")
+    )))
 }
 
 impl FamilyConfig {
@@ -211,7 +257,14 @@ impl FamilyConfig {
     ///
     /// `quantreg`'s `qoffset` defaults to 0.5 only when nothing is sent: the
     /// Python `Quantile` sends `qoffset = tau` unless told otherwise.
+    ///
+    /// A key the family does not read is an error, so a misspelled parameter
+    /// cannot silently fall back to its default.
     pub fn parse(name: &str, params: &HashMap<String, f64>) -> Result<Self, FamilyConfigError> {
+        if !FAMILY_NAMES.contains(&name) {
+            return Err(FamilyConfigError::Unknown(name.to_string()));
+        }
+        check_keys(name, params)?;
         let get = |key: &str| params.get(key).copied();
         Ok(match name {
             "gaussian" => FamilyConfig::Gaussian,
@@ -219,7 +272,7 @@ impl FamilyConfig {
             "binomial" => FamilyConfig::Binomial,
             "poisson" => FamilyConfig::Poisson,
             "laplace" => FamilyConfig::Laplace {
-                response_scale: response_scale(params),
+                response_scale: response_scale("laplace", params)?,
             },
             "quantreg" => {
                 let tau = unit_interval("quantreg", "tau", get("tau").unwrap_or(0.5))?;
@@ -227,7 +280,7 @@ impl FamilyConfig {
                 FamilyConfig::QuantReg {
                     tau,
                     qoffset,
-                    response_scale: response_scale(params),
+                    response_scale: response_scale("quantreg", params)?,
                 }
             }
             "expectreg" => FamilyConfig::ExpectReg {
@@ -242,9 +295,13 @@ impl FamilyConfig {
             "nbinomial" => FamilyConfig::NBinomial,
             "hurdle" => FamilyConfig::Hurdle,
             // A supplied count names ordered categories, so it needs at least
-            // three: two is a binary response, which Binomial fits. The key is
-            // absent when the caller did not supply one, so there is no
-            // sentinel value to exempt from the check.
+            // three: two is a binary response, which Binomial fits. Leaving
+            // the count out is not a caller asking for two levels: Python's fit
+            // fills it in from a categorical response (`ordinal_response`)
+            // before calling the binding. When no count arrives at all, the
+            // family keeps the single threshold it had before this parser
+            // existed (`calibrate_thresholds` leaves that form alone), so
+            // existing calls fit what they fitted before rather than failing.
             "propodds" => FamilyConfig::PropOdds {
                 n_levels: match get("n_levels") {
                     Some(raw) => category_count("propodds", "n_levels", raw, 3)?,
@@ -289,32 +346,33 @@ impl FamilyConfig {
 /// `$config` is a `&FamilyConfig`. Each arm binds a stack-allocated family,
 /// so `$body` is compiled once per family and the boosting loop's calls
 /// into it inline. The match has no catch-all arm.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! with_family {
     ($config:expr, |$fam:ident| $body:expr) => {{
         #[allow(unused_mut)]
         match $config {
-            $crate::family_config::FamilyConfig::Gaussian => {
+            $crate::binding::family_config::FamilyConfig::Gaussian => {
                 let mut $fam = $crate::families::Gaussian;
                 $body
             }
-            $crate::family_config::FamilyConfig::GaussReg => {
+            $crate::binding::family_config::FamilyConfig::GaussReg => {
                 let mut $fam = $crate::families::GaussReg;
                 $body
             }
-            $crate::family_config::FamilyConfig::Binomial => {
+            $crate::binding::family_config::FamilyConfig::Binomial => {
                 let mut $fam = $crate::families::Binomial;
                 $body
             }
-            $crate::family_config::FamilyConfig::Poisson => {
+            $crate::binding::family_config::FamilyConfig::Poisson => {
                 let mut $fam = $crate::families::Poisson;
                 $body
             }
-            $crate::family_config::FamilyConfig::Laplace { response_scale } => {
+            $crate::binding::family_config::FamilyConfig::Laplace { response_scale } => {
                 let mut $fam = $crate::families::Laplace::with_response_scale(*response_scale);
                 $body
             }
-            $crate::family_config::FamilyConfig::QuantReg {
+            $crate::binding::family_config::FamilyConfig::QuantReg {
                 tau,
                 qoffset,
                 response_scale,
@@ -323,67 +381,67 @@ macro_rules! with_family {
                     .with_response_scale(*response_scale);
                 $body
             }
-            $crate::family_config::FamilyConfig::ExpectReg { tau } => {
+            $crate::binding::family_config::FamilyConfig::ExpectReg { tau } => {
                 let mut $fam = $crate::families::ExpectReg::new(*tau);
                 $body
             }
-            $crate::family_config::FamilyConfig::Huber { delta } => {
+            $crate::binding::family_config::FamilyConfig::Huber { delta } => {
                 let mut $fam = $crate::families::Huber::new(*delta);
                 $body
             }
-            $crate::family_config::FamilyConfig::GammaReg => {
+            $crate::binding::family_config::FamilyConfig::GammaReg => {
                 let mut $fam = $crate::families::GammaReg::new();
                 $body
             }
-            $crate::family_config::FamilyConfig::NBinomial => {
+            $crate::binding::family_config::FamilyConfig::NBinomial => {
                 let mut $fam = $crate::families::NBinomial::new();
                 $body
             }
-            $crate::family_config::FamilyConfig::Hurdle => {
+            $crate::binding::family_config::FamilyConfig::Hurdle => {
                 let mut $fam = $crate::families::Hurdle::new();
                 $body
             }
-            $crate::family_config::FamilyConfig::PropOdds { n_levels } => {
+            $crate::binding::family_config::FamilyConfig::PropOdds { n_levels } => {
                 let mut $fam = $crate::families::PropOdds::new(*n_levels);
                 $body
             }
-            $crate::family_config::FamilyConfig::AdaExp => {
+            $crate::binding::family_config::FamilyConfig::AdaExp => {
                 let mut $fam = $crate::families::AdaExp;
                 $body
             }
-            $crate::family_config::FamilyConfig::HingeLoss { alpha_cost } => {
+            $crate::binding::family_config::FamilyConfig::HingeLoss { alpha_cost } => {
                 let mut $fam = $crate::families::HingeLoss::new(*alpha_cost);
                 $body
             }
-            $crate::family_config::FamilyConfig::Auc => {
+            $crate::binding::family_config::FamilyConfig::Auc => {
                 let mut $fam = $crate::families::Auc;
                 $body
             }
-            $crate::family_config::FamilyConfig::Gehan => {
+            $crate::binding::family_config::FamilyConfig::Gehan => {
                 let mut $fam = $crate::families::Gehan;
                 $body
             }
-            $crate::family_config::FamilyConfig::Cindex { sigma } => {
+            $crate::binding::family_config::FamilyConfig::Cindex { sigma } => {
                 let mut $fam = $crate::families::Cindex::new(*sigma);
                 $body
             }
-            $crate::family_config::FamilyConfig::CoxPH => {
+            $crate::binding::family_config::FamilyConfig::CoxPH => {
                 let mut $fam = $crate::families::CoxPH::new();
                 $body
             }
-            $crate::family_config::FamilyConfig::Weibull => {
+            $crate::binding::family_config::FamilyConfig::Weibull => {
                 let mut $fam = $crate::families::Weibull::new();
                 $body
             }
-            $crate::family_config::FamilyConfig::Loglog => {
+            $crate::binding::family_config::FamilyConfig::Loglog => {
                 let mut $fam = $crate::families::Loglog::new();
                 $body
             }
-            $crate::family_config::FamilyConfig::Lognormal => {
+            $crate::binding::family_config::FamilyConfig::Lognormal => {
                 let mut $fam = $crate::families::Lognormal::new();
                 $body
             }
-            $crate::family_config::FamilyConfig::Multinomial { n_classes } => {
+            $crate::binding::family_config::FamilyConfig::Multinomial { n_classes } => {
                 let mut $fam = $crate::families::Multinomial::new(*n_classes);
                 $body
             }
@@ -494,5 +552,60 @@ mod tests {
                 .count(),
             6
         );
+    }
+
+    #[test]
+    fn a_bad_response_scale_is_refused_not_read_as_raw() {
+        for value in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for name in ["laplace", "quantreg"] {
+                let error = FamilyConfig::parse(name, &params(&[("response_scale", value)]))
+                    .unwrap_err()
+                    .to_string();
+                assert!(
+                    error.starts_with(&format!("{name}: response_scale must be")),
+                    "{name} {value}: {error}"
+                );
+            }
+        }
+        assert_eq!(
+            FamilyConfig::parse("laplace", &params(&[("response_scale", 2.0)])).unwrap(),
+            FamilyConfig::Laplace {
+                response_scale: ResponseScale::Fixed(2.0)
+            }
+        );
+    }
+
+    #[test]
+    fn a_key_the_family_does_not_read_is_refused() {
+        let err = |name: &str, p: &[(&str, f64)]| {
+            FamilyConfig::parse(name, &params(p))
+                .unwrap_err()
+                .to_string()
+        };
+        assert_eq!(
+            err("quantreg", &[("taau", 0.3)]),
+            "quantreg: unknown parameter taau; it takes tau, qoffset, response_scale"
+        );
+        assert_eq!(
+            err("gaussian", &[("delta", 1.0)]),
+            "gaussian: unknown parameter delta; it takes no parameters"
+        );
+        assert_eq!(
+            err("huber", &[("tau", 0.5), ("alpha", 1.0)]),
+            "huber: unknown parameter alpha, tau; it takes delta"
+        );
+        // Every key a family reads is accepted with a valid value.
+        for name in FAMILY_NAMES {
+            for key in parameter_keys(name) {
+                let value = match *key {
+                    "n_levels" | "n_classes" => 4.0,
+                    _ => 0.5,
+                };
+                assert!(
+                    FamilyConfig::parse(name, &params(&[(key, value)])).is_ok(),
+                    "{name} {key}"
+                );
+            }
+        }
     }
 }

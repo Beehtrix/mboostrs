@@ -17,6 +17,9 @@ use pyo3::prelude::*;
 use pyo3::types::PyAny;
 use pyo3::types::PyDict;
 
+use mboostrs_core::binding::{
+    is_survival_family_name, FamilyConfig, FamilyConfigError, LearnerKind,
+};
 use mboostrs_core::{
     bspline_basis_extrap, bspline_basis_with_deriv, bspline_knots, center_spectral,
     compute_centering_transform, cyclic_bspline_knots, diff_penalty, kron, prepare_kronecker_bols,
@@ -31,10 +34,7 @@ use mboostrs_core::{
 use mboostrs_core::{
     stabsel_parameters as rust_stabsel_parameters, try_d_rc, try_max_q, try_min_d, try_um_const,
 };
-use mboostrs_core::{
-    FamilyConfig, FamilyConfigError, FitReport, LearnerKind, MboostrsError, PreparationTimer,
-    PreparationTiming,
-};
+use mboostrs_core::{FitReport, MboostrsError, PreparationTimer, PreparationTiming};
 
 type ByVecs = Option<Vec<Option<Vec<f64>>>>;
 
@@ -847,7 +847,7 @@ fn fit_glmboost(
         .check_y(y)
         .map_err(mboostrs_error_to_pyerr)?;
 
-    let is_survival = mboostrs_core::is_survival_family_name(family_name);
+    let is_survival = is_survival_family_name(family_name);
     let n = if is_survival { y.len() / 2 } else { y.len() };
 
     if x.nrows() != n {
@@ -7314,7 +7314,7 @@ fn cvrisk_glmboost(
     let x = x_matrix.as_array();
     let y_arr = y.as_array();
     let w_arr = weights.as_array();
-    let is_survival = mboostrs_core::is_survival_family_name(family_name);
+    let is_survival = is_survival_family_name(family_name);
     let n = if is_survival {
         y_arr.len() / 2
     } else {
@@ -7440,7 +7440,7 @@ fn cvrisk_selected_glmboost(
     let x = x_matrix.as_array();
     let y_arr = y.as_array();
     let w_arr = weights.as_array();
-    let is_survival = mboostrs_core::is_survival_family_name(family_name);
+    let is_survival = is_survival_family_name(family_name);
     let n = if is_survival {
         y_arr.len() / 2
     } else {
