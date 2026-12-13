@@ -334,13 +334,13 @@ def pytest_runtest_call(item):
         _STATE.current_nodeid = item.nodeid
 
 
-def pytest_runtest_teardown(item, nextitem):
+def pytest_runtest_teardown(item, nextitem):  # noqa: ARG001
     if _STATE is not None:
         _STATE.current_nodeid = None
 
 
 @pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call):
+def pytest_runtest_makereport(item, call):  # noqa: ARG001
     outcome = yield
     report = outcome.get_result()
     if _STATE is None:
@@ -401,7 +401,7 @@ def pytest_sessionfinish(session, exitstatus):
     _STATE.output.write_text(json.dumps(payload, indent=2, sort_keys=False) + "\n", encoding="utf-8")
 
 
-def pytest_unconfigure(config):
+def pytest_unconfigure(config):  # noqa: ARG001
     global _STATE
     if _STATE is not None:
         _restore_wrappers(_STATE)

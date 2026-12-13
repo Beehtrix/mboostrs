@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -52,7 +53,7 @@ class SameFamilyGap(MappingResultMixin):
 
     available: bool
     family: str
-    mstop: object
+    mstop: Any
     mstop_source: str
     boost_loglik: float | None
     comparison_loglik: float | None
@@ -79,7 +80,7 @@ class SameFamilyGap(MappingResultMixin):
             f"gap={gap}, material={self.material})"
         )
 
-    def to_dict(self, *, include_arrays: bool = False) -> dict:
+    def to_dict(self, *, include_arrays: bool = False) -> dict:  # noqa: ARG002
         mstop = self.mstop
         if isinstance(mstop, (list, tuple)):
             mstop = [int(v) for v in mstop]

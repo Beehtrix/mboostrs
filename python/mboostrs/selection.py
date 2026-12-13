@@ -1520,7 +1520,7 @@ class _BradDesign:
         self.design = np.ascontiguousarray(brad.X, dtype=float)
         self.penalties = [np.ascontiguousarray(brad.K, dtype=float)]
 
-    def transform(self, data, *, unseen="error"):
+    def transform(self, data, *, unseen="error"):  # noqa: ARG002
         return np.ascontiguousarray(self._brad.design(data), dtype=float)
 
 
@@ -2163,7 +2163,7 @@ def _term_margins(term):
     return term_variables(base)
 
 
-def _null_sharing_message(dropped, shared, terms):
+def _null_sharing_message(dropped, shared, terms):  # noqa: ARG001
     """The RuntimeWarning text for unpenalized directions held at zero."""
     head = (f"gam_refit held {dropped} unpenalized direction(s) at zero: the "
             "data cannot separate the unpenalized parts of the terms named "

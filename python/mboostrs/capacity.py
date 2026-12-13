@@ -271,7 +271,7 @@ class CapacitySelection:
         )
 
 
-def select_capacity(formula, data, family=None, *, folds=5, seed=0, mstop=500,
+def select_capacity(formula, data, family=None, *, folds=5, seed=0, mstop=500,  # noqa: C901
                     nu=0.1, pairs=3, tree=True, tree_depth=3, budget="tuned",
                     max_mstop=None, tolerance=2.0, score="family",
                     extrapolation="warn", estimators=("boosting",),

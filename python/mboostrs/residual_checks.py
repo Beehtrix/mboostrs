@@ -444,7 +444,7 @@ def time_residual_check(model, time, *, max_lag: int | None = None,
         seed + 1, alpha)
     beyond = [int(k + 1) for k, a in enumerate(acf) if abs(a) > bound]
     lag_one = float(acf[0])
-    in_formula = _is_in_formula(model, _name(time, None))
+    in_formula = _is_in_formula(model, time if isinstance(time, str) else None)
 
     if flagged:
         pattern = (
@@ -597,7 +597,7 @@ def influence_check(model, *, alpha: float = ALPHA, refit_top: int = 5,
     rate = _rust_call("residual_influence_false_alarm_rate", hat, sigma, draws, seed, alpha)
 
     rows = tuple(int(i) for i in flagged_rows)
-    refits = ()
+    refits: tuple[dict[str, Any], ...] = ()
     if rows and refit_top > 0:
         top = sorted(rows, key=lambda i: -cooks[i])[:refit_top]
         refits = tuple(_deletion_refit(model, i) for i in top)

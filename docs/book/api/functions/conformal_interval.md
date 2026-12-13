@@ -220,4 +220,4 @@ calibration and reported as `n_set_aside`.
 True
 ```
 
-Source: [`python/mboostrs/conformal.py` lines 1927-2279](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/conformal.py#L1927-L2279)
+Source: [`python/mboostrs/conformal.py` lines 1930-2282](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/conformal.py#L1930-L2282)

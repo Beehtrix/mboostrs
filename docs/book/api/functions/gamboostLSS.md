@@ -72,8 +72,7 @@ values the same way.
 
 Found by reading the function's `raise` statements; conditions are in the source.
 
-- `RuntimeError`
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 6565-6797](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6565-L6797)
+Source: [`python/mboostrs/gamlss.py` lines 6537-6767](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6537-L6767)

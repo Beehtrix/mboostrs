@@ -303,7 +303,7 @@ class DiscoveryContrast:
     scale: str
     note: str
 
-    def to_dict(self, *, include_arrays: bool = False) -> dict:
+    def to_dict(self, *, include_arrays: bool = False) -> dict:  # noqa: ARG002
         """The contrast as JSON-ready data. It holds no arrays, so the flag has no effect."""
         return _plain(self.__dict__)
 
@@ -489,6 +489,7 @@ class DiscoveryResult:
         alt_frame = _set_value(self._frame, variable, alternative)
         c = _contrast_gam(self._dropped_refit, ref_frame, alt_frame, variable, reference,
                           alternative, self.level)
+        assert c.lower is not None and c.upper is not None  # `_contrast_gam` always sets both
         # The interval is widened to include zero: backward elimination kept the
         # term out, so zero is one of the values the data do not rule out.
         return DiscoveryContrast(

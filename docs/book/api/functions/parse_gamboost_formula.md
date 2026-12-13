@@ -10,7 +10,7 @@ parse_gamboost_formula(
     formula: str,
     env: dict | None = None,
     data=None
-) -> tuple[str | tuple[str, str], list[mboostrs.learners.Bbs | mboostrs.learners.Bkernel | mboostrs.learners.Bmono | mboostrs.learners.Bns | mboostrs.learners.Bols | mboostrs.learners.Brad | mboostrs.learners.Btree | mboostrs.learners.Bmrf | mboostrs.learners.Bspatial | mboostrs.learners.Brandom | mboostrs.learners.Bconstrained | mboostrs.learners.Buser]]
+) -> tuple[str | tuple[str, ...], list[mboostrs.learners.Bbs | mboostrs.learners.Bkernel | mboostrs.learners.Bmono | mboostrs.learners.Bns | mboostrs.learners.Bols | mboostrs.learners.Brad | mboostrs.learners.Btree | mboostrs.learners.Bmrf | mboostrs.learners.Bspatial | mboostrs.learners.Brandom | mboostrs.learners.Bconstrained | mboostrs.learners.Buser | mboostrs.learners.Hinge]]
 ```
 
 Parse an additive formula into its response and learner objects.
@@ -52,4 +52,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 ('y', ['Bbs', 'Bols'])
 ```
 
-Source: [`python/mboostrs/formula.py` lines 1175-1363](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/formula.py#L1175-L1363)
+Source: [`python/mboostrs/formula.py` lines 1185-1370](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/formula.py#L1185-L1370)

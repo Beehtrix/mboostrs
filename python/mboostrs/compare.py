@@ -85,7 +85,7 @@ class CompareSpec:
         self.risk = risk
         self.weights = weights
 
-    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:
+    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:  # noqa: ARG002
         """The specification as a JSON-safe mapping (it holds no arrays)."""
         return {
             "model_type": self.model_type,
@@ -140,7 +140,7 @@ class CompareReport:
         self.status = "pending"
         self.error: str | None = None
 
-    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:
+    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:  # noqa: ARG002
         """The report as a mapping. ``diffs`` holds per-quantity summary
         numbers, not arrays, so ``include_arrays`` changes nothing here."""
         return {

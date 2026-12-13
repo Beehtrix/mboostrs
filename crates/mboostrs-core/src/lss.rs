@@ -1283,6 +1283,7 @@ pub fn resolve_nu_per_param(
 /// the evaluation scratch and restored before returning, so the caller
 /// applies its update to the pre-search value. Non-finite joint risks count
 /// as positive infinity, so the search backs away from overflow.
+#[allow(clippy::too_many_arguments)]
 fn lss_line_search_rho(
     family: &dyn LssFamily,
     ys: &[f64],
@@ -3167,6 +3168,7 @@ where
 }
 
 /// Fallible variant of [`cvrisk_lss_with`].
+#[allow(clippy::too_many_arguments)]
 pub fn try_cvrisk_lss_with<F>(
     prepare: F,
     y: ArrayView1<f64>,

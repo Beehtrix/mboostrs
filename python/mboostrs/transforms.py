@@ -24,6 +24,7 @@ from __future__ import annotations
 import re
 import warnings
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -330,8 +331,9 @@ def extract_transforms(formula: str, data) -> tuple[str, TransformRecipe]:
     # with the reason rather than fitted silently on a scale nobody can
     # leave again.
     lhs_stripped = lhs.strip()
-    if _RESPONSE_RE.match(lhs_stripped):
-        kind, source = _RESPONSE_RE.match(lhs_stripped).groups()
+    response_match = _RESPONSE_RE.match(lhs_stripped)
+    if response_match:
+        kind, source = response_match.groups()
         source = unquote_name(source)
         _require_column(source, lhs_stripped)
         lhs = _register(kind, (source,), lhs_stripped)
@@ -481,7 +483,7 @@ def _evaluate(step: _Step, columns: dict[str, np.ndarray]) -> np.ndarray:
         (expression,) = step.params
         # Validated to arithmetic over data column names, with no builtins in
         # scope, so this stays a whitelist rather than an eval escape hatch.
-        namespace = {name: columns[name] for name in step.sources}
+        namespace: dict[str, Any] = {name: columns[name] for name in step.sources}
         namespace.update({f"__c{i}__": columns[name] for i, name in enumerate(step.sources)})
         namespace["__builtins__"] = {}
         return np.asarray(eval(expression, namespace), dtype=np.float64)  # noqa: S307
@@ -562,7 +564,7 @@ def refuse_unfilled_missing(model, recipe, data) -> None:
     if formula is None:
         return
     formulas = list(formula.values()) if isinstance(formula, dict) else [formula]
-    read = set()
+    read: set[str] = set()
     for text in formulas:
         if isinstance(text, str):
             read.update(unquote_name(t) for t in re.findall(rf"{IDENT}", partition_tilde(text)[2]))
@@ -661,6 +663,7 @@ def apply_recipe(recipe: TransformRecipe, data, *, unseen_level_columns=frozense
             raw = np.asarray(raw.to_numpy() if hasattr(raw, "to_numpy") else raw,
                              dtype=object)
             miss = _missing_labels(raw)
+            replaced: list[Any] | np.ndarray
             if hasattr(data, "with_columns"):
                 # Keep Polars columns as native Utf8/String rather than pl.Object.
                 replaced = [
@@ -856,7 +859,7 @@ def factor_term_labels(formula: str, data) -> dict[str, str]:
     _, sep, rhs = partition_tilde(formula)
     if not sep:
         return {}
-    terms_by_column: dict[str, list[str]] = {}
+    terms_by_column: dict[str, list[str | None]] = {}
     labels: dict[str, str] = {}
     for _, term in _signed_terms(rhs):
         text = " ".join(term.split())
@@ -975,9 +978,9 @@ def impute_missing(formula: str, data, *, learner: str = "bols",
                 continue
             # A categorical column gets a level of its own for a missing
             # value; the level's effect is the indicator's.
-            observed = {str(v) for v in values[~missing].tolist()}
+            observed_levels = {str(v) for v in values[~missing].tolist()}
             label = _MISSING_LEVEL
-            while label in observed:
+            while label in observed_levels:
                 label += "_"
             steps.append(_Step(name=column, kind="impute_level", sources=(column,),
                                expression=column, params=(label,)))

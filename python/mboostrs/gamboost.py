@@ -8,6 +8,7 @@ import re
 import sys
 import warnings
 from dataclasses import dataclass
+from typing import Any, cast
 
 import numpy as np
 
@@ -33,10 +34,16 @@ from mboostrs._boost_data import (
     np_all_finite,
 )
 from mboostrs._comparison_identity import fit_identity
-from mboostrs._control import as_control, step_kwargs
+from mboostrs._control import BoostControl, as_control, step_kwargs
 from mboostrs._model_api import ModelAPIMixin, capture_fit_warnings
 from mboostrs._names import partition_tilde, quote_name
 from mboostrs._results import AicResult, provenance_from_model
+from mboostrs._rust import cv_weights as _cv_weights
+from mboostrs._rust import cvrisk_gamboost_specs as _cvrisk_gamboost_specs
+from mboostrs._rust import cvrisk_gamboost_specs_extending as _cvrisk_gamboost_specs_extending
+from mboostrs._rust import fit_gamboost_continue_specs as _fit_gamboost_continue_specs
+from mboostrs._rust import fit_gamboost_specs as _fit_gamboost_specs
+from mboostrs._rust import prepare_learner_store as _prepare_learner_store
 from mboostrs._validate import (
     _model_extrapolation,
     _model_unseen_levels,
@@ -104,7 +111,7 @@ from mboostrs.transforms import (
 from mboostrs.transforms import display_names as _display_names
 
 # Kernel functions for Bkernel predict with newdata (Python-side computation)
-_KERNEL_FUNCS = {}
+_KERNEL_FUNCS: dict[str, Any] = {}
 _BKERNEL_WARN_CELLS = int(os.environ.get("MBOOSTRS_BKERNEL_WARN_CELLS", "10000000"))
 
 
@@ -116,7 +123,9 @@ def _top_level_parts(name: str) -> list:
     a term the user wrote, as in the `"bbs(x1, by=g)"` a factor `by=` reports
     under, are not separators, so only depth-zero commas split.
     """
-    parts, current, depth = [], [], 0
+    parts: list[str] = []
+    current: list[str] = []
+    depth = 0
     for character in name:
         if character in "([":
             depth += 1
@@ -208,41 +217,6 @@ def _multinomial_response(model) -> np.ndarray:
     return np.ascontiguousarray(indicator.ravel(), dtype=np.float64)
 
 
-try:
-    from mboostrs._rust import (
-        boost_control as _boost_control,
-    )
-    from mboostrs._rust import (
-        cv_weights as _cv_weights,
-    )
-    from mboostrs._rust import (
-        cvrisk_gamboost_specs as _cvrisk_gamboost_specs,
-    )
-    from mboostrs._rust import (
-        cvrisk_gamboost_specs_extending as _cvrisk_gamboost_specs_extending,
-    )
-    from mboostrs._rust import (
-        fit_gamboost_continue_specs as _fit_gamboost_continue_specs,
-    )
-    from mboostrs._rust import (
-        fit_gamboost_specs as _fit_gamboost_specs,
-    )
-    from mboostrs._rust import (
-        prepare_learner_store as _prepare_learner_store,
-    )
-
-    _HAS_RUST_ENGINE = True
-except ImportError:
-    _HAS_RUST_ENGINE = False
-    _boost_control = None
-    _fit_gamboost_specs = None
-    _fit_gamboost_continue_specs = None
-    _prepare_learner_store = None
-    _cv_weights = None
-    _cvrisk_gamboost_specs = None
-    _cvrisk_gamboost_specs_extending = None
-
-
 _RUST_LEARNER_ORDER = (
     "scalar",
     "bbs",
@@ -322,7 +296,7 @@ class LearnerLayout:
 
     @classmethod
     def from_specs(cls, learners_spec: list) -> LearnerLayout:
-        block_formula_indices = {kind: [] for kind in _RUST_LEARNER_ORDER}
+        block_formula_indices: dict[str, list[int]] = {kind: [] for kind in _RUST_LEARNER_ORDER}
         for formula_idx, spec in enumerate(learners_spec):
             block_formula_indices[_engine_kind_for_spec(spec)].append(formula_idx)
         return cls.from_blocks(block_formula_indices)
@@ -360,7 +334,7 @@ class LearnerLayout:
     ) -> tuple[list[int], list[list[float]], dict[str, list[tuple[int, list[float]]]]]:
         filtered_selected: list[int] = []
         filtered_coefs: list[list[float]] = []
-        external_steps = {kind: [] for kind in external_kinds}
+        external_steps: dict[str, list[tuple[int, list[float]]]] = {kind: [] for kind in external_kinds}
         for rust_idx, coef in zip(selected, coefs, strict=False):
             block = self.block_for_rust_idx(rust_idx)
             if block.kind in external_kinds:
@@ -811,7 +785,7 @@ def _make_indicator(col, n_levels):
     return ind
 
 
-def uses_spec_cv_boundary(family) -> bool:
+def uses_spec_cv_boundary(family) -> bool:  # noqa: ARG001
     """Whether cross-validation describes its learners as compact specs.
 
     Every family does. Multinomial joined the spec boundary once the Kronecker
@@ -900,12 +874,20 @@ def _disambiguated_names(names, specs):
 class GAMBoostModel(ModelAPIMixin):
     """Fitted generalized additive boosting model."""
 
+    # Set by the fitting functions after construction.
+    _na_dropped: list[int] | None
+    _bin_decisions: Any
+    _global_intercept: Any
+    _learner_layout: LearnerLayout | None
+    _rust_idx_to_formula_idx: list[int] | None
+    _formula_idx_to_rust_idx: dict[int, int] | None
+
     def __init__(
         self,
         formula: str,
         family,
-        control: tuple,
-        response_name: str,
+        control: BoostControl,
+        response_name: str | tuple[str, ...],
         learner_names: list[str],
         learner_types: list[str],
         fitted: np.ndarray,
@@ -1019,16 +1001,19 @@ class GAMBoostModel(ModelAPIMixin):
     def _selected_rust(self) -> list[int]:
         if self._learner_layout is not None:
             return [self._learner_layout.formula_to_rust(s) for s in self._selected]
+        assert self._formula_idx_to_rust_idx is not None
         return [self._formula_idx_to_rust_idx[s] for s in self._selected]
 
     def _formula_to_rust(self, formula_idx: int) -> int:
         if self._learner_layout is not None:
             return self._learner_layout.formula_to_rust(formula_idx)
+        assert self._formula_idx_to_rust_idx is not None
         return self._formula_idx_to_rust_idx[formula_idx]
 
     def _rust_to_formula(self, rust_idx: int) -> int:
         if self._learner_layout is not None:
             return self._learner_layout.rust_to_formula(rust_idx)
+        assert self._rust_idx_to_formula_idx is not None
         return self._rust_idx_to_formula_idx[rust_idx]
 
 
@@ -1700,11 +1685,7 @@ class GAMBoostModel(ModelAPIMixin):
         store = self._learner_store
         if store is not None and store.basis_info_len() == len(self._learners_spec or ()):
             return store
-        if (
-            self._learners_spec is None
-            or _prepare_learner_store is None
-            or isinstance(self._family, Multinomial)
-        ):
+        if self._learners_spec is None or isinstance(self._family, Multinomial):
             return None
         from mboostrs.gamlss import learner_spec
 
@@ -2810,15 +2791,18 @@ class GAMBoostModel(ModelAPIMixin):
         mmax = self.mstop if mstop is None else min(mstop, len(self._selected))
 
         design_cache: dict[int, np.ndarray] = {}
+        learners_spec = self._learners_spec
+        assert learners_spec is not None
 
         def x1_for(li: int) -> np.ndarray:
             if li in design_cache:
                 return design_cache[li]
-            spec = self._learners_spec[li]
+            spec = learners_spec[li]
             x = np.ascontiguousarray(_extract_column(newdata, spec.name), dtype=np.float64)
             if isinstance(spec, Bbs):
-                if getattr(spec, "kronecker_boundary", None) is not None:
-                    bk = tuple(float(v) for v in spec.kronecker_boundary)
+                if spec.kronecker_boundary is not None:
+                    lower, upper = spec.kronecker_boundary
+                    bk = (float(lower), float(upper))
                 else:
                     xtr = np.asarray(_extract_column(self._data, spec.name),
                                      dtype=np.float64)
@@ -3164,8 +3148,6 @@ class GAMBoostModel(ModelAPIMixin):
                 "preprocessing='refit'; fit with a larger mstop or use "
                 "preprocessing='fixed'"
             )
-        if not _HAS_RUST_ENGINE:
-            raise RuntimeError("Rust engine not available")
         is_multinomial = isinstance(self._family, Multinomial)
         n_resp = (self._family.n_classes - 1) if is_multinomial else 1
         n_obs = (
@@ -3514,7 +3496,7 @@ class GAMBoostModel(ModelAPIMixin):
 
         return available_kinds(self)
 
-    def extract(self, what, which=None):
+    def extract(self, what, which=None):  # noqa: C901
         """Extract model components, matching R's extract.mboost/glmboost.
 
         what: one of "design", "penalty", "lambda", "df", "coefficients",
@@ -3806,7 +3788,7 @@ class GAMBoostModel(ModelAPIMixin):
             )
         return matches[0]
 
-    def partial_effects(self, which=None, n_points=None, newdata=None,
+    def partial_effects(self, which=None, n_points=None, newdata=None,  # noqa: C901
                         unseen_levels=None, scale="link", extrapolation="allow",
                         *, _prepared=False, _buser=None, mstop=None):
         """Compute per-learner partial effects (contribution to the additive predictor).
@@ -4643,7 +4625,7 @@ class GAMBoostModel(ModelAPIMixin):
 
         return family_likelihood(self._family)
 
-    def to_dict(self, *, include_arrays=False):
+    def to_dict(self, *, include_arrays=False):  # noqa: ARG002
         """The ``summary(as_dict=True)`` record plus a ``"provenance"`` entry:
         the library build and environment, and the fingerprint of the
         training data. ``include_arrays`` is accepted for the uniform export
@@ -4846,7 +4828,7 @@ class GAMBoostModel(ModelAPIMixin):
             getattr(self._control, "selection", "inbag") != "inbag"
             or _residual is None
             or len(_residual) == 0
-            or _fit_gamboost_continue_specs is None
+            or self._learners_spec is None
             or _is_vector_offset(self._offset)
             or isinstance(self._family, (Multinomial, PropOdds, *SURVIVAL_FAMILIES))
         ):
@@ -5005,7 +4987,7 @@ def _omit_for_learners(formula, data, learners, na_action):
 
 @capture_fit_warnings
 @fit_checkpoint
-def gamboost(
+def gamboost(  # noqa: C901
     formula: str,
     data,
     *,
@@ -5143,8 +5125,6 @@ def gamboost(
     ...                   control=mb.boost_control(200, 0.1))
     >>> effects = fit.partial_effects()
     """
-    if not _HAS_RUST_ENGINE:
-        raise RuntimeError("Rust engine not available. Run `maturin develop --release` first.")
     if family is None:
         family = Gaussian()
     from mboostrs.families import require_standard_family
@@ -5535,7 +5515,7 @@ def gamboost(
             else:
                 weights = np.asarray(weights, dtype=np.float64) * total
         else:
-            y = _extract_column(data, response_name)
+            y = _extract_column(data, cast(str, response_name))
             n = len(y)
 
     offset = _prepare_offset(offset, n, family)
@@ -5599,7 +5579,7 @@ def gamboost(
     kronecker_n_resp = (
         (multinomial_n_classes - 1) if multinomial_n_classes is not None else None
     )
-    learner_layout = LearnerLayout.from_mapping(range(len(learners)))
+    learner_layout = LearnerLayout.from_mapping(tuple(range(len(learners))))
     rust_idx_to_formula_idx = list(learner_layout.rust_idx_to_formula_idx)
     (
         offset_val,

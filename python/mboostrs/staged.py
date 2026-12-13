@@ -139,6 +139,7 @@ def _normalize_groups(
     """Validate and normalize ``groups=`` to a tuple of unique column names."""
     if groups is None:
         return ()
+    cols: tuple[str, ...]
     if isinstance(groups, str):
         cols = (groups,)
     elif isinstance(groups, Sequence):
@@ -408,6 +409,7 @@ def _infer_family_and_target(
     """Resolve `family='auto'` and optional binary label recoding to 0/1."""
     col = df[target]
     dt = col.dtype
+    fam: Any
     if isinstance(family, str) and family.strip().lower() == "auto":
         non_null = col.drop_nulls()
         n_uniq = non_null.n_unique()
@@ -565,6 +567,7 @@ def _predict_path_with_offset(
         and not any(isinstance(spec, Buser) for spec in model._learners_spec)
     )
     if can_batch:
+        assert store is not None
         try:
             x_data, by_data = model._replay_slices(
                 _gm._replay_transforms(model, newdata, unseen_levels)
@@ -1722,7 +1725,7 @@ def stages_from_spec(
     include_tree: bool = True,
     tree_maxdepth: int = 6,
     max_tree_features: int = 24,
-    is_binary: bool = False,
+    is_binary: bool = False,  # noqa: ARG001
     seed: int = 0,
 ) -> tuple[list[tuple[str, str, dict[str, Any] | None]], dict[str, float]]:
     """Decompose a DGP specification (e.g. ``onceover_kumo.DgpSpec``) into stages."""
@@ -2525,7 +2528,7 @@ def _build_pure_main_terms(
     return cast_to_str, term_by_col, col_kinds, col_nunique
 
 
-def _pure_mboostrs_autofit(
+def _pure_mboostrs_autofit(  # noqa: C901
     raw_df: pl.DataFrame,
     s_target: str,
     *,
@@ -2758,25 +2761,25 @@ def _pure_mboostrs_autofit(
         # Prioritize tree-detected interaction pairs from fast_radar (catches pure
         # XOR / threshold interactions invisible to linear products)
         if radar is not None and radar.interaction_pairs:
-            for a, b in radar.interaction_pairs:
-                if a not in col_kinds or b not in col_kinds:
+            for left, right in radar.interaction_pairs:
+                if left not in col_kinds or right not in col_kinds:
                     continue
-                if col_kinds[a] == "group" or col_kinds[b] == "group":
+                if col_kinds[left] == "group" or col_kinds[right] == "group":
                     continue
-                pk = (min(a, b), max(a, b))
+                pk = (min(left, right), max(left, right))
                 if pk in seen_pair_keys:
                     continue
-                k1, k2 = col_kinds[a], col_kinds[b]
+                k1, k2 = col_kinds[left], col_kinds[right]
                 if k1 == "num" and k2 == "num":
-                    k_1 = min(7, max(4, col_nunique[a] // 4))
-                    k_2 = min(7, max(4, col_nunique[b] // 4))
+                    k_1 = min(7, max(4, col_nunique[left] // 4))
+                    k_2 = min(7, max(4, col_nunique[right] // 4))
                     chosen_pairs.append(
-                        f"bbs({a}, knots={k_1}, knot_placement='quantile', center=TRUE) "
-                        f"%X% bbs({b}, knots={k_2}, knot_placement='quantile', center=TRUE)"
+                        f"bbs({left}, knots={k_1}, knot_placement='quantile', center=TRUE) "
+                        f"%X% bbs({right}, knots={k_2}, knot_placement='quantile', center=TRUE)"
                     )
                     seen_pair_keys.add(pk)
                 elif (k1 == "num" and k2 == "cat") or (k1 == "cat" and k2 == "num"):
-                    nc, cc = (a, b) if k1 == "num" else (b, a)
+                    nc, cc = (left, right) if k1 == "num" else (right, left)
                     n_lvl = col_nunique[cc]
                     if 2 <= n_lvl <= 8:
                         min_df = max(6, 2 * (n_lvl - 1) + 2)

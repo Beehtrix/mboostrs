@@ -9,7 +9,7 @@ Defined in `mboostrs._same_family`; exported as `mboostrs.results.SameFamilyGap`
 SameFamilyGap(
     available: bool,
     family: str,
-    mstop: object,
+    mstop: Any,
     mstop_source: str,
     boost_loglik: float | None,
     comparison_loglik: float | None,
@@ -33,7 +33,7 @@ step is never changed.
 `mstop` is the cross-validated step when `cv` was passed, otherwise
 the fit's own step. `mstop_source` says which.
 
-Source: [`python/mboostrs/_same_family.py` lines 39-116](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_same_family.py#L39-L116)
+Source: [`python/mboostrs/_same_family.py` lines 40-117](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_same_family.py#L40-L117)
 
 ## Members
 
@@ -53,7 +53,7 @@ SameFamilyGap.to_dict(*, include_arrays: bool = False) -> dict
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/_same_family.py` lines 82-107](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_same_family.py#L82-L107)
+Source: [`python/mboostrs/_same_family.py` lines 83-108](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_same_family.py#L83-L108)
 
 (samefamilygap-to_frame)=
 ## `SameFamilyGap.to_frame`
@@ -66,4 +66,4 @@ SameFamilyGap.to_frame(output='auto')
 
 One row. `mstop` is written as text when it is not a single step.
 
-Source: [`python/mboostrs/_same_family.py` lines 109-116](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_same_family.py#L109-L116)
+Source: [`python/mboostrs/_same_family.py` lines 110-117](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_same_family.py#L110-L117)

@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from itertools import combinations
+from typing import Any
 
 import numpy as np
 
@@ -101,7 +102,7 @@ class ScaleAbsorption:
     seed: int
     notes: tuple
 
-    def to_dict(self, *, include_arrays=False) -> dict:
+    def to_dict(self, *, include_arrays=False) -> dict:  # noqa: ARG002
         """The result as plain dicts, lists and floats, for JSON or a report.
 
         ``include_arrays`` is accepted for the export convention every result
@@ -304,7 +305,7 @@ def _decide(sd_given, absorbed_flexible, t_flexible):
 
 
 def _check_model(model) -> None:
-    family = getattr(model, "_family", None)
+    family: Any = getattr(model, "_family", None)
     family_name = type(family).__name__
     if family_name not in _CONTINUOUS_LOCATION_SCALE:
         raise NotImplementedError(
@@ -465,7 +466,7 @@ def _residual_structure(fit, predictors: list[str], response: str) -> dict:
                        dtype=np.float64).ravel()
     z = (y - mu) / sigma
 
-    columns = {}
+    columns: dict[str, dict[str, Any]] = {}
     if predictors:
         screened = column_screen(_with_column(data, "_scale_absorption_z", z),
                                  "_scale_absorption_z", columns=list(predictors),

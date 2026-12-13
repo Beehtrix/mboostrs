@@ -24,7 +24,7 @@ LssStabSelResult(
 
 Stability-selection result for combined LSS learner/parameter effects.
 
-Source: [`python/mboostrs/gamlss.py` lines 5937-6029](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5937-L6029)
+Source: [`python/mboostrs/gamlss.py` lines 5911-6003](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5911-L6003)
 
 ## Members
 
@@ -47,7 +47,7 @@ LssStabSelResult.max
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 5979-5981](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5979-L5981)
+Source: [`python/mboostrs/gamlss.py` lines 5953-5955](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5953-L5955)
 
 (lssstabselresult-names)=
 ## `LssStabSelResult.names`
@@ -60,7 +60,7 @@ LssStabSelResult.names
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 5983-5985](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5983-L5985)
+Source: [`python/mboostrs/gamlss.py` lines 5957-5959](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5957-L5959)
 
 (lssstabselresult-to_frame)=
 ## `LssStabSelResult.to_frame`
@@ -73,7 +73,7 @@ LssStabSelResult.to_frame(output='auto')
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 5987-6007](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5987-L6007)
+Source: [`python/mboostrs/gamlss.py` lines 5961-5981](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5961-L5981)
 
 (lssstabselresult-plot)=
 ## `LssStabSelResult.plot`
@@ -86,7 +86,7 @@ LssStabSelResult.plot()
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 6009-6012](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6009-L6012)
+Source: [`python/mboostrs/gamlss.py` lines 5983-5986](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5983-L5986)
 
 (lssstabselresult-to_dict)=
 ## `LssStabSelResult.to_dict`
@@ -99,4 +99,4 @@ LssStabSelResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the selection-probability paths only on request.
 
-Source: [`python/mboostrs/gamlss.py` lines 6022-6029](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6022-L6029)
+Source: [`python/mboostrs/gamlss.py` lines 5996-6003](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5996-L6003)

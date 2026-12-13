@@ -496,7 +496,7 @@ def comparable_measures(families) -> tuple[bool, str]:
     logarithm) and the reference measure of :func:`reference_measure`: a
     Poisson mass and a Gaussian density of the same counts are not ranked.
     """
-    contracts = {}
+    contracts: dict[str, FamilyLikelihood | None] = {}
     for family in families:
         name = type(family).__name__ if not isinstance(family, str) else family
         contracts[name] = family_likelihood(family)
@@ -508,7 +508,8 @@ def comparable_measures(families) -> tuple[bool, str]:
             f"row to mboostrs._likelihood.FAMILY_LIKELIHOOD"
         )
 
-    not_likelihood = sorted(n for n, c in contracts.items() if not c.is_likelihood)
+    declared = {n: c for n, c in contracts.items() if c is not None}
+    not_likelihood = sorted(n for n, c in declared.items() if not c.is_likelihood)
     if not_likelihood:
         return False, (
             f"{', '.join(not_likelihood)} minimise a loss that is not a "
@@ -516,10 +517,10 @@ def comparable_measures(families) -> tuple[bool, str]:
             f"information criterion. Compare by cross-validated risk instead"
         )
 
-    measures = {c.loglik_measure for c in contracts.values()}
+    measures = {c.loglik_measure for c in declared.values()}
     if len(measures) > 1:
-        by_measure = {}
-        for name, contract in contracts.items():
+        by_measure: dict[str | None, list[str]] = {}
+        for name, contract in declared.items():
             by_measure.setdefault(contract.loglik_measure, []).append(name)
         parts = "; ".join(
             f"{measure}: {', '.join(sorted(names))}"
@@ -531,7 +532,7 @@ def comparable_measures(families) -> tuple[bool, str]:
             f"between them is not a likelihood ratio ({parts})"
         )
 
-    references = {}
+    references: dict[str | None, set[str]] = {}
     for family in families:
         name = type(family).__name__ if not isinstance(family, str) else family
         references.setdefault(reference_measure(family), set()).add(name)
@@ -571,6 +572,7 @@ def normalized_loglik(model) -> float:
         )
 
     contract = family_likelihood(family)
+    assert contract is not None  # loglik_refusal() refuses a family with no row
     risk = np.asarray(model._risk, dtype=np.float64)
     mstop = model.mstop
 

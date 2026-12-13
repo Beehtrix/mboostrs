@@ -29,4 +29,4 @@ tuple
 ('y', ['a', 'b'])
 ```
 
-Source: [`python/mboostrs/formula.py` lines 157-180](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/formula.py#L157-L180)
+Source: [`python/mboostrs/formula.py` lines 166-189](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/formula.py#L166-L189)

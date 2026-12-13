@@ -52,13 +52,13 @@ SECTIONS: list[tuple[str, str, Any]] = [
                 "and shape), in which each distribution parameter has its own "
                 "additive predictor. Arguments after `*` in a signature are "
                 "keyword-only.",
-     lambda name, obj: name in ("autofit", "staged", "stages_from_spec",
+     lambda name, _obj: name in ("autofit", "staged", "stages_from_spec",
                                 "fit", "glmboost", "gamboost", "glmboostLSS",
                                 "gamboostLSS", "gam", "gamlss", "quantile_boost")),
     ("Control", "Set the maximum iterations and update step length.",
-     lambda name, obj: name in ("boost_control", "BoostControl")),
+     lambda name, _obj: name in ("boost_control", "BoostControl")),
     ("Fitted models", "Fitted-model classes, staged boosting containers, and stopping budgets.",
-     lambda name, obj: name in ("StagedBoostModel", "StageSpec", "FittedStage",
+     lambda name, _obj: name in ("StagedBoostModel", "StageSpec", "FittedStage",
                                 "FamilySelectionEvidence", "EmpiricalCopulaWarp",
                                 "Fit", "GLMBoostModel",
                                 "GAMBoostModel", "LSSModel", "MultiQuantileModel",
@@ -86,7 +86,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
      lambda name, obj: _is_learner(name, obj)
                        or name in ("learner_design", "LearnerDesign")),
     ("Cross-validation and folds", "Create resampling partitions and select `mstop` from held-out loss.",
-     lambda name, obj: name in (
+     lambda name, _obj: name in (
          "cv_weights", "make_grid", "make_grid_lss", "diagonal_grid",
          "FoldScheme", "stratified_folds", "grouped_folds", "known_group_folds",
          "blocked_folds",
@@ -96,7 +96,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "cvrisk_glmboostLSS", "cvrisk_gamboostLSS", "tune_mstop",
          "MstopTuning")),
     ("Stability selection", "Select terms by resampling, compare candidate effects, and refit selected specifications.",
-     lambda name, obj: name in ("stabsel", "StabSelResult", "LssStabSelResult",
+     lambda name, _obj: name in ("stabsel", "StabSelResult", "LssStabSelResult",
                                 "stabsel_glmboostLSS", "stabsel_gamboostLSS",
                                 "deselect", "Deselection", "probe", "Probing",
                                 "gam_refit", "GamRefit", "gamlss_refit", "GamlssRefit",
@@ -106,7 +106,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "substitution_sets", "SubstitutionSets",
                                 "selection_report", "SelectionReport")),
     ("Diagnostics", "Inspect residuals, calibration, prediction intervals, and model diagnostics.",
-     lambda name, obj: name in (
+     lambda name, _obj: name in (
          "acf_residuals", "calibration_frame", "centile_fan_data", "coverage", "coef_all",
          "density_overlay_data", "deviance_increment", "deviance_profile",
          "interval_metrics", "ipc_weights", "outlier_frame", "pit",
@@ -124,7 +124,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "evaluate_survival", "SurvivalEvaluationResult",
          "scale_absorption", "ScaleAbsorption")),
     ("Choosing a specification", "Compare candidate families and terms using the specified folds and scoring rules.",
-     lambda name, obj: name in (
+     lambda name, _obj: name in (
          "check_declarations", "DeclarationCheck", "classify_columns", "column_screen", "insights", "Finding", "discover", "DiscoveryResult", "agent_guide", "api_card", "install_skill", "suggest_terms", "term_report", "cv_risk",
          "compare_specifications", "suggest_specifications", "sensitivity",
          "estimate_cost",
@@ -138,20 +138,20 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "LLMJudge",
          "specification_curve", "SpecificationCurve")),
     ("Model selection and comparison", "Compare fitted losses, information criteria, and model summaries.",
-     lambda name, obj: name in (
+     lambda name, _obj: name in (
          "compare_models", "gaic_table", "profile_mstop", "r_squared",
          "scan_lss_families", "FAMILY_SETS", "family_set", "compare_summaries",
          "Summary", "SummaryTable", "AicResult", "compare_to_r", "CompareReport",
          "CompareSpec")),
     ("Effects and contrasts", "Estimate prediction changes, derivatives, and contrasts over specified rows.",
-     lambda name, obj: name in (
+     lambda name, _obj: name in (
          "ALE1DResult", "ContrastResult", "ElasticityResult",
          "MarginalEffectResult", "PredictionProfileResult",
          "accumulated_local_effect",
          "average_elasticity", "average_marginal_effect",
          "distributional_contrast", "prediction_contrast", "prediction_profile")),
     ("Causal estimands", "Specify causal targets and adjustment assumptions, then fit treatment-effect or instrumental-variable models.",
-     lambda name, obj: name in ("CausalSpec", "AIPWResult", "aipw",
+     lambda name, _obj: name in ("CausalSpec", "AIPWResult", "aipw",
                                 "EffectModel", "effect_model", "CITest", "ci_test",
                                 "NegativeControlResult", "confounding_sensitivity",
                                 "confounding_benchmark", "negative_control",
@@ -163,18 +163,18 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
     ("Persistence and reporting", "Save fitted models, inspect recorded decisions, and report predictions.",
-     lambda name, obj: name in ("save_model", "load_model", "dump_result_json", "load_result_json", "ExecutionReport",
+     lambda name, _obj: name in ("save_model", "load_model", "dump_result_json", "load_result_json", "ExecutionReport",
                                 "PathRow", "build_info", "provenance", "llm_describe", "digest",
                                 "llm_explain_prompt")),
     ("Capabilities", "List supported operations and the tests used to validate them.",
-     lambda name, obj: name.endswith("capabilities")),
+     lambda name, _obj: name.endswith("capabilities")),
     ("Errors", "What a failed call raises. Each class subclasses the built-in "
                "exception it replaces and carries `code`, `subject`, "
                "`details` and `rust_variant` attributes.",
-     lambda name, obj: name in ("MboostrsError", "MboostrsValueError",
+     lambda name, _obj: name in ("MboostrsError", "MboostrsValueError",
                                 "MboostrsRuntimeError", "MboostrsKeyError")),
     ("Utilities", "",
-     lambda name, obj: name in ("weighted_median", "datasets", "plot",
+     lambda name, _obj: name in ("weighted_median", "datasets", "plot",
                                 "collect_warnings", "agent", "causal", "results")),
 ]
 
@@ -756,7 +756,7 @@ def _is_family(name: str, obj: Any) -> bool:
             and obj.__module__ in ("mboostrs.families", "mboostrs.gamlss"))
 
 
-def _is_learner(name: str, obj: Any) -> bool:
+def _is_learner(name: str, obj: Any) -> bool:  # noqa: ARG001
     return inspect.isclass(obj) and obj.__module__ == "mboostrs.learners"
 
 

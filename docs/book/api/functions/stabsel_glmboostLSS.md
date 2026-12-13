@@ -72,8 +72,7 @@ identify which parameter accounts for residual structure.
 
 Found by reading the function's `raise` statements; conditions are in the source.
 
-- `RuntimeError`
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 7374-7540](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L7374-L7540)
+Source: [`python/mboostrs/gamlss.py` lines 7340-7504](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L7340-L7504)

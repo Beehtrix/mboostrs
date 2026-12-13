@@ -609,7 +609,7 @@ def _combined_formula(sides) -> str:
     return f"{lhs} ~ {rhs}" if rhs else f"{lhs} ~ 1"
 
 
-def _scan_common_sample(formula, data, families):
+def _scan_common_sample(formula, data, families):  # noqa: ARG001
     """The data restricted to the rows every candidate family can be fitted to.
 
     Every candidate reads a subset of the entries of ``formula`` (a family with
@@ -646,7 +646,7 @@ def _scan_rows_excluded(sample, spec) -> int:
     return len(sample["dropped"] - {int(i) for i in own})
 
 
-def scan_lss_families(
+def scan_lss_families(  # noqa: C901
     formula,
     data,
     families: list | None = None,

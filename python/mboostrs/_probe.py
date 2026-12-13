@@ -163,7 +163,7 @@ def _out_of_fold_mean_or_search(data, response, formula, family, folds, mstop, n
             _STEP.reset(token)
 
 
-def _out_of_fold_mean(data, response, formula, family, folds, mstop, nu,
+def _out_of_fold_mean(data, response, formula, family, folds, mstop, nu,  # noqa: ARG001
                       env=None, cache=None, judge=None):
     """Out-of-fold response predictions, and the rows they belong to.
 
@@ -283,7 +283,7 @@ def _linearize_formula(formula):
     return f"{lhs}~{''.join(out)}"
 
 
-def _route_zero_inflated(data, response, formula, folds, observed, zero_share):
+def _route_zero_inflated(data, response, formula, folds, observed, zero_share):  # noqa: ARG001
     """Run the count-family scan when exact zeros dominate the response (#202).
 
     Called from :func:`probe_family` when more than half the response is
@@ -976,7 +976,7 @@ def _lss_candidate(lss_name):
         stabilization=_LSS_STABILIZATION)
 
 
-def _lss_fold_logscores(data, response, formula, lss_family, folds,
+def _lss_fold_logscores(data, response, formula, lss_family, folds,  # noqa: ARG001
                         fold_scheme, mstop, nu, env):
     """Per-fold held-out log score of a distributional family, nats/row.
 
@@ -1322,7 +1322,7 @@ def _relative_gain(worse, better, floor=0.0):
     return (worse - better) / scale if scale > 0 else 0.0
 
 
-def _path_held_out_evidence(data, response, formula, family, folds, largest, nu,
+def _path_held_out_evidence(data, response, formula, family, folds, largest, nu,  # noqa: ARG001
                             env=None, fold_scheme=None):
     """The existing fold paths with their selected step and full-data replay.
 

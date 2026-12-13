@@ -202,7 +202,7 @@ class _Replay:
     def __init__(self, recipe):
         self._recipe = recipe
 
-    def __call__(self, newdata, *, unseen_levels="error"):
+    def __call__(self, newdata, *, unseen_levels="error"):  # noqa: ARG002
         from mboostrs.transforms import apply_recipe
 
         if self._recipe is None or newdata is None:

@@ -25,10 +25,4 @@ Generate cross-validation fold weights.
 np.ndarray
     (n, B) matrix of fold membership weights.
 
-**Exceptions raised in the body**
-
-Found by reading the function's `raise` statements; conditions are in the source.
-
-- `RuntimeError`
-
-Source: [`python/mboostrs/cvrisk.py` lines 930-956](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L930-L956)
+Source: [`python/mboostrs/cvrisk.py` lines 923-947](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L923-L947)

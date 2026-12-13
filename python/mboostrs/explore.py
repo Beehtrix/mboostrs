@@ -220,7 +220,7 @@ def _group_columns(rhs):
     return columns
 
 
-def _warn_if_folds_split_groups(rhs, data, response, fold_list, usable):
+def _warn_if_folds_split_groups(rhs, data, response, fold_list, usable):  # noqa: ARG001
     """Warn when a group term is scored on folds that split its groups.
 
     A `brandom` term whose groups appear on both sides of a fold is fitted to
@@ -455,7 +455,7 @@ def _scoring_loss(score, y, predicted, parameter):
     return np.asarray(losses)
 
 
-def cv_risk(rhs, data, response, family=None, folds=5, mstop=500, nu=0.1,
+def cv_risk(rhs, data, response, family=None, folds=5, mstop=500, nu=0.1,  # noqa: C901
             seed=0, weights=None, score="family", na_action="error",
             score_parameter=None, observation_ids=None, return_result=False,
             retain_arrays=True, unseen_levels="average", extrapolation="warn",
@@ -2133,7 +2133,7 @@ class TermReport:
 _TermCandidate = namedtuple("_TermCandidate", "kind name term shape group spec")
 
 
-def _term_report_setup(formula, data, response, family, score):
+def _term_report_setup(formula, data, response, family, score):  # noqa: ARG001
     """Parse term_report's specification and check it against the family.
 
     Returns ``(distributional, parts, rhs, formula_text, response)``. `parts`
@@ -3501,8 +3501,8 @@ def _learner_spec_schema(specs) -> list[str]:
         elif getattr(spec, "names", None):
             raw = list(spec.names)
         else:
-            raw = getattr(spec, "name", None)
-            raw = [raw] if isinstance(raw, str) else (list(raw) if raw else [])
+            value = getattr(spec, "name", None)
+            raw = [value] if isinstance(value, str) else (list(value) if value else [])
         by = getattr(spec, "by", None)
         for name in [*raw, by]:
             # "1" is the intercept (a formula's `y ~ 1`), which reads no column.

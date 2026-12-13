@@ -6,7 +6,13 @@ Defined in `mboostrs.folds`; exported as `mboostrs.grouped_folds`.
 *Function*
 
 ```python
-grouped_folds(groups, B=10, *, seed=42, weights=None, repeats=1) -> FoldScheme
+grouped_folds(
+    groups: ArrayLike,
+    B: int = 10,
+    seed: int = 42,
+    weights: ArrayLike | None = None,
+    repeats: int = 1
+) -> FoldScheme
 ```
 
 K-fold splits that keep each group entirely on one side.
@@ -35,4 +41,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/folds.py` lines 618-688](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L618-L688)
+Source: [`python/mboostrs/folds.py` lines 624-695](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L624-L695)

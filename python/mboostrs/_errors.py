@@ -12,7 +12,8 @@ the message:
   ``"unseen_level"``, ``"unknown_parameter"``, ``"missing_column"``,
   ``"missing_value"``)
 * ``subject`` — the learner, family, parameter, or column the error is about
-* ``details`` — a longer machine-oriented description of the failure
+* ``details`` — a longer machine-oriented description of the failure, or the
+  list of names it concerns
 * ``rust_variant`` — the name of the Rust ``MboostrsError`` variant that
   produced the error, when it originated in the Rust engine (``None`` for
   errors raised in Python)
@@ -35,7 +36,7 @@ class MboostrsError(Exception):
 
     code: str | None = None
     subject: str | None = None
-    details: str | None = None
+    details: str | list[str] | None = None
     rust_variant: str | None = None
 
     def __init__(
@@ -44,7 +45,7 @@ class MboostrsError(Exception):
         *,
         code: str | None = None,
         subject: str | None = None,
-        details: str | None = None,
+        details: str | list[str] | None = None,
         rust_variant: str | None = None,
     ):
         super().__init__(message)

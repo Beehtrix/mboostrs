@@ -290,7 +290,7 @@ def _numpy_fallback_radar(
     )
 
 
-def _screen_interaction_pairs(
+def _screen_interaction_pairs(  # noqa: C901
     X_tr: np.ndarray,
     r_tr: np.ndarray,
     X_va: np.ndarray,
@@ -471,7 +471,7 @@ def fast_radar(
                            max_rows=max_rows, protected=protected)
 
 
-def _fast_radar(
+def _fast_radar(  # noqa: C901
     data: Any,
     response: str,
     columns: list[Any],

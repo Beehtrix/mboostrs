@@ -472,7 +472,7 @@ def _profile_weights(model, n, newdata, weights):
     return values
 
 
-def density_overlay_data(model, newdata=None, mstop=None, grid=None,
+def density_overlay_data(model, newdata=None, mstop=None, grid=None,  # noqa: C901
                          n_grid=200, weights=None, output="auto"):
     """Observed and average fitted response distributions on one grid.
 

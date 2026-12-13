@@ -10159,6 +10159,7 @@ pub fn hinge_knot_grid(x: &[f64], n_candidates: usize) -> Vec<f64> {
 /// Returns `None` when the cut leaves fewer than [`HINGE_MIN_BIN`]
 /// positive-weight observations on either side, or when the penalized Gram is
 /// degenerate.
+#[allow(clippy::too_many_arguments)]
 fn hinge_wls(
     x: &[f64],
     by: Option<&[f64]>,
@@ -10321,6 +10322,7 @@ pub fn prepare_bhinge(
 /// [`select_hinge`] into the learner's scratch buffers and return the residual
 /// SSE. With no eligible candidate (or no knot grid), writes a zero update so
 /// the learner stays a valid — if inactive — candidate.
+#[allow(clippy::too_many_arguments)]
 fn fit_bhinge(
     x: &[f64],
     by: Option<&[f64]>,
@@ -12943,6 +12945,7 @@ pub fn prepare_bmono_with_lambda(
 }
 
 /// Build a prepared B-spline learner from raw covariate values and weights.
+#[allow(clippy::too_many_arguments)]
 pub fn prepare_bbs(
     x: ArrayView1<f64>,
     weights: ArrayView1<f64>,
@@ -14226,6 +14229,7 @@ fn btree_target(u: ArrayView1<f64>, by: Option<&Array1<f64>>) -> Option<Array1<f
 /// weight λ derived from `df`. Unlike `bbs`, `bns` does not penalize differences
 /// between adjacent coefficients; the identity penalty shrinks coefficients
 /// toward zero, so it can use more degrees of freedom than `bbs`.
+#[allow(clippy::too_many_arguments)]
 pub fn prepare_bns(
     x: ArrayView1<f64>,
     weights: ArrayView1<f64>,

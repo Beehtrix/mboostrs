@@ -16,7 +16,7 @@ dispersion). Requires `y > 0`. Matches `gamlss.dist::IG()`.
 than Gamma's does — the usual choice for right-skewed positive data with
 heavier mean-dependence than Gamma can express.
 
-Source: [`python/mboostrs/gamlss.py` lines 2123-2180](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2123-L2180)
+Source: [`python/mboostrs/gamlss.py` lines 2102-2159](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2102-L2159)
 
 ## Members
 
@@ -45,7 +45,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2136-2140](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2136-L2140)
+Source: [`python/mboostrs/gamlss.py` lines 2115-2119](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2115-L2119)
 
 (inversegaussianlss-mean)=
 ## `InverseGaussianLSS.mean`
@@ -58,7 +58,7 @@ InverseGaussianLSS.mean(params) -> ndarray
 
 Conditional response mean.
 
-Source: [`python/mboostrs/gamlss.py` lines 2142-2144](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2142-L2144)
+Source: [`python/mboostrs/gamlss.py` lines 2121-2123](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2121-L2123)
 
 (inversegaussianlss-pdf)=
 ## `InverseGaussianLSS.pdf`
@@ -71,7 +71,7 @@ InverseGaussianLSS.pdf(y, params)
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 2146-2161](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2146-L2161)
+Source: [`python/mboostrs/gamlss.py` lines 2125-2140](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2125-L2140)
 
 (inversegaussianlss-cdf)=
 ## `InverseGaussianLSS.cdf`
@@ -95,7 +95,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2163-2176](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2163-L2176)
+Source: [`python/mboostrs/gamlss.py` lines 2142-2155](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2142-L2155)
 
 (inversegaussianlss-quantile)=
 ## `InverseGaussianLSS.quantile`
@@ -108,4 +108,4 @@ InverseGaussianLSS.quantile(p, params) -> ndarray
 
 Inverse-Gaussian quantile, obtained by inverting `cdf`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2178-2180](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2178-L2180)
+Source: [`python/mboostrs/gamlss.py` lines 2157-2159](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2157-L2159)

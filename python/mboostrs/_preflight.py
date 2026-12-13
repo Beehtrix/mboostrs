@@ -455,7 +455,7 @@ def _is_missing(value):
     return value is None or (isinstance(value, float) and np.isnan(value))
 
 
-def _refused_column_policy(model, newdata, column):
+def _refused_column_policy(model, newdata, column):  # noqa: ARG001
     """The remedy named for a column that predict refuses because it has missing values.
 
     ``na_action='impute'`` is always named. When the training data is kept on

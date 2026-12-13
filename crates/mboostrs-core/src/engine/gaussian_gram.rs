@@ -91,6 +91,7 @@ impl<'a> GramMatVec<'a> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn try_fit_gaussian_gram(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,

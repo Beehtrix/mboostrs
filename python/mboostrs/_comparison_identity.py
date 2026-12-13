@@ -480,8 +480,9 @@ def common_sample_plan(models, labels) -> CommonSample:
     placed. Nothing is scored here.
     """
     models = list(models)
-    records = [getattr(model, "_comparison_identity", None) for model in models]
-    if any(record is None for record in records):
+    found = [getattr(model, "_comparison_identity", None) for model in models]
+    records = [record for record in found if record is not None]
+    if len(records) != len(found):
         raise ValueError(
             "common_sample=True needs the comparison identity of every model, which "
             "records the rows each one dropped; refit the models with this release "

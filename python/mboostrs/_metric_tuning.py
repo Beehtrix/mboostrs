@@ -24,7 +24,7 @@ def _ran_on_gram_route(model) -> bool:
     return report is not None and report.route == "gaussian_gram"
 
 
-def tune_response_mstop(formula, data, family, *, folds, start, nu, extensions,
+def tune_response_mstop(formula, data, family, *, folds, start, nu, extensions,  # noqa: C901
                          max_mstop, seed, step, score, score_parameter,
                          unseen_levels, full_fit=None, _warn=True,
                          extrapolation="warn", **fit_kwargs):

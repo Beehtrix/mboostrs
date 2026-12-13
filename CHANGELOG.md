@@ -100,6 +100,9 @@ as the values of the last run with 0.2.15.
 
 ### Changed
 
+- `mboostrs/_rust.pyi`, the type stub for the compiled extension, now gives
+  the argument and return types of each function where it had `Any`, so a
+  type checker can check calls into the extension.
 - `mb.autofit(surrogate=)` now defaults to `"none"` instead of `"auto"`, so
   the model it returns no longer depends on whether `onceover_kumo` is
   installed, and the call downloads nothing. Pass `surrogate="auto"` for the

@@ -6,7 +6,12 @@ Defined in `mboostrs.folds`; exported as `mboostrs.known_group_folds`.
 *Function*
 
 ```python
-known_group_folds(groups, B=10, *, seed=42, weights=None) -> FoldScheme
+known_group_folds(
+    groups: ArrayLike,
+    B: int = 10,
+    seed: int = 42,
+    weights: ArrayLike | None = None
+) -> FoldScheme
 ```
 
 K-fold splits in which every held-out row has a group-mate in training.
@@ -28,4 +33,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/folds.py` lines 881-926](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L881-L926)
+Source: [`python/mboostrs/folds.py` lines 891-937](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L891-L937)

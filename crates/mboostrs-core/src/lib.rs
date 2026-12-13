@@ -7,13 +7,10 @@
 // - needless_range_loop: indexed `for i in 0..n` loops are clearer in the
 //   numeric kernels (GEMV, B-spline, tree split) where the index addresses
 //   several parallel buffers.
-// - too_many_arguments: the `prepare_*` learner constructors take many
-//   parameters by design (the R base-learner option surface).
 // - manual_is_multiple_of / manual_div_ceil / manual_range_contains: clippy
 //   suggests std methods stabilised only very recently; the explicit forms
 //   keep the MSRV low.
 #![allow(clippy::needless_range_loop)]
-#![allow(clippy::too_many_arguments)]
 #![allow(clippy::manual_is_multiple_of)]
 #![allow(clippy::manual_div_ceil)]
 #![allow(clippy::manual_range_contains)]

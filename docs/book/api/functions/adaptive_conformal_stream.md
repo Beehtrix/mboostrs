@@ -36,4 +36,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/conformal.py` lines 1832-1919](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/conformal.py#L1832-L1919)
+Source: [`python/mboostrs/conformal.py` lines 1835-1922](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/conformal.py#L1835-L1922)

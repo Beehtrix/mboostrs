@@ -6,7 +6,7 @@ Defined in `mboostrs.folds`; exported as `mboostrs.blocked_folds`.
 *Function*
 
 ```python
-blocked_folds(n, B=5, *, weights=None) -> FoldScheme
+blocked_folds(n: int, B: int = 5, *, weights: ArrayLike | None = None) -> FoldScheme
 ```
 
 Split rows into contiguous held-out blocks.
@@ -20,4 +20,4 @@ Training may include rows after a held-out block, so these folds measure
 prediction across local blocks, not forecasting into future periods.
 Use `rolling_folds` to evaluate forecasting.
 
-Source: [`python/mboostrs/folds.py` lines 691-715](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L691-L715)
+Source: [`python/mboostrs/folds.py` lines 698-722](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L698-L722)

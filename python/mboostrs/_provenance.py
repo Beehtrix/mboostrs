@@ -144,10 +144,11 @@ def _canonical_column(values: Any) -> tuple[str, bytes, int]:
     if array.ndim != 1:
         raise ValueError(f"each column must be one-dimensional; got shape {array.shape}")
     if array.dtype.kind == "O":
-        array = _typed_object_column(array.tolist())
-        if array is None:
+        typed = _typed_object_column(array.tolist())
+        if typed is None:
             items = np.asarray(raw, dtype=object).tolist()
             return "string", _text_payload(items), len(items)
+        array = typed
     kind = array.dtype.kind
     if kind == "U":
         items = array.tolist()

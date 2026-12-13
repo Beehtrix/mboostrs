@@ -2957,6 +2957,7 @@ fn cox_compute(
 
 /// Buffer-reusing core: identical math to `cox_compute`, but writes into
 /// caller-owned scratch vectors (which are grown as needed but never shrunk).
+#[allow(clippy::too_many_arguments)]
 fn cox_compute_into(
     time: &[f64],
     event: &[f64],

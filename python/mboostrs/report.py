@@ -35,7 +35,7 @@ class PathRow:
     scaled_coefficient_norm: float
     nuisance: tuple[float, ...] = ()
 
-    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:
+    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:  # noqa: ARG002
         """Return a row mapping suitable for JSON or a data frame.
 
         ``include_arrays`` is accepted for the uniform export signature; a
@@ -248,7 +248,7 @@ class ExecutionReport:
             float(value) for value in data.get("selection_criterion", ()))
         return cls(**data)
 
-    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:
+    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:  # noqa: ARG002
         """Return a JSON-serializable dictionary.
 
         ``include_arrays`` is accepted for the uniform export signature; the

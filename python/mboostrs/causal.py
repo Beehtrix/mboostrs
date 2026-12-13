@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from statistics import NormalDist
+from typing import Any
 
 import numpy as np
 
@@ -157,7 +158,7 @@ _POSITIVITY_MAX_LEVELS = 20
 _POSITIVITY_BINS = 10
 
 
-def causal_trap_report(frame, spec, *, min_per_arm=5, min_arm_share=0.01,
+def causal_trap_report(frame, spec, *, min_per_arm=5, min_arm_share=0.01,  # noqa: C901
                        max_missing_share=0.2, outcome_missing=FROM_SPEC):
     """Check a declared causal design against the data before estimating it.
 
@@ -562,6 +563,7 @@ class AIPWResult:
 
     def __repr__(self) -> str:
         interval = "available" if self.interval is not None else "unavailable"
+        assert self.fold_ids is not None  # `aipw` always records the fold of each repeat
         return (
             f"AIPWResult({self._score_estimand()}={self.estimate:.6g}, "
             f"se={self.standard_error!r}, interval={interval!r}, "
@@ -1927,7 +1929,7 @@ def _outcome_range_check(y, observed, mu0, mu1, model):
 
 
 @once_per_call
-def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, df=4,
+def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, df=4,  # noqa: C901
          mstop=200, max_mstop=None, tune=True, inner_folds=5, level=.95,
          propensity_clip=FROM_SPEC, outcome_missing=FROM_SPEC, weights=None,
          outcome_model="cv", outcome_interactions=False,
@@ -2320,7 +2322,7 @@ def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, d
                         smooth_names=smooth_names, linear=(spec.treatment,))
     control_label, treated_label = spec.treatment_contrast
     raw_a = np.asarray(data[spec.treatment])
-    allowed = np.isin(raw_a, (control_label, treated_label))
+    allowed = np.isin(raw_a, np.asarray((control_label, treated_label)))
     if not np.all(allowed):
         raise ValueError("treatment contains values outside treatment_contrast")
     a = (raw_a == treated_label).astype(float)
@@ -2367,10 +2369,10 @@ def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, d
     mu1_repeats = np.empty((repeats, n))
     fold_ids = np.empty((n, repeats), dtype=int)
     # The step counts of the nuisances fitted for each repeat and fold.
-    arm_stops_all = [[{} for _ in range(repeat_scheme.n_folds)]
+    arm_stops_all: list[list[dict[str, Any]]] = [[{} for _ in range(repeat_scheme.n_folds)]
                      for repeat_scheme, _ in schemes]
     # The step-count record of every fitted nuisance, across repeats and folds.
-    records = {"propensity": [], "response": [], "outcome": [], "employment": [],
+    records: dict[str, list[Any]] = {"propensity": [], "response": [], "outcome": [], "employment": [],
                "log_outcome": [], "mu0": [], "mu1": []}
     from mboostrs import _rust
     from mboostrs.families import Binomial, Gaussian
@@ -2431,7 +2433,7 @@ def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, d
             a, run["e"].mean(axis=0), sample_weight))
         for label, run in prop_runs.items()
     }
-    chosen_prop = min(prop_deviance, key=prop_deviance.get)
+    chosen_prop = min(prop_deviance, key=prop_deviance.__getitem__)
     chosen_run = prop_runs[chosen_prop]
     notes.absorb(chosen_run["notes"])
     rhs_base = chosen_run["rhs"]
@@ -2639,7 +2641,7 @@ def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, d
                 "stops": stops_all, "rhs_pooled": rhs_pooled, "rhs_log": rhs_log,
                 "notes": run_notes}
 
-    unchosen_records = {}
+    unchosen_records: dict[str, Any] = {}
     if requested_model == "cv":
         # Fit each candidate outcome model on the folds above and keep the one
         # with the lowest out-of-fold loss on the observed outcomes. The loss is
@@ -2658,7 +2660,7 @@ def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, d
             cv_loss[label] = _outcome_oof_loss(
                 spec.outcome_type, y, a, observed, cv_runs[label]["mu0"].mean(axis=0),
                 cv_runs[label]["mu1"].mean(axis=0), sample_weight)
-        chosen_label = min(cv_loss, key=cv_loss.get)
+        chosen_label = min(cv_loss, key=cv_loss.__getitem__)
         outcome_model, outcome_interactions = candidate_specs[chosen_label]
         run = cv_runs[chosen_label]
         choice_reason = (
@@ -2764,6 +2766,8 @@ def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, d
             )
             ato_se, ato_crit, _ = _influence_uncertainty(
                 ato_inf, scheme, level, sample_weight)
+            ato_lo: float | None
+            ato_hi: float | None
             if ato_se is not None and ato_crit is not None:
                 ato_lo = float(ato_est - ato_crit * ato_se)
                 ato_hi = float(ato_est + ato_crit * ato_se)
@@ -3333,7 +3337,7 @@ class EffectModel:
     modifier.
     """
 
-    model: object = field(repr=False)
+    model: Any = field(repr=False)
     spec: CausalSpec
     modifiers: tuple[str, ...]
     terms: str
@@ -3361,7 +3365,7 @@ class EffectModel:
     interval_fits: tuple = field(default=(), repr=False, compare=False)
     #: The second-stage row bootstrap behind ``"second_stage_bootstrap"``: a
     #: :class:`~mboostrs.selection.GamRefitBootstrap` with one refit per draw.
-    second_stage: object = field(default=None, repr=False, compare=False)
+    second_stage: Any = field(default=None, repr=False, compare=False)
     #: Calibrated DR/orthogonal interval state for ``interval_method="dr_orthogonal"``.
     _dr_state: dict | None = field(default=None, repr=False, compare=False)
 
@@ -3687,7 +3691,7 @@ class EffectModel:
 _JOINT_DEPTH = 3
 
 
-def _rhs_for(modifiers, values, terms):
+def _rhs_for(modifiers, values, terms):  # noqa: ARG001
     """The right-hand side of one candidate specification of ``tau``."""
     if terms == "joint":
         # ``sse`` and not the default conditional-inference selection: the
@@ -4174,7 +4178,7 @@ def _level_belongs_to_predict(fn):
 @_level_belongs_to_predict
 @once_per_call
 @one_summary
-def effect_model(data, spec: CausalSpec, *, nuisance=None, modifiers=None, terms="auto",
+def effect_model(data, spec: CausalSpec, *, nuisance=None, modifiers=None, terms="auto",  # noqa: C901
                  folds=5, seed=42, df=4, propensity_clip=FROM_SPEC, max_mstop=None,
                  outcome_missing=FROM_SPEC, weights=None,
                  overlap_bounds=FROM_SPEC, learner="r_winsorized",
@@ -4440,7 +4444,7 @@ def effect_model(data, spec: CausalSpec, *, nuisance=None, modifiers=None, terms
                       owner="effect_model")
     control_label, treated_label = spec.treatment_contrast
     raw_a = np.asarray(data[spec.treatment])
-    if not np.all(np.isin(raw_a, (control_label, treated_label))):
+    if not np.all(np.isin(raw_a, np.asarray((control_label, treated_label)))):
         raise ValueError("treatment contains values outside treatment_contrast")
     a = (raw_a == treated_label).astype(float)
     n = len(a)
@@ -4546,7 +4550,7 @@ def effect_model(data, spec: CausalSpec, *, nuisance=None, modifiers=None, terms
     fit_data = {name: values[name] for name in modifiers}
     fit_data[response] = pseudo
     tau_scheme, tau_held = _crossfit_folds(a, folds, seed + 1)
-    candidates = ("smooth", "stumps", "joint") if terms == "auto" else (terms,)
+    candidates: tuple[str, ...] = ("smooth", "stumps", "joint") if terms == "auto" else (terms,)
     if terms == "auto" and len(modifiers) < 2:
         candidates = ("smooth", "stumps")
     # The smooth candidate enters its heavy-tailed positive modifiers on the log
@@ -5442,7 +5446,7 @@ def _span_expression(kept_columns, kept_labels, values, target, n):
     return _expression(target, kept_labels, depends_on)
 
 
-def _reduce_conditioning(data, given, x_name, x_matrix, x_labels, y_name, y_values, n,
+def _reduce_conditioning(data, given, x_name, x_matrix, x_labels, y_name, y_values, n,  # noqa: ARG001
                          *, observed=None):
     """Find exact linear dependence in the conditioning set and between x or y
     and it.
@@ -5925,7 +5929,7 @@ def confounding_sensitivity(result: AIPWResult | None = None, *, outcome_effects
         for imbalance in differences:
             bias = float(effect * imbalance)
             adjusted = center - bias
-            row = {
+            row: dict[str, Any] = {
                 "outcome_effect": float(effect), "imbalance": float(imbalance),
                 "assumed_bias": bias, "adjusted_estimate": adjusted,
                 "changes_sign": bool(np.signbit(adjusted) != np.signbit(center)
@@ -6415,7 +6419,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
 
     control_label, treated_label = spec.treatment_contrast
     raw_d = np.asarray(data[spec.treatment])
-    if not np.all(np.isin(raw_d, (control_label, treated_label))):
+    if not np.all(np.isin(raw_d, np.asarray((control_label, treated_label)))):
         raise ValueError("treatment contains values outside treatment_contrast")
     d = (raw_d == treated_label).astype(np.float64)
     if d.sum() == 0 or d.sum() == d.size:
@@ -6437,7 +6441,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
     residual_treatment = np.empty(n)
     residual_instrument = np.empty(n)
     fold_of = np.empty(n, dtype=np.int64)
-    records = {"outcome": [], "treatment": [], "instrument": [], "response": []}
+    records: dict[str, list[Any]] = {"outcome": [], "treatment": [], "instrument": [], "response": []}
     # The alias names keep the nuisance formulas clear of every declared column.
     aliases = {"outcome": "__iv_outcome", "treatment": "__iv_treatment",
                "instrument": "__iv_instrument", "response": "__iv_response"}
