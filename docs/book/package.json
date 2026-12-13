@@ -1,0 +1,14 @@
+{
+  "name": "mboostrs-book",
+  "private": true,
+  "description": "Build tools for the mboostrs book: the Mermaid CLI that docs/book/render_mermaid.py uses to pre-render diagrams for the PDF.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fcela/mboostrs.git",
+    "directory": "docs/book"
+  },
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "^12.2.0"
+  }
+}

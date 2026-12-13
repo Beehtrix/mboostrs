@@ -261,18 +261,18 @@ def test_reading_stored_state_never_mutates_the_model(models):
         assert risk.copy().flags.writeable, kind
 
 
-def test_a_deprecated_call_form_warns_on_every_class_that_had_one(models):
+def test_the_removed_call_forms_are_gone_on_every_class_that_had_one(models):
     from mboostrs._compat import DEPRECATIONS
     from mboostrs.gamlss import LSSModel
 
     for model in models.values():
         if isinstance(model, LSSModel):
-            with pytest.warns(FutureWarning):
+            with pytest.raises(TypeError):
                 model.selected(parameter=model.param_names[0])
         else:
-            with pytest.warns(FutureWarning):
+            with pytest.raises(TypeError):
                 model.control()
-            with pytest.warns(FutureWarning):
+            with pytest.raises(TypeError):
                 model.offset()
     # Every registered deprecation names its removal release.
     for key, entry in DEPRECATIONS.items():
