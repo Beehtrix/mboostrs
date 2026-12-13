@@ -224,7 +224,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`FittedStage`](classes/FittedStage.md) | Immutable record of one completed (kept or skipped) boosting stage. |
 | [`FoldScheme`](classes/FoldScheme.md) | An ``(n, B)`` in-bag weight matrix, and what it means. |
 | [`GAMBoostModel`](classes/GAMBoostModel.md) | Fitted generalized additive boosting model. |
-| [`GLMBoostModel`](classes/GLMBoostModel.md) | Fitted gradient boosting model. |
+| [`GLMBoostModel`](classes/GLMBoostModel.md) | Fitted gradient boosting model with one linear learner per design column. |
 | [`GamRefit`](classes/GamRefit.md) | A jointly penalized refit of a set of terms, with Bayesian intervals. |
 | [`GamlssRefit`](classes/GamlssRefit.md) | A penalized refit of a distributional model's terms, all parameters |
 | [`GammaLSS`](classes/GammaLSS.md) | Gamma location-shape family: ``mu`` (log link, mean), ``sigma`` (log link, |

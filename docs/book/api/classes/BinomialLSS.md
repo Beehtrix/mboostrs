@@ -13,7 +13,7 @@ Binomial location family: `mu` (logit link, probability).
 Matches R `gamboostLSS::BinomialLSS()` (wrapping gamlss.dist `BI`).
 Requires `y` in `[0, 1]` (proportions).
 
-Source: [`python/mboostrs/gamlss.py` lines 1848-1924](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1848-L1924)
+Source: [`python/mboostrs/gamlss.py` lines 1862-1938](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1862-L1938)
 
 ## Members
 
@@ -39,7 +39,7 @@ BinomialLSS.response(k: int, eta: numpy.ndarray) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1859-1861](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1859-L1861)
+Source: [`python/mboostrs/gamlss.py` lines 1873-1875](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1873-L1875)
 
 (binomiallss-mean)=
 ## `BinomialLSS.mean`
@@ -52,7 +52,7 @@ BinomialLSS.mean(params) -> ndarray
 
 Single-trial response mean, the success probability `mu`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1863-1865](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1863-L1865)
+Source: [`python/mboostrs/gamlss.py` lines 1877-1879](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1877-L1879)
 
 (binomiallss-pmf)=
 ## `BinomialLSS.pmf`
@@ -71,7 +71,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1867-1883](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1867-L1883)
+Source: [`python/mboostrs/gamlss.py` lines 1881-1897](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1881-L1897)
 
 (binomiallss-cdf)=
 ## `BinomialLSS.cdf`
@@ -90,7 +90,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1885-1891](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1885-L1891)
+Source: [`python/mboostrs/gamlss.py` lines 1899-1905](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1899-L1905)
 
 (binomiallss-quantile)=
 ## `BinomialLSS.quantile`
@@ -103,7 +103,7 @@ BinomialLSS.quantile(p, params, size=1) -> ndarray
 
 Binomial quantile: smallest `k` with `CDF(k) >= p`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1893-1895](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1893-L1895)
+Source: [`python/mboostrs/gamlss.py` lines 1907-1909](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1907-L1909)
 
 (binomiallss-simulate)=
 ## `BinomialLSS.simulate`
@@ -122,7 +122,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1897-1904](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1897-L1904)
+Source: [`python/mboostrs/gamlss.py` lines 1911-1918](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1911-L1918)
 
 (binomiallss-deviance_increment)=
 ## `BinomialLSS.deviance_increment`
@@ -135,7 +135,7 @@ BinomialLSS.deviance_increment(y, params, size=1) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1906-1908](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1906-L1908)
+Source: [`python/mboostrs/gamlss.py` lines 1920-1922](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1920-L1922)
 
 (binomiallss-pdf)=
 ## `BinomialLSS.pdf`
@@ -158,4 +158,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1910-1924](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1910-L1924)
+Source: [`python/mboostrs/gamlss.py` lines 1924-1938](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1924-L1938)

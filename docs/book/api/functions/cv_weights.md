@@ -31,4 +31,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `RuntimeError`
 
-Source: [`python/mboostrs/cvrisk.py` lines 932-958](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L932-L958)
+Source: [`python/mboostrs/cvrisk.py` lines 930-956](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L930-L956)

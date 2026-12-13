@@ -30,4 +30,4 @@ Start on the diagonal to find the scale, then search a small product grid
 around the winner if the parameters plainly want different budgets --
 which shows up as the diagonal optimum sitting at one end of its range.
 
-Source: [`python/mboostrs/gamlss.py` lines 6842-6865](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6842-L6865)
+Source: [`python/mboostrs/gamlss.py` lines 6856-6879](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6856-L6879)

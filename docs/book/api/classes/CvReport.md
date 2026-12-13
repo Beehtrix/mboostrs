@@ -28,4 +28,4 @@ distributional one. `optimum` is the chosen budget, an int or
 there, in the units `score` names. `at_boundary` is true when the optimum
 is the largest budget searched, so the search stopped at the grid's edge.
 
-Source: [`python/mboostrs/cvrisk.py` lines 68-88](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L68-L88)
+Source: [`python/mboostrs/cvrisk.py` lines 66-86](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/cvrisk.py#L66-L86)
