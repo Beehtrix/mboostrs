@@ -13,8 +13,7 @@ import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, "../..");
-const mermaidBundle = path.join(root, "node_modules/mermaid/dist/mermaid.min.js");
+const mermaidBundle = path.join(here, "node_modules/mermaid/dist/mermaid.min.js");
 
 const [inputPath, outputPath, configPath, cssPath, rawScale = "1"] = process.argv.slice(2);
 if (!inputPath || !outputPath || !configPath || !cssPath) {

@@ -1054,10 +1054,7 @@ def rust_surface_section() -> list[str]:
         "rendered here from `python/mboostrs/_rust.pyi` (itself generated "
         "from the compiled module's signatures). **These are not the public "
         "API**. Production GAM fitting and resampling use compact learner-spec "
-        "calls; the wide `fit_gamboost` and `cvrisk_gamboost` entries are "
-        "deprecated compatibility symbols scheduled for removal in 0.2. "
-        "They remain visible so a reader debugging across versions can "
-        "identify the boundary in use. Argument types are `Any` because PyO3 does not "
+        "calls. Argument types are `Any` because PyO3 does not "
         "surface them. For the crate's Rust-side public items, see the crate "
         "README and `cargo doc -p mboostrs-core`; for R, `help(package = "
         "\"mboostrs\")`.",

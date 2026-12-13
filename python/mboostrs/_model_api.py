@@ -738,15 +738,9 @@ class ModelAPIMixin(WeightPolicyMixin):
     def offset(self):
         """The model offset: the constant the boosting path started from.
 
-        A property, matching the LSS classes, where it always was one. The
-        method form `fit.offset()` still works and warns; see
-        `mboostrs._compat.DEPRECATIONS`.
+        A property, matching the LSS classes, where it always was one.
         """
-        from mboostrs._compat import still_callable
-
-        return still_callable(float(self._offset),
-                              call=lambda: float(self._offset),
-                              deprecation="offset-call")
+        return float(self._offset)
 
     @property
     def offset_(self) -> float:
@@ -854,16 +848,11 @@ class ModelAPIMixin(WeightPolicyMixin):
         """The `boost_control` this model was fitted with.
 
         The 4-tuple `(mstop, nu, risk, trace)` that `boost_control` returns.
-        A property, matching the LSS classes; the method form `fit.control()`
-        still works and warns.
+        A property, matching the LSS classes.
         """
-        from mboostrs._compat import still_callable
         from mboostrs._control import BoostControl
 
-        value = BoostControl(*self._control)
-        return still_callable(value,
-                              call=lambda: BoostControl(*self._control),
-                              deprecation="control-call")
+        return BoostControl(*self._control)
 
     def unavailable_operations(self, output="records"):
         """Operations this model cannot perform, and why.

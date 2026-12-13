@@ -237,7 +237,6 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`GeometricLSS`](classes/GeometricLSS.md) | :math:`\text{Geom}(\pi)` geometric location family: ``mu`` (log link, |
 | [`GumbelLSS`](classes/GumbelLSS.md) | Gumbel location-scale family for maxima — the standard extreme-value |
 | [`Hinge`](classes/Hinge.md) | Adaptive hinge base-learner that estimates a piecewise-linear effect. |
-| [`Hinge`](classes/Hinge.md) | Adaptive hinge base-learner that estimates a piecewise-linear effect. |
 | [`HingeLoss`](classes/HingeLoss.md) | Hinge loss, ``max(0, 1 - y f)`` — the support vector loss. |
 | [`Huber`](classes/Huber.md) | Huber's robust loss: quadratic near zero, linear in the tails. |
 | [`Hurdle`](classes/Hurdle.md) | The count part of a hurdle model: a zero-truncated negative binomial. |

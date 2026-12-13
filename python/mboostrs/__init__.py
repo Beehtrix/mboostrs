@@ -646,7 +646,6 @@ __all__ = [
     "Bconstrained",
     "Buser",
     "Brad",
-    "Hinge",
     "expand_formula",
     "expand_interactions",
     "learner_design",
