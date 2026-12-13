@@ -40,58 +40,6 @@
       "settings": {}
     },
     {
-      "id": "contract.python.autospec_numeric_levels",
-      "node_id": "tests/test_autospec.py::test_three_numeric_levels_fit_group_effects_not_one_code_slope",
-      "oracle": "non-monotone three-group coefficient and fitted-mean identity",
-      "compared_outputs": [
-        "learner type",
-        "coefficient dimension",
-        "nonlinearity across codes",
-        "fitted group means"
-      ],
-      "atol": 0.08,
-      "rtol": 0.0,
-      "reference": "mboostrs autospec numeric-level contract",
-      "rationale": "A numeric code column does not acquire indicator expansion merely because classify_columns calls it categorical. The fitted three-group pattern proves autospec selected a group learner rather than one slope.",
-      "kind": "contract",
-      "covers": [
-        {
-          "frontend": "python",
-          "subject": "function:autospec",
-          "operations": [
-            "call"
-          ]
-        }
-      ],
-      "settings": {}
-    },
-    {
-      "id": "contract.python.autospec_ordered_category",
-      "node_id": "tests/test_autospec.py::test_ordered_categorical_warns_that_brandom_drops_the_order",
-      "oracle": "declared-order preservation and explicit-loss warning contract",
-      "compared_outputs": [
-        "warning type and explanation",
-        "valid group learner",
-        "declared level order",
-        "scored alternatives"
-      ],
-      "atol": 0.0,
-      "rtol": 0.0,
-      "reference": "mboostrs autospec ordered-category contract",
-      "rationale": "The current formula path cannot apply ordered numeric learners directly to categorical labels. Keeping a valid group learner is acceptable only when the lost ordering and explicit-score alternatives are visible to the caller.",
-      "kind": "contract",
-      "covers": [
-        {
-          "frontend": "python",
-          "subject": "function:autospec",
-          "operations": [
-            "call"
-          ]
-        }
-      ],
-      "settings": {}
-    },
-    {
       "id": "contract.python.effects_workflow",
       "node_id": "tests/test_effects.py::test_accumulated_local_effect_recovers_a_linear_fitted_slope",
       "oracle": "analytical linear-effect and weighted-centering identity",
@@ -5948,51 +5896,6 @@
           "changed grow, lambda_leaf, maxdepth, minbucket, random_strength, selection, split_method, subsample"
         ]
       }
-    },
-    {
-      "id": "contract.python.fit.missing_and_unseen",
-      "node_id": "tests/test_heldout_remediation.py::test_fit_handles_every_row_missing_and_unseen_levels_and_conformal",
-      "oracle": "mb.fit fits and predicts rows with missing values and unseen levels, with conformal intervals",
-      "compared_outputs": [
-        "predictions",
-        "intervals"
-      ],
-      "atol": 0.0,
-      "rtol": 0.0,
-      "reference": "mboostrs behaviour contract",
-      "kind": "contract",
-      "covers": [
-        {
-          "frontend": "python",
-          "subject": "function:fit",
-          "operations": [
-            "call"
-          ]
-        }
-      ],
-      "settings": {}
-    },
-    {
-      "id": "contract.python.fast_autospec.additive",
-      "node_id": "tests/test_fast_autospec.py::test_fast_autospec_additive_weeds_noise_and_fits",
-      "oracle": "the fast search keeps the signal columns of a known additive model and drops noise columns",
-      "compared_outputs": [
-        "selected terms"
-      ],
-      "atol": 0.0,
-      "rtol": 0.0,
-      "reference": "mboostrs behaviour contract",
-      "kind": "contract",
-      "covers": [
-        {
-          "frontend": "python",
-          "subject": "function:autospec",
-          "operations": [
-            "call"
-          ]
-        }
-      ],
-      "settings": {}
     },
     {
       "id": "contract.python.conformal.held_out",
@@ -12965,11 +12868,9 @@
       "ConformalInterval",
       "ConformalReliabilityWarning",
       "ContrastResult",
-      "CostBudget",
       "CoxPH",
       "CvReport",
       "CvRiskResult",
-      "DecisionTrail",
       "DeclarationCheck",
       "Deselection",
       "DirichletLSS",
@@ -12988,8 +12889,6 @@
       "FAMILY_SETS",
       "FamilySelectionEvidence",
       "Finding",
-      "Fit",
-      "FitCache",
       "FittedStage",
       "FoldScheme",
       "GAMBoostModel",
@@ -13030,7 +12929,6 @@
       "MboostrsKeyError",
       "MboostrsRuntimeError",
       "MboostrsValueError",
-      "ModelerResult",
       "MstopTuning",
       "MultiQuantileModel",
       "Multinomial",
@@ -13038,34 +12936,26 @@
       "NBinomialLSS",
       "NegativeBinomialLSS",
       "NegativeControlResult",
-      "OrderedCategoryWarning",
       "OverlapRanking",
       "OverlapReport",
       "PIGLSS",
-      "PairedTest",
       "Pareto2LSS",
       "PathRow",
       "Poisson",
       "PoissonLSS",
-      "PolicyResult",
       "PredictionProfileResult",
       "Probing",
       "PropOdds",
       "Quantile",
       "RearrangedQuantiles",
       "ReferenceGapResult",
-      "ReproductionResult",
       "RevisionFinding",
       "RevisionReport",
       "SameFamilyGap",
       "ScaleAbsorption",
       "ScreenedPair",
-      "SearchEvidence",
-      "SearchSession",
       "SelectionReport",
       "SpecificationCurve",
-      "SpecificationJudgment",
-      "Spent",
       "SplitRefitResult",
       "StabSelResult",
       "StageSpec",
@@ -13078,7 +12968,6 @@
       "SummaryTable",
       "SurvivalEvaluationResult",
       "TermReport",
-      "Transcript",
       "TrapFinding",
       "TrapReport",
       "Weibull",
@@ -13094,9 +12983,7 @@
       "agent_guide",
       "aipw",
       "api_card",
-      "auto_policy",
       "autofit",
-      "autospec",
       "average_elasticity",
       "average_marginal_effect",
       "blocked_folds",
@@ -13148,7 +13035,6 @@
       "expand_pairs",
       "family_capabilities",
       "family_set",
-      "fit",
       "gaic_table",
       "gam",
       "gam_refit",
@@ -13180,9 +13066,7 @@
       "make_grid",
       "make_grid_lss",
       "method_capabilities",
-      "modeler_loop",
       "negative_control",
-      "open_search",
       "outlier_frame",
       "overlap_report",
       "pair_term_for",
@@ -13204,8 +13088,6 @@
       "rearrange_quantiles",
       "reference_gap",
       "repeated_kfold_folds",
-      "report",
-      "reproduce",
       "residual_frame",
       "revision_checks",
       "rolling_folds",

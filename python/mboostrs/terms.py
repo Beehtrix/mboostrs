@@ -532,12 +532,12 @@ def _with_coordinate_reasons(kinds):
     """Name the joint tree alternative on a coordinate pair's two columns.
 
     The draft still fits each coordinate on its own, as a smooth. When two
-    continuous columns read as coordinates (`autospec`'s pair names), each
+    continuous columns read as coordinates, each
     one's reason says what the joint alternatives are: ``bspatial(x, y)``, a
     smooth surface, and ``btree(x, y)``, a tree over the pair, which fits a
     patchy or bounded location effect better.
     """
-    from mboostrs.autospec import _coordinate_pair_names
+    from mboostrs._screen import _coordinate_pair_names
 
     pair = _coordinate_pair_names([k for k in kinds if k.kind == "continuous"])
     if pair is None:
@@ -546,7 +546,7 @@ def _with_coordinate_reasons(kinds):
     note = (f"; {x} and {y} read as coordinates, so each is fitted alone here. "
             f"For a location effect that is patchy or has boundaries, the joint "
             f"term btree({x}, {y}) is the tree alternative to the smooth surface "
-            f"bspatial({x}, {y}); autospec with a budget measures both")
+            f"bspatial({x}, {y}); mb.insights measures both")
     return [replace(k, reason=k.reason + note) if k.name in pair else k
             for k in kinds]
 

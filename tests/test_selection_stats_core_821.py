@@ -4,13 +4,11 @@ import inspect
 import subprocess
 import sys
 from statistics import NormalDist
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from mboostrs import _rust
-from mboostrs._autospec import _heteroscedasticity_screen
 from mboostrs.causal import _candidate_gains
 from mboostrs.split_refit import _draw_p, _two_sided_p, meinshausen_buhlmann_p
 
@@ -82,33 +80,6 @@ def _legacy_variance_screen(residual, design):
     t_stats = slopes / np.sqrt(np.pi**2 / 2 * np.diag(inverse))
     r_squared = 1 - np.sum((y - x @ slopes)**2) / np.sum(y**2)
     return slopes, t_stats, r_squared, int(keep.sum())
-
-
-@pytest.mark.parametrize("incomplete", [False, True])
-def test_variance_screen_matches_numpy_and_column_mapping(incomplete):
-    rng = np.random.default_rng(821)
-    n = 100
-    x = rng.normal(size=n)
-    group = rng.integers(0, 3, n).astype(float)
-    residual = np.exp(0.3 * x + 0.6 * (group == 2)) * rng.normal(size=n)
-    if incomplete:
-        residual[[2, 3, 4]] = [0, np.nan, np.inf]
-        group[0] = np.nan
-    columns = [SimpleNamespace(values=x, kind="numeric", name="x"),
-               SimpleNamespace(values=group, kind="categorical", name="group")]
-    design = np.column_stack([x, group == 1, group == 2])
-    design[~np.isfinite(group), 1:] = np.nan
-    expected = _legacy_variance_screen(residual, design)
-    actual = _rust.log_variance_screen(residual, design)
-    for got, want in zip(actual[:2], expected[:2], strict=True):
-        np.testing.assert_allclose(got, want, atol=1e-13, rtol=1e-12)
-    assert actual[2:] == pytest.approx(expected[2:], abs=1e-13)
-    slopes, t_stats, owners, r_squared, n_used = _heteroscedasticity_screen(
-        residual, columns, np.arange(n))
-    assert owners == ["x", "group", "group"]
-    np.testing.assert_allclose(slopes, expected[0], atol=1e-13)
-    np.testing.assert_allclose(t_stats, expected[1], atol=1e-13)
-    assert (r_squared, n_used) == pytest.approx(expected[2:])
 
 
 def test_variance_screen_declines_degenerate_data():

@@ -93,19 +93,6 @@ def test_a_fold_that_explodes_is_named_as_deciding_mstop():
         warn_if_one_fold_dominates(SimpleNamespace(risk_matrix=steady, optimal_mstop=40))
 
 
-def test_autospec_reports_a_heavy_tailed_predictor_with_the_log_remedy():
-    rng = np.random.default_rng(0)
-    n = 400
-    occupancy = np.exp(rng.normal(1.0, 0.8, n))
-    occupancy[:3] = [300.0, 450.0, 600.0]          # a few extreme rows
-    data = {"occupancy": occupancy, "x": rng.normal(size=n)}
-    data["y"] = np.log(occupancy) + data["x"] + rng.normal(0, 0.3, n)
-    rec = mb.autospec(data, "y")
-    finding = next(f for f in rec.hygiene if f.column == "occupancy")
-    assert finding.kind == "right-skewed predictor"
-    assert "bbs(log(occupancy))" in str(finding)
-
-
 def test_gam_refit_estimates_smoothness_and_noise_and_covers_the_truth():
     """REML picks about one degree of freedom for a straight line and more for
     a sine; sigma matches the noise; the 90% bands cover the true centred
@@ -546,20 +533,6 @@ def test_gam_refit_holds_a_term_it_cannot_represent():
     assert np.sqrt(np.mean((residual - residual.mean()) ** 2)) < 0.15
 
 
-def test_autospec_can_finish_with_a_reml_refit():
-    rng = np.random.default_rng(4)
-    n = 500
-    data = {f"x{i}": rng.uniform(-1, 1, n) for i in range(1, 6)}
-    data["y"] = np.sin(np.pi * data["x1"]) + 0.8 * data["x2"] + rng.normal(0, 0.4, n)
-    rec = mb.autospec(data, "y", budget=100, seed=0)
-    refit = rec.fit(data, refit="reml")
-    assert isinstance(refit, mb.GamRefit)
-    kept = {v for term in refit.terms for v in mb.formula.term_variables(term)}
-    assert {"x1", "x2"} <= kept
-    with pytest.raises(ValueError, match="refit must be"):
-        rec.fit(data, refit="ml")
-
-
 def _spread_moves_with_group(seed=1, n=800):
     """A linear mean with a spread 2.5 times wider in one group: autospec's
     scale probe recommends GaussianLSS with ``sigma ~ part_time``."""
@@ -569,112 +542,6 @@ def _spread_moves_with_group(seed=1, n=800):
     sigma = np.where(part_time > 0.5, 2.5, 1.0)
     return {"y": 1.0 + 0.8 * x + sigma * rng.normal(size=n), "x": x,
             "part_time": part_time}
-
-
-def test_autospec_reml_refit_of_a_distributional_recommendation():
-    """A GaussianLSS recommendation refits with gamlss_refit. The route used
-    to call gam_refit's GAMBoostModel path and failed with AttributeError:
-    'LSSModel' object has no attribute '_learner_names'."""
-    data = _spread_moves_with_group()
-    rec = mb.autospec(data, "y", budget=60, mstop=60)
-    assert isinstance(rec.family, mb.GaussianLSS)
-    refit = rec.fit(data, refit="reml")
-    assert isinstance(refit, mb.GamlssRefit)
-    assert refit.convergence["converged"]
-    assert any("part_time" in term for term in refit.terms["sigma"])
-    sigma = refit.predict({"x": np.zeros(2), "part_time": np.array([0.0, 1.0])},
-                          type="response")["sigma"]
-    assert sigma[1] / sigma[0] == pytest.approx(2.5, rel=0.25)
-
-
-def test_autospec_keeps_the_boosted_lss_model_when_gamlss_refit_cannot_represent_it(monkeypatch):
-    """When gamlss_refit raises NotImplementedError (a btree or bmono term in
-    a parameter's formula), fit(refit="reml") returns the boosted LSSModel
-    with a RuntimeWarning. The raise is simulated here, not produced by a
-    btree or bmono term."""
-    import mboostrs.selection as selection
-
-    data = _spread_moves_with_group()
-    rec = mb.autospec(data, "y", budget=60, mstop=60)
-    assert isinstance(rec.family, mb.GaussianLSS)
-
-    def cannot_represent(model, **kwargs):
-        raise NotImplementedError("btree term has no gamlss_refit counterpart")
-
-    monkeypatch.setattr(selection, "gamlss_refit", cannot_represent)
-    with pytest.warns(RuntimeWarning, match="cannot refit this distributional model"):
-        result = rec.fit(data, refit="reml")
-    assert not isinstance(result, mb.GamlssRefit)
-    assert type(result).__name__ == "LSSModel"
-
-
-def test_autospec_keeps_the_boosted_lss_model_when_the_gamlss_refit_does_not_converge(monkeypatch):
-    """An unconverged gamlss_refit is not adopted: fit(refit="reml") returns
-    the boosted LSSModel with a RuntimeWarning that carries the stop reason."""
-    import dataclasses
-
-    import mboostrs.selection as selection
-
-    data = _spread_moves_with_group()
-    rec = mb.autospec(data, "y", budget=60, mstop=60)
-    real = selection.gamlss_refit
-
-    def unconverged(model, **kwargs):
-        refit = real(model, **kwargs)
-        return dataclasses.replace(
-            refit, convergence={**refit.convergence, "converged": False,
-                                "stop_reason": "no_descent"})
-
-    monkeypatch.setattr(selection, "gamlss_refit", unconverged)
-    with pytest.warns(RuntimeWarning, match="no_descent"):
-        result = rec.fit(data, refit="reml")
-    assert not isinstance(result, mb.GamlssRefit)
-    assert type(result).__name__ == "LSSModel"
-
-
-def test_autospec_does_not_deselect_a_cyclic_lss_recommendation_before_refit(monkeypatch):
-    """Deselection runs only for a noncyclic LSS fit. The autospec
-    recommendation fits cyclically, so deselect is never called and the
-    refit still completes."""
-    import mboostrs.selection as selection
-
-    data = _spread_moves_with_group()
-    rec = mb.autospec(data, "y", budget=60, mstop=60)
-
-    def must_not_run(*args, **kwargs):
-        raise AssertionError("deselect was called on a cyclic LSS fit")
-
-    monkeypatch.setattr(selection, "deselect", must_not_run)
-    refit = rec.fit(data, refit="reml")
-    assert isinstance(refit, mb.GamlssRefit)
-    assert refit.convergence["converged"]
-
-
-def test_autospec_keeps_the_boosted_model_when_the_refit_does_not_converge(monkeypatch):
-    """A refit whose smoothing parameters are not at a REML optimum is not
-    adopted (issue #70): the boosted model comes back with a warning naming
-    the stop reason."""
-    import mboostrs.selection as selection
-
-    rng = np.random.default_rng(4)
-    n = 300
-    data = {f"x{i}": rng.uniform(-1, 1, n) for i in range(1, 4)}
-    data["y"] = np.sin(np.pi * data["x1"]) + 0.8 * data["x2"] + rng.normal(0, 0.4, n)
-    rec = mb.autospec(data, "y", budget=60, seed=0)
-    real = selection.gam_refit
-
-    def unconverged(model, **kwargs):
-        import dataclasses
-
-        refit = real(model, **kwargs)
-        return dataclasses.replace(
-            refit, convergence={**refit.convergence, "converged": False,
-                                "stop_reason": "no_descent"})
-
-    monkeypatch.setattr(selection, "gam_refit", unconverged)
-    with pytest.warns(RuntimeWarning, match="no_descent"):
-        result = rec.fit(data, refit="reml")
-    assert isinstance(result, mb.GAMBoostModel)
 
 
 def test_gam_refit_reports_term_tests_as_mgcv_summary_does():

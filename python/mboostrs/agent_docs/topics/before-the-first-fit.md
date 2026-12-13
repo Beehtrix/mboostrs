@@ -10,7 +10,7 @@ number inherits them:
   deployment — whole groups, later time periods, or a held-out sample — is
   the one act of discipline the rest of the path cannot supply. Pass only
   training rows to every step that follows. Do not inspect held-out responses
-  through a screen, a marginal plot, or an `autospec` probe.
+  through a screen or a marginal plot.
 - **Variable roles.** A group column (subject, district, hospital) is a
   grouping, not a measurement, whatever its dtype says. Record which columns
   could leak the answer (measured after the response, or encoding it). Write

@@ -79,20 +79,6 @@ def test_negative_declaration_contradicts_a_positive_association():
     assert record.evidence["interval_lower"] > 0
 
 
-def test_structural_declaration_is_listed_as_not_tested_with_its_reason():
-    data = _frame(seed=5, slope=+1)
-    data["g"] = np.arange(len(data["y"])) % 4
-    rec = mb.autospec(data, "y", treatment="z", groups="g")
-    records = check_declarations(rec, data, folds=3)
-    treated = _one(records, "treatment(z)")
-    assert treated.verdict == "inconclusive"
-    assert treated.test is None
-    assert "mboostrs.causal" in treated.reason
-    grouped = _one(records, "groups(g)")
-    assert grouped.verdict == "inconclusive"
-    assert grouped.test is None
-
-
 def test_model_without_constraints_has_no_declarations():
     data = _frame(seed=6, slope=+1)
     model = mb.gamboost("y ~ bbs(x, df=4) + bols(z)", data=data,
@@ -150,31 +136,6 @@ def test_rule_thresholds_in_the_rust_core():
     split = [10.0, 10.0, 10.0, -1.0, -1.0]
     split_hi = [np.full(20, c) for c in split]
     assert _rust.declaration_sign_check(1.0, ones, zeros, split_hi, fold_lo, boot)[-1] == "inconclusive"
-
-
-def test_recommendation_report_lists_declarations_then_their_checks():
-    data = _frame(seed=10, slope=+1)
-    rec = mb.autospec(data, "y", monotone={"x": "increasing"})
-    assert "declarations, not tested" in rec.report()
-    checked = rec.with_declaration_checks(data, folds=3)
-    report = checked.report()
-    assert "declarations, tested against the data" in report
-    assert "increasing(x) agrees with the fitted association" in report
-
-
-def test_search_session_state_carries_the_check():
-    data = _frame(seed=11, slope=+1)
-    session = mb.open_search(data, "y", folds=3, mstop=150)
-    session.run("set_family", family=mb.Gaussian())
-    session.run("set_spec", rhs="bmono(x, constraint=increasing, df=4) + bbs(z, df=4)")
-    before = session.state()["declarations"]
-    assert before[0]["declaration"] == "increasing(x)"
-    assert before[0]["check"] is None
-    session.run("check_declarations", folds=3)
-    state = session.state()
-    check = state["declarations"][0]["check"]
-    assert check["verdict"] == "agrees"
-    assert "check_declarations" in state["available_actions"]
 
 
 def test_null_association_is_mostly_inconclusive_for_a_sign_declaration():

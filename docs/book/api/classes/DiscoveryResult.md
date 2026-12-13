@@ -90,7 +90,7 @@ What `discover` found, with the decisions that produced it.
   model), and `mandatory_terms` and `candidates` keyed by parameter.
   A `None` candidate list means every predictor was allowed.
 
-Source: [`python/mboostrs/discover.py` lines 312-543](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L312-L543)
+Source: [`python/mboostrs/discover.py` lines 311-542](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L311-L542)
 
 ## Members
 
@@ -141,7 +141,7 @@ is distributional, or the variable had no draft term, the contrast is
 exactly 0 with a note that it was not selected. The scale is `"link"`
 for a GAM refit and `"response"` for a distributional one.
 
-Source: [`python/mboostrs/discover.py` lines 420-480](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L420-L480)
+Source: [`python/mboostrs/discover.py` lines 419-479](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L419-L479)
 
 (discoveryresult-to_dict)=
 ## `DiscoveryResult.to_dict`
@@ -160,4 +160,4 @@ Models and refits are not included; the fitted objects stay on
 the training rows that have every predictor present, on the response
 scale.
 
-Source: [`python/mboostrs/discover.py` lines 503-536](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L503-L536)
+Source: [`python/mboostrs/discover.py` lines 502-535](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L502-L535)

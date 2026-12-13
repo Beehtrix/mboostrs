@@ -1,0 +1,30 @@
+{
+ "tables": 62,
+ "autofit_errors": 0,
+ "crashes": [
+  "fresh_heldout/46905 autospec_exhaustive: exit -6: memory allocation of 67128384000 bytes failed | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+ ],
+ "mean_seconds": {
+  "autofit": 44.1,
+  "autospec_fast": 32.2,
+  "autospec_exhaustive": 57.4
+ },
+ "comparisons": {
+  "autospec_fast": {
+   "tables_compared": 61,
+   "tables_where_it_beats_autofit": 24,
+   "share_where_it_beats_autofit": 0.393,
+   "median_loss_ratio_to_autofit": 1.0065,
+   "errors": 1
+  },
+  "autospec_exhaustive": {
+   "tables_compared": 59,
+   "tables_where_it_beats_autofit": 14,
+   "share_where_it_beats_autofit": 0.237,
+   "median_loss_ratio_to_autofit": 1.0097,
+   "errors": 3
+  }
+ },
+ "decision_rule": "autospec_fast beats autofit on more than half the tables -> absorb; else retire",
+ "outcome": "retire the autospec search"
+}

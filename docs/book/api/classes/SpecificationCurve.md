@@ -48,7 +48,7 @@ se` (the paired fold standard error of that gap), `within two se``
 a candidate that scores better, is within by that rule) and `rank`
 (position by score, from 1). The selected row has no standard error.
 
-Source: [`python/mboostrs/specification_curve.py` lines 187-260](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/specification_curve.py#L187-L260)
+Source: [`python/mboostrs/specification_curve.py` lines 163-236](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/specification_curve.py#L163-L236)
 
 ## Members
 
@@ -72,7 +72,7 @@ The records as a frame, or a list of dicts for `output="records"`.
 `output="auto"` gives polars, `"polars"` a polars frame and
 `"pandas"` a pandas frame.
 
-Source: [`python/mboostrs/specification_curve.py` lines 229-236](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/specification_curve.py#L229-L236)
+Source: [`python/mboostrs/specification_curve.py` lines 205-212](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/specification_curve.py#L205-L212)
 
 (specificationcurve-to_dict)=
 ## `SpecificationCurve.to_dict`
@@ -88,7 +88,7 @@ The whole result as plain Python types, for JSON.
 `include_arrays` is accepted for the package's export convention. A
 curve holds no arrays, so the payload is the same either way.
 
-Source: [`python/mboostrs/specification_curve.py` lines 238-254](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/specification_curve.py#L238-L254)
+Source: [`python/mboostrs/specification_curve.py` lines 214-230](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/specification_curve.py#L214-L230)
 
 (specificationcurve-plot)=
 ## `SpecificationCurve.plot`
@@ -101,4 +101,4 @@ SpecificationCurve.plot()
 
 The curve as an Altair chart: each gap with its +/- 2 paired SE interval.
 
-Source: [`python/mboostrs/specification_curve.py` lines 256-260](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/specification_curve.py#L256-L260)
+Source: [`python/mboostrs/specification_curve.py` lines 232-236](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/specification_curve.py#L232-L236)

@@ -25,19 +25,6 @@ def _grouped(seed=0, n=900):
     return pl.DataFrame({"x": x, "code": labels, "y": y, "level": code})
 
 
-def test_fit_predicts_an_unseen_code_as_the_average_group():
-    data = _grouped()
-    train = data.filter(pl.col("level") < 5).drop("level")
-    fit = mb.fit(train, "y", seed=0)
-    assert "brandom(code" in fit.trail.final["formula"]
-    assert fit.trail.final["unseen_levels"] == "average"
-    new = data.filter(pl.col("level") == 5).drop("level")
-    predicted = np.asarray(fit.predict(new), dtype=float)
-    assert np.all(np.isfinite(predicted))
-    with pytest.raises(Exception, match="unknown|not observed|unseen"):
-        fit.predict(new, unseen_levels="error")
-
-
 def test_a_model_fitted_directly_still_refuses_an_unseen_code():
     data = _grouped()
     train = data.filter(pl.col("level") < 5).drop("level")

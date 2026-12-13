@@ -13,12 +13,44 @@ import contextvars
 import sys
 import threading
 import time
+from dataclasses import dataclass
 from functools import wraps
 
 from mboostrs._errors import MboostrsRuntimeError
-from mboostrs._validate import check_int_at_least
+from mboostrs._validate import check_int_at_least, check_positive
 
 _CURRENT = contextvars.ContextVar("mboostrs_workflow", default=None)
+
+
+@dataclass(frozen=True)
+class CostBudget:
+    """Limits on fit count, run time and memory for a :class:`Workflow`.
+
+    ``None`` means no limit on that field. Counting model fits is the
+    portable measure; the seconds and memory ceilings are checked between
+    calls, since neither is observable from inside a fit.
+    """
+
+    seconds: float | None = None
+    fits: int | None = None
+    memory_mb: float | None = None
+
+    def __post_init__(self):
+        if self.seconds is not None:
+            object.__setattr__(self, "seconds", check_positive("seconds", self.seconds))
+        if self.fits is not None:
+            object.__setattr__(self, "fits", check_int_at_least("fits", self.fits, 1))
+        if self.memory_mb is not None:
+            object.__setattr__(self, "memory_mb",
+                               check_positive("memory_mb", self.memory_mb))
+
+    def to_dict(self, *, include_arrays=False):
+        """The limits, as a JSON-safe record."""
+        return {
+            "seconds": None if self.seconds is None else float(self.seconds),
+            "fits": None if self.fits is None else int(self.fits),
+            "memory_mb": None if self.memory_mb is None else float(self.memory_mb),
+        }
 
 
 class BudgetExhausted(MboostrsRuntimeError):

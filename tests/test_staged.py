@@ -1,7 +1,6 @@
 """Unit tests for `mboostrs.staged`, `mboostrs.autofit`, and `mboostrs.fit` deprecation."""
 from __future__ import annotations
 
-import warnings
 
 import numpy as np
 import polars as pl
@@ -146,14 +145,6 @@ def test_autofit_duck_typed_spec_integration():
     preds = m.predict(df_int[260:])
     rmse = float(np.sqrt(np.mean((preds - df_int[260:]["y"].to_numpy()) ** 2)))
     assert rmse < 0.6
-
-
-def test_legacy_fit_emits_deprecation_warning():
-    df = pl.DataFrame({"x": np.linspace(-1, 1, 60), "y": np.linspace(-1, 1, 60) * 2.0 + 1.0})
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always", DeprecationWarning)
-        mb.fit(df, "y", budget="quick", seed=0)
-    assert any(issubclass(w.category, DeprecationWarning) and "autofit" in str(w.message) for w in caught)
 
 
 def test_autofit_groups_brandom_leak_free_and_unseen():

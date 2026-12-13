@@ -99,43 +99,6 @@ def test_a_string_column_of_count_like_codes_is_still_levels():
 # ─── the model the reading builds ────────────────────────────────────
 
 
-def test_autospec_predicts_on_a_count_the_fit_never_saw():
-    frame = _frame()
-    rec = mb.autospec(frame, "y", budget=60, seed=0)
-    assert "brandom(region" in rec.formula
-    assert "brandom(kid5" not in rec.formula
-    assert "brandom(ment" not in rec.formula
-
-    model = rec.fit(frame)
-    rng = np.random.default_rng(3)
-    new = pl.DataFrame({
-        "kid5": rng.integers(0, 7, 40),       # 4, 5 and 6 unseen in training
-        "ment": rng.integers(0, 15, 40),      # counts slightly past the fitted range
-        "region": np.array([11, 27, 53, 98])[rng.integers(0, 4, 40)],
-    })
-    prediction = np.asarray(model.predict(newdata=new), dtype=float)
-    assert prediction.shape == (40,)
-    assert np.all(np.isfinite(prediction))
-
-
-def test_group_codes_that_fill_their_range_are_read_as_labels_by_the_response():
-    # Codes 0..39 fill their range exactly as a count 0..39 does; the response
-    # tells them apart: group effects vary as much between adjacent codes as
-    # between any two, a count's effect changes smoothly.
-    rng = np.random.default_rng(3)
-    n = 800
-    codes = rng.integers(0, 40, n).astype(float)
-    effects = rng.normal(0, 1.5, 40)
-    labelled = effects[codes.astype(int)] + rng.normal(0, 0.5, n)
-    counted = 0.05 * codes + rng.normal(0, 0.5, n)
-    as_labels = {k.name: k for k in mb.classify_columns({"g": codes, "y": labelled}, response="y")}
-    as_count = {k.name: k for k in mb.classify_columns({"g": codes, "y": counted}, response="y")}
-    assert as_labels["g"].term.startswith("brandom(")
-    assert not as_count["g"].term.startswith("brandom(")
-    rec = mb.autospec({"g": codes, "y": labelled}, "y", budget=0)
-    assert [f.column for f in rec.hygiene if f.kind == "integer-labels"] == ["g"]
-
-
 def test_frequency_adjacency_separates_a_count_histogram_from_group_codes():
     from mboostrs.terms import frequency_adjacency
 

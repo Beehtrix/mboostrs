@@ -31,8 +31,7 @@ Interactive exploration and branching::
 
 One-line automatic staged fitting (with optional surrogate such as Kumo)::
 
-    m = mb.autofit(train, "charges", folds=5)                # surrogate="auto"
-    m = mb.autofit(train, "charges", surrogate="none")       # pure mboostrs (CPU)
+    m = mb.autofit(train, "charges", folds=5)                # pure mboostrs (CPU)
     m = mb.autofit(train, "charges", surrogate="kumo")       # Kumo DGP spec -> 4 stages
     preds = m.predict(test)
     m.decompose(test)                                        # per-row stage attribution
@@ -2166,7 +2165,7 @@ def _select_family_auto(
     Returns ``(chosen_family, evidence, reusable_stage1_model)`` so pure ``autofit``
     never wastes a Stage-1 fit.
     """
-    from mboostrs.autospec import NARROW_POSITIVE_CV, _large_whole_numbers
+    from mboostrs._screen import NARROW_POSITIVE_CV, _large_whole_numbers
 
     san_df = transform(raw_df)
     y_all = san_df[s_target].cast(pl.Float64).to_numpy()
@@ -2872,7 +2871,7 @@ def autofit(
     target: str,
     *,
     family: str | Any = "auto",
-    surrogate: str | Any = "auto",
+    surrogate: str | Any = "none",
     folds: int | FoldScheme = 5,
     groups: str | Sequence[str] | None = None,
     time: str | None = None,
@@ -2902,15 +2901,18 @@ def autofit(
     Supports both surrogate-guided specification discovery (e.g. ``onceover_kumo``)
     and a pure-``mboostrs`` CPU fallback:
 
-    - ``surrogate="auto"`` *(default)*: uses ``onceover_kumo`` when installed and
-      eligible ($p \\le 500$), otherwise falls back cleanly to ``surrogate="none"``.
+    - ``surrogate="none"`` *(default)*: pure-``mboostrs`` 4-stage pipeline
+      (auto-typed 1D main effects, empirical Stage-1 ARD weights,
+      OOF-residual screened pairs, ARD Matérn-3/2 ``brad``, and CV-gated
+      residual ``btree``). The same call gives the same model whatever else
+      is installed, and touches no network.
+    - ``surrogate="auto"``: uses ``onceover_kumo`` when installed and
+      eligible ($p \\le 500$), otherwise falls back to ``surrogate="none"``.
+      ``onceover_kumo`` downloads its model weights on first use.
     - ``surrogate="kumo"``: requires ``onceover_kumo`` and runs
       ``discover_dgp_spec`` to construct ``main -> pairs -> surface -> tree``.
     - ``surrogate=<KumoModel or DgpSpec>``: reuses an already-loaded Kumo model
       or pre-computed DGP specification directly.
-    - ``surrogate="none"``: pure-``mboostrs`` 4-stage pipeline (auto-typed 1D
-      main effects, empirical Stage-1 ARD weights, OOF-residual screened pairs,
-      ARD Matérn-3/2 ``brad``, and CV-gated residual ``btree``).
     """
     raw_df = _to_polars(data)
     if target not in raw_df.columns:

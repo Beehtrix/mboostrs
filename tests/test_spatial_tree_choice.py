@@ -3,7 +3,7 @@
 import numpy as np
 
 import mboostrs as mb
-from mboostrs._autospec import CoordinateScore, coordinate_beats
+from mboostrs._probe import CoordinateScore, coordinate_beats
 from mboostrs.insights import insights
 
 
@@ -23,50 +23,6 @@ def _location(kind, n=400, seed=0):
         signal = np.sin(2 * np.pi * x) * np.cos(2 * np.pi * y)
     response = signal + 0.5 * w + rng.normal(scale=0.5, size=n)
     return {"resp": response, "x": x, "y": y, "w": w}
-
-
-def test_patchy_location_effect_picks_the_tree():
-    rec = mb.autospec(_location("patchy"), "resp", budget=200, seed=0)
-    surface = rec.evidence["coordinate_surface"]
-    assert surface["adopted"]
-    assert surface["chosen"] == "btree3"
-    assert "btree(x, y, maxdepth=3, preset='classic')" in rec.formula
-    assert "bspatial(x" not in rec.formula
-    assert "coordinate_surface" in rec.measured
-    assert "coordinate pair x, y" in rec.report()
-    assert "btree(x, y, maxdepth=3, preset='classic')" in rec.report()
-
-
-def test_smooth_location_effect_keeps_the_surface():
-    rec = mb.autospec(_location("smooth"), "resp", budget=200, seed=0)
-    surface = rec.evidence["coordinate_surface"]
-    assert surface["adopted"]
-    assert surface["chosen"] == "bspatial"
-    assert "bspatial(x, y, df=6.0)" in rec.formula
-    assert "btree(x, y" not in rec.formula
-
-
-def test_every_candidate_is_scored_on_the_same_folds():
-    rec = mb.autospec(_location("patchy"), "resp", budget=200, seed=0)
-    names = [c["name"] for c in rec.evidence["coordinate_surface"]["candidates"]]
-    assert names == ["additive", "bspatial", "btree", "btree3", "both"]
-    assert rec.evidence["coordinate_surface"]["pair"] == ("x", "y")
-
-
-def test_joint_tree_false_keeps_an_additive_search():
-    rec = mb.autospec(_location("patchy"), "resp", budget=200, seed=0, joint_tree=False)
-    assert "coordinate_surface" not in rec.evidence
-    assert "coordinate_surface" not in rec.measured
-    assert "btree(x, y" not in rec.formula
-    assert "bspatial(x" not in rec.formula
-
-
-def test_declared_coordinates_keep_the_declared_surface():
-    data = _location("patchy")
-    rec = mb.autospec(data, "resp", budget=200, seed=0, coordinates=("x", "y"))
-    surface = rec.evidence.get("coordinate_surface")
-    assert surface is None or not surface["candidates"]
-    assert "bspatial(x, y" in rec.formula
 
 
 def test_suggest_terms_names_the_tree_for_a_coordinate_pair():

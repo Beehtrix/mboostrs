@@ -50,8 +50,8 @@ keeping each only if it lowers the cross-validated risk. Read `.stage_names`
 for what was kept; predict with `model.predict(newdata)`. Pass `groups=` or
 `time=` so the stages are gated on the split the model will meet.
 
-`mb.fit` is deprecated and will be removed; use `mb.autofit` or `mb.staged`,
-not `mb.fit` or the `autospec` search it wraps.
+`mb.fit` and `mb.autospec` were removed in 0.3.0; use `mb.autofit` or
+`mb.staged`.
 
 ## Fast v0.2.5 workflow
 

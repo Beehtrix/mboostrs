@@ -38,8 +38,8 @@ TOPICS = {
                              "prediction target, evaluation rows, variable roles and the "
                              "missing-data policy, settled before any fit"),
     "screen-and-draft": ("screen-and-draft.md",
-                         "steps 1 and 2: column_screen, classify_columns, suggest_terms "
-                         "and autospec, with the df rule for comparing terms"),
+                         "steps 1 and 2: column_screen, classify_columns and "
+                         "suggest_terms, with the df rule for comparing terms"),
     "fit-and-tune": ("fit-and-tune.md",
                      "steps 3 and 4: gamboost, "
                      "tune_mstop(formula, data, *, start=100, max_mstop=10000) and "

@@ -37,8 +37,7 @@ write by hand, with each decision made by a stated rule and recorded in
    recorded in the interaction log. A pair is added only if it lowers the out-of-fold risk by
    ``2 * sqrt(log(5))``, about 2.54, ``change se``, and the change is a
    decrease: a pair the boosting never selects has change and ``change se``
-   both exactly 0, which is not evidence. The bar for five candidates is the
-   multiple-comparison scaling that autospec also uses.
+   both exactly 0, which is not evidence.
 4. Spread. For a Gaussian response, :func:`~mboostrs.explore.heteroscedasticity`
    tests every numeric predictor of the data, mean model or not, on the scale it
    is drafted on (``log(x)`` for a right-skewed column), and nominates those whose
@@ -124,7 +123,6 @@ from typing import Any
 import numpy as np
 import polars as pl
 
-from mboostrs._autospec import _validate_against_gaussian, _validate_gamma, probe_family
 from mboostrs._constraints import (
     admits,
     check_forbidden_pairs,
@@ -137,10 +135,11 @@ from mboostrs._control import boost_control
 from mboostrs._errors import MboostrsError
 from mboostrs._extrapolation import POLICIES, routine_warnings
 from mboostrs._names import quote_name, quote_response
+from mboostrs._probe import _validate_against_gaussian, _validate_gamma, probe_family
 from mboostrs._provenance import provenance
+from mboostrs._screen import _infer_family
 from mboostrs._validate import check_int_at_least, check_whole_int
 from mboostrs._warning_collect import collect_warnings
-from mboostrs.autospec import autospec
 from mboostrs.conformal import _min_calibration_size, conformal_interval
 from mboostrs.cost import estimate_cost
 from mboostrs.cvrisk import cv_weights, is_at_boundary
@@ -242,7 +241,7 @@ SCREEN_SPLITS = 5
 SE_RULE = 2.0
 #: Standard errors an interaction must clear. Up to MAX_INTERACTIONS pairs are
 #: tried, so the bar is 2 * sqrt(log(MAX_INTERACTIONS)), the same
-#: multiple-comparison bar as autospec's pair adoption (2.54 for five pairs).
+#: multiple-comparison bar, 2.54 for five pairs.
 #: On the claims benchmark, with the interaction test against the matched
 #: reference, the bar recalls the planted pair on 20 of 20 full draws at 0.15
 #: false pairs per draw (a bar of 2.0 gives 0.20 on the same runs). No pair was
@@ -579,8 +578,7 @@ def discover(data, response: str, *, newdata=None, calibration=None, family=None
         ``result.provenance['partition']``; separate input frames have separate
         position namespaces. Calibration responses affect band endpoints only.
     family : Family, optional
-        The loss. ``None`` infers it from the response as
-        :func:`~mboostrs.autospec` does.
+        The loss. ``None`` infers it from the response.
     seed : int
         Seed of every fold assignment and posterior draw. The boosting itself
         is deterministic.
@@ -1052,7 +1050,7 @@ class _Analysis:
         compare (a binary or a categorical response); the dtype candidate
         then stands, as it does when the probe itself fails.
         """
-        inferred = autospec(self.frame, self.response)[2]
+        inferred = _infer_family(self.frame, self.response)
         terms, _ = self._draft_terms()
         if self.mu_columns is not None:
             terms = [t for t in terms if set(term_variables(t)) <= self.mu_columns]

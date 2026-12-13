@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import math
-import warnings
 
 import numpy as np
 import pytest
 
 import mboostrs as mb
 from mboostrs._rust import crps_normal
-from mboostrs.distribution_evaluation import _crps
 
 
 def _gaussian_oob_baseline_scores(train, test, formula, mstop, nu=0.3):
@@ -26,105 +24,6 @@ def _gaussian_oob_baseline_scores(train, test, formula, mstop, nu=0.3):
 
 
 # ─── C6: Multi-Family Noncyclic Stage 3 Distributional Challenger ────────────
-
-
-def test_c6_student_t_adopts_studenttlss_and_beats_gaussian_crps_and_logscore():
-    rng = np.random.default_rng(101)
-    n_train, n_test = 700, 400
-    n = n_train + n_test
-    x1 = rng.uniform(-2.0, 2.0, size=n)
-    x2 = rng.uniform(-2.0, 2.0, size=n)
-    x3 = rng.normal(size=n)
-    mu_true = 2.0 * np.sin(x1) + 1.2 * x2
-    y = mu_true + 0.7 * rng.standard_t(3.0, size=n)
-
-    train = {"x1": x1[:n_train], "x2": x2[:n_train], "x3": x3[:n_train], "y": y[:n_train]}
-    test = {"x1": x1[n_train:], "x2": x2[n_train:], "x3": x3[n_train:], "y": y[n_train:]}
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        fit = mb.fit(train, "y", seed=0)
-
-    assert isinstance(fit.model._family, mb.StudentTLSS)
-    assert fit.model._method == "noncyclic"
-
-    preds = fit.predict(test)
-    assert isinstance(preds, np.ndarray)
-    assert preds.shape == (n_test,)
-    assert np.all(np.isfinite(preds))
-
-    params_te = fit.model.predict(test, type="response")
-    y_te = test["y"]
-    lss_crps = float(np.mean(np.asarray(_crps(fit.model._family, y_te, params_te), dtype=float)))
-    lss_nll = float(0.5 * np.mean(fit.model._family.deviance_increment(y_te, params_te)))
-
-    g_crps, g_nll = _gaussian_oob_baseline_scores(
-        train, test, "y ~ bbs(x1) + bbs(x2) + bols(x3)", mstop=150
-    )
-    assert lss_crps < g_crps
-    assert lss_nll < g_nll
-
-
-def test_c6_lognormal_adopts_lss_and_predict_plus_interval_work_end_to_end():
-    rng = np.random.default_rng(202)
-    n_train, n_test = 700, 400
-    n = n_train + n_test
-    x1 = rng.uniform(-1.5, 1.5, size=n)
-    x2 = rng.uniform(-1.5, 1.5, size=n)
-    x3 = rng.normal(size=n)
-    log_mu = 0.6 * np.sin(x1) + 0.4 * x2
-    sigma = 0.35 + 0.25 * np.abs(x1)
-    y = np.exp(log_mu + sigma * rng.normal(size=n))
-
-    train = {"x1": x1[:n_train], "x2": x2[:n_train], "x3": x3[:n_train], "y": y[:n_train]}
-    test = {"x1": x1[n_train:], "x2": x2[n_train:], "x3": x3[n_train:], "y": y[n_train:]}
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        fit = mb.fit(train, "y", seed=0)
-
-    assert isinstance(fit.model._family, (mb.LogNormalLSS, mb.GaussianLSS))
-    assert fit.model._method == "noncyclic"
-
-    preds = fit.predict(test)
-    assert isinstance(preds, np.ndarray)
-    assert preds.shape == (n_test,)
-    assert np.all(np.isfinite(preds))
-    assert np.all(preds > 0.0)
-
-    ci = fit.predict_interval(test, level=0.90)
-    assert ci.lower.shape == (n_test,)
-    assert ci.upper.shape == (n_test,)
-    assert np.all(np.isfinite(ci.lower))
-    assert np.all(np.isfinite(ci.upper))
-    assert np.all(ci.upper >= ci.lower)
-
-
-def test_c6_heteroscedastic_s3_recovers_scale_only_covariate():
-    rng = np.random.default_rng(303)
-    n_train, n_test = 800, 200
-    n = n_train + n_test
-    x0 = rng.uniform(-1.5, 1.5, size=n)
-    x1 = rng.uniform(-1.5, 1.5, size=n)
-    x2 = rng.uniform(-1.5, 1.5, size=n)  # scale-only covariate
-    x3 = rng.uniform(-1.5, 1.5, size=n)  # noise
-    sigma = np.exp(-0.5 + 0.9 * x2)
-    y = 1.5 * np.sin(2.0 * x0) + 0.8 * x1 + sigma * rng.normal(size=n)
-
-    train = {"x0": x0[:n_train], "x1": x1[:n_train], "x2": x2[:n_train], "x3": x3[:n_train], "y": y[:n_train]}
-    test = {"x0": x0[n_train:], "x1": x1[n_train:], "x2": x2[n_train:], "x3": x3[n_train:], "y": y[n_train:]}
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        fit = mb.fit(train, "y", seed=0)
-
-    assert isinstance(fit.model._family, mb.GaussianLSS)
-    assert fit.model._method == "noncyclic"
-    sigma_formula = fit.model._formula["sigma"]
-    assert "x2" in sigma_formula
-    preds = fit.predict(test)
-    assert preds.shape == (n_test,)
-    assert np.all(np.isfinite(preds))
 
 
 # ─── C7-Python: MultiQuantileModel & mb.quantile_boost ───────────────────────

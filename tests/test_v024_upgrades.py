@@ -7,8 +7,6 @@
 
 from __future__ import annotations
 
-import subprocess
-import sys
 import warnings
 
 import numpy as np
@@ -76,21 +74,6 @@ def test_conformal_refit_handles_sparse_column_collapsing_to_constant():
         assert np.all(np.isfinite(ci.lower))
 
 
-def test_fit_subsample_domain_safety_for_rare_zero_and_negative():
-    rng = np.random.default_rng(23)
-    n = 3500
-    # Skewed positive column with a single zero at row 3499
-    x_pos = rng.lognormal(1.0, 1.5, n)
-    x_pos[-1] = 0.0
-    # Skewed non-negative column with a single negative outlier at row 3498
-    x_neg = rng.lognormal(1.0, 1.5, n)
-    x_neg[-2] = -5.0
-    y = np.log1p(x_pos) + 0.1 * np.maximum(x_neg, 0.0) + rng.normal(0.0, 0.5, n)
-    fitted = mb.fit({"y": y, "x_pos": x_pos, "x_neg": x_neg}, "y", seed=0)
-    pred = fitted.predict({"x_pos": x_pos[:10], "x_neg": x_neg[:10]})
-    assert np.all(np.isfinite(pred))
-
-
 def test_mixed_categorical_histogram_btree():
     rng = np.random.default_rng(31)
     n = 600
@@ -152,45 +135,6 @@ def test_conformal_reliability_diagnostics_clean_vs_shifted_and_small():
     assert ci_small.reliability["calibration_coverage_se"] > 0.05
 
 
-def test_reproduce_api_and_cli_match_bit_identically(tmp_path):
-    rng = np.random.default_rng(53)
-    n = 250
-    x1 = rng.normal(size=n)
-    x2 = rng.normal(size=n)
-    y = 2.0 * x1 - np.sin(x2) + rng.normal(0.0, 0.4, n)
-    data = {"y": y, "x1": x1, "x2": x2}
-
-    fitted = mb.fit(data, "y", seed=7)
-    res1 = fitted.reproduce(data)
-    assert res1.matched is True
-    assert res1.differences == ()
-    assert len(res1.prediction_sha256) == 64
-    assert "mboostrs fit" in res1.report
-
-    # Round-trip through JSON file + mb.reproduce(path, data)
-    trail_path = tmp_path / "trail.json"
-    trail_path.write_text(fitted.trail.to_json(), encoding="utf-8")
-    res2 = mb.reproduce(trail_path, data)
-    assert res2.matched is True
-    assert res2.prediction_sha256 == res1.prediction_sha256
-
-    # One-command CLI reproduction
-    import pandas as pd
-
-    csv_path = tmp_path / "data.csv"
-    pd.DataFrame(data).to_csv(csv_path, index=False)
-    out_md = tmp_path / "report.md"
-    proc = subprocess.run(
-        [sys.executable, "-m", "mboostrs", "reproduce", str(trail_path), str(csv_path), "--output", str(out_md)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr
-    assert out_md.is_file()
-    assert "# mboostrs fit" in out_md.read_text(encoding="utf-8")
-
-
 def test_bbs_quantile_ospline_fits_linear_and_nonlinear_and_centered():
     rng = np.random.default_rng(71)
     n = 600
@@ -242,29 +186,4 @@ def test_high_cardinality_diag_brandom_is_fast_and_exact():
     assert np.all(np.isfinite(pred))
     assert float(np.corrcoef(pred, effects[groups])[0, 1]) > 0.75
 
-
-def test_fit_predict_clips_spline_extrapolation_by_default():
-    rng = np.random.default_rng(91)
-    n = 300
-    x = rng.uniform(0.0, 2.0, n)
-    y = np.sin(3.0 * x) + rng.normal(0.0, 0.2, n)
-    fitted = mb.fit({"y": y, "x": x}, "y", seed=0)
-    # Far out-of-range test value should be clipped flat at boundary by default
-    p_default = np.asarray(fitted.predict({"x": np.array([10.0])}), dtype=float)
-    p_edge = np.asarray(fitted.predict({"x": np.array([float(np.max(x))])}), dtype=float)
-    assert np.allclose(p_default, p_edge, atol=1e-6)
-    # Caller can still opt back into linear extrapolation explicitly
-    p_allow = np.asarray(fitted.predict({"x": np.array([10.0])}, extrapolation="allow"), dtype=float)
-    assert np.all(np.isfinite(p_allow))
-
-
-def test_autospec_nominal_categorical_uses_random_folds_not_grouped():
-    rng = np.random.default_rng(97)
-    n = 400
-    colors = np.array([f"color_{i}" for i in rng.integers(0, 14, size=n)], dtype=object)
-    x = rng.normal(size=n)
-    y = x + np.where(colors == "color_0", 2.0, 0.0) + rng.normal(0.0, 0.3, n)
-    rec = mb.autospec({"y": y, "x": x, "color": colors}, "y", budget=60, search="fast", seed=0)
-    assert "random folds" in rec.folds_description
-    assert "grouped folds" not in rec.folds_description
 

@@ -148,24 +148,24 @@ def _coordinate_surface_finding(data, response, columns, family, mstop, seed):
     """A measured finding when a coordinate tree beats ``bspatial`` for a pair.
 
     When the screened columns include a coordinate pair (``x`` and ``y``, or
-    ``lat`` and ``lon``, and the other names `autospec` reads as coordinates),
+    ``lat`` and ``lon``, and the other names read as coordinates),
     the learners are fitted with the other screened columns on the same five
     folds: ``bspatial(x, y)``, and a tree on the pair, ``btree(x, y)`` or
-    ``btree(x, y, maxdepth=3)`` as `autospec` picks between them. The finding
+    ``btree(x, y, maxdepth=3)``, whichever the shape rule picks. The finding
     is emitted when the tree's held-out risk is lower than the surface's by
     more than the standard error of the paired fold differences. Returns None
     when there is no pair, or when the surface is not beaten by that margin.
     """
     from types import SimpleNamespace
 
-    from mboostrs._autospec import (
+    from mboostrs._probe import (
         _paired_gain,
         _relative_gain,
         _risk_floor,
         coordinate_beats,
         score_coordinate_candidates,
     )
-    from mboostrs.autospec import _coordinate_pair_names
+    from mboostrs._screen import _coordinate_pair_names
     from mboostrs.cvrisk import cv_weights
 
     pair = _coordinate_pair_names([SimpleNamespace(name=c) for c in columns])
@@ -194,7 +194,7 @@ def _coordinate_surface_finding(data, response, columns, family, mstop, seed):
             data, response, candidates, family, folds, max(200, int(mstop)), nu)
     surface = scores["bspatial"]
     # The tree is the stump unless the depth-3 tree beats it by the shape
-    # rule, as in autospec's coordinate comparison.
+    # rule.
     deeper, _, _ = coordinate_beats(scores["btree"], scores["btree3"])
     tree = scores["btree3"] if deeper else scores["btree"]
     tree_term = deep_term if deeper else stump_term

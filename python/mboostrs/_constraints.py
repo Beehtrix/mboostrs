@@ -1,7 +1,6 @@
 """Search-wide constraints on the specifications a search may build.
 
 Three constraints apply to the interaction and term choices of
-:func:`~mboostrs.autospec`, :class:`~mboostrs.SearchSession` and
 :func:`~mboostrs.discover`:
 
 ``heredity``

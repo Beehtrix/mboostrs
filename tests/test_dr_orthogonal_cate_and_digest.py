@@ -13,7 +13,6 @@ import numpy as np
 import pytest
 
 import mboostrs as mb
-from mboostrs.families import Gaussian
 
 
 def _smooth_dgp(n: int, seed: int):
@@ -184,50 +183,6 @@ def test_estimand_ato_and_thin_overlap_companion():
         warnings.simplefilter("ignore")
         res_healthy = mb.aipw(healthy_data, spec_ate, folds=3, tune=False, mstop=40, seed=1)
     assert res_healthy.ato_companion is None
-
-
-def test_digest_across_all_models_and_top_level():
-    """mb.digest() and .digest() produce deterministic <=25-line summary cards."""
-    rng = np.random.default_rng(9)
-    n = 150
-    x1, x2 = rng.normal(size=(2, n))
-    y = 2.0 * x1 + np.sin(x2) + rng.normal(0.0, 0.5, n)
-    data = {"y": y, "x1": x1, "x2": x2}
-
-    fit_res = mb.fit(data, "y", budget="quick", uncertainty="conformal", seed=0)
-    gam = mb.gamboost("y ~ bbs(x1) + bbs(x2)", data=data, family=Gaussian(),
-                      control=mb.boost_control(20, 0.1))
-    glm = mb.glmboost("y ~ x1 + x2", data=data, family=Gaussian(),
-                      control=mb.boost_control(20, 0.1))
-    lss = mb.gamboostLSS(
-        {"mu": "y ~ bbs(x1) + bbs(x2)", "sigma": "y ~ bbs(x1)"},
-        data=data, family=mb.GaussianLSS(), control=mb.boost_control(15, 0.1),
-    )
-    qm = mb.quantile_boost("y ~ bbs(x1) + bbs(x2)", data=data,
-                           quantiles=(0.1, 0.5, 0.9), folds=3, max_mstop=30, seed=0)
-
-    c_data, _ = _smooth_dgp(240, seed=12)
-    spec = _spec("ate")
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        aipw_res = mb.aipw(c_data, spec, folds=3, tune=False, mstop=30, seed=1)
-        fx_res = mb.effect_model(c_data, spec, terms="smooth", folds=3, seed=1,
-                                 interval_method="dr_orthogonal")
-
-    for obj in (fit_res, gam, glm, lss, qm, aipw_res, fx_res):
-        card1 = obj.digest()
-        card2 = mb.digest(obj)
-        assert card1 == card2
-        lines = card1.splitlines()
-        assert 2 <= len(lines) <= 25
-        assert lines[0].startswith("[mboostrs ")
-
-    assert "conformal" in fit_res.digest()
-    assert "quantiles=(0.1, 0.5, 0.9)" in qm.digest()
-    assert "dr_orthogonal" in fx_res.digest()
-
-    with pytest.raises(TypeError, match="digest"):
-        mb.digest({"not": "a model"})
 
 
 def test_cli_guide_supports_multiple_topics():

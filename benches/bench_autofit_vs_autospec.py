@@ -25,6 +25,11 @@ stage; otherwise the `autospec` search is retired.
     python benches/bench_autofit_vs_autospec.py prep-kumo       # the 6 tables
     python benches/bench_autofit_vs_autospec.py run --shard 0/8 --out shard0.jsonl
     python benches/bench_autofit_vs_autospec.py analyze shard*.jsonl --out result.json
+
+The run that decided it is in ``benches/autofit_vs_autospec/``: per-table rows
+and the summary. On 62 tables `autospec_fast` beat `autofit` on 24 of 61 it
+completed and `autospec_exhaustive` on 14 of 59, so the `autospec` search was
+retired in 0.3.0. The two `autospec` arms need mboostrs 0.2.x to run again.
 """
 
 from __future__ import annotations
@@ -35,7 +40,7 @@ import os
 import sys
 import time
 import warnings
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import as_completed
 from pathlib import Path
 
 import numpy as np
@@ -161,15 +166,46 @@ def run_one(task: dict, arm: str) -> dict:
 
 
 def run(shard: str, out: Path, workers: int) -> None:
+    """Run each (table, arm) in a process of its own, so one that aborts is
+    recorded as a crash instead of ending the shard."""
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+
     k, of = (int(v) for v in shard.split("/"))
     jobs = [(t, a) for i, t in enumerate(all_tasks()) if i % of == k for a in ARMS]
-    with ProcessPoolExecutor(max_workers=workers) as pool, out.open("w") as fh:
-        futures = [pool.submit(run_one, t, a) for t, a in jobs]
+
+    def one(task: dict, arm: str) -> dict:
+        print("start", task["id"], arm, flush=True)
+        t0 = time.perf_counter()
+        proc = subprocess.run(
+            [sys.executable, __file__, "one", "--suite", task["suite"], "--id", task["id"], "--arm", arm],
+            capture_output=True,
+            text=True,
+        )
+        lines = proc.stdout.strip().splitlines()
+        if proc.returncode == 0 and lines:
+            return json.loads(lines[-1])
+        tail = " | ".join(proc.stderr.strip().splitlines()[-3:])
+        return {
+            "id": task["id"],
+            "name": task["name"],
+            "suite": task["suite"],
+            "kind": task["kind"],
+            "arm": arm,
+            "status": "crash",
+            "error": f"exit {proc.returncode}: {tail}"[:300],
+            "seconds": round(time.perf_counter() - t0, 1),
+        }
+
+    with ThreadPoolExecutor(max_workers=workers) as pool, out.open("w") as fh:
+        futures = [pool.submit(one, t, a) for t, a in jobs]
         for fut in as_completed(futures):
             rec = fut.result()
             fh.write(json.dumps(rec) + "\n")
             fh.flush()
-            print(rec["id"], rec["arm"], rec["status"], rec.get("loss"), rec["seconds"], flush=True)
+            print(
+                rec["id"], rec["arm"], rec["status"], rec.get("loss"), rec["seconds"], rec.get("error", ""), flush=True
+            )
 
 
 def analyze(paths: list[Path], out: Path) -> None:
@@ -191,7 +227,7 @@ def analyze(paths: list[Path], out: Path) -> None:
             "tables_where_it_beats_autofit": wins,
             "share_where_it_beats_autofit": round(wins / len(both), 3) if both else None,
             "median_loss_ratio_to_autofit": round(float(np.median(ratios)), 4) if ratios else None,
-            "errors": sum(t.get(other, {}).get("status") == "error" for t in by_task.values()),
+            "errors": sum(t.get(other, {}).get("status") in ("error", "crash") for t in by_task.values()),
         }
     seconds = {a: round(float(np.mean([t[a]["seconds"] for t in by_task.values() if a in t])), 1) for a in ARMS}
     fast = summary["autospec_fast"]
@@ -202,7 +238,8 @@ def analyze(paths: list[Path], out: Path) -> None:
     )
     payload = {
         "tables": len(by_task),
-        "autofit_errors": sum(t.get("autofit", {}).get("status") == "error" for t in by_task.values()),
+        "autofit_errors": sum(t.get("autofit", {}).get("status") in ("error", "crash") for t in by_task.values()),
+        "crashes": [f"{r['suite']}/{r['id']} {r['arm']}: {r['error']}" for r in rows if r["status"] == "crash"],
         "mean_seconds": seconds,
         "comparisons": summary,
         "decision_rule": "autospec_fast beats autofit on more than half the tables -> absorb; else retire",
@@ -211,6 +248,8 @@ def analyze(paths: list[Path], out: Path) -> None:
     }
     out.write_text(json.dumps(payload, indent=1) + "\n")
     print(json.dumps({k: v for k, v in payload.items() if k != "rows"}, indent=1))
+    for r in payload["rows"]:
+        print("row", json.dumps(r), flush=True)
 
 
 def main() -> int:
@@ -221,12 +260,19 @@ def main() -> int:
     p_run.add_argument("--shard", default="0/1")
     p_run.add_argument("--out", type=Path, required=True)
     p_run.add_argument("--workers", type=int, default=os.cpu_count() or 1)
+    p_one = sub.add_parser("one")
+    p_one.add_argument("--suite", required=True)
+    p_one.add_argument("--id", required=True)
+    p_one.add_argument("--arm", choices=ARMS, required=True)
     p_an = sub.add_parser("analyze")
     p_an.add_argument("paths", nargs="+", type=Path)
     p_an.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.cmd == "prep-kumo":
         prep_kumo()
+    elif args.cmd == "one":
+        task = next(t for t in all_tasks() if t["suite"] == args.suite and t["id"] == args.id)
+        print(json.dumps(run_one(task, args.arm)), flush=True)
     elif args.cmd == "run":
         run(args.shard, args.out, args.workers)
     else:

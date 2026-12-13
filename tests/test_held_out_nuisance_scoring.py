@@ -104,14 +104,3 @@ def test_working_residuals_use_fitted_dispersion():
     np.testing.assert_allclose(fit.residuals(type="working"), expected, rtol=1e-10)
 
 
-def test_autospec_held_out_risk_matches_core_cvrisk():
-    from mboostrs._autospec import _held_out_risk
-
-    data, family = _data("NBinomial")
-    folds = _two_folds(len(data["y"]))
-    probe, _ = _held_out_risk(data, "y", "y ~ bols(x)", family, folds, 50, 0.1)
-    full = mb.gamboost("y ~ bols(x)", data=data, family=family,
-                       control=mb.boost_control(50))
-    risk = np.asarray(full.cvrisk(folds=folds).risk_matrix)[:, 50]
-    # `_held_out_risk` pools rows; with equal folds that is the fold mean.
-    assert probe == pytest.approx(risk.mean(), rel=1e-10)

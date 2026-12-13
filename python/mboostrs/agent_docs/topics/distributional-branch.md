@@ -53,7 +53,7 @@ parameter) and read its terms with `term_report` on the mapping form.
 
 Once a distributional fit exists, `scale_absorption(fit, folds=5, seed=0)` refits its mean more flexibly on the same folds and returns a verdict, `"scale effect robust"` or `"scale effect absorbs mean misspecification"` (or `"inconclusive"`): when the scale effect is absorbing an underfit mean, the mean needs fixing before the scale is interpreted.
 
-Enter this branch when the Gaussian spread test crosses its threshold, the
+Enter this branch when the Gaussian spread test crosses its threshold or the
 response has unusual support (for example, proportions or zero-inflated
-counts), or `autospec` nominates a distributional family. Otherwise report the
+counts). Otherwise report the
 mean model and its residual-spread limitation.

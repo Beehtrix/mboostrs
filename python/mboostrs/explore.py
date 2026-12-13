@@ -2089,8 +2089,8 @@ class TermReport:
     baseline: float
     score: str = "family"
     #: Model fits spent producing this report: the baseline refit plus one
-    #: per removal and shape candidate, each on every fold. A search that
-    #: spends its autospec `budget=` and then runs reports outside it can
+    #: per removal and shape candidate, each on every fold. A caller that
+    #: spends a fit budget and then runs reports outside it can
     #: total its real cost from this field, as the comparison rows and
     #: `MstopTuning.fits` already let it total theirs.
     fits: int = 0
@@ -3577,7 +3577,7 @@ def _common_sample(data, formulas, weights, observation_ids, folds):
     if observation_ids is not None:
         observation_ids = np.asarray(observation_ids)[keep]
     if isinstance(folds, FoldScheme):
-        from mboostrs.autospec import _scheme_rows
+        from mboostrs._screen import _scheme_rows
 
         folds = _scheme_rows(folds, keep)
     elif folds is not None and np.ndim(folds) == 2:

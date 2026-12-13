@@ -5,6 +5,9 @@ What this checks:
 
 * **Every `mb.<name>` resolves** against `mboostrs.__all__` in both code and
   markdown cells across `examples/python/` and every notebook in `docs/book/myst.yml`.
+  A name that 0.3.0 removed is accepted: pages that record earlier runs keep
+  it. A cell that still calls one fails the docs build, which runs every cell
+  not tagged `skip-execution`.
 * **No stored outputs in `examples/python/`**: standalone examples are verified
   by executing them in CI (`docs/book/execute_examples.sh`), not by static
   saved outputs. Book notebooks are governed by `docs/book/check_docs.py`.
@@ -61,7 +64,7 @@ def check(path: pathlib.Path) -> list[str]:
     prose = cells(notebook, "markdown")
     problems: list[str] = []
 
-    public = set(mb.__all__)
+    public = set(mb.__all__) | set(mb._REMOVED_IN_0_3_0)
     for name in sorted(set(re.findall(r"\bmb\.(\w+)", code + "\n" + prose))):
         if name not in public and not name.startswith("_"):
             problems.append(f"`mb.{name}` is not a public name")

@@ -1,25 +1,7 @@
 # mypy errors allowed in python/mboostrs; see tools/check_mypy_baseline.py
-python/mboostrs/_autospec.py: [var-annotated] Need type annotation for "by_hint" (hint: "by_hint: dict[<type>, <type>] = ...")
 python/mboostrs/_comparison_identity.py: [index] Value of type "Any | None" is not indexable
 python/mboostrs/_comparison_identity.py: [index] Value of type "Any | None" is not indexable
 python/mboostrs/_comparison_identity.py: [index] Value of type "Any | None" is not indexable
-python/mboostrs/_fast_autospec.py: [arg-type] Argument "declared" to "SpecRecommendation" has incompatible type "dict[str, str]"; expected "tuple[str, ...]"
-python/mboostrs/_fast_autospec.py: [arg-type] Argument "learners" to "SpecRecommendation" has incompatible type "list[Bbs | Bkernel | Bmono | Bns | Bols | <7 more items>] | None"; expected "list[Any]"
-python/mboostrs/_fast_autospec.py: [arg-type] Argument "step" to "boost_control" has incompatible type "str | None"; expected "str"
-python/mboostrs/_fast_autospec.py: [arg-type] Argument "step" to "boost_control" has incompatible type "str | None"; expected "str"
-python/mboostrs/_fast_autospec.py: [assignment] Incompatible types in assignment (expression has type "str | None", variable has type "str")
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "_fit"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "chosen"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "chosen"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "chosen"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "chosen"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "chosen"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "chosen"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "fold_scores"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "fold_scores"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "fold_scores"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "risk"
-python/mboostrs/_fast_autospec.py: [union-attr] Item "None" of "MstopEvidence | None" has no attribute "risk"
 python/mboostrs/_likelihood.py: [union-attr] Item "None" of "FamilyLikelihood | None" has no attribute "is_likelihood"
 python/mboostrs/_likelihood.py: [union-attr] Item "None" of "FamilyLikelihood | None" has no attribute "loglik_measure"
 python/mboostrs/_likelihood.py: [union-attr] Item "None" of "FamilyLikelihood | None" has no attribute "loglik_measure"
@@ -46,7 +28,6 @@ python/mboostrs/_model_api.py: [attr-defined] "ModelAPIMixin" has no attribute "
 python/mboostrs/_model_api.py: [attr-defined] "ModelAPIMixin" has no attribute "nuisance"
 python/mboostrs/_model_api.py: [attr-defined] "ModelAPIMixin" has no attribute "predict"; maybe "predict_all"?
 python/mboostrs/_model_api.py: [operator] Unsupported operand types for + ("float" and "str")
-python/mboostrs/_procedure/_fit.py: [var-annotated] Need type annotation for "hygiene" (hint: "hygiene: list[<type>] = ...")
 python/mboostrs/_provenance.py: [assignment] Incompatible types in assignment (expression has type "ndarray[tuple[Any, ...], dtype[Any]] | None", variable has type "ndarray[Any, Any]")
 python/mboostrs/_same_family.py: [call-overload] No overload variant of "int" matches argument type "object"
 python/mboostrs/absorption.py: [arg-type] Argument "key" to "max" has incompatible type "Callable[[str], object]"; expected "Callable[[str], SupportsDunderLT[Any] | SupportsDunderGT[Any]]"

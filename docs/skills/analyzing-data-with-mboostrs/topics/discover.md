@@ -38,8 +38,7 @@ print(result.contrast("z", 0.0, 1.0).estimate)
 The family is inferred from the response unless `family=` supplies it.
 Whole numbers are treated as counts; pass `family=Gaussian()` for a rounded
 continuous measurement, or `family=PropOdds()` for ordered classes coded
-`1..K`. For exposure offsets and a recommendation with `report()` and `fit()`,
-use `autospec`; `discover` returns a `DiscoveryResult`.
+`1..K`. `discover` returns a `DiscoveryResult`.
 
 ## The stages and their rules
 
@@ -64,8 +63,8 @@ scored, and the message names the cause of each.
    column with sample skewness above 1 gets its P-spline on `log(x)`, written
    into the formula, so the log is replayed on `newdata`. Both are logged, and
    the effect records carry `transform: "log"`. Two coordinate columns stay
-   separate here; `autospec` with a budget compares `btree(x, y, maxdepth=3)`
-   with `bspatial(x, y)` on the pair.
+   separate here; `mb.insights` compares a tree on the pair with
+   `bspatial(x, y)`.
 2. Mean effects: each round compares the current terms with each term removed
    in turn. The least useful term whose removal does not raise the risk by more
    than two `change se` is dropped, and rounds repeat until no term qualifies.

@@ -116,27 +116,3 @@ def test_discover_unseen_levels_produces_predictions():
         mb.discover(train, "y", unseen_levels="invalid")
 
 
-def test_fit_and_autospec_na_action_impute_and_hygiene_string_column():
-    rng = np.random.default_rng(7)
-    n = 180
-    x1 = rng.normal(size=n)
-    x2 = rng.normal(size=n)
-    x2[:15] = np.nan
-    cat = rng.choice(["a", "b", "c"], size=n)
-    y = 1.5 * x1 + 0.5 * np.nan_to_num(x2) + rng.normal(0.0, 0.3, size=n)
-    train = pl.DataFrame({"x1": x1, "x2": x2, "cat": cat, "y": y})
-    test = pl.DataFrame({"x1": [0.0, 1.0], "x2": [np.nan, 0.5], "cat": ["a", "b"]})
-
-    # String column with 3 levels must NOT be misdiagnosed as discrete-under-float.
-    rec = mb.autospec(train, "y", budget=0, na_action="impute")
-    assert not any(
-        f.column == "cat" and f.kind == "discrete-under-float" for f in rec.hygiene
-    )
-
-    fitted = mb.fit(train, "y", budget="quick", seed=0, na_action="impute")
-    preds = fitted.predict(test, type="response")
-    assert preds.shape == (2,)
-    assert np.all(np.isfinite(preds))
-
-    with pytest.raises(ValueError, match="missing values"):
-        mb.autospec(train, "y", budget=0, na_action="error")

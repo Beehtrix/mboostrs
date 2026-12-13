@@ -10,7 +10,7 @@ autofit(
     data: Any,
     target: str,
     family: str | typing.Any = 'auto',
-    surrogate: str | typing.Any = 'auto',
+    surrogate: str | typing.Any = 'none',
     folds: int | mboostrs.folds.FoldScheme = 5,
     groups: str | collections.abc.Sequence[str] | None = None,
     time: str | None = None,
@@ -42,15 +42,18 @@ support-respecting predictive uncertainty on skewed continuous targets).
 Supports both surrogate-guided specification discovery (e.g. `onceover_kumo`)
 and a pure-`mboostrs` CPU fallback:
 
-- `surrogate="auto"` *(default)*: uses `onceover_kumo` when installed and
-  eligible ($p \le 500$), otherwise falls back cleanly to `surrogate="none"`.
+- `surrogate="none"` *(default)*: pure-`mboostrs` 4-stage pipeline
+  (auto-typed 1D main effects, empirical Stage-1 ARD weights,
+  OOF-residual screened pairs, ARD Matérn-3/2 `brad`, and CV-gated
+  residual `btree`). The same call gives the same model whatever else
+  is installed, and touches no network.
+- `surrogate="auto"`: uses `onceover_kumo` when installed and
+  eligible ($p \le 500$), otherwise falls back to `surrogate="none"`.
+  `onceover_kumo` downloads its model weights on first use.
 - `surrogate="kumo"`: requires `onceover_kumo` and runs
   `discover_dgp_spec` to construct `main -> pairs -> surface -> tree`.
 - `surrogate=<KumoModel or DgpSpec>`: reuses an already-loaded Kumo model
   or pre-computed DGP specification directly.
-- `surrogate="none"`: pure-`mboostrs` 4-stage pipeline (auto-typed 1D
-  main effects, empirical Stage-1 ARD weights, OOF-residual screened pairs,
-  ARD Matérn-3/2 `brad`, and CV-gated residual `btree`).
 
 **Exceptions raised in the body**
 
@@ -60,4 +63,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `ImportError`
 
-Source: [`python/mboostrs/staged.py` lines 2870-3114](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L2870-L3114)
+Source: [`python/mboostrs/staged.py` lines 2869-3116](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L2869-L3116)

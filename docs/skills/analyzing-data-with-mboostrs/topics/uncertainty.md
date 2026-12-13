@@ -20,7 +20,7 @@ below is conditional on the selected terms; say so in the report.
 | Interval for a distributional contrast from a refit | `mb.distributional_contrast(lss, rows, "x", 0.2, 0.8, quantity="quantile", value=0.9, refit=mb.gamlss_refit(lss))` | `.interval` from the refit's coefficient draws; `.dependence["center"]` is the refit's own centre, which can differ from the point estimate |
 | Interval when the terms were chosen on the same rows | `mb.split_refit(formula, data, contrasts=[(variable, reference, alternative)], repeats=...)` | per-split and aggregated contrasts, selection frequencies, p-values |
 | Which terms are real? | `mb.stabsel(model, q=..., PFER=...)` (recommended); `mb.compare_specifications` with the two-SE rule | stable set with an expected-false-selections budget (PFER); out-of-fold risk changes |
-| Does a declared sign or shape agree with the fit? | `mb.check_declarations(rec_or_model, data, folds=5)`, or `rec.with_declaration_checks(data)` then `rec.report()` | one record per declaration: `verdict` (agrees, contradicts, inconclusive), the measured shares or contrasts, held-out risk change from removing the constraint, and the rule applied |
+| Does a declared sign or shape agree with the fit? | `mb.check_declarations(model, data, folds=5)` | one record per declaration: `verdict` (agrees, contradicts, inconclusive), the measured shares or contrasts, held-out risk change from removing the constraint, and the rule applied |
 
 ```python
 import numpy as np, polars as pl

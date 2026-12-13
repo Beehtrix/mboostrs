@@ -1,9 +1,8 @@
 """Declared signs and shapes, tested against the fitted association.
 
 A declaration constrains one column's association with the response. In a
-specification it is a ``bmono`` term: ``monotone=`` in `autospec` writes one,
-and a formula can carry the same term. `check_declarations` tests each such
-term against the data.
+formula it is a ``bmono`` term. `check_declarations` tests each such term
+against the data.
 
 For each constraint the function fits the specification with that constraint
 removed, and measures the association the data support in the unconstrained
@@ -29,7 +28,6 @@ from dataclasses import asdict, dataclass, field
 
 import numpy as np
 
-from mboostrs._control import boost_control
 from mboostrs._extrapolation import ExtrapolationWarning
 from mboostrs._frame import read_column, take_rows
 from mboostrs._names import NAME_SRC as N
@@ -155,22 +153,20 @@ class _Item:
         return f"{self.kind}({self.variable})"
 
 
-def check_declarations(model_or_recommendation, data, *, folds=5, seed=0):
+def check_declarations(model, data, *, folds=5, seed=0):
     """Test each declaration of a specification against the data.
 
     Parameters
     ----------
-    model_or_recommendation : SpecRecommendation or GAMBoostModel
-        The specification. A recommendation from `autospec` carries its
-        declarations; a fitted `gamboost` model carries the ``bmono`` terms of
+    model : GAMBoostModel
+        A fitted `gamboost` model. Its declarations are the ``bmono`` terms of
         its formula.
     data : dict, Polars frame or pandas frame
         The rows the specification was built on. Rows with a missing response
         or a missing formula column are left out.
     folds : int, default 5
         Held-out folds for the out-of-fold measurements. Rows are assigned to
-        folds at random, or by group when the recommendation declares
-        ``groups=``, so that whole groups are held out.
+        folds at random.
     seed : int, default 0
         Seed for the fold assignment.
 
@@ -214,44 +210,25 @@ def check_declarations(model_or_recommendation, data, *, folds=5, seed=0):
     """
     if int(folds) < 2:
         raise ValueError("folds must be at least 2; pass folds=5 or another count")
-    spec = _resolve(model_or_recommendation)
+    spec = _resolve(model)
     return _check(spec, data, folds=int(folds), seed=int(seed))
 
 
 def _resolve(obj) -> _Spec:
-    """The declared specification of a recommendation, a fitted model or a
-    `_Spec`."""
-    from mboostrs._autospec import SpecRecommendation
+    """The declared specification of a fitted model or a `_Spec`."""
     from mboostrs._control import as_control
     from mboostrs._dispatch import is_glmboost
     from mboostrs.gamboost import GAMBoostModel
 
     if isinstance(obj, _Spec):
         return obj
-    if isinstance(obj, SpecRecommendation):
-        if isinstance(obj.formula, dict):
-            raise NotImplementedError(
-                "check_declarations tests one response distribution at a time; this "
-                "recommendation holds one formula per distribution parameter. Test "
-                "each parameter's formula through gamboost(...) and check_declarations "
-                "on that fit.")
-        rule = obj.evidence.get("interaction_rule") or {}
-        return _Spec(
-            formula=obj.formula, family=obj.family, response=obj.response,
-            control=obj.control or boost_control(obj.mstop),
-            env=dict(obj.env) if obj.env else None,
-            treatment=tuple(obj.treatment), groups=tuple(obj.groups),
-            measurements=tuple(obj.measurements),
-            forbid=tuple(rule.get("forbid", ())),
-            mandatory=tuple(rule.get("mandatory", ())))
     if isinstance(obj, GAMBoostModel) and not is_glmboost(obj):
         formula = obj._formula
         return _Spec(formula=formula, family=obj._family,
                      response=partition_tilde(formula)[0].strip(),
                      control=as_control(obj._control))
     raise TypeError(
-        "check_declarations takes a SpecRecommendation from autospec or a fitted "
-        f"gamboost model; got {type(obj).__name__}")
+        f"check_declarations takes a fitted gamboost model; got {type(obj).__name__}")
 
 
 def _items(spec: _Spec) -> list[_Item]:
@@ -293,7 +270,7 @@ def _items(spec: _Spec) -> list[_Item]:
 
 
 def declaration_items(obj) -> list[dict]:
-    """The declarations of a recommendation, model or search, with no fit.
+    """The declarations of a fitted model, listed without fitting anything.
 
     Each entry gives the declaration, its kind, the column it names, and the
     reason no test applies when no sign or shape is tested.
@@ -356,7 +333,7 @@ def _check(spec: _Spec, data, *, folds: int, seed: int) -> list[DeclarationCheck
     if folds > n:
         raise ValueError(f"folds={folds} exceeds the {n} complete rows")
     if spec.groups:
-        from mboostrs.autospec import _group_labels
+        from mboostrs._screen import _group_labels
 
         held = np.asarray(grouped_folds(_group_labels(data, spec.groups), B=folds,
                                         seed=seed).held_out, dtype=bool)

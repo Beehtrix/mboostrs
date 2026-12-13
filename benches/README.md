@@ -50,6 +50,39 @@ Studies are grouped into five tiers that mirror Part V of the book
 - **`recorded_external`**: Historical artifacts without an in-repo runner;
   dependent book pages validate and render stored outputs.
 
+## Arms retired in 0.3.0
+
+`mb.autospec`, `mb.fit`, the search session, the policy ladder and
+`mb.modeler_loop` were removed in 0.3.0. The scripts below call one of them in
+at least one arm. They stay in the repository with their recorded artifacts,
+which the book still renders; rerunning those arms needs mboostrs 0.2.x.
+
+- `audit_realdata_losses.py`
+- `bench_agent_search.py`
+- `bench_autofit_vs_autospec.py`
+- `bench_distributional.py`
+- `bench_fit_budget.py`
+- `bench_gamma.py`
+- `bench_kumo_lead.py`
+- `bench_kumo_teacher.py`
+- `bench_mbfit_mstop.py`
+- `bench_realdata.py`
+- `bench_tabarena.py`
+- `bench_zero_inflated.py`
+- `check_onceover_coverage.py`
+- `competitive_heldout/run_one.py`
+- `competitive_heldout/run_one_d10.py`
+- `competitive_heldout/session.py`
+- `distributional_shootout/arms.py`
+- `kumo_distill/mbfit_crps.py`
+- `paired_battery.py`
+- `refresh_autospec.py`
+- `report_competitive_refresh.py`
+- `run.py`
+- `scorecard_v21_suite.py`
+- `shootout_models.py`
+- `unseen_heldout/run_unseen.py`
+
 ## Adding or updating a benchmark
 
 1. Add an entry to [registry.json](registry.json) with `id`, `title`, `tier`,

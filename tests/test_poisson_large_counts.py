@@ -32,35 +32,6 @@ def _small_counts(n=600, seed=1):
     return {"y": rng.poisson(3 * np.exp(0.6 * x)), "x": x}
 
 
-def test_budget_zero_recommendation_on_large_counts_fits():
-    data = _large_counts()
-    rec = mb.autospec(data, "y", budget=0)
-    assert type(rec.family).__name__ == "Poisson"
-    assert rec.control.step == "line_search"
-    fit = rec.fit(data)
-    assert np.isfinite(fit.risk_).all()
-    assert fit.risk_[-1] < fit.risk_[0]
-
-
-def test_budget_zero_recommendation_records_the_reason():
-    rec = mb.autospec(_large_counts(), "y", budget=0)
-    assert "line_search" in rec.evidence["step"]
-    assert "Poisson" in rec.evidence["step"]
-
-
-def test_budget_zero_small_counts_also_take_the_line_search():
-    # At a mean near 3 the fixed step did not overflow, but its held-out
-    # deviance was well above the line search's, so the rule covers it too.
-    rec = mb.autospec(_small_counts(), "y", budget=0)
-    assert type(rec.family).__name__ == "Poisson"
-    assert rec.control.step == "line_search"
-
-
-def test_an_explicit_fixed_step_is_honoured_by_autospec():
-    rec = mb.autospec(_large_counts(), "y", budget=0, step="fixed")
-    assert rec.control.step == "fixed"
-
-
 def test_fixed_step_overflow_names_iteration_family_and_remedy():
     data = _large_counts()
     with pytest.raises(MboostrsRuntimeError) as info:

@@ -55,8 +55,7 @@ Workflow, pitfalls and worked analyses: `mboostrs.agent_guide()`, or
   triggers an automatic half holdout. Row positions are recorded in
   `result.provenance['partition']`; separate input frames have separate
   position namespaces. Calibration responses affect band endpoints only.
-- `family` (Family, optional): The loss. `None` infers it from the response as
-  `mboostrs.autospec` does.
+- `family` (Family, optional): The loss. `None` infers it from the response.
 - `seed` (int): Seed of every fold assignment and posterior draw. The boosting itself
   is deterministic.
 - `level` (float): Coverage of the effect, contrast and prediction intervals.
@@ -184,4 +183,4 @@ names the family; every prediction is then the mean of the response.
 [['x']]
 ```
 
-Source: [`python/mboostrs/discover.py` lines 546-803](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L546-L803)
+Source: [`python/mboostrs/discover.py` lines 545-801](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L545-L801)
