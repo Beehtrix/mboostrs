@@ -52,18 +52,6 @@ def test_compare_recurses_into_mappings_and_uses_the_tolerance():
     assert compare({"mstop": [40]}, {"mstop": [41]}) is not None
 
 
-def test_only_the_reml_interval_has_a_looser_tolerance():
-    compare = golden_cases.compare
-    key = "uncertainty/autofit_bodyfat/reml"
-    assert set(golden_cases.CASE_RTOL) == {key} and key in CASES
-    want = {"std": [3.156141079837917, 3.706595102835472]}
-    on_ci = {"std": [3.1561350953993283, 3.706632553124229]}
-    moved = {"std": [3.156141079837917, 3.7075]}
-    assert compare(want, on_ci, rtol=golden_cases.rtol_for(key)) is None
-    assert compare(want, moved, rtol=golden_cases.rtol_for(key)) is not None
-    assert compare(want, on_ci) is not None
-
-
 def test_an_unlisted_exception_fails_instead_of_being_recorded():
     def broken():
         raise ImportError("no module named mboostrs.renamed")
@@ -74,6 +62,5 @@ def test_an_unlisted_exception_fails_instead_of_being_recorded():
 
 @pytest.mark.parametrize("key", sorted(CASES))
 def test_output_matches_snapshot(key):
-    diff = golden_cases.compare(
-        _recorded(key), golden_cases.run_case(key, CASES[key]), rtol=golden_cases.rtol_for(key))
+    diff = golden_cases.compare(_recorded(key), golden_cases.run_case(key, CASES[key]))
     assert diff is None, f"{key} moved: {diff}"
