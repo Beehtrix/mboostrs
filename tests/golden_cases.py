@@ -407,10 +407,11 @@ ATOL = 1e-10
 # The REML interval comes from the posterior covariance of the smooth stages,
 # the inverse of a nearly singular penalized Hessian, so last-digit rounding
 # differences between CPUs (faer and NumPy pick their SIMD kernels at run
-# time) reach 2e-6 relative in `std` on GitHub's runners while the fit itself
-# agrees to 1e-12. 1e-5 still catches any real change to the interval.
+# time) reach 1e-5 relative in `std` on GitHub's runners (2e-6 in std[0],
+# 1.01e-5 in std[1]) while the fit itself agrees to 1e-12. 1e-4 leaves ten
+# times that margin and still catches any real change to the interval.
 CASE_RTOL: dict[str, float] = {
-    "uncertainty/autofit_bodyfat/reml": 1e-5,
+    "uncertainty/autofit_bodyfat/reml": 1e-4,
 }
 
 
