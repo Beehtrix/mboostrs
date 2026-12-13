@@ -51,7 +51,7 @@ pub enum FamilyConfig {
         /// The fixed threshold, or `None` to adapt it each iteration.
         delta: Option<f64>,
     },
-    /// `"gammareg"`: Gamma log-likelihood with a log link.
+    /// `"gammasreg"`: Gamma log-likelihood with a log link.
     GammaReg,
     /// `"nbinomial"`: negative binomial log-likelihood for counts.
     NBinomial,
@@ -170,13 +170,19 @@ fn positive(family: &str, name: &str, value: f64) -> Result<f64, FamilyConfigErr
 /// This used to be `value as usize` followed by `.max(2)` / `.max(3)`, which
 /// turned an invalid count into a valid-looking one and fitted a different
 /// model than the caller asked for.
+/// The largest whole number a double holds exactly, 2^53.
+const MAX_EXACT_COUNT: f64 = 9_007_199_254_740_992.0;
+
 fn category_count(
     family: &str,
     name: &str,
     value: f64,
     minimum: usize,
 ) -> Result<usize, FamilyConfigError> {
-    if !value.is_finite() || value.fract() != 0.0 || value < 0.0 {
+    // Above 2^53 a double no longer holds every whole number, and far above
+    // it `value as usize` saturates to `usize::MAX`; neither is a count
+    // anyone meant, so both are refused rather than built.
+    if !value.is_finite() || value.fract() != 0.0 || value < 0.0 || value > MAX_EXACT_COUNT {
         return Err(FamilyConfigError::Parameter(format!(
             "{family}: {name} must be a whole number >= {minimum}, got {value}"
         )));
@@ -529,6 +535,10 @@ mod tests {
         assert_eq!(
             err("propodds", &[("n_levels", 2.5)]),
             "propodds: n_levels must be a whole number >= 3, got 2.5"
+        );
+        assert_eq!(
+            err("multinomial", &[("n_classes", 1e30)]),
+            "multinomial: n_classes must be a whole number >= 3, got 1000000000000000000000000000000"
         );
         assert_eq!(
             err("multinomial", &[("n_classes", 2.0)]),

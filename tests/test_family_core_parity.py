@@ -12,7 +12,7 @@ import math
 import pytest
 
 import mboostrs as mb
-from mboostrs._rust import check_family
+from mboostrs._rust import _check_family as check_family
 from mboostrs.families import _family_params, _family_rust_name
 
 CANDIDATES = [-1.0, 0.0, 1e-9, 0.1, 0.5, 0.9, 1.0 - 1e-9, 1.0, 2.0, 2.5, 3.0, 4.0, 50.0,

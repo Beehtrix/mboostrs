@@ -254,11 +254,13 @@ def test_the_missing_example_set_is_frozen():
 
 
 def test_the_rust_surface_section_matches_the_stub(page_text):
-    """Every signature in `_rust.pyi` appears on the rendered page."""
+    """Every signature in `_rust.pyi` appears on the rendered page, except
+    the underscore test helpers, which are not part of the boundary."""
     stub_lines = [
         line.strip() for line in
         (ROOT / "python/mboostrs/_rust.pyi").read_text().splitlines()
         if line.strip().startswith("def ") and line.strip().endswith("...")
+        and not line.startswith("def _")
     ]
     assert len(stub_lines) >= 30
     assert "(the-rust-extension-surface)=" in page_text

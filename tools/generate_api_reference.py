@@ -1042,6 +1042,10 @@ def rust_surface_section() -> list[str]:
         if stripped.startswith("def ") and stripped.endswith("..."):
             definition = stripped[4:-3].rstrip(":").strip()
             name = definition.split("(", 1)[0]
+            if not current_class and name.startswith("_"):
+                # An underscore function is a test helper, not part of the
+                # boundary a reader of the book needs.
+                continue
             owner = (f"`{current_class}.{name}`" if current_class
                      else f"`{name}`")
             entries.append(f"{owner} — `{definition}`")

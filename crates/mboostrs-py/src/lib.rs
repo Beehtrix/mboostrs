@@ -393,10 +393,11 @@ fn py_family_config(name: &str, params: &HashMap<String, f64>) -> PyResult<Famil
 /// Check a family name and parameter map with the core parser, raising the
 /// parser's `ValueError` when it rejects them.
 ///
-/// The family constructors in `families.py` run their own checks first, so a
-/// caller sees the message named after the argument they wrote; this call
-/// then makes the core parser the authority on what is accepted.
+/// A test helper, not part of the API: `families.py` does not call it.
+/// `tests/test_family_core_parity.py` uses it to check that the core parser
+/// accepts and refuses the same values as the Python constructors.
 #[pyfunction]
+#[pyo3(name = "_check_family")]
 fn check_family(name: &str, params: HashMap<String, f64>) -> PyResult<()> {
     py_family_config(name, &params).map(|_| ())
 }
