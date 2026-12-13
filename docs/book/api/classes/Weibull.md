@@ -15,4 +15,4 @@ Takes a `Surv(time, status)` response and models log survival time
 directly, so the fit is a statement about time rather than about a hazard
 ratio. The scale parameter is a nuisance estimated alongside the path.
 
-Source: [`python/mboostrs/families.py` lines 332-338](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L332-L338)
+Source: [`python/mboostrs/families.py` lines 329-335](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L329-L335)

@@ -38,4 +38,4 @@ level.
   categories is a binary response, which `Binomial` fits.)
 - `levels` (sequence, optional): The categories in order, lowest first.
 
-Source: [`python/mboostrs/families.py` lines 273-318](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L273-L318)
+Source: [`python/mboostrs/families.py` lines 270-315](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L270-L315)

@@ -70,9 +70,6 @@ def _response_scale_param(value):
     return {"response_scale": 0.0 if value == "auto" else float(value)}
 
 
-
-
-
 class Laplace:
     """Absolute error loss, ``|y - f|``, with an identity link.
 

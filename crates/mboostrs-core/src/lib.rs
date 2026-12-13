@@ -24,6 +24,8 @@
 #![warn(missing_docs)]
 
 pub mod artifact;
+#[doc(hidden)]
+pub mod binding;
 pub mod build_info;
 pub mod causal;
 pub mod conformal;
