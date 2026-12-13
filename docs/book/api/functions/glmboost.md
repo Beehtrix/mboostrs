@@ -97,7 +97,6 @@ GLMBoostModel
 
 Found by reading the function's `raise` statements; conditions are in the source.
 
-- `RuntimeError`
 - `ValueError`
 
 **Examples**
@@ -117,4 +116,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 gamboost : the same algorithm with smooth and other structured learners.
 gamboostLSS : one linear predictor per distribution parameter.
 
-Source: [`python/mboostrs/glmboost.py` lines 903-1301](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L903-L1301)
+Source: [`python/mboostrs/glmboost.py` lines 889-1284](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L889-L1284)

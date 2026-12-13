@@ -32,7 +32,7 @@ Stability-selection frequencies, selected learners, and error bound.
 `PFER` is an upper bound on the expected number of falsely selected
 learners, not a probability attached to any one learner.
 
-Source: [`python/mboostrs/stabsel.py` lines 175-290](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L175-L290)
+Source: [`python/mboostrs/stabsel.py` lines 127-242](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L127-L242)
 
 ## Members
 
@@ -57,7 +57,7 @@ StabSelResult.max
 
 Each learner's largest `phat`, keyed by name.
 
-Source: [`python/mboostrs/stabsel.py` lines 230-235](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L230-L235)
+Source: [`python/mboostrs/stabsel.py` lines 182-187](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L182-L187)
 
 (stabselresult-names)=
 ## `StabSelResult.names`
@@ -70,7 +70,7 @@ StabSelResult.names
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/stabsel.py` lines 237-239](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L237-L239)
+Source: [`python/mboostrs/stabsel.py` lines 189-191](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L189-L191)
 
 (stabselresult-selected_names)=
 ## `StabSelResult.selected_names`
@@ -83,7 +83,7 @@ StabSelResult.selected_names
 
 The selected learners by name (`selected` holds their indices).
 
-Source: [`python/mboostrs/stabsel.py` lines 241-244](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L241-L244)
+Source: [`python/mboostrs/stabsel.py` lines 193-196](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L193-L196)
 
 (stabselresult-variables)=
 ## `StabSelResult.variables`
@@ -96,7 +96,7 @@ StabSelResult.variables
 
 The data columns the selected learners read, in learner order.
 
-Source: [`python/mboostrs/stabsel.py` lines 246-251](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L246-L251)
+Source: [`python/mboostrs/stabsel.py` lines 198-203](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L198-L203)
 
 (stabselresult-to_dict)=
 ## `StabSelResult.to_dict`
@@ -109,7 +109,7 @@ StabSelResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the selection-probability paths only on request.
 
-Source: [`python/mboostrs/stabsel.py` lines 260-268](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L260-L268)
+Source: [`python/mboostrs/stabsel.py` lines 212-220](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L212-L220)
 
 (stabselresult-plot)=
 ## `StabSelResult.plot`
@@ -122,7 +122,7 @@ StabSelResult.plot()
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/stabsel.py` lines 270-272](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L270-L272)
+Source: [`python/mboostrs/stabsel.py` lines 222-224](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L222-L224)
 
 (stabselresult-to_frame)=
 ## `StabSelResult.to_frame`
@@ -136,4 +136,4 @@ StabSelResult.to_frame(output='auto')
 One row per candidate learner: name, max selection probability
 over the subsampling path, and whether it was selected.
 
-Source: [`python/mboostrs/stabsel.py` lines 274-290](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L274-L290)
+Source: [`python/mboostrs/stabsel.py` lines 226-242](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L226-L242)

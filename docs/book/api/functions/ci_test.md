@@ -99,4 +99,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `TypeError`
 
-Source: [`python/mboostrs/causal.py` lines 5604-5832](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5604-L5832)
+Source: [`python/mboostrs/causal.py` lines 5608-5836](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5608-L5836)

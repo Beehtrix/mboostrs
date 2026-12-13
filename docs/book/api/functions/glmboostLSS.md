@@ -77,7 +77,6 @@ single total-step budget and the per-parameter mstop argument is ignored.
 Found by reading the function's `raise` statements; conditions are in the source.
 
 - `TypeError`
-- `RuntimeError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 6032-6274](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6032-L6274)
+Source: [`python/mboostrs/gamlss.py` lines 6006-6246](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6006-L6246)

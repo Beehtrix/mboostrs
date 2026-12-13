@@ -7,14 +7,14 @@ Defined in `mboostrs.folds`; exported as `mboostrs.rolling_folds`.
 
 ```python
 rolling_folds(
-    n,
-    B=5,
-    horizon=None,
-    initial=None,
-    expanding=True,
-    weights=None,
-    time=None,
-    embargo=None
+    n: int,
+    B: int = 5,
+    horizon: int | None = None,
+    initial: int | None = None,
+    expanding: bool = True,
+    weights: ArrayLike | None = None,
+    time: ArrayLike | None = None,
+    embargo: float | numpy.timedelta64 | None = None
 ) -> FoldScheme
 ```
 
@@ -49,4 +49,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/folds.py` lines 772-878](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L772-L878)
+Source: [`python/mboostrs/folds.py` lines 779-888](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L779-L888)

@@ -6,7 +6,7 @@ Defined in `mboostrs.folds`; exported as `mboostrs.loo_folds`.
 *Function*
 
 ```python
-loo_folds(n, *, weights=None) -> FoldScheme
+loo_folds(n: int, *, weights: ArrayLike | None = None) -> FoldScheme
 ```
 
 Leave-one-out: fold `i` holds out row `i` alone (`n` folds).
@@ -24,4 +24,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/folds.py` lines 718-743](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L718-L743)
+Source: [`python/mboostrs/folds.py` lines 725-750](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L725-L750)

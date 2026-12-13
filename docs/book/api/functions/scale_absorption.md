@@ -73,4 +73,4 @@ is non-cyclic or from `glmboostLSS`.
 'scale effect absorbs mean misspecification'
 ```
 
-Source: [`python/mboostrs/absorption.py` lines 125-283](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/absorption.py#L125-L283)
+Source: [`python/mboostrs/absorption.py` lines 126-284](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/absorption.py#L126-L284)

@@ -9,8 +9,8 @@ Defined in `mboostrs.glmboost`; exported as `mboostrs.GLMBoostModel`.
 GLMBoostModel(
     formula: str,
     family,
-    control: tuple,
-    response_name: str,
+    control: mboostrs._control.BoostControl,
+    response_name: str | tuple[str, ...],
     learner_names: list[str],
     fitted: numpy.ndarray,
     risk: numpy.ndarray,
@@ -36,7 +36,7 @@ design matrix. The methods it overrides report what R's `glmboost`
 reports, which differs from `gamboost` where the intercept is a learner
 of its own (`coef`, `predict_path`).
 
-Source: [`python/mboostrs/glmboost.py` lines 80-846](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L80-L846)
+Source: [`python/mboostrs/glmboost.py` lines 66-832](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L66-L832)
 
 ## Members
 
@@ -65,7 +65,7 @@ GLMBoostModel.coefficients_  # -> dict[str, float]
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/glmboost.py` lines 174-182](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L174-L182)
+Source: [`python/mboostrs/glmboost.py` lines 163-171](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L163-L171)
 
 (glmboostmodel-predict_path)=
 ## `GLMBoostModel.predict_path`
@@ -104,7 +104,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 186-238](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L186-L238)
+Source: [`python/mboostrs/glmboost.py` lines 175-224](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L175-L224)
 
 (glmboostmodel-coef)=
 ## `GLMBoostModel.coef`
@@ -129,7 +129,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 246-314](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L246-L314)
+Source: [`python/mboostrs/glmboost.py` lines 232-300](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L232-L300)
 
 (glmboostmodel-coef_path)=
 ## `GLMBoostModel.coef_path`
@@ -152,7 +152,7 @@ dict
     Mapping predictor name -> 1D array of cumulative coefficients
     over iterations 0..mstop.
 
-Source: [`python/mboostrs/glmboost.py` lines 323-355](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L323-L355)
+Source: [`python/mboostrs/glmboost.py` lines 309-341](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L309-L341)
 
 (glmboostmodel-plot_coef_path)=
 ## `GLMBoostModel.plot_coef_path`
@@ -173,7 +173,7 @@ Plot coefficient paths.
 
 alt.Chart
 
-Source: [`python/mboostrs/glmboost.py` lines 357-371](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L357-L371)
+Source: [`python/mboostrs/glmboost.py` lines 343-357](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L343-L357)
 
 (glmboostmodel-confint)=
 ## `GLMBoostModel.confint`
@@ -223,7 +223,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/glmboost.py` lines 373-527](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L373-L527)
+Source: [`python/mboostrs/glmboost.py` lines 359-513](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L359-L513)
 
 (glmboostmodel-summary)=
 ## `GLMBoostModel.summary`
@@ -248,7 +248,7 @@ fixed-width text and renders as a table in a notebook. Use
   cross-validation prefers. A model keeps no record of how it was
   tuned, so this is not inferred.
 
-Source: [`python/mboostrs/glmboost.py` lines 571-629](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L571-L629)
+Source: [`python/mboostrs/glmboost.py` lines 557-615](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L557-L615)
 
 (glmboostmodel-extract)=
 ## `GLMBoostModel.extract`
@@ -277,7 +277,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 631-694](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L631-L694)
+Source: [`python/mboostrs/glmboost.py` lines 617-680](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L617-L680)
 
 (glmboostmodel-extrapolation_report)=
 ## `GLMBoostModel.extrapolation_report`
@@ -306,7 +306,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 696-727](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L696-L727)
+Source: [`python/mboostrs/glmboost.py` lines 682-713](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L682-L713)
 
 (glmboostmodel-varimp)=
 ## `GLMBoostModel.varimp`
@@ -331,7 +331,7 @@ When several learners share a name, their reductions and selection
 frequencies are summed under that name; the value is the predictor's
 total, not one learner's.
 
-Source: [`python/mboostrs/glmboost.py` lines 729-755](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L729-L755)
+Source: [`python/mboostrs/glmboost.py` lines 715-741](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L715-L741)
 
 (glmboostmodel-model_matrix)=
 ## `GLMBoostModel.model_matrix`
@@ -354,4 +354,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 757-774](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L757-L774)
+Source: [`python/mboostrs/glmboost.py` lines 743-760](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L743-L760)

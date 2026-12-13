@@ -12,7 +12,7 @@ StudentTLSS(stabilization: str = 'none')
 Student's t family: `mu` (identity link), `sigma` (log link, scale),
 `df` (log link, degrees of freedom). Matches R `gamboostLSS::StudentTLSS()`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1317-1379](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1317-L1379)
+Source: [`python/mboostrs/gamlss.py` lines 1296-1358](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1296-L1358)
 
 ## Members
 
@@ -43,7 +43,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1326-1332](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1326-L1332)
+Source: [`python/mboostrs/gamlss.py` lines 1305-1311](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1305-L1311)
 
 (studenttlss-mean)=
 ## `StudentTLSS.mean`
@@ -62,7 +62,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1334-1339](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1334-L1339)
+Source: [`python/mboostrs/gamlss.py` lines 1313-1318](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1313-L1318)
 
 (studenttlss-pdf)=
 ## `StudentTLSS.pdf`
@@ -75,7 +75,7 @@ StudentTLSS.pdf(y, params) -> ndarray
 
 Student-t density: location `mu`, scale `sigma`, df `df`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1341-1351](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1341-L1351)
+Source: [`python/mboostrs/gamlss.py` lines 1320-1330](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1320-L1330)
 
 (studenttlss-cdf)=
 ## `StudentTLSS.cdf`
@@ -94,7 +94,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1353-1361](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1353-L1361)
+Source: [`python/mboostrs/gamlss.py` lines 1332-1340](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1332-L1340)
 
 (studenttlss-quantile)=
 ## `StudentTLSS.quantile`
@@ -107,7 +107,7 @@ StudentTLSS.quantile(p, params) -> ndarray
 
 Student-t quantile, obtained by inverting the standardized CDF.
 
-Source: [`python/mboostrs/gamlss.py` lines 1363-1365](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1363-L1365)
+Source: [`python/mboostrs/gamlss.py` lines 1342-1344](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1342-L1344)
 
 (studenttlss-simulate)=
 ## `StudentTLSS.simulate`
@@ -126,7 +126,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1367-1375](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1367-L1375)
+Source: [`python/mboostrs/gamlss.py` lines 1346-1354](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1346-L1354)
 
 (studenttlss-deviance_increment)=
 ## `StudentTLSS.deviance_increment`
@@ -139,4 +139,4 @@ StudentTLSS.deviance_increment(y, params) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1377-1379](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1377-L1379)
+Source: [`python/mboostrs/gamlss.py` lines 1356-1358](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1356-L1358)

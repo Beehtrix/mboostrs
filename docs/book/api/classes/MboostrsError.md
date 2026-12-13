@@ -10,7 +10,7 @@ MboostrsError(
     message: str = '',
     code: str | None = None,
     subject: str | None = None,
-    details: str | None = None,
+    details: str | list[str] | None = None,
     rust_variant: str | None = None
 )
 ```
@@ -21,4 +21,4 @@ Subclasses add the built-in exception they replace as one of their bases.
 `MboostrsError` alone is never raised; use a subclass so ``except
 ValueError`` and friends keep matching.
 
-Source: [`python/mboostrs/_errors.py` lines 28-58](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_errors.py#L28-L58)
+Source: [`python/mboostrs/_errors.py` lines 29-59](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_errors.py#L29-L59)

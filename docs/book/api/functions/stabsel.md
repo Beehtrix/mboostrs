@@ -77,4 +77,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/stabsel.py` lines 428-661](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L428-L661)
+Source: [`python/mboostrs/stabsel.py` lines 380-613](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/stabsel.py#L380-L613)

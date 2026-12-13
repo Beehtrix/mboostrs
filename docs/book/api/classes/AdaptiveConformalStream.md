@@ -19,4 +19,4 @@ AdaptiveConformalStream(
 
 Online Adaptive Conformal Inference stream (Gibbs & Candès, 2021).
 
-Source: [`python/mboostrs/conformal.py` lines 1811-1829](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/conformal.py#L1811-L1829)
+Source: [`python/mboostrs/conformal.py` lines 1814-1832](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/conformal.py#L1814-L1832)

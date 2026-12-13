@@ -55,7 +55,7 @@ context; the verdict uses the scale and held-out score criteria above.
 the per-parameter learning rates of the slower variant. `notes` lists
 conditions the reader should know about.
 
-Source: [`python/mboostrs/absorption.py` lines 55-122](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/absorption.py#L55-L122)
+Source: [`python/mboostrs/absorption.py` lines 56-123](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/absorption.py#L56-L123)
 
 ## Members
 
@@ -78,4 +78,4 @@ The result as plain dicts, lists and floats, for JSON or a report.
 record follows. This result holds no per-row arrays, so the flag adds
 nothing to the payload.
 
-Source: [`python/mboostrs/absorption.py` lines 104-122](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/absorption.py#L104-L122)
+Source: [`python/mboostrs/absorption.py` lines 105-123](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/absorption.py#L105-L123)

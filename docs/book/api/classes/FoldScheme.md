@@ -60,7 +60,7 @@ number of folds.
 - `embargo` (float, numpy.timedelta64 or None): Minimum gap, in the units of `times`, between the last training time
   and the first judged time of a fold.
 
-Source: [`python/mboostrs/folds.py` lines 79-546](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L79-L546)
+Source: [`python/mboostrs/folds.py` lines 82-550](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L82-L550)
 
 ## Members
 
@@ -87,7 +87,7 @@ FoldScheme.shape  # -> tuple[int, int]
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/folds.py` lines 265-267](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L265-L267)
+Source: [`python/mboostrs/folds.py` lines 268-270](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L268-L270)
 
 (foldscheme-n_folds)=
 ## `FoldScheme.n_folds`
@@ -100,7 +100,7 @@ FoldScheme.n_folds  # -> int
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/folds.py` lines 269-271](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L269-L271)
+Source: [`python/mboostrs/folds.py` lines 272-274](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L272-L274)
 
 (foldscheme-to_dict)=
 ## `FoldScheme.to_dict`
@@ -108,7 +108,7 @@ Source: [`python/mboostrs/folds.py` lines 269-271](https://github.com/fcela/mboo
 *Method* of `FoldScheme`
 
 ```python
-FoldScheme.to_dict(*, include_arrays=False)
+FoldScheme.to_dict(*, include_arrays: bool = False) -> dict[str, Any]
 ```
 
 A JSON-safe record with the weight evidence only on request.
@@ -124,7 +124,7 @@ A JSON-safe record with the weight evidence only on request.
 dict
     JSON-serialisable record.
 
-Source: [`python/mboostrs/folds.py` lines 281-301](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L281-L301)
+Source: [`python/mboostrs/folds.py` lines 284-304](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L284-L304)
 
 (foldscheme-fold)=
 ## `FoldScheme.fold`
@@ -146,7 +146,7 @@ The row indices fold `b` holds out.
 ndarray of int
     Sorted row positions with `held_out[:, b]` true.
 
-Source: [`python/mboostrs/folds.py` lines 303-316](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L303-L316)
+Source: [`python/mboostrs/folds.py` lines 306-319](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L306-L319)
 
 (foldscheme-fold_sizes)=
 ## `FoldScheme.fold_sizes`
@@ -164,7 +164,7 @@ How many rows each fold holds out.
 ndarray of int, shape (B,)
     Count of held-out rows per fold.
 
-Source: [`python/mboostrs/folds.py` lines 318-326](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L318-L326)
+Source: [`python/mboostrs/folds.py` lines 321-329](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L321-L329)
 
 (foldscheme-take)=
 ## `FoldScheme.take`
@@ -172,7 +172,7 @@ Source: [`python/mboostrs/folds.py` lines 318-326](https://github.com/fcela/mboo
 *Method* of `FoldScheme`
 
 ```python
-FoldScheme.take(rows)
+FoldScheme.take(rows: ArrayLike) -> FoldScheme
 ```
 
 The same scheme restricted to `rows` (positions or boolean mask).
@@ -198,7 +198,7 @@ FoldScheme
 - `ValueError`: If the restricted scheme leaves a fold with no training or no
 scored rows (raised by the constructor).
 
-Source: [`python/mboostrs/folds.py` lines 328-377](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L328-L377)
+Source: [`python/mboostrs/folds.py` lines 331-380](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L331-L380)
 
 (foldscheme-check_leakage)=
 ## `FoldScheme.check_leakage`
@@ -206,7 +206,10 @@ Source: [`python/mboostrs/folds.py` lines 328-377](https://github.com/fcela/mboo
 *Method* of `FoldScheme`
 
 ```python
-FoldScheme.check_leakage(groups=None, *, raise_on_leak: bool = True) -> dict
+FoldScheme.check_leakage(
+    groups: ArrayLike | None = None,
+    raise_on_leak: bool = True
+) -> dict[str, Any]
 ```
 
 Report rows that a fold both trains on and is judged by.
@@ -238,7 +241,7 @@ dict
 - `ValueError`: If `groups` does not have one entry per row, or if a leak is
 found and `raise_on_leak` is true.
 
-Source: [`python/mboostrs/folds.py` lines 379-479](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L379-L479)
+Source: [`python/mboostrs/folds.py` lines 382-483](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L382-L483)
 
 (foldscheme-describe)=
 ## `FoldScheme.describe`
@@ -257,7 +260,7 @@ str
     Multi-line description including the seed and the number of
     groups kept whole when the scheme has them.
 
-Source: [`python/mboostrs/folds.py` lines 481-517](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L481-L517)
+Source: [`python/mboostrs/folds.py` lines 485-521](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L485-L521)
 
 (foldscheme-to_frame)=
 ## `FoldScheme.to_frame`
@@ -265,7 +268,7 @@ Source: [`python/mboostrs/folds.py` lines 481-517](https://github.com/fcela/mboo
 *Method* of `FoldScheme`
 
 ```python
-FoldScheme.to_frame(output='auto')
+FoldScheme.to_frame(output: str = 'auto') -> Any
 ```
 
 One row per (row, fold): whether the row is in-bag and its weight.
@@ -281,4 +284,4 @@ frame or list of dict
     Columns `row`, `fold` (zero-based), `weight` and `held_out`;
     `n * B` rows.
 
-Source: [`python/mboostrs/folds.py` lines 519-546](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L519-L546)
+Source: [`python/mboostrs/folds.py` lines 523-550](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L523-L550)

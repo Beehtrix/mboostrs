@@ -50,8 +50,7 @@ mstop combinations (R's `cvrisk.mboostLSS` for `glmboostLSS`).
 
 Found by reading the function's `raise` statements; conditions are in the source.
 
-- `RuntimeError`
 - `ValueError`
 - `TypeError`
 
-Source: [`python/mboostrs/gamlss.py` lines 6894-7032](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6894-L7032)
+Source: [`python/mboostrs/gamlss.py` lines 6864-7000](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L6864-L7000)

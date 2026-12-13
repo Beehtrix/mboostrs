@@ -90,7 +90,7 @@ What `discover` found, with the decisions that produced it.
   model), and `mandatory_terms` and `candidates` keyed by parameter.
   A `None` candidate list means every predictor was allowed.
 
-Source: [`python/mboostrs/discover.py` lines 311-542](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L311-L542)
+Source: [`python/mboostrs/discover.py` lines 311-543](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L311-L543)
 
 ## Members
 
@@ -160,4 +160,4 @@ Models and refits are not included; the fitted objects stay on
 the training rows that have every predictor present, on the response
 scale.
 
-Source: [`python/mboostrs/discover.py` lines 502-535](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L502-L535)
+Source: [`python/mboostrs/discover.py` lines 503-536](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L503-L536)

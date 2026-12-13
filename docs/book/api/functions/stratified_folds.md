@@ -6,7 +6,12 @@ Defined in `mboostrs.folds`; exported as `mboostrs.stratified_folds`.
 *Function*
 
 ```python
-stratified_folds(y, B=10, *, seed=42, weights=None) -> FoldScheme
+stratified_folds(
+    y: ArrayLike,
+    B: int = 10,
+    seed: int = 42,
+    weights: ArrayLike | None = None
+) -> FoldScheme
 ```
 
 K-fold splits that preserve the class proportions of `y`.
@@ -27,4 +32,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/folds.py` lines 563-609](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L563-L609)
+Source: [`python/mboostrs/folds.py` lines 568-615](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/folds.py#L568-L615)
