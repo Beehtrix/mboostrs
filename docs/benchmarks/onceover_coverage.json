@@ -1,0 +1,1064 @@
+{
+ "versions": {
+  "mboostrs": "0.2.15",
+  "onceover": "0.1.13"
+ },
+ "kinds": {
+  "identifier": {
+   "raised": 3,
+   "finding": 2,
+   "profile": 1,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "unique-integer": {
+   "raised": 25,
+   "finding": 20,
+   "profile": 5,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "kink": {
+   "raised": 21,
+   "finding": 0,
+   "profile": 0,
+   "missing": 21,
+   "out of scope": 0
+  },
+  "missing": {
+   "raised": 22,
+   "finding": 7,
+   "profile": 15,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "right-skewed predictor": {
+   "raised": 33,
+   "finding": 9,
+   "profile": 0,
+   "missing": 24,
+   "out of scope": 0
+  },
+  "response-sibling": {
+   "raised": 6,
+   "finding": 6,
+   "profile": 0,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "duplicate-encoding": {
+   "raised": 3,
+   "finding": 3,
+   "profile": 0,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "zero-inflated": {
+   "raised": 2,
+   "finding": 0,
+   "profile": 2,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "constant": {
+   "raised": 2,
+   "finding": 2,
+   "profile": 0,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "empty": {
+   "raised": 1,
+   "finding": 1,
+   "profile": 0,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "discrete-under-float": {
+   "raised": 2,
+   "finding": 0,
+   "profile": 2,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "right-skewed": {
+   "raised": 1,
+   "finding": 1,
+   "profile": 0,
+   "missing": 0,
+   "out of scope": 0
+  },
+  "integer-labels": {
+   "raised": 1,
+   "finding": 0,
+   "profile": 0,
+   "missing": 1,
+   "out of scope": 0
+  },
+  "discontinuity": {
+   "raised": 2,
+   "finding": 0,
+   "profile": 0,
+   "missing": 2,
+   "out of scope": 0
+  },
+  "few-valued": {
+   "raised": 1,
+   "finding": 1,
+   "profile": 0,
+   "missing": 0,
+   "out of scope": 0
+  }
+ },
+ "kinds_onceover_misses_at_least_once": [
+  "discontinuity",
+  "integer-labels",
+  "kink",
+  "right-skewed predictor"
+ ],
+ "onceover_types_seen": [
+  "arithmetic_identity",
+  "axis_shape",
+  "boundary_mass",
+  "categorical_role",
+  "column_ordering",
+  "content_anomaly",
+  "digit_preference",
+  "duplicate_encoding",
+  "duplicate_rows",
+  "extreme_value",
+  "format_variation",
+  "functional",
+  "heaping",
+  "hotspot",
+  "identifier_role",
+  "if_then",
+  "leakage_signature",
+  "level_contrast",
+  "level_shift",
+  "missing_values",
+  "model_failure",
+  "near_duplicate_rows",
+  "order_constraint",
+  "ordered_partition",
+  "outcome_contrast",
+  "outcome_distribution",
+  "predictable_missingness",
+  "predictive",
+  "regime_contrast",
+  "row_inconsistency",
+  "sentinel_values",
+  "series_structure",
+  "statistical",
+  "transient_excursion",
+  "trend_change",
+  "uniqueness",
+  "value_concentration",
+  "variance_change"
+ ],
+ "datasets": {
+  "bank_funding": {
+   "response": "deposits",
+   "rows": 137,
+   "mboostrs_findings": [
+    {
+     "column": "repdte",
+     "kind": "identifier",
+     "detail": "137 distinct labels in 137 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "n_banks",
+     "kind": "unique-integer",
+     "detail": "137 distinct whole numbers in 137 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "deposits_domestic",
+     "kind": "unique-integer",
+     "detail": "137 distinct whole numbers in 137 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "deposits_interest_bearing",
+     "kind": "unique-integer",
+     "detail": "137 distinct whole numbers in 137 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "deposits_noninterest",
+     "kind": "unique-integer",
+     "detail": "137 distinct whole numbers in 137 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "interest_expense_ytd",
+     "kind": "unique-integer",
+     "detail": "137 distinct whole numbers in 137 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "interest_expense_qtr",
+     "kind": "unique-integer",
+     "detail": "137 distinct whole numbers in 137 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "assets",
+     "kind": "unique-integer",
+     "detail": "137 distinct whole numbers in 137 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "deposits_noninterest",
+     "kind": "kink",
+     "detail": "z=7.9",
+     "onceover": "missing"
+    },
+    {
+     "column": "n_banks,interest_expense_ytd",
+     "kind": "kink",
+     "detail": "z=-10.7",
+     "onceover": "missing"
+    },
+    {
+     "column": "n_banks,interest_expense_qtr",
+     "kind": "kink",
+     "detail": "z=-10.5",
+     "onceover": "missing"
+    },
+    {
+     "column": "deposits_domestic,deposits_noninterest",
+     "kind": "kink",
+     "detail": "z=13.6",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 68
+  },
+  "bank_funding_annual": {
+   "response": "dep",
+   "rows": 34,
+   "mboostrs_findings": [
+    {
+     "column": "year",
+     "kind": "unique-integer",
+     "detail": "34 distinct whole numbers in 34 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "depi",
+     "kind": "unique-integer",
+     "detail": "34 distinct whole numbers in 34 rows",
+     "onceover": "profile"
+    },
+    {
+     "column": "depni",
+     "kind": "unique-integer",
+     "detail": "34 distinct whole numbers in 34 rows",
+     "onceover": "profile"
+    },
+    {
+     "column": "edep",
+     "kind": "unique-integer",
+     "detail": "34 distinct whole numbers in 34 rows",
+     "onceover": "profile"
+    },
+    {
+     "column": "edepdom",
+     "kind": "unique-integer",
+     "detail": "34 distinct whole numbers in 34 rows",
+     "onceover": "profile"
+    },
+    {
+     "column": "eintexp",
+     "kind": "unique-integer",
+     "detail": "34 distinct whole numbers in 34 rows",
+     "onceover": "profile"
+    }
+   ],
+   "onceover_findings": 26
+  },
+  "bodyfat": {
+   "response": "DEXfat",
+   "rows": 71,
+   "mboostrs_findings": [],
+   "onceover_findings": 24
+  },
+  "deposit_market": {
+   "response": "deposits",
+   "rows": 208,
+   "mboostrs_findings": [
+    {
+     "column": "fedfunds",
+     "kind": "missing",
+     "detail": "1 of 208 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "tbill3m",
+     "kind": "missing",
+     "detail": "1 of 208 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "natl_savings",
+     "kind": "missing",
+     "detail": "143 of 208 rows missing (69%)",
+     "onceover": "finding"
+    },
+    {
+     "column": "natl_checking",
+     "kind": "missing",
+     "detail": "143 of 208 rows missing (69%)",
+     "onceover": "finding"
+    },
+    {
+     "column": "natl_cd12m",
+     "kind": "missing",
+     "detail": "143 of 208 rows missing (69%)",
+     "onceover": "finding"
+    },
+    {
+     "column": "deposits",
+     "kind": "missing",
+     "detail": "1 of 208 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "personal_income",
+     "kind": "missing",
+     "detail": "2 of 208 rows missing (1%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "cpi",
+     "kind": "missing",
+     "detail": "2 of 208 rows missing (1%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "date",
+     "kind": "identifier",
+     "detail": "208 distinct labels in 208 rows",
+     "onceover": "finding"
+    }
+   ],
+   "onceover_findings": 96
+  },
+  "dutchboys": {
+   "response": "bmi",
+   "rows": 7294,
+   "mboostrs_findings": [
+    {
+     "column": "age",
+     "kind": "kink",
+     "detail": "z=11.1",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 7
+  },
+  "fdic_bank_yearend": {
+   "response": "DEP",
+   "rows": 44828,
+   "mboostrs_findings": [
+    {
+     "column": "ASSET",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 34.8, range 200 to 3.75266e+09",
+     "onceover": "missing"
+    },
+    {
+     "column": "DEPI",
+     "kind": "missing",
+     "detail": "153 of 44828 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "DEPI",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 32.7, range 0 to 2.07241e+09",
+     "onceover": "finding"
+    },
+    {
+     "column": "DEPNI",
+     "kind": "missing",
+     "detail": "153 of 44828 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "DEPNI",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 38.4, range 0 to 8.92904e+08",
+     "onceover": "finding"
+    },
+    {
+     "column": "EDEP",
+     "kind": "missing",
+     "detail": "153 of 44828 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "EINTEXP",
+     "kind": "missing",
+     "detail": "153 of 44828 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "LNLSNET",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 30.8, range 0 to 1.47195e+09",
+     "onceover": "finding"
+    },
+    {
+     "column": "BRO",
+     "kind": "missing",
+     "detail": "153 of 44828 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "BRO",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 27.3, range 0 to 1.34303e+08",
+     "onceover": "finding"
+    },
+    {
+     "column": "OFFDOM",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 27.1, range 0 to 6000",
+     "onceover": "finding"
+    },
+    {
+     "column": "DEPI,OFFDOM",
+     "kind": "kink",
+     "detail": "z=-36.9",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 98
+  },
+  "hip_county": {
+   "response": "le_raceadj_q1_M",
+   "rows": 935,
+   "mboostrs_findings": [
+    {
+     "column": "cty_pop2000",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 9.4, range 25016 to 5.37674e+06",
+     "onceover": "missing"
+    },
+    {
+     "column": "sd_le_raceadj_q4_M",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 3.9, range 0.12866 to 10.869",
+     "onceover": "missing"
+    },
+    {
+     "column": "count_q1_M",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 9.5, range 7114 to 2.79289e+06",
+     "onceover": "missing"
+    },
+    {
+     "column": "count_q1_F",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 9.5, range 7786 to 2.95931e+06",
+     "onceover": "missing"
+    },
+    {
+     "column": "count_q4_M",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 6.6, range 495 to 2.75778e+06",
+     "onceover": "missing"
+    },
+    {
+     "column": "count_q4_F",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 6.6, range 562 to 2.91799e+06",
+     "onceover": "missing"
+    },
+    {
+     "column": "cs_frac_hisp",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 4.2, range 0.289286 to 97.539",
+     "onceover": "missing"
+    },
+    {
+     "column": "cs_born_foreign",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 3.7, range 0.163373 to 37.795",
+     "onceover": "missing"
+    },
+    {
+     "column": "pop_density",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 21.1, range 1.79014 to 34916.7",
+     "onceover": "missing"
+    },
+    {
+     "column": "tax_st_diff_top20",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 2.1, range 0 to 6.15",
+     "onceover": "missing"
+    },
+    {
+     "column": "cty",
+     "kind": "unique-integer",
+     "detail": "935 distinct whole numbers in 935 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "cty_pop2000",
+     "kind": "unique-integer",
+     "detail": "932 distinct whole numbers in 935 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "count_q1_M",
+     "kind": "unique-integer",
+     "detail": "930 distinct whole numbers in 935 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "count_q1_F",
+     "kind": "unique-integer",
+     "detail": "929 distinct whole numbers in 935 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "count_q4_M",
+     "kind": "unique-integer",
+     "detail": "934 distinct whole numbers in 935 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "count_q4_F",
+     "kind": "unique-integer",
+     "detail": "926 distinct whole numbers in 935 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "le_raceadj_q1_F",
+     "kind": "response-sibling",
+     "detail": "its name is the response's name with m replaced by f, correlation +0.57 with the response",
+     "onceover": "finding"
+    },
+    {
+     "column": "le_raceadj_q4_M",
+     "kind": "response-sibling",
+     "detail": "its name is the response's name with q1 replaced by q4, correlation +0.30 with the response",
+     "onceover": "finding"
+    },
+    {
+     "column": "sd_le_raceadj_q1_M",
+     "kind": "response-sibling",
+     "detail": "its name contains the response's name with sd added, correlation +0.17 with the response",
+     "onceover": "finding"
+    },
+    {
+     "column": "sd_le_raceadj_q4_F,cs_frac_black",
+     "kind": "kink",
+     "detail": "z=-8.5",
+     "onceover": "missing"
+    },
+    {
+     "column": "cs_frac_black,pop_density",
+     "kind": "kink",
+     "detail": "z=-7.7",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 89
+  },
+  "hip_cz": {
+   "response": "le_raceadj_q1_M",
+   "rows": 595,
+   "mboostrs_findings": [
+    {
+     "column": "pop2000",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 7.7, range 25012 to 1.63934e+07",
+     "onceover": "missing"
+    },
+    {
+     "column": "count_q1_M",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 9.1, range 13022 to 1.0588e+07",
+     "onceover": "missing"
+    },
+    {
+     "column": "count_q1_F",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 8.7, range 12915 to 1.05367e+07",
+     "onceover": "missing"
+    },
+    {
+     "column": "count_q4_M",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 6.1, range 4223 to 9.6004e+06",
+     "onceover": "missing"
+    },
+    {
+     "column": "count_q4_F",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 6.1, range 4607 to 9.71498e+06",
+     "onceover": "missing"
+    },
+    {
+     "column": "cur_smoke_q1",
+     "kind": "missing",
+     "detail": "5 of 595 rows missing (1%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "bmi_obese_q1",
+     "kind": "missing",
+     "detail": "5 of 595 rows missing (1%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "exercise_any_q1",
+     "kind": "missing",
+     "detail": "5 of 595 rows missing (1%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "inc_share_1perc",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 3.3, range 0.05397 to 0.55821",
+     "onceover": "finding"
+    },
+    {
+     "column": "scap_ski90pcm",
+     "kind": "missing",
+     "detail": "7 of 595 rows missing (1%)",
+     "onceover": "finding"
+    },
+    {
+     "column": "crime_total",
+     "kind": "missing",
+     "detail": "27 of 595 rows missing (5%)",
+     "onceover": "finding"
+    },
+    {
+     "column": "unemp_rate",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 2.1, range 0.0235715 to 0.176995",
+     "onceover": "finding"
+    },
+    {
+     "column": "dropout_r",
+     "kind": "missing",
+     "detail": "103 of 595 rows missing (17%)",
+     "onceover": "finding"
+    },
+    {
+     "column": "ccd_pup_tch_ratio",
+     "kind": "missing",
+     "detail": "28 of 595 rows missing (5%)",
+     "onceover": "finding"
+    },
+    {
+     "column": "ccd_exp_tot",
+     "kind": "missing",
+     "detail": "2 of 595 rows missing (0%)",
+     "onceover": "profile"
+    },
+    {
+     "column": "cs_frac_hisp",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 3.5, range 0.42837 to 95.0124",
+     "onceover": "missing"
+    },
+    {
+     "column": "cs_born_foreign",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 3.1, range 0.338011 to 39.6842",
+     "onceover": "missing"
+    },
+    {
+     "column": "pop_density",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 11.3, range 0.510705 to 5438.47",
+     "onceover": "missing"
+    },
+    {
+     "column": "subcty_exp_pc",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 3.8, range 952.169 to 11529.1",
+     "onceover": "finding"
+    },
+    {
+     "column": "tax_st_diff_top20",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 2.2, range 0 to 7.22",
+     "onceover": "missing"
+    },
+    {
+     "column": "cz",
+     "kind": "unique-integer",
+     "detail": "595 distinct whole numbers in 595 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "czname",
+     "kind": "identifier",
+     "detail": "550 distinct labels in 595 rows",
+     "onceover": "profile"
+    },
+    {
+     "column": "pop2000",
+     "kind": "unique-integer",
+     "detail": "594 distinct whole numbers in 595 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "count_q1_M",
+     "kind": "unique-integer",
+     "detail": "592 distinct whole numbers in 595 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "count_q1_F",
+     "kind": "unique-integer",
+     "detail": "594 distinct whole numbers in 595 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "count_q4_M",
+     "kind": "unique-integer",
+     "detail": "593 distinct whole numbers in 595 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "count_q4_F",
+     "kind": "unique-integer",
+     "detail": "593 distinct whole numbers in 595 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "le_raceadj_q1_F",
+     "kind": "response-sibling",
+     "detail": "its name is the response's name with m replaced by f, correlation +0.64 with the response",
+     "onceover": "finding"
+    },
+    {
+     "column": "le_raceadj_q4_M",
+     "kind": "response-sibling",
+     "detail": "its name is the response's name with q1 replaced by q4, correlation +0.41 with the response",
+     "onceover": "finding"
+    },
+    {
+     "column": "sd_le_raceadj_q1_M",
+     "kind": "response-sibling",
+     "detail": "its name contains the response's name with sd added, correlation +0.21 with the response",
+     "onceover": "finding"
+    },
+    {
+     "column": "cs_frac_black,pop_density",
+     "kind": "kink",
+     "detail": "z=-7.5",
+     "onceover": "missing"
+    },
+    {
+     "column": "sd_le_raceadj_q1_F,cs_frac_black",
+     "kind": "kink",
+     "detail": "z=-7.7",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 93
+  },
+  "india": {
+   "response": "stunting",
+   "rows": 4000,
+   "mboostrs_findings": [
+    {
+     "column": "mcdist_lab",
+     "kind": "duplicate-encoding",
+     "detail": "records the same grouping as mcdist: 422 distinct value pairs for 422 and 417 values",
+     "onceover": "finding"
+    },
+    {
+     "column": "cage,mcdist",
+     "kind": "kink",
+     "detail": "z=10.5",
+     "onceover": "missing"
+    },
+    {
+     "column": "cage,mage",
+     "kind": "kink",
+     "detail": "z=10.2",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 12
+  },
+  "iris": {
+   "response": "Sepal.Length",
+   "rows": 150,
+   "mboostrs_findings": [
+    {
+     "column": "Petal.Length,Petal.Width",
+     "kind": "kink",
+     "detail": "z=-4.2",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 24
+  },
+  "motorcycle": {
+   "response": "accel",
+   "rows": 133,
+   "mboostrs_findings": [
+    {
+     "column": "times",
+     "kind": "kink",
+     "detail": "z=7.5",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 5
+  },
+  "munich_rent": {
+   "response": "rent",
+   "rows": 3082,
+   "mboostrs_findings": [
+    {
+     "column": "rentsqm,area",
+     "kind": "kink",
+     "detail": "z=-26.1",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 65
+  },
+  "polio": {
+   "response": "cases",
+   "rows": 168,
+   "mboostrs_findings": [
+    {
+     "column": "cases",
+     "kind": "zero-inflated",
+     "detail": "64 of 168 values are exactly zero (38%)",
+     "onceover": "profile"
+    }
+   ],
+   "onceover_findings": 8
+  },
+  "resp_inf": {
+   "response": "resp",
+   "rows": 1200,
+   "mboostrs_findings": [
+    {
+     "column": "child",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 14.3, range 121013 to 1.72511e+06",
+     "onceover": "missing"
+    },
+    {
+     "column": "resp",
+     "kind": "constant",
+     "detail": "one value (1) in 1200 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "month",
+     "kind": "duplicate-encoding",
+     "detail": "records the same grouping as round: 6 distinct value pairs for 6 and 6 values",
+     "onceover": "finding"
+    }
+   ],
+   "onceover_findings": 82
+  },
+  "usmacro": {
+   "response": "realgdp",
+   "rows": 203,
+   "mboostrs_findings": [
+    {
+     "column": "year,m1",
+     "kind": "kink",
+     "detail": "z=20.6",
+     "onceover": "missing"
+    },
+    {
+     "column": "year,quarter",
+     "kind": "kink",
+     "detail": "z=18.9",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 60
+  },
+  "wpbc": {
+   "response": "time",
+   "rows": 198,
+   "mboostrs_findings": [
+    {
+     "column": "SE_smoothness",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 3.9, range 0.002667 to 0.03113",
+     "onceover": "finding"
+    },
+    {
+     "column": "SE_compactness",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 2.1, range 0.007347 to 0.1354",
+     "onceover": "missing"
+    },
+    {
+     "column": "SE_symmetry",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 2.1, range 0.007882 to 0.06041",
+     "onceover": "missing"
+    },
+    {
+     "column": "pnodes",
+     "kind": "missing",
+     "detail": "4 of 198 rows missing (2%)",
+     "onceover": "profile"
+    }
+   ],
+   "onceover_findings": 37
+  },
+  "kinked_threshold": {
+   "response": "y",
+   "rows": 600,
+   "mboostrs_findings": [
+    {
+     "column": "x0,x2",
+     "kind": "kink",
+     "detail": "z=-9.5",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 14
+  },
+  "planted_hygiene": {
+   "response": "y",
+   "rows": 600,
+   "mboostrs_findings": [
+    {
+     "column": "const",
+     "kind": "constant",
+     "detail": "one value (3) in 600 rows",
+     "onceover": "finding"
+    },
+    {
+     "column": "empty",
+     "kind": "empty",
+     "detail": "every value is missing",
+     "onceover": "finding"
+    },
+    {
+     "column": "few",
+     "kind": "discrete-under-float",
+     "detail": "3 distinct values (0, 1, 2) in a float column",
+     "onceover": "profile"
+    },
+    {
+     "column": "halves",
+     "kind": "discrete-under-float",
+     "detail": "3 distinct values (0.5, 1.5, 2.5) in a float column",
+     "onceover": "profile"
+    },
+    {
+     "column": "skewed",
+     "kind": "right-skewed predictor",
+     "detail": "sample skewness 4.3, range 0.0186404 to 53.9153",
+     "onceover": "missing"
+    },
+    {
+     "column": "code_num",
+     "kind": "duplicate-encoding",
+     "detail": "records the same grouping as code: 3 distinct value pairs for 3 and 3 values",
+     "onceover": "finding"
+    },
+    {
+     "column": "y",
+     "kind": "right-skewed",
+     "detail": "sample skewness 2.8, minimum 0.654349",
+     "onceover": "finding"
+    }
+   ],
+   "onceover_findings": 14
+  },
+  "planted_labels": {
+   "response": "y",
+   "rows": 600,
+   "mboostrs_findings": [
+    {
+     "column": "labels",
+     "kind": "integer-labels",
+     "detail": "20 whole-number values behave as labels: the mean response varies between values 391.6 times as much as noise explains (1203.8 standard deviations above no signal), and adjacent values differ as much as arbitrary pairs (adjacency ratio 1.03)",
+     "onceover": "missing"
+    },
+    {
+     "column": "labels,x",
+     "kind": "discontinuity",
+     "detail": "z=8.2",
+     "onceover": "missing"
+    },
+    {
+     "column": "labels,x",
+     "kind": "kink",
+     "detail": "z=6.9",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 17
+  },
+  "planted_step": {
+   "response": "y",
+   "rows": 600,
+   "mboostrs_findings": [
+    {
+     "column": "x,z",
+     "kind": "discontinuity",
+     "detail": "z=30.2",
+     "onceover": "missing"
+    },
+    {
+     "column": "x",
+     "kind": "kink",
+     "detail": "z=29.3",
+     "onceover": "missing"
+    },
+    {
+     "column": "x,z",
+     "kind": "kink",
+     "detail": "z=23.4",
+     "onceover": "missing"
+    }
+   ],
+   "onceover_findings": 7
+  },
+  "planted_zero_response": {
+   "response": "y",
+   "rows": 600,
+   "mboostrs_findings": [
+    {
+     "column": "y",
+     "kind": "zero-inflated",
+     "detail": "323 of 600 values are exactly zero (54%)",
+     "onceover": "profile"
+    }
+   ],
+   "onceover_findings": 3
+  },
+  "planted_few_response": {
+   "response": "y",
+   "rows": 600,
+   "mboostrs_findings": [
+    {
+     "column": "y",
+     "kind": "few-valued",
+     "detail": "3 distinct values in a float response",
+     "onceover": "finding"
+    }
+   ],
+   "onceover_findings": 3
+  }
+ }
+}

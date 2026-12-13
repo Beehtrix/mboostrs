@@ -269,6 +269,20 @@ jobs:
           pip install ruff
           ruff check python/ tests/ tools/ benches/
 
+      - name: Type-check against the mypy baseline
+        if: ${{ !matrix.run && matrix.python-version == '3.12' }}
+        # No type checker ran in CI. The baseline records the errors mypy
+        # reported when this check was added; a new one fails here, and the
+        # list is to be worked down to empty.
+        # mypy is pinned because each release reports a different set.
+        run: |
+          pip install "mypy==2.4.1"
+          python tools/check_mypy_baseline.py
+
+      - name: Record wheel size and import time
+        if: ${{ !matrix.run }}
+        run: python tools/report_ci_numbers.py dist
+
       - name: Validate the Rust extension type stub
         if: ${{ !matrix.run }}
         # `_rust.pyi` describes the compiled module. Nothing compared the two,
