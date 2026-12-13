@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -266,7 +266,7 @@ class MultiQuantileModel:
         pinball = np.where(err >= 0.0, taus[None, :] * err, (taus[None, :] - 1.0) * err)
         if taus.size == 1:
             return float(np.mean(2.0 * pinball[:, 0]))
-        trap = getattr(np, "trapezoid", None) or np.trapz
+        trap = getattr(np, "trapezoid", None) or np.trapz  # type: ignore[attr-defined]  # numpy < 2
         return float(np.mean(2.0 * trap(pinball, taus, axis=1)))
 
     def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:
@@ -336,7 +336,7 @@ class MultiQuantileModel:
         return "\n".join(lines)
 
 
-def quantile_boost(
+def quantile_boost(  # noqa: C901
     formula: str,
     data: Any,
     quantiles: Any = (0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95),
@@ -473,7 +473,7 @@ def quantile_boost(
     if _by_recipes:
         _interactions = list(_interactions) + _by_recipes
 
-    y = np.ascontiguousarray(_extract_column(data, response_name), dtype=np.float64)
+    y = np.ascontiguousarray(_extract_column(data, cast(str, response_name)), dtype=np.float64)
     n = int(len(y))
 
     _bin_decisions: list[dict] = []
@@ -528,7 +528,7 @@ def quantile_boost(
     learner_names = [_switch_labels.get(pos, name) for pos, name in enumerate(learner_names)]
     learner_types = [_engine_kind_for_spec(learner) for learner in learners]
 
-    learner_layout = LearnerLayout.from_mapping(range(len(learners)))
+    learner_layout = LearnerLayout.from_mapping(tuple(range(len(learners))))
     rust_idx_to_formula_idx = list(learner_layout.rust_idx_to_formula_idx)
     formula_idx_to_rust_idx = dict(learner_layout.formula_idx_to_rust_idx)
 

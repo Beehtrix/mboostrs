@@ -61,7 +61,7 @@ def refitted_cv_path(model, folds_matrix, judge_mask, weights, cache=None):
 
     end = int(model.mstop)
 
-    def fold_eta(fitted, held_data, evaluation, positions, options):
+    def fold_eta(fitted, held_data, evaluation, positions, options):  # noqa: ARG001
         """The linear predictor of one fold at the given path positions."""
         positions = list(positions)
         if options:

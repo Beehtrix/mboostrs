@@ -941,6 +941,7 @@ pub fn try_fit_without_report<F: Family + ?Sized>(
 }
 
 #[cfg(test)]
+#[allow(clippy::too_many_arguments)]
 fn try_fit_with_engine_policy<F: Family + ?Sized>(
     learners: &mut [PreparedLearner],
     y: ArrayView1<f64>,

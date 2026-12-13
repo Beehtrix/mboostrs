@@ -552,6 +552,7 @@ fn validate_cvrisk_inputs<F: Family + ?Sized>(
 
 /// Cross-validated risk: one fit per column of `folds` (that fold's in-bag
 /// weights), scored on the rows it leaves out, at every iteration up to `mstop`.
+#[allow(clippy::too_many_arguments)]
 pub fn cvrisk(
     preparer: &dyn LearnerPreparer,
     y: ArrayView1<f64>,
@@ -1239,6 +1240,7 @@ impl<F: Family + Clone> FoldRun<F> {
 
 /// Score a fitted in-bag [`BoostingPath`](crate::path::BoostingPath) on held-out observations across
 /// iterations `0..=mstop`, returning normalized OOB risk at every step.
+#[allow(clippy::too_many_arguments)]
 pub fn score_fold_oob_path<F: Family + Clone>(
     learners: Vec<PreparedLearner>,
     fit_family: F,
@@ -1323,6 +1325,7 @@ pub fn score_fold_oob_path<F: Family + Clone>(
 /// `fit()` and `risk()` calls are statically dispatched and inlined.
 /// The PyO3 layer dispatches via `with_concrete_family!`; the original
 /// `cvrisk` remains for the dyn-Family test helper.
+#[allow(clippy::too_many_arguments)]
 pub fn cvrisk_with<F: Family + Clone>(
     preparer: &dyn LearnerPreparer,
     y: ArrayView1<f64>,

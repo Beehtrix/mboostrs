@@ -211,7 +211,7 @@ class SpecificationCurve:
         """
         return output_frame([dict(row) for row in self.records], self.output)
 
-    def to_dict(self, *, include_arrays=False):
+    def to_dict(self, *, include_arrays=False):  # noqa: ARG002
         """The whole result as plain Python types, for JSON.
 
         ``include_arrays`` is accepted for the package's export convention. A
@@ -354,7 +354,7 @@ def specification_curve(source, data, response, *, budget=None, seed=0, output="
 # ---------------------------------------------------------------------------
 
 
-def _read_source(source, data, response, seed):
+def _read_source(source, data, response, seed):  # noqa: ARG001
     from mboostrs.discover import DiscoveryResult
 
     if isinstance(source, DiscoveryResult):
@@ -363,7 +363,7 @@ def _read_source(source, data, response, seed):
 
 
 
-def _read_discover(result, data, response):
+def _read_discover(result, data, response):  # noqa: ARG001
     from mboostrs._dispatch import is_gamboost
     from mboostrs.discover import NU
     from mboostrs.families import Gaussian

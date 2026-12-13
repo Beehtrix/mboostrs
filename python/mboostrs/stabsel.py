@@ -12,73 +12,28 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 import numpy as np
 
 from mboostrs._control import as_control, step_kwargs
 from mboostrs._output import export_result
 from mboostrs._results import MappingResultMixin, provenance_from_model
+from mboostrs._rust import cvrisk_selected_gamboost_specs as _cvrisk_selected_gamboost_specs
+from mboostrs._rust import cvrisk_selected_glmboost as _cvrisk_selected_glmboost
+from mboostrs._rust import stabsel_d_rc as _rust_d_rc
+from mboostrs._rust import stabsel_max_q as _rust_max_q
+from mboostrs._rust import stabsel_min_d as _rust_min_d
+from mboostrs._rust import stabsel_params as _rust_stabsel_parameters
+from mboostrs._rust import stabsel_um_const as _rust_um_const
 from mboostrs._validate import check_fit_budget
 from mboostrs.cvrisk import _as_fold_matrix
 
-try:
-    from mboostrs._rust import (
-        cvrisk_selected_gamboost_specs as _cvrisk_selected_gamboost_specs,
-    )
-    from mboostrs._rust import cvrisk_selected_glmboost as _cvrisk_selected_glmboost
-    _HAS_SELECTED_ENGINE = True
-except ImportError:
-    _HAS_SELECTED_ENGINE = False
-    _cvrisk_selected_gamboost_specs = None
-
-try:
-    from mboostrs._rust import (
-        stabsel_d_rc as _rust_d_rc,
-    )
-    from mboostrs._rust import (
-        stabsel_max_q as _rust_max_q,
-    )
-    from mboostrs._rust import (
-        stabsel_min_d as _rust_min_d,
-    )
-    from mboostrs._rust import (
-        stabsel_params as _rust_stabsel_parameters,
-    )
-    from mboostrs._rust import (
-        stabsel_um_const as _rust_um_const,
-    )
-    _HAS_RUST_STABSEL = True
-except ImportError:
-    _HAS_RUST_STABSEL = False
-
-if TYPE_CHECKING:
-    pass
-
-
-def _require_rust_stabsel() -> None:
-    """The stabsel parameter math lives in the Rust core (mboostrs._rust).
-
-    These functions used to carry pure-Python/scipy fallbacks, but the Rust
-    implementations are the single source of truth (verified bit-exact to R's
-    stabs package). The compiled extension is part of the package, so it is
-    always present in a real install; if it somehow is not, fail clearly rather
-    than silently diverge (and avoid pulling in scipy, which is not a dependency).
-    """
-    if not _HAS_RUST_STABSEL:
-        raise RuntimeError(
-            "stability-selection parameter functions require the compiled "
-            "mboostrs Rust engine (mboostrs._rust), which is unavailable."
-        )
-
 
 def _maxQ(p: int, B: int) -> int:
-    _require_rust_stabsel()
     return int(_rust_max_q(p, B))
 
 
 def _um_const(cutoff: float, B: int, theta: float) -> float:
-    _require_rust_stabsel()
     return _rust_um_const(cutoff, B, theta)
 
 
@@ -89,20 +44,18 @@ def _D_rc(theta: float, which: int, B: int, r: float) -> float:
     {0,...,B} with E[V] = theta * B. ``r`` is the r-concavity order
     (negative, e.g. -0.5 or -0.25).
     """
-    _require_rust_stabsel()
     return _rust_d_rc(theta, which, B, r)
 
 
 def _minD(q: int, p: int, cutoff: float, B: int) -> float:
     """R's stabs::minD r-concave PFER bound (Rust core)."""
-    _require_rust_stabsel()
     return _rust_min_d(q, p, cutoff, B)
 
 
 def _stabsel_parameters(p, cutoff=None, q=None, PFER=None, B=50,
                         assumption="unimodal", sampling_type="SS",
-                        verbose=False):
-    if _HAS_RUST_STABSEL and cutoff is not None and q is not None:
+                        verbose=False):  # noqa: ARG001
+    if cutoff is not None and q is not None:
         res = _rust_stabsel_parameters(p=p, cutoff=cutoff, q=q, b=B,
                                        assumption=assumption,
                                        sampling_type=sampling_type)
@@ -112,7 +65,7 @@ def _stabsel_parameters(p, cutoff=None, q=None, PFER=None, B=50,
                 "p": p, "B": B,
                 "sampling_type": sampling_type,
                 "assumption": res["assumption"]}
-    if _HAS_RUST_STABSEL and cutoff is not None and PFER is not None:
+    if cutoff is not None and PFER is not None:
         res = _rust_stabsel_parameters(p=p, cutoff=cutoff, pfer=PFER, b=B,
                                        assumption=assumption,
                                        sampling_type=sampling_type)
@@ -122,7 +75,7 @@ def _stabsel_parameters(p, cutoff=None, q=None, PFER=None, B=50,
                 "p": p, "B": B,
                 "sampling_type": sampling_type,
                 "assumption": res["assumption"]}
-    if _HAS_RUST_STABSEL and q is not None and PFER is not None:
+    if q is not None and PFER is not None:
         res = _rust_stabsel_parameters(p=p, q=q, pfer=PFER, b=B,
                                        assumption=assumption,
                                        sampling_type=sampling_type)
@@ -168,7 +121,6 @@ def _stabsel_parameters(p, cutoff=None, q=None, PFER=None, B=50,
     # Every supported (cutoff, q, PFER) pair is computed by the Rust core in the
     # fast-paths above, and invalid argument counts/ranges were rejected by the
     # validation above. Reaching here means the compiled engine is unavailable.
-    _require_rust_stabsel()
     raise AssertionError("unreachable: stabsel_parameters fast-paths exhausted")
 
 
@@ -714,9 +666,9 @@ def _selected_paths(model, folds, n_fits, is_glmboost, n_jobs, q_val, m):
     m_try = min(m, max(int(np.ceil(1.5 * full_data_iters)), 32))
     while pending:
         fold_block = folds[:, pending]
-        if is_glmboost and _HAS_SELECTED_ENGINE:
+        if is_glmboost:
             block = _run_glmboost_selected(model, fold_block, m_try)
-        elif _HAS_SELECTED_ENGINE and any(
+        elif any(
             getattr(spec, "bins", None) is not None
             for spec in getattr(model, "_learners_spec", [])
         ):

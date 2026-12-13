@@ -142,7 +142,7 @@ def _as_rows(table) -> list:
 
 
 def _level_of(model, index: int) -> tuple[str, float]:
-    family = getattr(model, "_family", None)
+    family: Any = getattr(model, "_family", None)
     name = type(family).__name__
     if name == "Quantile":
         return "quantile", float(family.tau)

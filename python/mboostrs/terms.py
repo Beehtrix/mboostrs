@@ -1133,7 +1133,7 @@ def _quantile_cuts(values, cells):
     return np.unique(cuts)
 
 
-def screen_discontinuities(data, target, *, response=None, columns=None,
+def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa: C901
                            cells=20, directions=16, seed=0, pairs=None,
                            top_k=25, all_pairs_max_p=20,
                            fallback_top_columns=10, min_side=10,

@@ -9,15 +9,8 @@ import numpy as np
 
 from mboostrs._output import export_result, json_safe
 from mboostrs._results import MappingResultMixin
+from mboostrs._rust import cv_weights as _cv_weights
 from mboostrs._validate import check_int_at_least, check_unit_interval
-
-try:
-    from mboostrs._rust import cv_weights as _cv_weights
-    _HAS_RUST_ENGINE = True
-except ImportError:
-    _HAS_RUST_ENGINE = False
-    _cv_weights = None
-
 
 #: Share of a grid's end that counts as the boundary. An optimum within this
 #: band of the end has not been seen to turn: the risk was still falling, or
@@ -950,8 +943,6 @@ def cv_weights(n, type="bootstrap", B=25, prob=0.5, seed=42, weights=None):
     np.ndarray
         (n, B) matrix of fold membership weights.
     """
-    if not _HAS_RUST_ENGINE:
-        raise RuntimeError("Rust engine not available")
     w = np.asarray(weights, dtype=np.float64) if weights is not None else None
     return np.asarray(_cv_weights(n, type, B, prob, seed, w), dtype=np.float64)
 

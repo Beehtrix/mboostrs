@@ -357,6 +357,7 @@ pub fn try_predict_glmboost(
 /// semantics): each row's linear predictor starts at its own known
 /// contribution rather than at `offset`. `offset_vec` wins over `offset`
 /// when both are supplied, and must have one entry per row.
+#[allow(clippy::too_many_arguments)]
 pub fn try_predict_glmboost_with_offset_vec(
     offset: f64,
     offset_vec: Option<&[f64]>,
@@ -404,6 +405,7 @@ pub fn try_predict_glmboost_with_offset_vec(
     since = "0.1.3",
     note = "use try_coef_glmboost (returns MboostrsError instead of panicking); removed in 0.2.0"
 )]
+#[allow(clippy::too_many_arguments)]
 pub fn coef_glmboost(
     selected: &[usize],
     coefs_flat: &[f64],
@@ -430,6 +432,7 @@ pub fn coef_glmboost(
 /// Unchecked aggregation body behind [`try_coef_glmboost`]; the fallible form
 /// validates `selected`/`coefs_flat` length agreement and `which` bounds
 /// before this runs.
+#[allow(clippy::too_many_arguments)]
 fn coef_glmboost_unchecked(
     selected: &[usize],
     coefs_flat: &[f64],
@@ -611,6 +614,7 @@ fn coef_gamboost_unchecked(
     since = "0.1.3",
     note = "use try_predict_glmboost (returns MboostrsError instead of panicking); removed in 0.2.0"
 )]
+#[allow(clippy::too_many_arguments)]
 pub fn predict_glmboost(
     offset: f64,
     selected: &[usize],
@@ -638,6 +642,7 @@ pub fn predict_glmboost(
 
 /// Unchecked prediction body behind [`try_predict_glmboost`]; the fallible
 /// form validates path-array agreement and the design shape before this runs.
+#[allow(clippy::too_many_arguments)]
 fn predict_glmboost_unchecked(
     offset: f64,
     offset_vec: Option<&[f64]>,
@@ -690,6 +695,7 @@ fn predict_glmboost_unchecked(
 /// Returns `Err(MboostrsError::Shape)` when the path arrays disagree
 /// (`selected` has more steps than `coefs_flat` values) or the design does
 /// not hold `n * p` values. Removal: 0.2.0.
+#[allow(clippy::too_many_arguments)]
 pub fn try_predict_glmboost_path(
     offset: f64,
     selected: &[usize],
@@ -718,6 +724,7 @@ pub fn try_predict_glmboost_path(
 /// `try_predict_glmboost_path` with a per-observation offset: every snapshot
 /// of the running linear predictor starts each row at its own known
 /// contribution. See [`try_predict_glmboost_with_offset_vec`].
+#[allow(clippy::too_many_arguments)]
 pub fn try_predict_glmboost_path_with_offset_vec(
     offset: f64,
     offset_vec: Option<&[f64]>,
@@ -779,6 +786,7 @@ pub fn try_predict_glmboost_path_with_offset_vec(
     since = "0.1.3",
     note = "use try_predict_glmboost_path (returns MboostrsError instead of panicking); removed in 0.2.0"
 )]
+#[allow(clippy::too_many_arguments)]
 pub fn predict_glmboost_path(
     offset: f64,
     selected: &[usize],
@@ -805,6 +813,7 @@ pub fn predict_glmboost_path(
 }
 
 /// Unchecked path-prediction body behind [`try_predict_glmboost_path`].
+#[allow(clippy::too_many_arguments)]
 fn predict_glmboost_path_unchecked(
     offset: f64,
     offset_vec: Option<&[f64]>,

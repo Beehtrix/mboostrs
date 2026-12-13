@@ -33,8 +33,10 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from mboostrs._output import export_result
 from mboostrs._validate import check_int_at_least
@@ -52,7 +54,7 @@ __all__ = [
 ]
 
 
-def _base_weights(n: int, weights) -> np.ndarray:
+def _base_weights(n: int, weights: npt.ArrayLike | None) -> np.ndarray:
     if weights is None:
         return np.ones(n, dtype=np.float64)
     arr = np.asarray(weights, dtype=np.float64)
@@ -61,7 +63,8 @@ def _base_weights(n: int, weights) -> np.ndarray:
             f"weights has shape {arr.shape}, expected ({n},) to match the sample"
         )
     # The public weight contract: finite, non-negative, and not all zero.
-    return normalize_weights(arr, n, policy="raw").given
+    given: np.ndarray = normalize_weights(arr, n, policy="raw").given
+    return given
 
 
 def _check_B(B: int, upper: int, what: str) -> int:
@@ -184,7 +187,7 @@ class FoldScheme:
     #: trained on nor judged.
     embargo: float | np.timedelta64 | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Validate the scheme and freeze its arrays.
 
         Checked here rather than when a fold loop first reads the scheme, so a
@@ -193,7 +196,7 @@ class FoldScheme:
         comparisons, and an in-place edit after construction would change
         what an earlier fingerprint describes.
         """
-        def frozen(name, value, dtype):
+        def frozen(name: str, value: npt.ArrayLike, dtype: npt.DTypeLike) -> np.ndarray:
             array = np.array(value, dtype=dtype, copy=True)
             array.setflags(write=False)
             object.__setattr__(self, name, array)
@@ -256,7 +259,7 @@ class FoldScheme:
                 f"FoldScheme repeats={self.repeats} must be a positive divisor of "
                 f"its {folds} folds")
 
-    def __array__(self, dtype=None, copy=None):
+    def __array__(self, dtype: npt.DTypeLike | None = None, copy: bool | None = None) -> np.ndarray:
         values = self.weights
         if dtype is not None:
             values = values.astype(dtype, copy=False)
@@ -278,7 +281,7 @@ class FoldScheme:
                 f"{self.scheme}, ordered={self.ordered})"
                 + (f", seed={self.seed}" if self.seed is not None else ""))
 
-    def to_dict(self, *, include_arrays=False):
+    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]:
         """A JSON-safe record with the weight evidence only on request.
 
         Parameters
@@ -325,7 +328,7 @@ class FoldScheme:
         """
         return self.held_out.sum(axis=0)
 
-    def take(self, rows):
+    def take(self, rows: npt.ArrayLike) -> FoldScheme:
         """The same scheme restricted to `rows` (positions or boolean mask).
 
         A model fitted with ``na_action='omit'`` estimates on the complete
@@ -356,7 +359,7 @@ class FoldScheme:
             rows = np.flatnonzero(rows)
         rows = np.asarray(rows, dtype=int)
 
-        def _subset(array):
+        def _subset(array: np.ndarray | None) -> np.ndarray | None:
             return None if array is None else np.ascontiguousarray(array[rows])
 
         return FoldScheme(
@@ -376,7 +379,8 @@ class FoldScheme:
             embargo=self.embargo,
         )
 
-    def check_leakage(self, groups=None, *, raise_on_leak: bool = True) -> dict:
+    def check_leakage(self, groups: npt.ArrayLike | None = None, *,
+                      raise_on_leak: bool = True) -> dict[str, Any]:
         """Report rows that a fold both trains on and is judged by.
 
         With no argument this checks the grouping the scheme was built around
@@ -409,7 +413,7 @@ class FoldScheme:
             If ``groups`` does not have one entry per row, or if a leak is
             found and ``raise_on_leak`` is true.
         """
-        report: dict = {"scheme": self.scheme, "leaks": []}
+        report: dict[str, Any] = {"scheme": self.scheme, "leaks": []}
         grouping = groups if groups is not None else self.groups
         if grouping is not None:
             grouping = np.asarray(grouping)
@@ -516,7 +520,7 @@ class FoldScheme:
             lines.append(f"  {self._note}")
         return "\n".join(lines)
 
-    def to_frame(self, output="auto"):
+    def to_frame(self, output: str = "auto") -> Any:
         """One row per (row, fold): whether the row is in-bag and its weight.
 
         Parameters
@@ -546,7 +550,8 @@ class FoldScheme:
                             columns=("row", "fold", "weight", "held_out"))
 
 
-def _scheme_from_assignment(assignment, base, scheme, **extra) -> FoldScheme:
+def _scheme_from_assignment(assignment: npt.ArrayLike, base: np.ndarray, scheme: str,
+                            **extra: Any) -> FoldScheme:
     """Build a scheme where each row is held out in exactly one fold."""
     assignment = np.asarray(assignment, dtype=np.intp)
     n = assignment.shape[0]
@@ -560,7 +565,8 @@ def _scheme_from_assignment(assignment, base, scheme, **extra) -> FoldScheme:
                       base_weights=base.copy(), **extra)
 
 
-def stratified_folds(y, B=10, *, seed=42, weights=None) -> FoldScheme:
+def stratified_folds(y: npt.ArrayLike, B: int = 10, *, seed: int = 42,
+                     weights: npt.ArrayLike | None = None) -> FoldScheme:
     """K-fold splits that preserve the class proportions of ``y``.
 
     A plain 10-fold split of 200 rows carrying 12 positives leaves folds with
@@ -610,12 +616,13 @@ def stratified_folds(y, B=10, *, seed=42, weights=None) -> FoldScheme:
 
 
 
-def _scalar(value):
+def _scalar(value: Any) -> Any:
     """A NumPy scalar as its Python value; a Python object (a `str` label from
     an object array) as it is."""
     return value.item() if hasattr(value, "item") else value
 
-def grouped_folds(groups, B=10, *, seed=42, weights=None, repeats=1) -> FoldScheme:
+def grouped_folds(groups: npt.ArrayLike, B: int = 10, *, seed: int = 42,
+                  weights: npt.ArrayLike | None = None, repeats: int = 1) -> FoldScheme:
     """K-fold splits that keep each group entirely on one side.
 
     For repeated measurements, clustered sampling, or any design where rows
@@ -666,7 +673,7 @@ def grouped_folds(groups, B=10, *, seed=42, weights=None, repeats=1) -> FoldSche
         order = order[np.argsort(-eff_sizes[order], kind="stable")]
 
         load = np.zeros(B, dtype=np.int64)
-        fold_of_group: dict = {}
+        fold_of_group: dict[Any, int] = {}
         for index in order:
             target = int(np.argmin(load))
             fold_of_group[_scalar(labels[index])] = target
@@ -688,7 +695,7 @@ def grouped_folds(groups, B=10, *, seed=42, weights=None, repeats=1) -> FoldSche
     )
 
 
-def blocked_folds(n, B=5, *, weights=None) -> FoldScheme:
+def blocked_folds(n: int, B: int = 5, *, weights: npt.ArrayLike | None = None) -> FoldScheme:
     """Split rows into contiguous held-out blocks.
 
     For data with local dependence -- a time series, a spatial transect --
@@ -715,7 +722,7 @@ def blocked_folds(n, B=5, *, weights=None) -> FoldScheme:
     )
 
 
-def loo_folds(n, *, weights=None) -> FoldScheme:
+def loo_folds(n: int, *, weights: npt.ArrayLike | None = None) -> FoldScheme:
     """Leave-one-out: fold ``i`` holds out row ``i`` alone (``n`` folds).
 
     mboost's ``cv(type = "kfold", B = n)``. Every row is judged by a fit to
@@ -743,7 +750,8 @@ def loo_folds(n, *, weights=None) -> FoldScheme:
     return _scheme_from_assignment(assignment, base, f"leave-one-out ({in_sample.size} folds)")
 
 
-def _check_embargo(embargo, times):
+def _check_embargo(embargo: float | np.timedelta64 | None,
+                   times: np.ndarray | None) -> float | np.timedelta64 | None:
     """The embargo in the units of `times`, or None when there is none."""
     if embargo is None:
         return None
@@ -757,10 +765,9 @@ def _check_embargo(embargo, times):
             raise ValueError(
                 "embargo for datetime timestamps must be a numpy timedelta64, "
                 "such as np.timedelta64(7, 'D')")
-        value = embargo
-        if value < np.timedelta64(0, "s"):
+        if embargo < np.timedelta64(0, "s"):
             raise ValueError("embargo must be non-negative")
-        return value
+        return embargo
     if isinstance(embargo, np.timedelta64):
         raise ValueError("embargo for numeric timestamps must be a number in the same units as time")
     value = float(embargo)
@@ -769,8 +776,10 @@ def _check_embargo(embargo, times):
     return value
 
 
-def rolling_folds(n, B=5, *, horizon=None, initial=None, expanding=True,
-                  weights=None, time=None, embargo=None) -> FoldScheme:
+def rolling_folds(n: int, B: int = 5, *, horizon: int | None = None, initial: int | None = None,
+                  expanding: bool = True, weights: npt.ArrayLike | None = None,
+                  time: npt.ArrayLike | None = None,
+                  embargo: float | np.timedelta64 | None = None) -> FoldScheme:
     """Rolling-origin splits: train on the past, judge on what comes next.
 
     Fold ``b`` trains on rows up to an origin and is judged on the ``horizon``
@@ -848,6 +857,7 @@ def rolling_folds(n, B=5, *, horizon=None, initial=None, expanding=True,
     held_sorted &= (base_sorted > 0)[:, None]
     fold_sorted[held_sorted] = 0.0
     if gap is not None:
+        assert times is not None  # `_check_embargo` refuses an embargo without times
         times_sorted = times[order]
         for b in range(B):
             judged = held_sorted[:, b]
@@ -878,7 +888,8 @@ def rolling_folds(n, B=5, *, horizon=None, initial=None, expanding=True,
     )
 
 
-def known_group_folds(groups, B=10, *, seed=42, weights=None) -> FoldScheme:
+def known_group_folds(groups: npt.ArrayLike, B: int = 10, *, seed: int = 42,
+                      weights: npt.ArrayLike | None = None) -> FoldScheme:
     """K-fold splits in which every held-out row has a group-mate in training.
 
     The complement of :func:`grouped_folds`. Rows are dealt to folds one group
@@ -926,8 +937,8 @@ def known_group_folds(groups, B=10, *, seed=42, weights=None) -> FoldScheme:
     )
 
 
-def repeated_kfold_folds(n, k=10, repeats=5, *, seed=42,
-                         weights=None) -> FoldScheme:
+def repeated_kfold_folds(n: int, k: int = 10, repeats: int = 5, *, seed: int = 42,
+                         weights: npt.ArrayLike | None = None) -> FoldScheme:
     """``repeats`` independent k-fold partitions, side by side.
 
     One k-fold split has a variance of its own: the risk it reports depends on
@@ -963,7 +974,8 @@ def repeated_kfold_folds(n, k=10, repeats=5, *, seed=42,
     )
 
 
-def warn_if_leaky(folds, groups, *, scheme_name="the supplied folds") -> None:
+def warn_if_leaky(folds: Any, groups: npt.ArrayLike, *,
+                  scheme_name: str = "the supplied folds") -> None:
     """Warn when a fold matrix splits ``groups`` across the two sides.
 
     For a plain matrix, which carries no record of what it respects.

@@ -250,6 +250,7 @@ pub fn select_score_path(scores: ArrayView2<f64>) -> Result<(Vec<f64>, usize), M
 /// Small spline designs are cached after applying their fitted replay recipe;
 /// other learners replay only the newly selected increment. Cached designs
 /// are capped at eight million cells across the path.
+#[allow(clippy::too_many_arguments)]
 pub fn response_prediction_path(
     bases: &[crate::BasisInfo],
     selected: &[usize],
@@ -396,6 +397,7 @@ fn univariate_basis(basis: &crate::BasisInfo) -> bool {
 /// Returns one linear predictor per grid position, each of length `n`. The
 /// caller applies the extrapolation policy to the grid values and to the base
 /// rows before the call.
+#[allow(clippy::too_many_arguments)]
 pub fn predict_over_grid(
     bases: &[crate::BasisInfo],
     selected: &[usize],

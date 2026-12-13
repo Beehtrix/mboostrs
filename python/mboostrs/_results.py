@@ -84,7 +84,7 @@ class Provenance:
 
             object.__setattr__(self, "version", __version__)
 
-    def to_dict(self, *, include_arrays: bool = False) -> dict:
+    def to_dict(self, *, include_arrays: bool = False) -> dict:  # noqa: ARG002
         """A JSON-safe record of every field. ``include_arrays`` is accepted
         for the uniform export signature; provenance holds no arrays."""
         from mboostrs._output import json_safe

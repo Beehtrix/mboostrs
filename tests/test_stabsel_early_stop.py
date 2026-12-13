@@ -25,7 +25,7 @@ stabsel_module = importlib.import_module("mboostrs.stabsel")
 def full_path_stabsel(monkeypatch):
     """`mb.stabsel` with every fold fitted to the model's full mstop."""
     def _full_paths(model, folds, n_fits, is_glmboost, n_jobs, q_val, m):
-        if is_glmboost and stabsel_module._HAS_SELECTED_ENGINE:
+        if is_glmboost:
             return stabsel_module._run_glmboost_selected(model, folds, None)
         return stabsel_module._run_refit_selected(model, folds, is_glmboost,
                                                   n_jobs, None)

@@ -32,8 +32,9 @@ column (matching ``glmboost``), so prediction reuses ``predict_glmboost``.
 from __future__ import annotations
 
 import sys
+import types
 import warnings
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from math import lgamma
 
@@ -49,12 +50,25 @@ from mboostrs._boost_data import (
     _tensor_margin_rows,
 )
 from mboostrs._comparison_identity import fit_identity, record_data_identity
+from mboostrs._control import boost_control, step_kwargs
 from mboostrs._errors import MboostrsKeyError
 from mboostrs._model_api import capture_fit_warnings
 from mboostrs._names import partition_tilde, quote_name
 from mboostrs._output import export_result
 from mboostrs._reference_settings import note as _note_setting
 from mboostrs._results import MappingResultMixin, Provenance
+from mboostrs._rust import cvrisk_gamboostlss_mixed as _cvrisk_gamboostlss_mixed
+from mboostrs._rust import cvrisk_glmboostlss as _cvrisk_glmboostlss
+from mboostrs._rust import fit_gamboostlss_mixed as _fit_gamboostlss_mixed
+from mboostrs._rust import fit_glmboostlss as _fit_glmboostlss
+from mboostrs._rust import fit_glmboostlss_noncyclic as _fit_glmboostlss_noncyclic
+from mboostrs._rust import predict_glmboost as _predict_glmboost
+from mboostrs._rust import prepare_gamboostlss_stores as _prepare_gamboostlss_stores
+from mboostrs._rust import search_gamboostlss_grid as _search_gamboostlss_grid
+from mboostrs._rust import (
+    stabsel_selected_gamboostlss_mixed as _stabsel_selected_gamboostlss_mixed,
+)
+from mboostrs._rust import stabsel_selected_glmboostlss as _stabsel_selected_glmboostlss
 from mboostrs._validate import (
     _model_extrapolation,
     _model_unseen_levels,
@@ -98,43 +112,6 @@ from mboostrs.transforms import (
     lower_categorical_bols,
     response_inverse,
 )
-
-try:
-    from mboostrs._control import boost_control, step_kwargs
-    from mboostrs._rust import cvrisk_gamboostlss as _cvrisk_gamboostlss
-    from mboostrs._rust import cvrisk_gamboostlss_mixed as _cvrisk_gamboostlss_mixed
-    from mboostrs._rust import cvrisk_glmboostlss as _cvrisk_glmboostlss
-    from mboostrs._rust import fit_gamboostlss as _fit_gamboostlss
-    from mboostrs._rust import fit_gamboostlss_mixed as _fit_gamboostlss_mixed
-    from mboostrs._rust import fit_glmboostlss as _fit_glmboostlss
-    from mboostrs._rust import fit_glmboostlss_noncyclic as _fit_glmboostlss_noncyclic
-    from mboostrs._rust import predict_glmboost as _predict_glmboost
-    from mboostrs._rust import prepare_gamboostlss_stores as _prepare_gamboostlss_stores
-    from mboostrs._rust import search_gamboostlss_grid as _search_gamboostlss_grid
-    from mboostrs._rust import stabsel_selected_gamboostlss as _stabsel_selected_gamboostlss
-    from mboostrs._rust import (
-        stabsel_selected_gamboostlss_mixed as _stabsel_selected_gamboostlss_mixed,
-    )
-    from mboostrs._rust import stabsel_selected_glmboostlss as _stabsel_selected_glmboostlss
-    _HAS_LSS_ENGINE = True
-except ImportError:  # pragma: no cover - engine always present in a real install
-    _HAS_LSS_ENGINE = False
-    from mboostrs._control import step_kwargs
-    _fit_glmboostlss = None
-    _fit_glmboostlss_noncyclic = None
-    _fit_gamboostlss = None
-    _fit_gamboostlss_mixed = None
-    _prepare_gamboostlss_stores = None
-    _cvrisk_glmboostlss = None
-    _cvrisk_gamboostlss = None
-    _cvrisk_gamboostlss_mixed = None
-    _search_gamboostlss_grid = None
-    _stabsel_selected_glmboostlss = None
-    _stabsel_selected_gamboostlss = None
-    _stabsel_selected_gamboostlss_mixed = None
-    _predict_glmboost = None
-    boost_control = None
-
 
 _SQRT_2PI = np.sqrt(2.0 * np.pi)
 _LGAMMA = np.vectorize(lgamma, otypes=[np.float64])
@@ -422,7 +399,7 @@ def _uncensored_survival_family(family, formulas, data):
     return family.uncensored()
 
 
-def learner_spec(learner, data, *, bols_form="block", kronecker_n_resp=None):
+def learner_spec(learner, data, *, bols_form="block", kronecker_n_resp=None):  # noqa: C901
     """One self-describing record for a base learner, as Rust reads it.
 
     This is the Python side of the learner boundary. A learner crosses into
@@ -1121,6 +1098,8 @@ class _DensityDeviance:
     override it.
     """
 
+    pdf: Callable[..., np.ndarray]
+
     def deviance_increment(self, y, params) -> np.ndarray:
         """Per-observation deviance contribution, ``-2 * log(pdf(y))``."""
         density = self.pdf(y, params)
@@ -1727,7 +1706,7 @@ class PoissonLSS(_StabilizedNGradient):
 
     _EPS = 2.220446049250313e-16
 
-    def response(self, k: int, eta: np.ndarray) -> np.ndarray:
+    def response(self, k: int, eta: np.ndarray) -> np.ndarray:  # noqa: ARG002
         return np.maximum(np.exp(np.asarray(eta, dtype=np.float64)), self._EPS)
 
     def mean(self, params) -> np.ndarray:
@@ -1794,7 +1773,7 @@ class GeometricLSS(_StabilizedNGradient):
 
     _EPS = 2.220446049250313e-16
 
-    def response(self, k: int, eta: np.ndarray) -> np.ndarray:
+    def response(self, k: int, eta: np.ndarray) -> np.ndarray:  # noqa: ARG002
         return np.maximum(np.exp(np.asarray(eta, dtype=np.float64)), self._EPS)
 
     def mean(self, params) -> np.ndarray:
@@ -1870,7 +1849,7 @@ class BinomialLSS(_StabilizedNGradient):
     _rust_name = "binomiallss"
     _discrete = True
 
-    def response(self, k: int, eta: np.ndarray) -> np.ndarray:
+    def response(self, k: int, eta: np.ndarray) -> np.ndarray:  # noqa: ARG002
         eta = np.asarray(eta, dtype=np.float64)
         return 1.0 / (1.0 + np.exp(-eta))
 
@@ -3082,7 +3061,7 @@ _PEARSON_LSS = frozenset({"GaussianLSS", "PoissonLSS"})
 def lss_residual_kinds(family) -> tuple[str, ...]:
     """Declared residual kinds for an LSS family, ``working`` always last."""
     name = family.__class__.__name__
-    declared = ("response",) if name not in _NO_RESPONSE_LSS else ()
+    declared: tuple[str, ...] = ("response",) if name not in _NO_RESPONSE_LSS else ()
     if name in _PEARSON_LSS:
         declared += ("pearson",)
     return tuple(dict.fromkeys((*declared, "working")))
@@ -3228,11 +3207,6 @@ class LSSModel(WeightPolicyMixin):
         ]
         if not gam_parameters:
             return
-        if _prepare_gamboostlss_stores is None:
-            raise RuntimeError(
-                "this serialized gamboostLSS model requires a mixed-learner "
-                "mboostrs Rust extension"
-            )
         learner_sets = [parameter["learners"] for parameter in self._params]
         specs = _gamboostlss_learner_specs(learner_sets, self._data)
         weights = self._weights
@@ -3777,7 +3751,7 @@ class LSSModel(WeightPolicyMixin):
         return _records_frame(rows)
 
 
-    def _marginal_group_sd(self, group_sd, newdata):
+    def _marginal_group_sd(self, group_sd, newdata):  # noqa: ARG002
         """Validate the marginal-policy contract and return the widened scale.
 
         A marginal new-group prediction assumes the held-out group's effect
@@ -4310,7 +4284,7 @@ class LSSModel(WeightPolicyMixin):
 
         return llm_describe(self, **kwargs)
 
-    def to_dict(self, *, include_arrays=False):
+    def to_dict(self, *, include_arrays=False):  # noqa: ARG002
         """The ``summary(as_dict=True)`` record plus a ``"provenance"`` entry:
         the library build and environment, and the fingerprint of the
         training data. ``include_arrays`` is accepted for the uniform export
@@ -6102,8 +6076,6 @@ def glmboostLSS(formula, data, *, families=None, family=None, control=None,
             "learner calls such as bmrf(district, K=K_matrix)."
         )
 
-    if not _HAS_LSS_ENGINE:
-        raise RuntimeError("mboostrs Rust LSS engine (fit_glmboostlss) not available")
     if family is not None and families is not None:
         raise TypeError("Specify family= or families=, not both")
     _family = family if family is not None else (families if families is not None else GaussianLSS())
@@ -6625,8 +6597,6 @@ def gamboostLSS(
     model's predictor recipe, so ``predict`` handles new rows with missing
     values the same way.
     """
-    if not _HAS_LSS_ENGINE or _fit_gamboostlss_mixed is None:
-        raise RuntimeError("mboostrs Rust mixed-learner LSS engine is not available")
     if family is not None and families is not None:
         raise TypeError("Specify family= or families=, not both")
     if method not in ("cyclic", "noncyclic"):
@@ -6924,8 +6894,6 @@ def cvrisk_glmboostLSS(formula, data, families=None, family=None, control=None, 
     choices on the same folds with the joint score; the score alone does not
     identify which parameter accounts for residual structure.
     """
-    if not _HAS_LSS_ENGINE or _cvrisk_glmboostlss is None:
-        raise RuntimeError("mboostrs Rust LSS engine (cvrisk_glmboostlss) not available")
     if folds is None:
         raise ValueError(
             "folds= is required: pass a fold matrix such as "
@@ -7076,8 +7044,6 @@ def cvrisk_gamboostLSS(formula, data, families=None, family=None, control=None, 
     choices on the same folds with the joint score; the score alone does not
     identify which parameter accounts for residual structure.
     """
-    if not _HAS_LSS_ENGINE or _cvrisk_gamboostlss_mixed is None:
-        raise RuntimeError("mboostrs Rust mixed-learner LSS CV engine is not available")
     if folds is None:
         raise ValueError(
             "folds= is required: pass a fold matrix such as "
@@ -7418,8 +7384,6 @@ def stabsel_glmboostLSS(formula, data, families=None, family=None, control=None,
     from mboostrs._validate import check_fit_budget
     from mboostrs.stabsel import _fit_matrix, _stabsel_parameters, make_folds, stabsel_planned_fits
 
-    if not _HAS_LSS_ENGINE or _stabsel_selected_glmboostlss is None:
-        raise RuntimeError("mboostrs Rust LSS engine (stabsel) not available")
     if family is not None and families is not None:
         raise TypeError("Specify family= or families=, not both")
     _family = family if family is not None else (families if families is not None else GaussianLSS())
@@ -7591,8 +7555,6 @@ def stabsel_gamboostLSS(formula, data, families=None, family=None, control=None,
     from mboostrs._validate import check_fit_budget
     from mboostrs.stabsel import _fit_matrix, _stabsel_parameters, make_folds, stabsel_planned_fits
 
-    if not _HAS_LSS_ENGINE or _stabsel_selected_gamboostlss_mixed is None:
-        raise RuntimeError("mboostrs Rust mixed-learner LSS stabsel engine is not available")
     if family is not None and families is not None:
         raise TypeError("Specify family= or families=, not both")
     _family = family if family is not None else (families if families is not None else GaussianLSS())
@@ -7737,7 +7699,7 @@ def stabsel_gamboostLSS(formula, data, families=None, family=None, control=None,
 # parameter (see `mboostrs.direct_gam`). A module object cannot be called by
 # default, so its class is replaced by one that can, and attribute access and
 # `from mboostrs import gamlss` keep returning the module.
-class _CallableModule(type(sys)):
+class _CallableModule(types.ModuleType):
     @property
     def __wrapped__(self):
         from mboostrs.direct_gam import gamlss as fit_direct

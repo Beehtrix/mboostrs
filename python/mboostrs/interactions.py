@@ -255,7 +255,7 @@ def _marginal_hyper(kind: str, args: str | None) -> dict:
         hyper["df"] = float(parsed["df"])
         hyper["lambda_value"] = None
     if "lambda" in parsed or "lambda_value" in parsed:
-        hyper["lambda_value"] = float(parsed.get("lambda", parsed.get("lambda_value")))
+        hyper["lambda_value"] = float(parsed["lambda"] if "lambda" in parsed else parsed["lambda_value"])
         hyper["df"] = None
     return hyper
 

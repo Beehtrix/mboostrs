@@ -44,7 +44,7 @@ class CostBudget:
             object.__setattr__(self, "memory_mb",
                                check_positive("memory_mb", self.memory_mb))
 
-    def to_dict(self, *, include_arrays=False):
+    def to_dict(self, *, include_arrays=False):  # noqa: ARG002
         """The limits, as a JSON-safe record."""
         return {
             "seconds": None if self.seconds is None else float(self.seconds),

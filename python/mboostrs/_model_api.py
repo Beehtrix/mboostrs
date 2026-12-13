@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import functools
 import threading
+import types
 import warnings
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -237,7 +238,7 @@ def _fitted_for_the_package() -> bool:
     """
     import sys
 
-    frame = sys._getframe(1)
+    frame: types.FrameType | None = sys._getframe(1)
     passed_fit = False
     while frame is not None:
         module = frame.f_globals.get("__name__", "")
@@ -392,6 +393,23 @@ STANDARD_PREDICTOR = "f"
 
 class ModelAPIMixin(WeightPolicyMixin):
     """Method forms of the model-level operations for standard fits."""
+
+    # Provided by the model classes that use this mixin.
+    _selected: list[int]
+    _offset: Any
+    _risk: np.ndarray
+    _learner_names: list[str]
+    _execution_report: Any
+
+    if TYPE_CHECKING:
+
+        @property
+        def family(self) -> Any: ...
+
+        @property
+        def nuisance(self) -> Any: ...
+
+        def predict(self, *args: Any, **kwargs: Any) -> Any: ...
 
     #: Warnings raised while this model was fitted; set by the fit functions.
     _fit_warnings: tuple = ()
@@ -1070,7 +1088,7 @@ def _stopping_report_for(model) -> dict:
 
     risk = _np.asarray(model.risk_, dtype=float).ravel()
     ms = len(risk) - 1
-    report = {
+    report: dict[str, Any] = {
         "mstop": int(ms),
         "best_step": None,
         "risk_at_best": None,

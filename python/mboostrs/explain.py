@@ -614,7 +614,7 @@ def _grid_block(x1, x2, effect, name1, name2, cells):
 # per-learner blocks
 # ---------------------------------------------------------------------------
 
-def _selection_facts(model, name, index):
+def _selection_facts(model, name, index):  # noqa: ARG001
     """Updates spent on one learner, its share of the path, and its first one."""
     selected = list(getattr(model, "_selected", []))
     mstop = len(selected)
@@ -629,7 +629,7 @@ def _selection_facts(model, name, index):
     }
 
 
-def _effect_values(model, index, name, n_points):
+def _effect_values(model, index, name, n_points):  # noqa: ARG001
     """(x, effect) for one learner, on a grid where that is exact.
 
     A smooth learner in one covariate is evaluated on an equispaced grid, which

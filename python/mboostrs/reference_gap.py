@@ -436,7 +436,7 @@ def _make_folds(n: int, folds, fold_scheme, time_values, seed: int):
 # Fitting and scoring
 
 
-def _scan(frame, response, formula, family, scheme, max_mstop, nu) -> dict:
+def _scan(frame, response, formula, family, scheme, max_mstop, nu) -> dict:  # noqa: ARG001
     """Held-out loss of one formula at its best step count, with per-fold losses."""
     import warnings
 
@@ -589,7 +589,7 @@ def _factor_codes(series: pl.Series) -> np.ndarray:
     return codes.astype(float)
 
 
-def _screen_candidates(frame, response, covariates, residual, factors, main_names,
+def _screen_candidates(frame, response, covariates, residual, factors, main_names,  # noqa: ARG001
                        seed: int, notes: list[str], lag_names=()) -> list[dict]:
     """Interaction and main-effect candidates with their out-of-sample screen shares.
 
@@ -719,7 +719,7 @@ def _run_stage(fn: Callable[[], _T], timeout: float | None, stage: str,
 # Public function
 
 
-def reference_gap(formula_or_model, data, *, family=None, folds=5, fold_scheme=None,
+def reference_gap(formula_or_model, data, *, family=None, folds=5, fold_scheme=None,  # noqa: C901
                   time=None, reference="trees", maxdepth=4, max_mstop=5000, seed=0,
                   candidates=None, top=5, lags=(1, 3, 24), nu=0.1, lag_columns=None,
                   reference_columns="all", exclude_columns=None,
@@ -1017,7 +1017,7 @@ def reference_gap(formula_or_model, data, *, family=None, folds=5, fold_scheme=N
     if candidates is not None or top > 0:
         _check_budget(started, time_budget, "candidate screening", completed)
         if candidates is not None:
-            pool = [{"kind": "user", "term": str(t), "source": "candidates=", "share": None}
+            pool: list[dict[str, Any]] = [{"kind": "user", "term": str(t), "source": "candidates=", "share": None}
                     for t in candidates]
         else:
             residual, screen_kind = _out_of_fold_residuals(

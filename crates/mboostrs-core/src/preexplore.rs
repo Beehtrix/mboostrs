@@ -340,6 +340,7 @@ fn subset_proposals(
 /// every shape alternative. Pair enumeration is capped at eight columns.
 /// Shape hints retain uncertainty: categorical, weak, transformed-domain and
 /// marginal/partial-dependence disagreements never remove comparisons.
+#[allow(clippy::too_many_arguments)]
 pub fn preexplore(
     x: ArrayView2<f64>,
     y: &[f64],

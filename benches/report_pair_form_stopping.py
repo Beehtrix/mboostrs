@@ -20,7 +20,7 @@ def read(name):
     return json.loads((DIRECTORY / name).read_text())
 
 
-def assess(before, after, reference):
+def assess(before, after, reference):  # noqa: C901
     """Pair every planned draw; refuse incompatible or selectively missing evidence."""
     specs = [tuple(s) for s in before["protocol"]["specs"]]
     if specs != [tuple(s) for s in after["protocol"]["specs"]] or len(set(specs)) != len(specs):

@@ -475,7 +475,7 @@ class EffectModifiers:
         return text.rstrip()
 
 
-def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, level=0.9,
+def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, level=0.9,  # noqa: C901
                      overlap_bounds=(0.02, 0.98), adjust="holm", gate=True, gate_seed=42):
     """Test whether the effect changes along each covariate, using the AIPW scores.
 

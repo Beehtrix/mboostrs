@@ -1653,6 +1653,8 @@ def _adaptive_conformal(
             fitted_steps.append(response_step)
         resp_name = response_step.source if response_step is not None else model._response_name
         if calibration is None:
+            assert train_idx is not None and calib_idx is not None
+            predict_with_recipe = bool(fitted_steps)
             if fitted_steps:
                 spec = _preprocessing_refit_spec(model, fitted_steps)
                 frame = _as_column_dict(spec.raw_data)
@@ -1671,7 +1673,7 @@ def _adaptive_conformal(
             cal_target = calibration
             y_cal = _calibration_response(calibration, resp_name, level)
             target = calibration if newdata is None else newdata
-            fitted_steps = True  # bypass raw recipe stripping; predict via model's own recipe
+            predict_with_recipe = True  # bypass raw recipe stripping; predict via model's own recipe
 
         fam_name = type(model._family).__name__
         use_standardized = (
@@ -1681,13 +1683,13 @@ def _adaptive_conformal(
 
         def _lss_eval(rows):
             if use_standardized:
-                if fitted_steps:
+                if predict_with_recipe:
                     return fit.params(rows, type="response", mstop=mstop,
                                       extrapolation=extrapolation, unseen_levels=unseen_levels)
                 with _recipe_bypassed(fit):
                     return fit.params(rows, type="response", mstop=mstop,
                                       extrapolation=extrapolation, unseen_levels=unseen_levels)
-            if fitted_steps:
+            if predict_with_recipe:
                 return _distributional_band(fit, rows, level, mstop, extrapolation, unseen_levels)
             with _recipe_bypassed(fit):
                 return _distributional_band(fit, rows, level, mstop, extrapolation, unseen_levels)
@@ -1719,6 +1721,7 @@ def _adaptive_conformal(
     else:
         resp_name = _original_response_name(model)
         if calibration is None:
+            assert train_idx is not None and calib_idx is not None
             _check_refittable(model)
             fit, mstop = _fit_for(model, train_idx, seed, mstop)
             has_recipe = bool(
@@ -1924,7 +1927,7 @@ def adaptive_conformal_stream(
 # --------------------------------------------------------------------------
 
 
-def conformal_interval(
+def conformal_interval(  # noqa: C901
     model,
     newdata=None,
     *,

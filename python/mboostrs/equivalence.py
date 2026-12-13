@@ -75,7 +75,7 @@ class EquivalenceSets:
                 return group
         return None
 
-    def to_dict(self, *, include_arrays=False):
+    def to_dict(self, *, include_arrays=False):  # noqa: ARG002
         """A JSON-safe record. ``include_arrays`` is accepted for the shared
         export interface; these results hold no arrays, so it changes nothing."""
         return {
@@ -136,7 +136,7 @@ class SubstitutionSets:
                 return group
         return None
 
-    def to_dict(self, *, include_arrays=False):
+    def to_dict(self, *, include_arrays=False):  # noqa: ARG002
         """A JSON-safe record. ``include_arrays`` is accepted for the shared
         export interface; these results hold no arrays, so it changes nothing."""
         return {
@@ -170,7 +170,7 @@ class SelectionReport:
     dropped_alone: tuple
     scope: str = SCOPE
 
-    def to_dict(self, *, include_arrays=False):
+    def to_dict(self, *, include_arrays=False):  # noqa: ARG002
         """A JSON-safe record. ``include_arrays`` is accepted for the shared
         export interface; these results hold no arrays, so it changes nothing."""
         return {

@@ -16,7 +16,7 @@ here would be a second place for them to drift.
 from __future__ import annotations
 
 import secrets
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from mboostrs._rust import boost_control as _rust_boost_control
 
@@ -252,7 +252,7 @@ def boost_control(mstop: int = 100, nu: float = 0.1, risk: str = "inbag",
                             selection_seed=selection_seed)
 
 
-def as_control(control) -> BoostControl:
+def as_control(control: BoostControl | tuple[Any, ...]) -> BoostControl:
     """A control record, accepting the bare tuple forms callers may pass.
 
     A 4-tuple (or the 2-tuple a fitting function has already normalized)
@@ -264,7 +264,7 @@ def as_control(control) -> BoostControl:
     return BoostControl(*control)
 
 
-def step_kwargs(control) -> dict:
+def step_kwargs(control: BoostControl | tuple[Any, ...]) -> dict[str, Any]:
     """Keyword arguments carrying a control's step and selection rules to a
     binding call.
 

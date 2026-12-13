@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import warnings
+from typing import cast
 
 import numpy as np
 
@@ -24,9 +25,12 @@ from mboostrs._boost_data import (
     np_all_finite,
 )
 from mboostrs._comparison_identity import fit_identity
-from mboostrs._control import as_control, step_kwargs
+from mboostrs._control import BoostControl, as_control, step_kwargs
 from mboostrs._model_api import capture_fit_warnings
 from mboostrs._names import quote_name
+from mboostrs._rust import coef_glmboost_py as _coef_glmboost
+from mboostrs._rust import cv_weights as _cv_weights
+from mboostrs._rust import predict_glmboost_path as _predict_glmboost_path
 from mboostrs._weights import normalize_weights
 from mboostrs._workflow import call_fit, fit_checkpoint
 from mboostrs.families import (
@@ -58,24 +62,6 @@ from mboostrs.transforms import (
 )
 from mboostrs.transforms import display_names as _display_names
 
-try:
-    from mboostrs._rust import (
-        coef_glmboost_py as _coef_glmboost,
-    )
-    from mboostrs._rust import (
-        cv_weights as _cv_weights,
-    )
-    from mboostrs._rust import (
-        predict_glmboost_path as _predict_glmboost_path,
-    )
-
-    _HAS_RUST_ENGINE = True
-except ImportError:
-    _HAS_RUST_ENGINE = False
-    _predict_glmboost_path = None
-    _coef_glmboost = None
-    _cv_weights = None
-
 
 class GLMBoostModel(GAMBoostModel):
     """Fitted gradient boosting model with one linear learner per design column.
@@ -86,12 +72,15 @@ class GLMBoostModel(GAMBoostModel):
     of its own (`coef`, `predict_path`).
     """
 
+    # Whether the design has an intercept column; set by `glmboost`.
+    _intercept: bool
+
     def __init__(
         self,
         formula: str,
         family,
-        control: tuple,
-        response_name: str,
+        control: BoostControl,
+        response_name: str | tuple[str, ...],
         learner_names: list[str],
         fitted: np.ndarray,
         risk: np.ndarray,
@@ -211,9 +200,6 @@ class GLMBoostModel(GAMBoostModel):
         """
         if type not in ("link", "response"):
             raise ValueError(f"type must be 'link' or 'response', got {type!r}")
-        if _predict_glmboost_path is None:
-            return np.stack([self.predict(newdata=newdata, mstop=k, type="link") for k in grid])
-
         source = self._data if newdata is None else newdata
         if self._predictor_names is None:
             raise ValueError("Cannot predict on new data: model was fitted without storing predictor names")
@@ -1014,9 +1000,6 @@ def glmboost(
     >>> cv = fit.cvrisk(B=10)
     >>> tuned = fit[:cv.optimal_mstop]
     """
-    if not _HAS_RUST_ENGINE:
-        raise RuntimeError("Rust engine not available. Run `maturin develop --release` first.")
-
     if family is None:
         family = Gaussian()
     from mboostrs.families import Multinomial, require_standard_family
@@ -1183,7 +1166,7 @@ def glmboost(
         else:
             weights = np.asarray(weights, dtype=np.float64) * total
     else:
-        y = _extract_column(data, response_name)
+        y = _extract_column(data, cast(str, response_name))
         n = len(y)
 
     offset = _prepare_offset(offset, n, family)

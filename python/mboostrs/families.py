@@ -565,7 +565,7 @@ for _cls in (Gaussian, Binomial, Poisson, Laplace, GammaReg, GaussReg, AdaExp, Q
              Expectile, Huber, NBinomial, Hurdle, PropOdds, CoxPH, Weibull, Loglog, Lognormal,
              HingeLoss, Multinomial, AUC, Gehan, Cindex):
     if "__repr__" not in _cls.__dict__:
-        _cls.__repr__ = _family_repr
+        _cls.__repr__ = _family_repr  # type: ignore[method-assign]
 del _cls
 
 

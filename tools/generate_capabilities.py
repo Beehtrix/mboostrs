@@ -220,8 +220,8 @@ def derive_support(manifest: dict[str, Any]) -> bool:
 
 
 R_SETTING_PATTERNS = (
-    ("response_scale", re.compile(r'response_scale\s*=\s*(?:"none"|NULL)'), lambda m: "none"),
-    ("response_scale", re.compile(r'options\(\s*mboostrs\.response_scale\s*=\s*"none"'), lambda m: "none"),
+    ("response_scale", re.compile(r'response_scale\s*=\s*(?:"none"|NULL)'), lambda _m: "none"),
+    ("response_scale", re.compile(r'options\(\s*mboostrs\.response_scale\s*=\s*"none"'), lambda _m: "none"),
     ("btree", re.compile(r'preset\s*=\s*"(\w+)"'), lambda m: f"preset={m.group(1)}"),
     ("qoffset", re.compile(r'qoffset\s*=\s*([0-9.]+)'), lambda m: m.group(1)),
 )

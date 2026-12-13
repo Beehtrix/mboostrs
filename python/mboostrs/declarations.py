@@ -413,7 +413,7 @@ def _test_constraint(spec, item, data, response, held, n, dropped, seed) -> Decl
         fits += SIGN_BOOTSTRAP_REPLICATES
     base = {"rows": n, "rows_dropped": dropped, "folds": held.shape[1],
             "fits": fits, "variable": variable, "constraint": item.kind}
-    if not shape:
+    if boot is not None:
         (contrast, fold_contrasts, lower, upper, folds_agreeing,
          verdict) = declaration_sign_check(sign, hi, lo, fold_hi, fold_lo, boot)
         evidence = {**base, "test": "sign", "contrast_percentiles": list(CONTRAST_PROBS),

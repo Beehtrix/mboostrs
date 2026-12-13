@@ -1033,10 +1033,10 @@ def _build_staged_smooth_refit(model: Any) -> tuple[Any, list[str], np.ndarray]:
                     max_k = max(8, min(120, n // 2))
                     base_k = re.sub(
                         r"knots\s*=\s*(\d+)",
-                        lambda m, _mk=max_k: f"knots={min(int(m.group(1)), _mk)}",
+                        lambda m, _mk=max_k: f"knots={min(int(m.group(1)), _mk)}",  # type: ignore[misc]
                         base,
                     )
-                    design = _BradDesign(base_k, data, env=s.spec.env)
+                    design: Any = _BradDesign(base_k, data, env=s.spec.env)
                 elif by is not None and _is_categorical(data, by):
                     design = _TensorDesign(
                         _parse_marginal(base, data), _by_factor_marginal(by, data), data
@@ -1283,7 +1283,7 @@ def staged_predict_cov(
     )
 
 
-def staged_predict_uncertainty(
+def staged_predict_uncertainty(  # noqa: C901
     model: Any,
     newdata: Any,
     *,
@@ -1583,8 +1583,8 @@ def staged_predict_uncertainty(
             "pred_upper": float(pred_upper[i]),
             "outside_range": bool(outside[i]),
         }
-        for k, arr in extra_cols.items():
-            row[k] = float(arr[i])
+        for column, arr in extra_cols.items():
+            row[column] = float(arr[i])
         rows.append(row)
     return output_frame(rows, output, columns=all_cols)
 

@@ -444,7 +444,7 @@ class Bbs:
 
     #: Training range a Multinomial (Kronecker) fit places its knots over,
     #: set by that fit so a loaded model predicts without its data.
-    kronecker_boundary = None
+    kronecker_boundary: tuple[float, float] | None = None
 
     VALID_CONSTRAINTS = _SHAPE_CONSTRAINTS
     VALID_KNOT_PLACEMENTS = ("equidistant", "quantile")
@@ -915,7 +915,7 @@ class Btree:
 
     #: Per input, the number of factor levels when the column is a factor
     #: code (0 for a numeric input); set by the fit.
-    categorical = None
+    categorical: list[int] | None = None
 
     #: The defaults: the configuration that measured best on the 95
     #: development tables (see the methodology chapter on tree learners).

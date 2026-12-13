@@ -582,7 +582,7 @@ def tree_stats(path: Path) -> tuple[int, int]:
     return n, b
 
 
-def write_readme(root: Path, stats: dict, command: str) -> None:
+def write_readme(root: Path, stats: dict, command: str) -> None:  # noqa: ARG001
     today = dt.date.today().isoformat()
     lines = [
         "# Benchmark dataset suite",

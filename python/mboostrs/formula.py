@@ -1,6 +1,6 @@
 import difflib
 import re
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 from mboostrs._errors import MboostrsValueError
 from mboostrs._names import (
@@ -28,6 +28,15 @@ from mboostrs.learners import (
     Btree,
     Buser,
     Hinge,
+)
+
+if TYPE_CHECKING:
+    import numpy as np
+    import numpy.typing as npt
+
+#: A learner that `parse_gamboost_formula` can build from a formula term.
+_FormulaLearner = (
+    Bbs | Bkernel | Bmono | Bns | Bols | Brad | Btree | Bmrf | Bspatial | Brandom | Bconstrained | Buser | Hinge
 )
 
 _LEARNER_CALL_RE = re.compile(
@@ -174,8 +183,8 @@ def parse_formula(formula: str) -> tuple[str | tuple[str, ...], list[str]]:
     >>> parse_formula("y ~ a + b")
     ('y', ['a', 'b'])
     """
-    response, terms = _split_formula(formula)
-    response = _parse_response(response)
+    response_text, terms = _split_formula(formula)
+    response = _parse_response(response_text)
     predictor_names = [_linear_varname(t) for t in terms]
     return response, predictor_names
 
@@ -197,7 +206,7 @@ def term_variables(term: str) -> tuple[str, ...]:
     A name followed by ``(`` (a learner or a transform) or by ``=`` (an
     argument name) is not a column, and neither are quoted strings.
     """
-    ticked = {}
+    ticked: dict[str, str] = {}
 
     def _stash(match):
         ticked[f"__tick{len(ticked)}__"] = unquote_name(match.group(0))
@@ -378,7 +387,7 @@ def _formula_columns(formula: str, data) -> list[str]:
     return seen
 
 
-def _row_is_missing(values) -> "list[bool]":
+def _row_is_missing(values) -> "npt.NDArray[np.bool_]":
     """Per-row missingness for one column: NaN/Inf for numeric, null for object."""
     import numpy as np
 
@@ -450,6 +459,7 @@ def apply_na_action(formula: str, data, na_action: str):
             n = col_missing.shape[0]
             missing = np.zeros(n, dtype=bool)
         missing |= col_missing
+    assert missing is not None  # `columns` is not empty
 
     dropped = np.flatnonzero(missing).tolist()
     if not dropped:
@@ -1172,15 +1182,12 @@ def _parse_buser_kwargs(kwargs_str: str, *, env: dict | None = None) -> dict:
     return kwargs
 
 
-def parse_gamboost_formula(
+def parse_gamboost_formula(  # noqa: C901
     formula: str,
     *,
     env: dict | None = None,
     data=None,
-) -> tuple[
-    str | tuple[str, str],
-    list[Bbs | Bkernel | Bmono | Bns | Bols | Brad | Btree | Bmrf | Bspatial | Brandom | Bconstrained | Buser],
-]:
+) -> tuple[str | tuple[str, ...], list[_FormulaLearner]]:
     """Parse an additive formula into its response and learner objects.
 
     A column name that is not a plain identifier (it has spaces or operators,
@@ -1217,9 +1224,9 @@ def parse_gamboost_formula(
     # to remove, so the learners are those of the formula without the term.
     # `data` decides whether a bare `0` or `1` is a column of that name.
     formula, _ = split_intercept(formula, {} if data is None else data)
-    response, terms = _split_formula(formula)
-    response = _parse_response(response)
-    learners = []
+    response_text, terms = _split_formula(formula)
+    response = _parse_response(response_text)
+    learners: list[_FormulaLearner] = []
     for term in terms:
         # `y ~ 1` names the intercept, as it does in R: the term is not a
         # column but the estimated constant itself, one coefficient on a

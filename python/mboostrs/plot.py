@@ -533,7 +533,7 @@ def _level_effect(levels, codes, effect, residual):
     return _LevelEffect([str(lev) for lev in present], effects, points, per_level)
 
 
-def _partial_effects_with_points(model, effects, which, n_points):
+def _partial_effects_with_points(model, effects, which, n_points):  # noqa: ARG001
     """Return (line_data, point_data, rug_data) for each learner, or a
     `_LevelEffect` for a learner over a factor column.
 
@@ -2186,7 +2186,7 @@ def plot_lss(model, parameter=None, n_points=100):
     return alt.vconcat(*rows_concat)
 
 
-def _plot_lss_parameter(model, pname, n_points):
+def _plot_lss_parameter(model, pname, n_points):  # noqa: ARG001
     k = model._param_index(pname)
     p = model._params[k]
 
@@ -2195,7 +2195,7 @@ def _plot_lss_parameter(model, pname, n_points):
     return _plot_lss_linear(model, k, p)
 
 
-def _plot_lss_gam(model, k, p):
+def _plot_lss_gam(model, k, p):  # noqa: ARG001
     """Partial effects for a gamboostLSS parameter.
 
     gamboostLSS parameters store one coefficient vector per boosting step
@@ -2292,7 +2292,7 @@ def _plot_lss_linear(model, k, p):
     )
 
 
-def _plot_lss_bbs(model, k, p, n_points):
+def _plot_lss_bbs(model, k, p, n_points):  # noqa: ARG001
     learners = p.get("learners", [])
     if not learners:
         eta = model.predict(parameter=model.param_names[k], type="link")
@@ -2438,7 +2438,7 @@ def plot_lss_selected(model):
     )
 
 
-def plot_lss_risk(model, parameter=None):
+def plot_lss_risk(model, parameter=None):  # noqa: ARG001
     """Plot risk paths for an LSS model.
 
     Parameters
@@ -2693,7 +2693,7 @@ def plot_multinomial(model):
 # LSS CV risk
 # ---------------------------------------------------------------------------
 
-def plot_lss_cvrisk(cvrisk_result, model=None):
+def plot_lss_cvrisk(cvrisk_result, model=None):  # noqa: ARG001
     """Plot cross-validated risk for an LSS model.
 
     Delegates to :func:`plot_cvrisk`.
