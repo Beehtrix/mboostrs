@@ -1,13 +1,13 @@
 {
  "provenance": {
-  "created_at": "2026-12-08T00:24:41+00:00",
+  "created_at": "2026-12-14T00:45:49+00:00",
   "commit": {
-   "sha": "011ae37735eaca9f6cd33b2102220b528020d12c",
+   "sha": "1f85c945581c2cbd1af3e2804b4e1aaee5bf30ec",
    "dirty": false
   },
   "platform": "macOS-27.2.1-arm64-arm-64bit",
   "versions": {
-   "mboostrs": "0.2.13",
+   "mboostrs": "0.2.15",
    "onceover_kumo": "0.1.5",
    "R": "4.5.1"
   },
@@ -33,65 +33,63 @@
       "r2": 0.878458
      },
      "ga2m": {
-      "loss": 9.173791,
-      "rmse": 3.028827,
-      "r2": 0.881618
+      "loss": 9.418634,
+      "rmse": 3.068979,
+      "r2": 0.878458
      },
      "smooth_ard": {
-      "loss": 9.104474,
-      "rmse": 3.017362,
-      "r2": 0.882512
+      "loss": 9.418634,
+      "rmse": 3.068979,
+      "r2": 0.878458
      },
      "full_staged": {
-      "loss": 9.217789,
-      "rmse": 3.036081,
-      "r2": 0.88105
+      "loss": 9.437672,
+      "rmse": 3.072079,
+      "r2": 0.878213
      }
     },
     "active_stages": [
      "main",
-     "pairs",
-     "surface",
      "tree"
     ],
     "stage_shares": {
-     "main": 0.993,
-     "pairs": 0.0004,
-     "surface": 0.0002,
-     "tree": 0.0064
+     "main": 0.9908,
+     "pairs": 0.0,
+     "surface": 0.0,
+     "tree": 0.0092
     },
-    "smooth_var_share": 0.9936,
+    "smooth_var_share": 0.9908,
     "stage_details": [
      {
       "name": "main",
       "status": "kept",
       "mstop": 44,
       "delta_cv_pct": -89.84,
-      "seconds": 1.1
+      "seconds": 0.0
      },
      {
       "name": "pairs",
-      "status": "kept",
-      "mstop": 1,
-      "delta_cv_pct": -0.25,
-      "seconds": 12.0
+      "status": "skipped",
+      "mstop": 0,
+      "delta_cv_pct": -0.06,
+      "seconds": 0.1
      },
      {
       "name": "surface",
-      "status": "kept",
-      "mstop": 1,
-      "delta_cv_pct": -0.35,
-      "seconds": 1.6
+      "status": "skipped",
+      "mstop": 0,
+      "delta_cv_pct": -0.12,
+      "seconds": 0.0
      },
      {
       "name": "tree",
       "status": "kept",
-      "mstop": 21,
-      "delta_cv_pct": -4.07,
-      "seconds": 1.7
+      "mstop": 24,
+      "delta_cv_pct": -3.42,
+      "seconds": 0.2
      }
     ],
-    "seconds": 18.0
+    "seconds": 0.5
    },
    "autofit_kumo": {
     "rungs": {
@@ -101,67 +99,66 @@
       "r2": 0.86605
      },
      "ga2m": {
-      "loss": 10.380204,
-      "rmse": 3.221832,
-      "r2": 0.86605
+      "loss": 14.55388,
+      "rmse": 3.814955,
+      "r2": 0.812191
      },
      "smooth_ard": {
-      "loss": 11.36894,
-      "rmse": 3.371786,
-      "r2": 0.853291
+      "loss": 14.55388,
+      "rmse": 3.814955,
+      "r2": 0.812191
      },
      "full_staged": {
-      "loss": 14.441451,
-      "rmse": 3.800191,
-      "r2": 0.813642
+      "loss": 14.55388,
+      "rmse": 3.814955,
+      "r2": 0.812191
      }
     },
     "active_stages": [
      "main",
-     "surface",
-     "tree"
+     "pairs"
     ],
     "stage_shares": {
-     "main": 0.9958,
-     "pairs": 0.0,
-     "surface": 0.0005,
-     "tree": 0.0037
+     "main": 0.9879,
+     "pairs": 0.0121,
+     "surface": 0.0,
+     "tree": 0.0
     },
-    "smooth_var_share": 0.9963,
+    "smooth_var_share": 1.0,
     "stage_details": [
      {
       "name": "main",
       "status": "kept",
       "mstop": 67,
       "delta_cv_pct": -88.8,
-      "seconds": 1.3
+      "seconds": 0.1
      },
      {
       "name": "pairs",
-      "status": "skipped",
-      "mstop": 0,
-      "delta_cv_pct": 2.24,
-      "seconds": 2.1
+      "status": "kept",
+      "mstop": 10,
+      "delta_cv_pct": -12.84,
+      "seconds": 0.1
      },
      {
       "name": "surface",
-      "status": "kept",
-      "mstop": 1,
-      "delta_cv_pct": -1.08,
-      "seconds": 1.8
+      "status": "skipped",
+      "mstop": 0,
+      "delta_cv_pct": 3.24,
+      "seconds": 0.0
      },
      {
       "name": "tree",
-      "status": "kept",
-      "mstop": 17,
-      "delta_cv_pct": -6.94,
-      "seconds": 0.8
+      "status": "skipped",
+      "mstop": 0,
+      "delta_cv_pct": 0.92,
+      "seconds": 0.1
      }
     ],
     "kumo_r2_additive": 0.96,
     "kumo_r2_ga2m": 0.96,
     "kumo_n_dropped": 6,
-    "seconds": 16.4
+    "seconds": 1.9
    },
    "catboost": {
     "loss": 8.3727,
@@ -196,19 +193,19 @@
       "r2": 0.859669
      },
      "ga2m": {
-      "loss": 10.009981,
-      "rmse": 3.163855,
+      "loss": 10.00999,
+      "rmse": 3.163857,
       "r2": 0.863501
      },
      "smooth_ard": {
-      "loss": 8.249338,
-      "rmse": 2.872166,
+      "loss": 8.249344,
+      "rmse": 2.872167,
       "r2": 0.88751
      },
      "full_staged": {
-      "loss": 6.908369,
+      "loss": 6.908373,
       "rmse": 2.628378,
-      "r2": 0.905796
+      "r2": 0.905795
      }
     },
     "active_stages": [
@@ -230,31 +227,31 @@
       "status": "kept",
       "mstop": 4000,
       "delta_cv_pct": -82.17,
-      "seconds": 24.4
+      "seconds": 0.4
      },
      {
       "name": "pairs",
       "status": "kept",
       "mstop": 2,
-      "delta_cv_pct": -0.32,
-      "seconds": 10.8
+      "delta_cv_pct": -0.28,
+      "seconds": 0.1
      },
      {
       "name": "surface",
       "status": "kept",
       "mstop": 50,
-      "delta_cv_pct": -6.75,
-      "seconds": 4.6
+      "delta_cv_pct": -6.74,
+      "seconds": 0.1
      },
      {
       "name": "tree",
       "status": "kept",
       "mstop": 302,
-      "delta_cv_pct": -9.07,
-      "seconds": 18.8
+      "delta_cv_pct": -9.05,
+      "seconds": 2.9
      }
     ],
-    "seconds": 59.6
+    "seconds": 3.5
    },
    "autofit_kumo": {
     "rungs": {
@@ -264,19 +261,19 @@
       "r2": 0.813703
      },
      "ga2m": {
-      "loss": 12.862854,
-      "rmse": 3.586482,
-      "r2": 0.824599
+      "loss": 12.90214,
+      "rmse": 3.591955,
+      "r2": 0.824063
      },
      "smooth_ard": {
-      "loss": 9.51371,
-      "rmse": 3.08443,
-      "r2": 0.870268
+      "loss": 9.695495,
+      "rmse": 3.113759,
+      "r2": 0.86779
      },
      "full_staged": {
-      "loss": 8.38956,
-      "rmse": 2.896474,
-      "r2": 0.885598
+      "loss": 8.361756,
+      "rmse": 2.89167,
+      "r2": 0.885977
      }
     },
     "active_stages": [
@@ -286,46 +283,46 @@
      "tree"
     ],
     "stage_shares": {
-     "main": 0.948,
-     "pairs": 0.0049,
-     "surface": 0.0277,
-     "tree": 0.0195
+     "main": 0.953,
+     "pairs": 0.0106,
+     "surface": 0.0251,
+     "tree": 0.0113
     },
-    "smooth_var_share": 0.9805,
+    "smooth_var_share": 0.9887,
     "stage_details": [
      {
       "name": "main",
       "status": "kept",
       "mstop": 700,
       "delta_cv_pct": -81.61,
-      "seconds": 12.2
+      "seconds": 2.2
      },
      {
       "name": "pairs",
       "status": "kept",
-      "mstop": 10,
-      "delta_cv_pct": -2.79,
-      "seconds": 2.3
+      "mstop": 20,
+      "delta_cv_pct": -3.14,
+      "seconds": 0.1
      },
      {
       "name": "surface",
       "status": "kept",
       "mstop": 75,
-      "delta_cv_pct": -10.38,
-      "seconds": 5.0
+      "delta_cv_pct": -10.28,
+      "seconds": 0.1
      },
      {
       "name": "tree",
       "status": "kept",
-      "mstop": 310,
-      "delta_cv_pct": -7.88,
-      "seconds": 19.4
+      "mstop": 135,
+      "delta_cv_pct": -6.07,
+      "seconds": 0.9
      }
     ],
     "kumo_r2_additive": 0.8847,
     "kumo_r2_ga2m": 0.8847,
     "kumo_n_dropped": 2,
-    "seconds": 93.3
+    "seconds": 15.6
    },
    "catboost": {
     "loss": 8.4836,
@@ -355,136 +352,140 @@
    "autofit_pure": {
     "rungs": {
      "additive": {
-      "loss": 229.725729,
-      "rmse": 15.156706,
-      "r2": 0.35515
+      "loss": 299.229147,
+      "rmse": 17.298241,
+      "r2": 0.160051
      },
      "ga2m": {
-      "loss": 229.725729,
-      "rmse": 15.156706,
-      "r2": 0.35515
+      "loss": 299.229147,
+      "rmse": 17.298241,
+      "r2": 0.160051
      },
      "smooth_ard": {
-      "loss": 345.694127,
-      "rmse": 18.592852,
-      "r2": 0.029622
+      "loss": 458.834908,
+      "rmse": 21.420432,
+      "r2": -0.287969
      },
      "full_staged": {
-      "loss": 345.694127,
-      "rmse": 18.592852,
-      "r2": 0.029622
+      "loss": 474.416328,
+      "rmse": 21.7811,
+      "r2": -0.331706
      }
     },
     "active_stages": [
      "main",
-     "surface"
+     "surface",
+     "tree"
     ],
     "stage_shares": {
-     "main": 0.6487,
+     "main": 0.1655,
      "pairs": 0.0,
-     "surface": 0.3513,
-     "tree": 0.0
+     "surface": 0.8305,
+     "tree": 0.004
     },
-    "smooth_var_share": 1.0,
+    "smooth_var_share": 0.996,
     "stage_details": [
      {
       "name": "main",
       "status": "kept",
-      "mstop": 25,
-      "delta_cv_pct": -8.67,
-      "seconds": 0.8
+      "mstop": 28,
+      "delta_cv_pct": -50.42,
+      "seconds": 0.0
      },
      {
       "name": "pairs",
       "status": "skipped",
       "mstop": 0,
-      "delta_cv_pct": 8.9,
-      "seconds": 7.6
+      "delta_cv_pct": 2.25,
+      "seconds": 0.1
      },
      {
       "name": "surface",
       "status": "kept",
-      "mstop": 75,
-      "delta_cv_pct": -3.74,
-      "seconds": 1.4
+      "mstop": 20,
+      "delta_cv_pct": -9.12,
+      "seconds": 0.0
      },
      {
       "name": "tree",
-      "status": "skipped",
-      "mstop": 0,
-      "delta_cv_pct": 0.01,
-      "seconds": 1.0
+      "status": "kept",
+      "mstop": 54,
+      "delta_cv_pct": -1.8,
+      "seconds": 0.1
      }
     ],
-    "seconds": 12.5
+    "seconds": 0.3
    },
    "autofit_kumo": {
     "rungs": {
      "additive": {
-      "loss": 419.028204,
-      "rmse": 20.470178,
-      "r2": -0.17623
+      "loss": 258.232541,
+      "rmse": 16.069615,
+      "r2": 0.27513
      },
      "ga2m": {
-      "loss": 419.028204,
-      "rmse": 20.470178,
-      "r2": -0.17623
+      "loss": 273.391925,
+      "rmse": 16.534568,
+      "r2": 0.232577
      },
      "smooth_ard": {
-      "loss": 419.028204,
-      "rmse": 20.470178,
-      "r2": -0.17623
+      "loss": 423.938627,
+      "rmse": 20.58977,
+      "r2": -0.190013
      },
      "full_staged": {
-      "loss": 419.028204,
-      "rmse": 20.470178,
-      "r2": -0.17623
+      "loss": 432.532613,
+      "rmse": 20.797418,
+      "r2": -0.214137
      }
     },
     "active_stages": [
-     "main"
+     "main",
+     "pairs",
+     "surface",
+     "tree"
     ],
     "stage_shares": {
-     "main": 1.0,
-     "pairs": 0.0,
-     "surface": 0.0,
-     "tree": 0.0
+     "main": 0.4843,
+     "pairs": 0.04,
+     "surface": 0.4728,
+     "tree": 0.0028
     },
-    "smooth_var_share": 1.0,
+    "smooth_var_share": 0.9972,
     "stage_details": [
      {
       "name": "main",
       "status": "kept",
-      "mstop": 53,
-      "delta_cv_pct": -15.69,
-      "seconds": 1.8
+      "mstop": 54,
+      "delta_cv_pct": -54.73,
+      "seconds": 0.1
      },
      {
       "name": "pairs",
-      "status": "skipped",
-      "mstop": 0,
-      "delta_cv_pct": 3.16,
-      "seconds": 9.2
+      "status": "kept",
+      "mstop": 2,
+      "delta_cv_pct": -2.18,
+      "seconds": 0.2
      },
      {
       "name": "surface",
-      "status": "skipped",
-      "mstop": 0,
-      "delta_cv_pct": 0.41,
-      "seconds": 1.4
+      "status": "kept",
+      "mstop": 10,
+      "delta_cv_pct": -12.39,
+      "seconds": 0.0
      },
      {
       "name": "tree",
-      "status": "skipped",
-      "mstop": 0,
-      "delta_cv_pct": 1.59,
-      "seconds": 0.8
+      "status": "kept",
+      "mstop": 13,
+      "delta_cv_pct": -0.39,
+      "seconds": 0.1
      }
     ],
-    "kumo_r2_additive": 0.8864,
-    "kumo_r2_ga2m": 0.9475,
+    "kumo_r2_additive": 0.8482,
+    "kumo_r2_ga2m": 0.9388,
     "kumo_n_dropped": 1,
-    "seconds": 22.1
+    "seconds": 1.8
    },
    "catboost": {
     "loss": 316.7028,
@@ -550,31 +551,31 @@
       "status": "kept",
       "mstop": 150,
       "delta_cv_pct": -0.63,
-      "seconds": 2.2
+      "seconds": 0.1
      },
      {
       "name": "pairs",
       "status": "skipped",
       "mstop": 0,
       "delta_cv_pct": -0.0,
-      "seconds": 1.4
+      "seconds": 0.1
      },
      {
       "name": "surface",
       "status": "skipped",
       "mstop": 0,
       "delta_cv_pct": -0.0,
-      "seconds": 49.0
+      "seconds": 0.7
      },
      {
       "name": "tree",
       "status": "skipped",
       "mstop": 0,
       "delta_cv_pct": -0.0,
-      "seconds": 2.4
+      "seconds": 0.6
      }
     ],
-    "seconds": 61.2
+    "seconds": 1.7
    },
    "autofit_kumo": {
     "rungs": {
@@ -615,27 +616,27 @@
       "status": "kept",
       "mstop": 75,
       "delta_cv_pct": -0.62,
-      "seconds": 3.2
+      "seconds": 0.2
      },
      {
       "name": "surface",
       "status": "skipped",
       "mstop": 0,
       "delta_cv_pct": -0.0,
-      "seconds": 9.5
+      "seconds": 0.7
      },
      {
       "name": "tree",
       "status": "skipped",
       "mstop": 0,
       "delta_cv_pct": -0.0,
-      "seconds": 2.4
+      "seconds": 0.6
      }
     ],
     "kumo_r2_additive": 0.9855,
     "kumo_r2_ga2m": 0.9855,
     "kumo_n_dropped": 0,
-    "seconds": 33.2
+    "seconds": 5.6
    },
    "catboost": {
     "loss": 18079.4915,
@@ -670,65 +671,57 @@
       "r2": 0.888115
      },
      "ga2m": {
-      "loss": 0.071732,
-      "rmse": 0.267829,
-      "r2": 0.881508
+      "loss": 0.067733,
+      "rmse": 0.260255,
+      "r2": 0.888115
      },
      "smooth_ard": {
-      "loss": 0.070308,
-      "rmse": 0.265156,
-      "r2": 0.883861
+      "loss": 0.063363,
+      "rmse": 0.251721,
+      "r2": 0.895332
      },
      "full_staged": {
-      "loss": 0.066017,
-      "rmse": 0.256938,
-      "r2": 0.890949
+      "loss": 0.063722,
+      "rmse": 0.252433,
+      "r2": 0.894739
      }
     },
     "active_stages": [
      "main",
-     "pairs",
      "surface",
      "tree"
     ],
     "stage_shares": {
-     "main": 0.9868,
-     "pairs": 0.0102,
-     "surface": 0.0003,
-     "tree": 0.0027
+     "main": 0.9911,
+     "pairs": 0.0,
+     "surface": 0.0027,
+     "tree": 0.0061
     },
-    "smooth_var_share": 0.9973,
+    "smooth_var_share": 0.9939,
     "stage_details": [
      {
       "name": "main",
       "status": "kept",
       "mstop": 2440,
       "delta_cv_pct": -82.02,
-      "seconds": 16.0
-     },
-     {
-      "name": "pairs",
-      "status": "kept",
-      "mstop": 35,
-      "delta_cv_pct": -6.75,
-      "seconds": 4.6
+      "seconds": 0.2
      },
      {
       "name": "surface",
       "status": "kept",
-      "mstop": 5,
-      "delta_cv_pct": -0.58,
-      "seconds": 2.8
+      "mstop": 20,
+      "delta_cv_pct": -2.1,
+      "seconds": 0.0
      },
      {
       "name": "tree",
       "status": "kept",
-      "mstop": 89,
-      "delta_cv_pct": -4.82,
-      "seconds": 1.7
+      "mstop": 168,
+      "delta_cv_pct": -8.66,
+      "seconds": 0.4
      }
     ],
-    "seconds": 25.5
+    "seconds": 0.7
    },
    "autofit_kumo": {
     "rungs": {
@@ -738,19 +731,19 @@
       "r2": 0.880299
      },
      "ga2m": {
-      "loss": 0.075311,
-      "rmse": 0.274428,
-      "r2": 0.875597
+      "loss": 0.077599,
+      "rmse": 0.278565,
+      "r2": 0.871818
      },
      "smooth_ard": {
-      "loss": 0.068956,
-      "rmse": 0.262595,
-      "r2": 0.886094
+      "loss": 0.071184,
+      "rmse": 0.266804,
+      "r2": 0.882413
      },
      "full_staged": {
-      "loss": 0.069452,
-      "rmse": 0.263538,
-      "r2": 0.885274
+      "loss": 0.071662,
+      "rmse": 0.267697,
+      "r2": 0.881625
      }
     },
     "active_stages": [
@@ -760,8 +753,8 @@
      "tree"
     ],
     "stage_shares": {
-     "main": 0.9561,
-     "pairs": 0.0394,
+     "main": 0.9555,
+     "pairs": 0.04,
      "surface": 0.0027,
      "tree": 0.0018
     },
@@ -772,34 +765,34 @@
       "status": "kept",
       "mstop": 216,
       "delta_cv_pct": -82.05,
-      "seconds": 2.2
+      "seconds": 0.3
      },
      {
       "name": "pairs",
       "status": "kept",
       "mstop": 100,
-      "delta_cv_pct": -11.2,
-      "seconds": 1.9
+      "delta_cv_pct": -11.91,
+      "seconds": 0.1
      },
      {
       "name": "surface",
       "status": "kept",
       "mstop": 10,
-      "delta_cv_pct": -0.64,
-      "seconds": 0.5
+      "delta_cv_pct": -0.55,
+      "seconds": 0.0
      },
      {
       "name": "tree",
       "status": "kept",
       "mstop": 20,
-      "delta_cv_pct": -2.73,
-      "seconds": 1.3
+      "delta_cv_pct": -2.63,
+      "seconds": 0.3
      }
     ],
     "kumo_r2_additive": 0.8845,
     "kumo_r2_ga2m": 0.8928,
     "kumo_n_dropped": 3,
-    "seconds": 31.0
+    "seconds": 5.1
    },
    "catboost": {
     "loss": 0.1014,
@@ -862,31 +855,31 @@
       "status": "kept",
       "mstop": 73,
       "delta_cv_pct": -26.52,
-      "seconds": 0.8
+      "seconds": 0.1
      },
      {
       "name": "pairs",
       "status": "kept",
       "mstop": 10,
       "delta_cv_pct": -0.42,
-      "seconds": 2.9
+      "seconds": 0.2
      },
      {
       "name": "surface",
       "status": "skipped",
       "mstop": 0,
       "delta_cv_pct": 0.14,
-      "seconds": 0.8
+      "seconds": 0.1
      },
      {
       "name": "tree",
       "status": "skipped",
       "mstop": 0,
       "delta_cv_pct": 0.21,
-      "seconds": 1.7
+      "seconds": 0.4
      }
     ],
-    "seconds": 6.6
+    "seconds": 0.8
    },
    "autofit_kumo": null,
    "catboost": {
@@ -944,31 +937,31 @@
       "status": "kept",
       "mstop": 322,
       "delta_cv_pct": -85.24,
-      "seconds": 1.5
+      "seconds": 0.1
      },
      {
       "name": "pairs",
       "status": "skipped",
       "mstop": 0,
       "delta_cv_pct": 0.29,
-      "seconds": 2.2
+      "seconds": 0.1
      },
      {
       "name": "surface",
       "status": "kept",
       "mstop": 10,
       "delta_cv_pct": -0.96,
-      "seconds": 3.6
+      "seconds": 0.1
      },
      {
       "name": "tree",
       "status": "kept",
       "mstop": 1,
       "delta_cv_pct": -0.36,
-      "seconds": 0.8
+      "seconds": 0.2
      }
     ],
-    "seconds": 8.4
+    "seconds": 0.5
    },
    "autofit_kumo": null,
    "catboost": {
@@ -993,8 +986,8 @@
    "driving_stick_model": "mb.staged(..., family=GammaReg())",
    "driving_stick_score": 0.1991,
    "autofit_auto_family": "Gaussian",
-   "autofit_auto_score": 0.1949,
-   "gaussian_autofit_score": 0.1949,
+   "autofit_auto_score": 0.1833,
+   "gaussian_autofit_score": 0.1833,
    "catboost_score": 0.1684,
    "kumo_score": 0.1272,
    "note": "Log-link Gamma boosting guarantees positive predictions and optimizes proportional error."

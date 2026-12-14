@@ -1,13 +1,13 @@
 {
   "provenance": {
-    "created_at": "2026-12-08T03:32:17+00:00",
+    "created_at": "2026-12-14T00:36:58+00:00",
     "commit": {
-      "sha": "011ae37735eaca9f6cd33b2102220b528020d12c",
+      "sha": "1f85c945581c2cbd1af3e2804b4e1aaee5bf30ec",
       "dirty": false
     },
     "platform": "macOS-27.2.1-arm64-arm-64bit",
     "versions": {
-      "mboostrs": "0.2.13",
+      "mboostrs": "0.2.15",
       "onceover_kumo": "0.1.5",
       "kumo_device": "metal"
     },
@@ -57,31 +57,31 @@
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -56.2552,
-            "seconds": 4.9
+            "seconds": 0.4
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -75.5538,
-            "seconds": 38.7
+            "seconds": 4.2
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 1600,
             "delta_cv_pct": -22.6636,
-            "seconds": 111.5
+            "seconds": 4.2
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 2000,
             "delta_cv_pct": -45.3038,
-            "seconds": 23.7
+            "seconds": 6.0
           }
         ],
-        "seconds": 180.3
+        "seconds": 15.0
       },
       "autofit_kumo": {
         "rmse_test": 1.3827,
@@ -108,31 +108,31 @@
             "status": "kept",
             "mstop": 795,
             "delta_cv_pct": -57.0156,
-            "seconds": 1.9
+            "seconds": 0.1
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -72.9053,
-            "seconds": 45.7
+            "seconds": 5.4
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 1600,
             "delta_cv_pct": -44.7143,
-            "seconds": 61.6
+            "seconds": 4.9
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 2000,
             "delta_cv_pct": -29.2464,
-            "seconds": 24.8
+            "seconds": 6.0
           }
         ],
-        "seconds": 157.9,
+        "seconds": 21.2,
         "kumo_r2_additive": 0.4708,
         "kumo_r2_ga2m": 0.8434
       },
@@ -159,7 +159,7 @@
         "r2_test": 0.9878,
         "crps_test": 0.4082,
         "cov90_test": 0.9402,
-        "seconds": 1.9
+        "seconds": 0.4
       },
       "epicl_kumoepi": {
         "rmse_test": 0.8619,
@@ -167,7 +167,7 @@
         "cov90_test": 0.9203,
         "epistemic_var_share": 0.6575,
         "rff_dim": null,
-        "seconds": 9.6
+        "seconds": 1.3
       }
     },
     {
@@ -208,31 +208,31 @@
             "status": "kept",
             "mstop": 290,
             "delta_cv_pct": -42.4995,
-            "seconds": 3.1
+            "seconds": 0.4
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 75,
             "delta_cv_pct": -4.2102,
-            "seconds": 15.7
+            "seconds": 1.1
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 1560,
             "delta_cv_pct": -65.4071,
-            "seconds": 129.7
+            "seconds": 11.8
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 1510,
             "delta_cv_pct": -24.9372,
-            "seconds": 161.8
+            "seconds": 31.1
           }
         ],
-        "seconds": 311.0
+        "seconds": 44.5
       },
       "autofit_kumo": {
         "rmse_test": 0.0867,
@@ -259,31 +259,31 @@
             "status": "kept",
             "mstop": 350,
             "delta_cv_pct": -41.9516,
-            "seconds": 3.4
+            "seconds": 0.7
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 300,
             "delta_cv_pct": -31.7386,
-            "seconds": 16.6
+            "seconds": 2.0
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 1600,
             "delta_cv_pct": -67.9189,
-            "seconds": 76.3
+            "seconds": 9.9
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 650,
             "delta_cv_pct": -8.3469,
-            "seconds": 60.9
+            "seconds": 9.1
           }
         ],
-        "seconds": 207.2,
+        "seconds": 33.3,
         "kumo_r2_additive": 0.4385,
         "kumo_r2_ga2m": 0.6501
       },
@@ -310,7 +310,7 @@
         "r2_test": 0.9379,
         "crps_test": 0.0364,
         "cov90_test": 0.8969,
-        "seconds": 13.1
+        "seconds": 2.4
       },
       "epicl_kumoepi": {
         "rmse_test": 0.0654,
@@ -318,7 +318,7 @@
         "cov90_test": 0.8896,
         "epistemic_var_share": 0.0508,
         "rff_dim": 256,
-        "seconds": 63.2
+        "seconds": 8.6
       }
     },
     {
@@ -359,31 +359,31 @@
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -71.9533,
-            "seconds": 6.8
+            "seconds": 1.5
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -13.8779,
-            "seconds": 232.3
+            "seconds": 22.1
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 480,
             "delta_cv_pct": -5.4814,
-            "seconds": 47.5
+            "seconds": 5.2
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 1440,
             "delta_cv_pct": -12.8836,
-            "seconds": 170.6
+            "seconds": 29.8
           }
         ],
-        "seconds": 457.8
+        "seconds": 58.6
       },
       "autofit_kumo": {
         "rmse_test": 51843.5524,
@@ -410,31 +410,31 @@
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -72.1943,
-            "seconds": 131.4
+            "seconds": 20.3
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -15.9914,
-            "seconds": 320.6
+            "seconds": 23.4
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 680,
             "delta_cv_pct": -10.0106,
-            "seconds": 81.6
+            "seconds": 9.4
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 1000,
             "delta_cv_pct": -10.6496,
-            "seconds": 94.6
+            "seconds": 20.7
           }
         ],
-        "seconds": 685.4,
+        "seconds": 85.7,
         "kumo_r2_additive": 0.8094,
         "kumo_r2_ga2m": 0.8692
       },
@@ -461,7 +461,7 @@
         "r2_test": 0.8636,
         "crps_test": 18404.9272,
         "cov90_test": 0.8935,
-        "seconds": 12.7
+        "seconds": 2.6
       },
       "epicl_kumoepi": {
         "rmse_test": 41094.7191,
@@ -469,7 +469,7 @@
         "cov90_test": 0.8885,
         "epistemic_var_share": 0.0352,
         "rff_dim": 256,
-        "seconds": 64.8
+        "seconds": 9.0
       }
     },
     {
@@ -510,31 +510,31 @@
             "status": "kept",
             "mstop": 585,
             "delta_cv_pct": -34.5927,
-            "seconds": 0.9
+            "seconds": 0.8
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 250,
             "delta_cv_pct": -2.7712,
-            "seconds": 2.9
+            "seconds": 1.8
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 100,
             "delta_cv_pct": -4.2865,
-            "seconds": 2.2
+            "seconds": 1.4
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 1270,
             "delta_cv_pct": -15.0901,
-            "seconds": 19.9
+            "seconds": 17.8
           }
         ],
-        "seconds": 26.0
+        "seconds": 21.8
       },
       "autofit_kumo": {
         "rmse_test": 0.6533,
@@ -561,31 +561,31 @@
             "status": "kept",
             "mstop": 1200,
             "delta_cv_pct": -35.7192,
-            "seconds": 7.1
+            "seconds": 6.3
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 250,
             "delta_cv_pct": -3.5607,
-            "seconds": 3.2
+            "seconds": 1.9
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 150,
             "delta_cv_pct": -4.2288,
-            "seconds": 2.2
+            "seconds": 1.4
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 1960,
             "delta_cv_pct": -14.0687,
-            "seconds": 34.6
+            "seconds": 30.5
           }
         ],
-        "seconds": 67.2,
+        "seconds": 55.5,
         "kumo_r2_additive": 0.5701,
         "kumo_r2_ga2m": 0.6158
       },
@@ -612,7 +612,7 @@
         "r2_test": 0.5354,
         "crps_test": 0.2514,
         "cov90_test": 0.9439,
-        "seconds": 9.2
+        "seconds": 2.4
       },
       "epicl_kumoepi": {
         "rmse_test": 0.5924,
@@ -620,7 +620,7 @@
         "cov90_test": 0.9398,
         "epistemic_var_share": 0.005,
         "rff_dim": 256,
-        "seconds": 9.9
+        "seconds": 8.1
       }
     },
     {
@@ -661,31 +661,31 @@
             "status": "kept",
             "mstop": 322,
             "delta_cv_pct": -78.4593,
-            "seconds": 0.6
+            "seconds": 0.5
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 200,
             "delta_cv_pct": -18.0889,
-            "seconds": 3.0
+            "seconds": 1.8
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 1600,
             "delta_cv_pct": -74.1402,
-            "seconds": 17.6
+            "seconds": 10.0
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 1940,
             "delta_cv_pct": -15.0312,
-            "seconds": 53.9
+            "seconds": 44.7
           }
         ],
-        "seconds": 75.2
+        "seconds": 57.2
       },
       "autofit_kumo": {
         "rmse_test": 0.0067,
@@ -712,31 +712,31 @@
             "status": "kept",
             "mstop": 370,
             "delta_cv_pct": -78.6156,
-            "seconds": 0.6
+            "seconds": 0.4
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 225,
             "delta_cv_pct": -23.255,
-            "seconds": 4.2
+            "seconds": 2.2
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 1600,
             "delta_cv_pct": -72.3262,
-            "seconds": 18.3
+            "seconds": 9.9
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 2000,
             "delta_cv_pct": -21.7105,
-            "seconds": 45.7
+            "seconds": 34.0
           }
         ],
-        "seconds": 85.4,
+        "seconds": 58.5,
         "kumo_r2_additive": 0.7925,
         "kumo_r2_ga2m": 0.9124
       },
@@ -763,7 +763,7 @@
         "r2_test": 0.9835,
         "crps_test": 0.0018,
         "cov90_test": 0.9365,
-        "seconds": 3.8
+        "seconds": 3.2
       },
       "epicl_kumoepi": {
         "rmse_test": 0.0047,
@@ -771,7 +771,7 @@
         "cov90_test": 0.861,
         "epistemic_var_share": 0.0479,
         "rff_dim": 256,
-        "seconds": 12.5
+        "seconds": 10.0
       }
     },
     {
@@ -812,31 +812,31 @@
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -93.7759,
-            "seconds": 6.2
+            "seconds": 3.6
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 4000,
             "delta_cv_pct": -17.0474,
-            "seconds": 55.0
+            "seconds": 22.2
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 920,
             "delta_cv_pct": -8.3763,
-            "seconds": 27.9
+            "seconds": 9.6
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 1990,
             "delta_cv_pct": -28.5541,
-            "seconds": 112.0
+            "seconds": 59.0
           }
         ],
-        "seconds": 201.4
+        "seconds": 94.5
       },
       "autofit_kumo": {
         "rmse_test": 3.3466,
@@ -863,31 +863,31 @@
             "status": "kept",
             "mstop": 3970,
             "delta_cv_pct": -93.6106,
-            "seconds": 43.5
+            "seconds": 23.8
           },
           {
             "name": "pairs",
             "status": "kept",
             "mstop": 1480,
             "delta_cv_pct": -7.2144,
-            "seconds": 9.4
+            "seconds": 3.6
           },
           {
             "name": "surface",
             "status": "kept",
             "mstop": 760,
             "delta_cv_pct": -12.6634,
-            "seconds": 29.7
+            "seconds": 9.5
           },
           {
             "name": "tree",
             "status": "kept",
             "mstop": 2000,
             "delta_cv_pct": -33.7518,
-            "seconds": 159.3
+            "seconds": 75.3
           }
         ],
-        "seconds": 290.3,
+        "seconds": 136.8,
         "kumo_r2_additive": 0.9129,
         "kumo_r2_ga2m": 0.9228
       },
@@ -914,7 +914,7 @@
         "r2_test": 0.984,
         "crps_test": 1.2016,
         "cov90_test": 0.921,
-        "seconds": 5.1
+        "seconds": 3.6
       },
       "epicl_kumoepi": {
         "rmse_test": 2.7777,
@@ -922,7 +922,7 @@
         "cov90_test": 0.9115,
         "epistemic_var_share": 0.041,
         "rff_dim": 256,
-        "seconds": 21.8
+        "seconds": 11.5
       }
     }
   ]
