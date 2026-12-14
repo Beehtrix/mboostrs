@@ -273,7 +273,7 @@ for _submodule in ("api_card", "effect_modifiers"):
     globals().pop(_submodule, None)
 del _submodule
 
-__version__ = "0.2.15"
+__version__ = "0.3.0"
 
 
 def __getattr__(name):

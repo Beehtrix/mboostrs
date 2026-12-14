@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
 ### Removed
 
 - `mb.autospec`, the specification search behind it, and its
@@ -127,6 +129,11 @@ as the values of the last run with 0.2.15.
   the repository root to `docs/book/`, unversioned and MIT-licensed like the
   package.
 - Changelog entries before 0.2.0 moved to `docs/changelog-archive.md`.
+- Refreshed `README.md`, the book (Parts I–V), `onceover 0.1.14` data-hygiene
+  coverage (13/13 scalar hygiene kinds with 0 misses), and all four active
+  Part V headline benchmarks on the 0.3.0 engine (with single-worker default
+  for uncontended frontier timings); archived the retired 0.2.x search
+  benchmark records in the Appendix.
 
 ## [0.2.15] - 2026-12-08
 
