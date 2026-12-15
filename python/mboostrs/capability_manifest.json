@@ -6389,6 +6389,34 @@
       "settings": {}
     },
     {
+      "id": "workflow.python.gamboostlss.binary",
+      "node_id": "tests/test_binomiallss_binary.py::test_binomiallss_on_binary_outcomes_matches_binomial_at_the_equivalent_step",
+      "oracle": "mboostrs Binomial() at the equivalent step size",
+      "compared_outputs": [
+        "mu link prediction",
+        "mu response prediction"
+      ],
+      "atol": 1e-12,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "BinomialLSS fitted to 0/1 outcomes gives the same probabilities as gamboost with Binomial() at step size nu*log(2)/4, the step at which mboost's half-logit loss moves the logit by the same amount. Binomial() is compared with R's mboost in its own records; this test does not call R.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:gamboostLSS",
+          "operations": [
+            "binary"
+          ]
+        }
+      ],
+      "settings": {
+        "response_scale": [
+          "none"
+        ]
+      }
+    },
+    {
       "id": "workflow.python.gamboostlss.censored",
       "node_id": "tests/test_likelihood_contract.py::test_lognormallss_is_a_likelihood_of_log_time",
       "oracle": "mboostrs workflow contract",
@@ -13523,8 +13551,7 @@
         },
         "cell_notes": {
           "python": {
-            "one_parameter": "Direct call: Gaussian() raises TypeError and names gamboost as the function for one-parameter families. No test.",
-            "binary": "test_oneparam_lss_smoke fits BinomialLSS to a probability response, not to 0/1 outcomes. A direct call on 0/1 outcomes succeeded. No test."
+            "one_parameter": "Direct call: Gaussian() raises TypeError and names gamboost as the function for one-parameter families. No test."
           }
         },
         "support": {
@@ -13532,7 +13559,7 @@
             "operations": {
               "one_parameter": "unverified",
               "lss": "verified-reference-settings",
-              "binary": "unverified",
+              "binary": "smoke",
               "counts": "verified",
               "survival": "smoke",
               "refit": "unsupported",
@@ -13544,6 +13571,7 @@
               "parity.python.gammalss",
               "parity.python.gaussianlss",
               "parity.python.nbinomiallss",
+              "workflow.python.gamboostlss.binary",
               "workflow.python.gamboostlss.censored",
               "workflow.python.gamboostlss.interval"
             ]
