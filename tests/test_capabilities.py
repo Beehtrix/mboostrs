@@ -12,8 +12,24 @@ def _by_name(rows):
 def test_capabilities_are_json_serializable():
     payload = mb.capabilities(as_frame=False)
 
-    assert set(payload) == {"families", "learners", "methods"}
+    assert set(payload) == {"families", "learners", "methods", "workflows"}
     json.dumps(payload)
+
+
+def test_workflow_capabilities_give_a_status_and_evidence_for_each_cell():
+    from mboostrs.capabilities import WORKFLOW_OPERATIONS, workflow_capabilities
+
+    by_name = _by_name(workflow_capabilities(as_frame=False))
+
+    assert set(by_name) == {"autofit", "staged", "discover", "gamboostLSS", "gamlss"}
+    for row in by_name.values():
+        for operation in WORKFLOW_OPERATIONS:
+            assert row[f"{operation}_status"] in {
+                "verified", "verified-reference-settings", "smoke", "unsupported", "unverified"}
+    # A refusal is backed by the test that shows it.
+    assert by_name["staged"]["lss_status"] == "unsupported"
+    assert "workflow.python.staged.lss_refused" in by_name["staged"]["validation_ids"]
+    assert by_name["autofit"]["lss_status"] == "unverified"
 
 
 def test_validation_ledger_is_explicit_and_json_serializable():

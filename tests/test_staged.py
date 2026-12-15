@@ -411,13 +411,18 @@ def test_refit_with_generated_folds_reproduces_the_model():
 # --- the family owns its offset ------------------------------------------------------
 
 
+# The families are built inside the test: a Quantile with a non-default
+# qoffset built at import time would be noted as a reference setting for
+# every test in this module (tests/conftest.py).
 @pytest.mark.parametrize(
-    "family",
-    [mb.Gaussian(), mb.Laplace(), mb.Huber(), mb.Quantile(0.8), mb.Quantile(0.8, qoffset=0.5),
-     mb.Quantile(0.2, qoffset=0.9)],
-    ids=lambda f: repr(f),
+    "make_family",
+    [mb.Gaussian, mb.Laplace, mb.Huber, lambda: mb.Quantile(0.8),
+     lambda: mb.Quantile(0.8, qoffset=0.5), lambda: mb.Quantile(0.2, qoffset=0.9)],
+    ids=["Gaussian", "Laplace", "Huber", "Quantile-0.8", "Quantile-0.8-qoffset-0.5",
+         "Quantile-0.2-qoffset-0.9"],
 )
-def test_staged_offset_matches_the_explicit_fit_and_ignores_zero_weight_labels(family):
+def test_staged_offset_matches_the_explicit_fit_and_ignores_zero_weight_labels(make_family):
+    family = make_family()
     x = np.arange(60, dtype=float)
     w = np.zeros(60)
     w[:12] = 1.0

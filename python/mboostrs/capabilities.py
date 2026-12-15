@@ -60,6 +60,18 @@ METHOD_COLUMNS = (
     "notes",
 )
 OPERATIONS = ("fit", "predict", "cv", "stability_selection", "diagnostics")
+WORKFLOW_COLUMNS = ("name", "entry_point", "notes")
+WORKFLOW_OPERATIONS = (
+    "one_parameter",
+    "lss",
+    "binary",
+    "counts",
+    "survival",
+    "refit",
+    "uncertainty",
+    "recipe_export",
+    "kumo_route",
+)
 
 
 @lru_cache(maxsize=1)
@@ -125,6 +137,39 @@ def method_capabilities(*, frontend: str = "python", as_frame: bool = True, outp
     return _table(rows, as_frame=as_frame, output=output)
 
 
+def _flatten_workflow(row: dict[str, Any]) -> dict[str, str]:
+    result = {column: str(row.get(column, "")) for column in WORKFLOW_COLUMNS}
+    support = row.get("support", {}).get("python", {})
+    unavailable = row.get("unavailable", {}).get("python", {})
+    notes = row.get("cell_notes", {}).get("python", {})
+    for operation in WORKFLOW_OPERATIONS:
+        result[f"{operation}_status"] = str(support.get("operations", {}).get(operation, "unverified"))
+        text = []
+        if operation in unavailable:
+            text.append(f"{unavailable[operation]['kind']}: {unavailable[operation]['reason']}")
+        if operation in notes:
+            text.append(notes[operation])
+        result[f"{operation}_note"] = " ".join(text)
+    result["validation_ids"] = "; ".join(support.get("validation_ids", []))
+    return result
+
+
+def workflow_capabilities(*, as_frame: bool = True, output: str | None = None) -> Any:
+    """Return what each Python workflow fits and offers, with its evidence.
+
+    One row per entry point: ``autofit``, ``staged``, ``discover``,
+    ``gamboostLSS`` and ``gamlss``. For each response type (``one_parameter``,
+    ``lss``, ``binary``, ``counts``, ``survival``) and feature (``refit``,
+    ``uncertainty``, ``recipe_export``, ``kumo_route``) there is a
+    ``<cell>_status`` column, derived from the validation records as for
+    families, and a ``<cell>_note`` column. ``unsupported`` means the call
+    raises, with a test of the refusal, or the entry point has no argument
+    or method for it; ``unverified`` means no test shows the behaviour.
+    """
+    rows = (_flatten_workflow(row) for row in _manifest()["tables"]["workflows"])
+    return _table(rows, as_frame=as_frame, output=output)
+
+
 def validation_capabilities(*, as_frame: bool = True, output: str | None = None) -> Any:
     """Return the explicit validation ledger behind advertised capabilities."""
     rows = []
@@ -141,11 +186,12 @@ def validation_capabilities(*, as_frame: bool = True, output: str | None = None)
 
 
 def capabilities(*, as_frame: bool = True, output: str | None = None) -> dict[str, Any]:
-    """Return family, learner, and Python-method capability tables."""
+    """Return family, learner, Python-method and workflow capability tables."""
     return {
         "families": family_capabilities(as_frame=as_frame, output=output),
         "learners": learner_capabilities(as_frame=as_frame, output=output),
         "methods": method_capabilities(as_frame=as_frame, output=output),
+        "workflows": workflow_capabilities(as_frame=as_frame, output=output),
     }
 
 
@@ -155,4 +201,5 @@ __all__ = [
     "learner_capabilities",
     "method_capabilities",
     "validation_capabilities",
+    "workflow_capabilities",
 ]

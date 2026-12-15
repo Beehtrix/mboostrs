@@ -1403,6 +1403,13 @@
           "operations": [
             "fit"
           ]
+        },
+        {
+          "frontend": "python",
+          "subject": "workflow:gamboostLSS",
+          "operations": [
+            "lss"
+          ]
         }
       ],
       "settings": {
@@ -1479,6 +1486,13 @@
           "subject": "family:GaussianLSS",
           "operations": [
             "fit"
+          ]
+        },
+        {
+          "frontend": "python",
+          "subject": "workflow:gamboostLSS",
+          "operations": [
+            "lss"
           ]
         }
       ],
@@ -1906,6 +1920,13 @@
           "subject": "family:NBinomialLSS",
           "operations": [
             "fit"
+          ]
+        },
+        {
+          "frontend": "python",
+          "subject": "workflow:gamboostLSS",
+          "operations": [
+            "counts"
           ]
         }
       ],
@@ -5986,6 +6007,444 @@
           "subject": "learner:Bols",
           "operations": [
             "fit"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.families",
+      "node_id": "tests/test_autofit.py::test_autofit_selects_each_family_it_offers",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "selected family",
+        "prediction support"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "autofit(family='auto') fits Gaussian, GammaReg, Binomial, Poisson and NBinomial responses and returns predictions inside each family's support.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "one_parameter",
+            "binary",
+            "counts"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.refit_same_rows",
+      "node_id": "tests/test_autofit.py::test_autofit_refit_on_the_same_rows_reproduces_the_model",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "predictions",
+        "stage mstops"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "refit on the training rows reproduces the fitted model, with and without the copula warp.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "refit"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.refit_new_rows",
+      "node_id": "tests/test_autofit.py::test_copula_refit_on_new_rows_matches_a_fresh_fit",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "predictions"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "refit on new rows equals a fresh fit of the same specification on those rows.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "refit"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.uncertainty",
+      "node_id": "tests/test_epistemic_aleatoric.py::test_staged_autofit_reml_and_fold_ensemble_uncertainty",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "epistemic variance",
+        "aleatoric variance"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "predict_uncertainty returns the REML and fold-ensemble decompositions for an autofit model. The test checks the variance identity, not interval coverage.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "uncertainty"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.kumo_mock",
+      "node_id": "tests/test_staged.py::test_autofit_duck_typed_spec_integration",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "surrogate_used",
+        "stage names"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "autofit takes a specification object shaped like onceover_kumo.DgpSpec and builds its stages from it. The specification is a mock: no test runs the onceover_kumo add-on.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "kumo_route"
+          ]
+        }
+      ],
+      "settings": {
+        "btree": [
+          "changed maxdepth"
+        ]
+      }
+    },
+    {
+      "id": "workflow.python.staged.one_parameter",
+      "node_id": "tests/test_staged.py::test_staged_offset_matches_the_explicit_fit_and_ignores_zero_weight_labels",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "overall offset",
+        "fold offsets"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "staged fits Gaussian, Laplace, Huber and Quantile families with the same intercept as the explicit gamboost fit.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:staged",
+          "operations": [
+            "one_parameter"
+          ]
+        }
+      ],
+      "settings": {
+        "nu": [
+          "0.1"
+        ],
+        "qoffset": [
+          "0.5",
+          "0.9"
+        ]
+      }
+    },
+    {
+      "id": "workflow.python.staged.lss_refused",
+      "node_id": "tests/test_staged.py::test_staged_rejects_multinomial_and_lss",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "ValueError"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "staged refuses a distributional family such as GaussianLSS with a ValueError that names the family.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:staged",
+          "operations": [
+            "lss"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.staged.binary_counts",
+      "node_id": "tests/test_staged.py::test_staged_binomial_and_poisson_families",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "predictions",
+        "stage statuses"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "staged fits a binary response coded as two labels and a Poisson count.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:staged",
+          "operations": [
+            "binary",
+            "counts"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.staged.refit",
+      "node_id": "tests/test_staged.py::test_refit_with_generated_folds_reproduces_the_model",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "predictions"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "refit rebuilds generated folds and reproduces the model on the same rows; neighbouring tests cover time folds, grouped folds and the refusals for supplied folds and weights.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:staged",
+          "operations": [
+            "refit"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.discover.gaussian",
+      "node_id": "tests/test_discover.py::test_planted_structure_is_recovered",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "adopted terms"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "discover recovers planted main effects for a Gaussian response.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:discover",
+          "operations": [
+            "one_parameter"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.discover.spread",
+      "node_id": "tests/test_discover_sigma_589.py::test_sigma_tracks_the_true_scale_of_each_row",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "per-row sigma"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "With a Gaussian response, discover adopts a log-scale term and its per-row sigma tracks the simulated scale.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:discover",
+          "operations": [
+            "lss"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.discover.binary",
+      "node_id": "tests/test_discover.py::test_binary_response_is_fitted_as_binomial",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "family"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "discover fits a 0/1 response as Binomial.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:discover",
+          "operations": [
+            "binary"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.discover.counts",
+      "node_id": "tests/test_discover_count_mean_forms.py::test_count_choice_is_logged_and_can_be_disabled",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "count mean form choice"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "discover fits a Poisson response and chooses its count mean form by paired fold scores.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:discover",
+          "operations": [
+            "counts"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.discover.intervals",
+      "node_id": "tests/test_discover.py::test_predictions_have_intervals_for_newdata",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "lower",
+        "upper",
+        "sigma"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "discover returns finite, ordered prediction bounds for newdata. The test does not check coverage.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:discover",
+          "operations": [
+            "uncertainty"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.gamboostlss.censored",
+      "node_id": "tests/test_likelihood_contract.py::test_lognormallss_is_a_likelihood_of_log_time",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "risk"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "A censored Surv(time, event) response with LogNormalLSS is fitted, and its risk equals the censored log-normal likelihood computed with SciPy.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:gamboostLSS",
+          "operations": [
+            "survival"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.gamboostlss.interval",
+      "node_id": "tests/test_lss_results.py::test_poisson_lss_model_interval_and_quantile_residuals",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "prediction interval"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "predint returns a prediction interval for a PoissonLSS model.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:gamboostLSS",
+          "operations": [
+            "uncertainty"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.gamlss.lss",
+      "node_id": "tests/test_direct_reml_gam.py::test_top_level_gamlss_export_signature_and_parity",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "mu prediction",
+        "sigma prediction"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "gamlss fits a GaussianLSS model with mu and sigma formulas and agrees with gamlss_refit of the boosted model on the same terms.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:gamlss",
+          "operations": [
+            "lss"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.gamlss.uncertainty",
+      "node_id": "tests/test_epistemic_aleatoric.py::test_gamlss_refit_heteroscedastic_uncertainty",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "aleatoric variance"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "predict_uncertainty on a gamlss fit returns an aleatoric variance that follows the fitted spread.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:gamlss",
+          "operations": [
+            "uncertainty"
           ]
         }
       ],
@@ -12776,7 +13235,238 @@
           "unavailable": false
         }
       ]
-    }
+    },
+    "workflows": [
+      {
+        "name": "autofit",
+        "entry_point": "mb.autofit",
+        "notes": "Builds a staged chain automatically: main effects, pairs, a radial surface and a tree.",
+        "unavailable": {
+          "python": {}
+        },
+        "cell_notes": {
+          "python": {
+            "lss": "Direct call: family=GaussianLSS() raises ValueError ('staged() supports scalar-link families only'). No test calls autofit with a distributional family.",
+            "survival": "Direct call: with family=CoxPH() and target='time' it raises ValueError asking for a Surv(time, event) response, which the target argument cannot take (a 'Surv(time, event)' target raises KeyError). No test.",
+            "recipe_export": "recipe() returns the list of stage specifications. No test shows that they reproduce the fit, and they omit the family, folds and controls.",
+            "kumo_route": "Tested with a mock specification only."
+          }
+        },
+        "support": {
+          "python": {
+            "operations": {
+              "one_parameter": "smoke",
+              "lss": "unverified",
+              "binary": "smoke",
+              "counts": "smoke",
+              "survival": "unverified",
+              "refit": "smoke",
+              "uncertainty": "smoke",
+              "recipe_export": "unverified",
+              "kumo_route": "smoke"
+            },
+            "validation_ids": [
+              "workflow.python.autofit.families",
+              "workflow.python.autofit.kumo_mock",
+              "workflow.python.autofit.refit_new_rows",
+              "workflow.python.autofit.refit_same_rows",
+              "workflow.python.autofit.uncertainty"
+            ]
+          }
+        }
+      },
+      {
+        "name": "staged",
+        "entry_point": "mb.staged",
+        "notes": "Fits a chain of boosting stages from formulas, each gated by cross-validated gain.",
+        "unavailable": {
+          "python": {
+            "lss": {
+              "kind": "refused",
+              "reason": "staged carries one predictor per row; distributional families raise ValueError."
+            },
+            "kumo_route": {
+              "kind": "absent",
+              "reason": "staged takes formulas; a Kumo specification enters through autofit(surrogate=...)."
+            }
+          }
+        },
+        "cell_notes": {
+          "python": {
+            "survival": "Direct call: with family=CoxPH() and target='time' it raises ValueError asking for a Surv(time, event) response, which the target argument cannot take (a 'Surv(time, event)' target raises KeyError). No test.",
+            "uncertainty": "predict_uncertainty is tested only on models returned by autofit, which are the same StagedBoostModel class.",
+            "recipe_export": "recipe() returns the list of stage specifications. No test shows that they reproduce the fit, and they omit the family, folds and controls."
+          }
+        },
+        "support": {
+          "python": {
+            "operations": {
+              "one_parameter": "smoke",
+              "lss": "unsupported",
+              "binary": "smoke",
+              "counts": "smoke",
+              "survival": "unverified",
+              "refit": "smoke",
+              "uncertainty": "unverified",
+              "recipe_export": "unverified",
+              "kumo_route": "unsupported"
+            },
+            "validation_ids": [
+              "workflow.python.staged.binary_counts",
+              "workflow.python.staged.lss_refused",
+              "workflow.python.staged.one_parameter",
+              "workflow.python.staged.refit"
+            ]
+          }
+        }
+      },
+      {
+        "name": "discover",
+        "entry_point": "mb.discover",
+        "notes": "Screens terms, fits the adopted model and reports effects, interactions and spread drivers.",
+        "unavailable": {
+          "python": {
+            "refit": {
+              "kind": "absent",
+              "reason": "DiscoveryResult has no method that reruns the discovered specification on new rows. Its refit attribute is a REML refit of the same rows."
+            },
+            "recipe_export": {
+              "kind": "absent",
+              "reason": "formula and spread_formula are right-hand sides only; no call that reproduces the fit is exported."
+            },
+            "kumo_route": {
+              "kind": "absent",
+              "reason": "discover has no surrogate argument."
+            }
+          }
+        },
+        "cell_notes": {
+          "python": {
+            "lss": "Gaussian responses only, with at most one log-scale term. For other families the spread stage does not run. Passing family=GaussianLSS() raises TypeError (no test).",
+            "survival": "Direct call: the response must be one column, and family=CoxPH() then raises ValueError asking for a Surv(time, event) response. No test."
+          }
+        },
+        "support": {
+          "python": {
+            "operations": {
+              "one_parameter": "smoke",
+              "lss": "smoke",
+              "binary": "smoke",
+              "counts": "smoke",
+              "survival": "unverified",
+              "refit": "unsupported",
+              "uncertainty": "smoke",
+              "recipe_export": "unsupported",
+              "kumo_route": "unsupported"
+            },
+            "validation_ids": [
+              "workflow.python.discover.binary",
+              "workflow.python.discover.counts",
+              "workflow.python.discover.gaussian",
+              "workflow.python.discover.intervals",
+              "workflow.python.discover.spread"
+            ]
+          }
+        }
+      },
+      {
+        "name": "gamboostLSS",
+        "entry_point": "mb.gamboostLSS and mb.glmboostLSS",
+        "notes": "Fits a formula for each distribution parameter by boosting; both entry points return LSSModel.",
+        "unavailable": {
+          "python": {
+            "refit": {
+              "kind": "absent",
+              "reason": "LSSModel has no method that refits on new rows; calling gamboostLSS again with the same formula does that."
+            },
+            "recipe_export": {
+              "kind": "absent",
+              "reason": "the formula call written by the user is the recipe."
+            },
+            "kumo_route": {
+              "kind": "absent",
+              "reason": "gamboostLSS has no surrogate argument."
+            }
+          }
+        },
+        "cell_notes": {
+          "python": {
+            "one_parameter": "Direct call: Gaussian() raises TypeError and names gamboost as the function for one-parameter families. No test.",
+            "binary": "test_oneparam_lss_smoke fits BinomialLSS to a probability response, not to 0/1 outcomes. A direct call on 0/1 outcomes succeeded. No test."
+          }
+        },
+        "support": {
+          "python": {
+            "operations": {
+              "one_parameter": "unverified",
+              "lss": "verified-reference-settings",
+              "binary": "unverified",
+              "counts": "verified",
+              "survival": "smoke",
+              "refit": "unsupported",
+              "uncertainty": "smoke",
+              "recipe_export": "unsupported",
+              "kumo_route": "unsupported"
+            },
+            "validation_ids": [
+              "parity.python.gammalss",
+              "parity.python.gaussianlss",
+              "parity.python.nbinomiallss",
+              "workflow.python.gamboostlss.censored",
+              "workflow.python.gamboostlss.interval"
+            ]
+          }
+        }
+      },
+      {
+        "name": "gamlss",
+        "entry_point": "mb.gamlss",
+        "notes": "Fits a formula for each distribution parameter by penalized likelihood with REML smoothing.",
+        "unavailable": {
+          "python": {
+            "refit": {
+              "kind": "absent",
+              "reason": "GamlssRefit has no method that refits on new rows; calling gamlss again with the same formulas does that."
+            },
+            "recipe_export": {
+              "kind": "absent",
+              "reason": "the formula call written by the user is the recipe."
+            },
+            "kumo_route": {
+              "kind": "absent",
+              "reason": "gamlss has no surrogate argument."
+            }
+          }
+        },
+        "cell_notes": {
+          "python": {
+            "one_parameter": "Direct call: Gaussian() raises AttributeError ('Gaussian' object has no attribute 'param_names') instead of a refusal. No test.",
+            "binary": "A direct call with BinomialLSS on 0/1 outcomes succeeded. No test.",
+            "counts": "Direct calls with PoissonLSS and NBinomialLSS succeeded. No test.",
+            "survival": "Direct call: a Surv(time, event) response raises ColumnNotFoundError. No test."
+          }
+        },
+        "support": {
+          "python": {
+            "operations": {
+              "one_parameter": "unverified",
+              "lss": "smoke",
+              "binary": "unverified",
+              "counts": "unverified",
+              "survival": "unverified",
+              "refit": "unsupported",
+              "uncertainty": "smoke",
+              "recipe_export": "unsupported",
+              "kumo_route": "unsupported"
+            },
+            "validation_ids": [
+              "workflow.python.gamlss.lss",
+              "workflow.python.gamlss.uncertainty"
+            ]
+          }
+        }
+      }
+    ]
   },
   "columns": {
     "families": [
@@ -12823,6 +13513,11 @@
       "implemented",
       "r_equivalent",
       "partial",
+      "notes"
+    ],
+    "workflows": [
+      "name",
+      "entry_point",
       "notes"
     ]
   },

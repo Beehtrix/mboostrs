@@ -35,7 +35,7 @@ VALID_STATUSES = {
     "unverified",
 }
 RECORD_KINDS = {"reference", "contract", "deviation"}
-SUBJECT_KINDS = {"family", "learner", "method", "function", "module", "crate", "topic"}
+SUBJECT_KINDS = {"family", "learner", "method", "function", "module", "crate", "topic", "workflow"}
 FRONTENDS = {"python", "r", "rust"}
 #: An oracle naming one of these is an outside reference.
 EXTERNAL_ORACLE = ("mboost", "gamboostLSS", "gamlss", "scipy", "SciPy", "fields", "analytical",
@@ -88,6 +88,26 @@ METHOD_COLUMNS = (
     "notes",
 )
 OPERATIONS = ("fit", "predict", "cv", "stability_selection", "diagnostics")
+#: A workflow is an entry point that takes data and returns a fitted model or
+#: a report (`autofit`, `staged`, `discover`, `gamboostLSS`, `gamlss`). Its
+#: cells are the response types it fits and the features it offers. They are
+#: Python-only: the R package exports none of the automatic workflows.
+WORKFLOW_COLUMNS = ("name", "entry_point", "notes")
+WORKFLOW_OPERATIONS = (
+    "one_parameter",
+    "lss",
+    "binary",
+    "counts",
+    "survival",
+    "refit",
+    "uncertainty",
+    "recipe_export",
+    "kumo_route",
+)
+#: How a workflow row declares a cell it does not offer. `refused`: the call
+#: raises, and a validation record must cite the test that shows it. `absent`:
+#: the workflow has no argument or method for it, so there is nothing to test.
+UNAVAILABLE_KINDS = {"refused", "absent"}
 
 
 class ContractError(RuntimeError):
@@ -216,7 +236,59 @@ def derive_support(manifest: dict[str, Any]) -> bool:
                                   "validation_ids": sorted(record["id"] for record in records)}}
             if row.get("support") != support:
                 row["support"], changed = support, True
+    for row in manifest["tables"]["workflows"]:
+        support = {"python": derive_workflow_support(row, covered)}
+        if row.get("support") != support:
+            row["support"], changed = support, True
     return changed
+
+
+def derive_workflow_support(row: dict[str, Any], covered) -> dict[str, Any]:
+    """A workflow row's statuses: `unsupported` for a cell it declares
+    unavailable (refused or absent), otherwise what its records show."""
+    unavailable = row.get("unavailable", {}).get("python", {})
+    operations, ids = {}, set()
+    for operation in WORKFLOW_OPERATIONS:
+        records = covered.get(("python", f"workflow:{row['name']}", operation), [])
+        ids.update(record["id"] for record in records)
+        operations[operation] = ("unsupported" if operation in unavailable
+                                 else derive_status(records, False))
+    return {"operations": operations, "validation_ids": sorted(ids)}
+
+
+def validate_workflows(manifest: dict[str, Any]) -> None:
+    """A refused cell cites the test that shows the refusal; an absent cell
+    cites none, since a record there would claim a test of something the
+    workflow does not have."""
+    covered = coverage(manifest)
+    names = [row["name"] for row in manifest["tables"]["workflows"]]
+    if len(names) != len(set(names)):
+        raise ContractError(f"duplicate workflow rows: {names}")
+    for row in manifest["tables"]["workflows"]:
+        if set(row.get("support", {})) != {"python"}:
+            raise ContractError(f"workflow {row['name']} must carry Python support only")
+        for frontend, cells in row.get("unavailable", {}).items():
+            if frontend != "python":
+                raise ContractError(f"workflow {row['name']} declares unavailable cells for {frontend}")
+            for operation, entry in cells.items():
+                if operation not in WORKFLOW_OPERATIONS:
+                    raise ContractError(f"workflow {row['name']} declares unknown cell {operation!r}")
+                if entry.get("kind") not in UNAVAILABLE_KINDS or not entry.get("reason"):
+                    raise ContractError(
+                        f"workflow {row['name']} cell {operation} needs a kind in "
+                        f"{sorted(UNAVAILABLE_KINDS)} and a reason")
+                records = covered.get(("python", f"workflow:{row['name']}", operation), [])
+                if entry["kind"] == "refused" and not records:
+                    raise ContractError(
+                        f"workflow {row['name']} cell {operation} is declared refused, and no record "
+                        f"cites a test of the refusal; leave it untested with a note instead")
+                if entry["kind"] == "absent" and records:
+                    raise ContractError(
+                        f"workflow {row['name']} cell {operation} is declared absent, and records "
+                        f"{[record['id'] for record in records]} cover it")
+        for operation in row.get("cell_notes", {}).get("python", {}):
+            if operation not in WORKFLOW_OPERATIONS:
+                raise ContractError(f"workflow {row['name']} has a note for unknown cell {operation!r}")
 
 
 R_SETTING_PATTERNS = (
@@ -272,6 +344,9 @@ def iter_support(manifest: dict[str, Any]):
     for frontend, rows in manifest["tables"]["methods"].items():
         for row in rows:
             yield "methods", f"{row['model_class']}.{row['method']}", frontend, row.get("support", {}).get(frontend, {})
+    for row in manifest["tables"]["workflows"]:
+        for frontend, support in row.get("support", {}).items():
+            yield "workflows", str(row["name"]), frontend, support
 
 
 def validate_schema(manifest: dict[str, Any]) -> None:
@@ -279,19 +354,25 @@ def validate_schema(manifest: dict[str, Any]) -> None:
         raise ContractError("capability manifest schema_version must be 2")
     if set(manifest.get("status_values", [])) != VALID_STATUSES:
         raise ContractError("capability manifest status_values do not match the supported vocabulary")
-    if set(manifest.get("tables", {})) != {"families", "learners", "methods"}:
-        raise ContractError("capability manifest must contain family, learner, and method tables")
+    if set(manifest.get("tables", {})) != {"families", "learners", "methods", "workflows"}:
+        raise ContractError("capability manifest must contain family, learner, method, and workflow tables")
     validations = validation_map(manifest)
     subjects = {f"family:{row['name']}" for row in manifest["tables"]["families"]}
     subjects |= {f"learner:{row['name']}" for row in manifest["tables"]["learners"]}
     subjects |= {f"method:{row['model_class']}.{row['method']}"
                  for rows in manifest["tables"]["methods"].values() for row in rows}
+    subjects |= {f"workflow:{row['name']}" for row in manifest["tables"]["workflows"]}
     exports = {"python": parse_python_all(), "r": parse_r_exports()}
     for record in validations.values():
         for entry in record["covers"]:
             kind, _, name = entry["subject"].partition(":")
-            if kind in ("family", "learner", "method") and entry["subject"] not in subjects:
+            if kind in ("family", "learner", "method", "workflow") and entry["subject"] not in subjects:
                 raise ContractError(f"validation {record['id']} covers {entry['subject']}, which has no row")
+            if kind == "workflow" and (entry["frontend"] != "python"
+                                       or set(entry["operations"]) - set(WORKFLOW_OPERATIONS)):
+                raise ContractError(
+                    f"validation {record['id']} covers {entry['subject']} with {entry['frontend']} "
+                    f"{entry['operations']}; workflow cells are Python-only and among {WORKFLOW_OPERATIONS}")
             if kind == "function" and name not in exports.get(entry["frontend"], set()):
                 raise ContractError(
                     f"validation {record['id']} covers function {name!r}, which {entry['frontend']} does not export")
@@ -303,6 +384,11 @@ def validate_schema(manifest: dict[str, Any]) -> None:
         seen_entities.add(key)
         if table_name == "methods":
             statuses = [support.get("status")]
+        elif table_name == "workflows":
+            operations = support.get("operations", {})
+            if set(operations) != set(WORKFLOW_OPERATIONS):
+                raise ContractError(f"workflow {name} lacks the {len(WORKFLOW_OPERATIONS)} cell statuses")
+            statuses = list(operations.values())
         else:
             operations = support.get("operations", {})
             if set(operations) != set(OPERATIONS):
@@ -314,6 +400,7 @@ def validate_schema(manifest: dict[str, Any]) -> None:
         unknown = set(support.get("validation_ids", [])) - set(validations)
         if unknown:
             raise ContractError(f"{table_name} {name}/{frontend} references unknown validations: {sorted(unknown)}")
+    validate_workflows(manifest)
     validate_upstream_names(manifest)
     validate_node_capabilities(manifest)
 
@@ -1107,6 +1194,7 @@ def render_book_markdown(manifest: dict[str, Any]) -> str:
                              label(py["stability_selection"]), label(rr["fit"]), label(rr["predict"])])
     method_rows = [[cls, method, impl, partial, label(py) or py, label(rr) or rr]
                    for cls, method, impl, partial, py, rr in method_matrix_rows(manifest["tables"]["methods"])]
+    workflow_text = render_workflow_section(manifest)
     validation_rows = [
         [record["id"], record["kind"], _covers_text(record["covers"]), _settings_text(record["settings"]),
          record["oracle"], f"{record['atol']} / {record['rtol']}", record["node_id"]]
@@ -1175,6 +1263,7 @@ def render_book_markdown(manifest: dict[str, Any]) -> str:
             "## Method matrix\n\nModel-class methods and helpers, merged across frontends. A `-` means "
             "the frontend does not expose that method.\n\n" + markdown_table(
                 ["Model class", "Method", "Implemented", "Partial", "Py status", "R status"], method_rows),
+            "## Workflow matrix\n\n" + workflow_text,
             "## Objects without a record\n\n" + gap_text,
             "## Validation ledger\n\nOne row per record: what it covers, the settings it runs with, the "
             "reference and the tolerance (absolute / relative).\n\n" + markdown_table(
@@ -1182,6 +1271,60 @@ def render_book_markdown(manifest: dict[str, Any]) -> str:
         ])
         + "\n"
     )
+
+
+WORKFLOW_LABELS = {
+    "one_parameter": "One-parameter",
+    "lss": "Distributional (LSS)",
+    "binary": "Binary",
+    "counts": "Counts",
+    "survival": "Survival",
+    "refit": "Refit on new rows",
+    "uncertainty": "Uncertainty",
+    "recipe_export": "Recipe export",
+    "kumo_route": "Kumo route",
+}
+
+
+def render_workflow_section(manifest: dict[str, Any]) -> str:
+    """The workflow matrix, then each row's notes and the records behind it."""
+    label = STATUS_LABEL.get
+    workflows = manifest["tables"]["workflows"]
+    rows = [[f"`{row['name']}`"] + [label(row["support"]["python"]["operations"][op])
+                                    for op in WORKFLOW_OPERATIONS] for row in workflows]
+    intro = (
+        "Each row is a Python entry point that takes data and returns a fitted model or a report. "
+        "The response-type columns say whether it fits that kind of outcome: a one-parameter "
+        "family such as Gaussian, Gamma or Laplace; a distributional family with a formula for "
+        "each parameter; a 0/1 outcome; a count; a censored survival time. The feature columns "
+        "say whether it refits the same specification on new rows, returns predictive "
+        "uncertainty, exports an editable call that reproduces the fit, and can take its "
+        "specification from Kumo. `not available` means the call raises (a test shows the "
+        "refusal) or the entry point has no argument or method for it. `no record` means no "
+        "test shows the behaviour either way; the notes say what a direct call did when this "
+        "table was written. The R package exports `gamboostLSS` and none of the automatic "
+        "workflows."
+    )
+    notes = []
+    for row in workflows:
+        lines = [f"**`{row['name']}`** ({row['entry_point']}). {row['notes']}".rstrip()]
+        unavailable = row.get("unavailable", {}).get("python", {})
+        cell_notes = row.get("cell_notes", {}).get("python", {})
+        for op in WORKFLOW_OPERATIONS:
+            text = []
+            if op in unavailable:
+                text.append(f"{unavailable[op]['kind']}: {unavailable[op]['reason']}")
+            if op in cell_notes:
+                text.append(cell_notes[op])
+            if text:
+                lines.append(f"- {WORKFLOW_LABELS[op]}: {' '.join(text)}")
+        lines.append(f"- Records: {', '.join(f'`{i}`' for i in row['support']['python']['validation_ids']) or 'none'}")
+        notes.append("\n".join(lines))
+    return "\n\n".join([
+        intro,
+        markdown_table(["Workflow"] + [WORKFLOW_LABELS[op] for op in WORKFLOW_OPERATIONS], rows),
+        *notes,
+    ])
 
 
 def render_notebook(manifest: dict[str, Any]) -> str:
