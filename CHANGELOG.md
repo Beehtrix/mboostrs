@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `StagedBoostModel.summary()` labels the CV risk as a selection
+  diagnostic and says what the rows behind it also chose: the stopping
+  iterations and gate decisions, and in `mb.autofit` the family, the later
+  stage formulas or the Kumo specification, which `discover_dgp_spec` fits
+  on every row. The same text is in the new `cv_risk_note` property, and
+  the choices autofit made are in `selection_choices`. For a held-out
+  estimate, refit on training rows and score rows the fit never saw.
+
 ### Fixed
 
 - `StagedBoostModel.freeze()` (and so a frozen `mb.autofit` or `mb.staged`

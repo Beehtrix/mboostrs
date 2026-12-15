@@ -75,7 +75,7 @@ auto.decompose(data)  # per-row additive breakdown across stages
 ```
 
 <!-- capability-summary:start -->
-The capability contract records **53 family/helper rows**, **15 learner rows** and **176 validation records**, and derives every status from the records. For model fitting, 21 Python and 8 R family entries are validated against an external reference using mboostrs defaults. Another 8 Python and 5 R entries are validated using R-matching settings where mboostrs defaults differ. See the [capability and validation matrix](docs/book/appendix/capabilities.ipynb).
+The capability contract records **53 family/helper rows**, **15 learner rows** and **177 validation records**, and derives every status from the records. For model fitting, 21 Python and 8 R family entries are validated against an external reference using mboostrs defaults. Another 8 Python and 5 R entries are validated using R-matching settings where mboostrs defaults differ. See the [capability and validation matrix](docs/book/appendix/capabilities.ipynb).
 <!-- capability-summary:end -->
 
 ## Install

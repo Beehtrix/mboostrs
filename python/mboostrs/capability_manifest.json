@@ -6121,7 +6121,37 @@
       "atol": 0.0,
       "rtol": 0.0,
       "reference": "mboostrs workflow contract",
-      "rationale": "autofit takes a specification object shaped like onceover_kumo.DgpSpec and builds its stages from it. The specification is a mock: no test runs the onceover_kumo add-on.",
+      "rationale": "autofit takes a specification object shaped like onceover_kumo.DgpSpec and builds its stages from it. The specification here is a mock.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "kumo_route"
+          ]
+        }
+      ],
+      "settings": {
+        "btree": [
+          "changed maxdepth"
+        ]
+      }
+    },
+    {
+      "id": "workflow.python.autofit.kumo_real",
+      "node_id": "tests/test_staged.py::test_autofit_runs_a_real_kumo_specification",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "surrogate_used",
+        "cv_risk_note",
+        "predictions on new rows",
+        "refit stage formulas"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "autofit(surrogate='kumo') runs onceover_kumo.discover_dgp_spec on the training frame, fits the stages it proposes, predicts finite values on new rows and replays the same stage formulas on refit. The test is skipped when onceover_kumo is not installed. It checks that the route runs, not that Kumo's specification improves the fit.",
       "kind": "contract",
       "covers": [
         {
@@ -13341,7 +13371,7 @@
           "python": {
             "lss": "Direct call: family=GaussianLSS() raises ValueError ('staged() supports scalar-link families only'). No test calls autofit with a distributional family.",
             "recipe_export": "recipe() returns the list of stage specifications. No test shows that they reproduce the fit, and they omit the family, folds and controls.",
-            "kumo_route": "Tested with a mock specification only."
+            "kumo_route": "Tested with a mock specification and with onceover_kumo itself; the second test is skipped when the add-on is not installed."
           }
         },
         "support": {
@@ -13360,6 +13390,7 @@
             "validation_ids": [
               "workflow.python.autofit.families",
               "workflow.python.autofit.kumo_mock",
+              "workflow.python.autofit.kumo_real",
               "workflow.python.autofit.refit_new_rows",
               "workflow.python.autofit.refit_same_rows",
               "workflow.python.autofit.uncertainty",

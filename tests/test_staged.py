@@ -694,3 +694,56 @@ def test_a_frozen_stage_model_refuses_refits_with_the_retention_error():
         main.continue_to(200)
     with pytest.raises(ValueError, match="update is unavailable"):
         main.update(nu=0.3)
+
+
+def test_cv_risk_is_labelled_with_what_the_same_rows_chose():
+    d = _outcome_frame()
+    m = mb.autofit(d, "y", folds=3, max_mstop=100, include_tree=False)
+    later = [s.spec.name for s in m.stages[1:]]
+    assert later == ["pairs", "surface"]
+    assert m.selection_choices == ("the formulas of the pairs and surface stages",)
+    assert m.cv_risk_note == (
+        "CV risk is a selection diagnostic: the rows it is computed on also chose the stopping "
+        "iterations, which stages to keep and the formulas of the pairs and surface stages. For a "
+        "held-out estimate, refit on training rows and score rows the fit never saw."
+    )
+    assert m.cv_risk_note in m.summary()
+    # A chain on the same rows keeps the label; a refit keeps the formulas fixed.
+    for same_rows in (m.boost("bols(x)", name="extra", max_mstop=20), m[:2], m.freeze(), m.drop("surface")):
+        assert same_rows.selection_choices == m.selection_choices
+    refitted = m.refit(d)
+    assert refitted.selection_choices == ()
+    assert "the stopping iterations" in refitted.cv_risk_note
+
+    fixed = mb.staged(d, "y", "bbs(x, df=4)", folds=3, mstop=30, gate=None)
+    assert fixed.cv_risk_note is None
+
+
+def test_the_surrogate_note_survives_boost_refit_slicing_and_freeze(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "onceover_kumo", None)
+    d = _outcome_frame()
+    m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
+                   include_tree=False, max_pairs=0)
+    assert m.surrogate_note is not None
+    for other in (m.boost("bols(x)", name="extra", max_mstop=20), m.refit(d), m[:1], m.freeze()):
+        assert other.surrogate_note == m.surrogate_note
+
+
+def test_autofit_runs_a_real_kumo_specification():
+    pytest.importorskip("onceover_kumo")
+    rng = np.random.default_rng(3)
+    n = 300
+    x = rng.uniform(-2, 2, n)
+    z = rng.uniform(-2, 2, n)
+    d = pl.DataFrame({"x": x, "z": z, "w": rng.normal(size=n), "y": np.sin(x) + 0.5 * x * z + rng.normal(0, 0.3, n)})
+    m = mb.autofit(d, "y", surrogate="kumo", folds=3, max_mstop=100)
+    assert m.surrogate_used == "kumo" and m.surrogate_note is None
+    assert m.stages[0].status == "kept"
+    assert "the Kumo specification that sets the stage formulas" in m.cv_risk_note
+    new = pl.DataFrame({"x": rng.uniform(-2, 2, 50), "z": rng.uniform(-2, 2, 50), "w": rng.normal(size=50)})
+    pred = m.predict(new)
+    assert pred.shape == (50,) and np.all(np.isfinite(pred))
+    # The specification's formulas are replayed, not rediscovered.
+    assert [s.spec.rhs for s in m.refit(d).stages] == [s.spec.rhs for s in m.stages]

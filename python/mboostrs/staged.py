@@ -11,7 +11,7 @@ out-of-fold (OOF) offsets:
 
     \\eta(X) = \\eta_0 + f_1(X) + f_2(X) + \\dots + f_S(X)
 
-Each stage tunes its own stopping iteration ``mstop`` honestly on fold-local
+Each stage tunes its own stopping iteration ``mstop`` on fold-local
 OOF residuals and defaults to ``gate="cv"`` (auto-skipping any stage that does
 not improve OOF CV risk). Every ``.boost(...)`` call returns a **new**
 :class:`StagedBoostModel`, so interactive branching and Jupyter cell re-runs
@@ -950,6 +950,14 @@ class StagedBoostModel:
     #: Why ``autofit`` did not use Kumo when ``surrogate`` asked for it or
     #: allowed it, or None.
     surrogate_note: str | None = None
+    #: What ``autofit`` chose from the rows its CV risk is computed on, besides
+    #: the stopping iterations and gates every staged fit chooses there: the
+    #: family, the later stage formulas, the Kumo specification. Empty for a
+    #: ``staged()`` chain, whose formulas the caller wrote, and after
+    #: ``refit``, which keeps the formulas fixed. A ``DgpSpec`` passed as
+    #: ``surrogate=`` is not listed, because autofit cannot tell which rows it
+    #: was fitted on.
+    selection_choices: tuple[str, ...] = ()
 
     def __init__(
         self,
@@ -1063,6 +1071,38 @@ class StagedBoostModel:
         return self.null_cv_risk
 
     @property
+    def cv_risk_note(self) -> str | None:
+        """What the rows behind ``cv_risk`` also chose, or None.
+
+        Every stage's CV risk is computed on the same held-out fold rows
+        that chose its stopping iteration and its gate decision, and in
+        ``autofit`` also the choices in ``selection_choices``. Each such
+        choice favours what scores well on those rows, so ``cv_risk``,
+        ``oof_predictions()`` and ``residuals(oof=True)`` are optimistic and
+        are selection diagnostics. For a held-out estimate, refit on training
+        rows (``m.refit(train)``) and score rows that took no part in the fit.
+        """
+        choices = []
+        if any(s.spec.mstop is None and s.status != "failed" for s in self.stages):
+            choices.append("the stopping iterations")
+        if any(s.spec.gate is not None and s.status != "failed" for s in self.stages):
+            choices.append("which stages to keep")
+        choices += list(self.selection_choices)
+        if not choices:
+            return None
+        listed = choices[0] if len(choices) == 1 else ", ".join(choices[:-1]) + " and " + choices[-1]
+        return (
+            f"CV risk is a selection diagnostic: the rows it is computed on also chose {listed}. "
+            f"For a held-out estimate, refit on training rows and score rows the fit never saw."
+        )
+
+    def _carry_notes(self, m: StagedBoostModel) -> StagedBoostModel:
+        """Copy the notes that describe these rows to a model fitted on them."""
+        m.surrogate_note = self.surrogate_note
+        m.selection_choices = self.selection_choices
+        return m
+
+    @property
     def recipe(self) -> list[StageSpec]:
         """Pure declarative stage specs reusable across datasets or CV splits."""
         return [s.spec for s in self.stages]
@@ -1117,9 +1157,10 @@ class StagedBoostModel:
         )
         m.positive_label = self.positive_label
         m.surrogate_used = self.surrogate_used
-        m.surrogate_note = self.surrogate_note
         m.surrogate_spec = self.surrogate_spec
         m.family_evidence = self.family_evidence
+        # The same rows: what they chose still describes this chain.
+        self._carry_notes(m)
         for s in self.stages[:idx] + self.stages[idx + 1 :]:
             sp = s.spec
             m = m.boost(
@@ -1151,7 +1192,7 @@ class StagedBoostModel:
                         ),
                         dtype=np.float64,
                     )
-        return StagedBoostModel(
+        sliced = StagedBoostModel(
             target=self.target,
             family=self.family,
             folds=self.folds,
@@ -1188,6 +1229,7 @@ class StagedBoostModel:
             _fold_null_offsets=self._fold_null_offsets,
             _frozen=True if len(prefix_stages) < len(self.stages) else self._frozen,
         )
+        return self._carry_notes(sliced)
 
     def freeze(self) -> StagedBoostModel:
         """Return a copy for prediction that leaves out the training response.
@@ -1228,7 +1270,7 @@ class StagedBoostModel:
             )
             for s in self.stages
         )
-        return StagedBoostModel(
+        frozen = StagedBoostModel(
             target=self.target,
             family=self.family,
             folds=self.folds,
@@ -1255,6 +1297,7 @@ class StagedBoostModel:
             weighted=self.weighted,
             _frozen=True,
         )
+        return self._carry_notes(frozen)
 
     def refit(
         self,
@@ -1680,7 +1723,7 @@ class StagedBoostModel:
         eta_full: np.ndarray,
         fold_eta: np.ndarray,
     ) -> StagedBoostModel:
-        return StagedBoostModel(
+        grown = StagedBoostModel(
             target=self.target,
             family=self.family,
             folds=self.folds,
@@ -1717,6 +1760,7 @@ class StagedBoostModel:
             _fold_null_offsets=self._fold_null_offsets,
             _frozen=False,
         )
+        return self._carry_notes(grown)
 
     # ----- Inference, decomposition, residuals & summary -----
 
@@ -1842,7 +1886,10 @@ class StagedBoostModel:
         """Out-of-fold training predictions from the active stage chain.
 
         For rolling-origin folds (``time=``), rows in the initial training
-        window that were never held out carry ``NaN``.
+        window that were never held out carry ``NaN``. The held-out rows also
+        chose the stopping iterations and gates (and, in ``autofit``, the
+        choices in ``selection_choices``), so these predictions are a
+        selection diagnostic; see ``cv_risk_note``.
         """
         if self._fold_eta is None or self._fold_splits is None or self._y is None:
             raise RuntimeError("OOF predictions unavailable on a frozen or sliced model.")
@@ -1997,6 +2044,8 @@ class StagedBoostModel:
             f"Active stages: {len(self.active_stages)}/{len(self.stages)} | "
             f"Final CV risk: {self.cv_risk:.4g}{extra}"
         )
+        if self.cv_risk_note:
+            lines.append(self.cv_risk_note)
         if self.family_evidence is not None and self.family_evidence.sentence:
             lines.append(f"Family selection: {self.family_evidence.sentence}")
         return "\n".join(lines)
@@ -3213,7 +3262,26 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 optional=True,
             )
 
+    # The later stage formulas come from the main stage's variable importance
+    # and out-of-fold residuals and the radar, all computed on these rows.
+    m.selection_choices = _autofit_selection_choices(
+        m.family_evidence, [s.spec.name for s in m.stages[1:] if s.status != "failed"])
     return m
+
+
+def _autofit_selection_choices(family_evidence: Any, later: Sequence[str], *,
+                               kumo: bool = False) -> tuple[str, ...]:
+    """The choices `cv_risk_note` lists for an autofit model."""
+    choices = []
+    if family_evidence is not None and len(family_evidence.candidates) > 1:
+        choices.append("the family")
+    if kumo:
+        choices.append("the Kumo specification that sets the stage formulas")
+    elif later:
+        names = list(later)
+        stages = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+        choices.append(f"the formulas of the {stages} stage{'s' if len(names) > 1 else ''}")
+    return tuple(choices)
 
 
 def autofit(
@@ -3442,6 +3510,8 @@ def autofit(
                         retain_fold_models=retain_fold_models,
                         copula=copula,
                     )
+                    # discover_dgp_spec read every row, the response included.
+                    m_kumo.selection_choices = _autofit_selection_choices(fam_ev, (), kumo=True)
                     return m_kumo
                 except (OSError, *_RECOVERABLE_STAGE_ERRORS) as exc:
                     if require_kumo:
