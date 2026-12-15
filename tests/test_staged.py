@@ -473,3 +473,76 @@ def _survival_frame():
 def test_survival_responses_are_refused_with_the_call_that_fits_them(call):
     with pytest.raises(ValueError, match=r"cannot fit a censored survival response.*mb\.gamboost\("):
         call(_survival_frame())
+
+
+# --- held-out loss is the family's own risk at the fold fit's nuisance ------
+
+
+@pytest.mark.parametrize("make_family", [mb.NBinomial, mb.Huber, mb.GammaReg],
+                         ids=["NBinomial", "Huber-adaptive", "GammaReg"])
+def test_stage_cv_risk_is_the_family_risk_at_each_fold_fits_nuisance(make_family):
+    from mboostrs._rust import family_held_out_score
+    from mboostrs.explore import _fitted_nuisance
+    from mboostrs.families import _family_params, _family_rust_name
+
+    rng = np.random.default_rng(3)
+    n = 240
+    x = rng.uniform(-1.0, 1.0, n)
+    mu = np.exp(1.0 + 0.7 * x)
+    y = (rng.negative_binomial(1.5, 1.5 / (1.5 + mu)).astype(float) if make_family is mb.NBinomial
+         else rng.gamma(2.0, mu / 2.0))
+    d = pl.DataFrame({"x": x, "y": y})
+    family = make_family()
+    m = mb.staged(d, "y", "bbs(x, df=4)", family=family, folds=3, mstop=40, gate=None)
+    stage = m.stages[0]
+
+    total, weight = 0.0, 0.0
+    for k, (tr, va) in enumerate(m._fold_splits):
+        fit = mb.gamboost("y ~ bbs(x, df=4)", d[tr.tolist()], family=family,
+                          offset=m._fold_null_offsets[k] * np.ones(len(tr)),
+                          control=mb.boost_control(40, 0.1))
+        eta = fit.predict(d[va.tolist()], type="link",
+                          offset=m._fold_null_offsets[k] * np.ones(len(va)))
+        scalar, vector = _fitted_nuisance(fit)
+        score = family_held_out_score(_family_rust_name(family), _family_params(family),
+                                      y[va], np.asarray(eta, dtype=float), np.ones(len(va)),
+                                      scalar, vector)
+        total += score * len(va)
+        weight += len(va)
+    assert stage.cv_risk == pytest.approx(total / weight, rel=1e-8)
+
+
+def test_adaptive_huber_stage_choice_does_not_depend_on_the_units_of_y():
+    rng = np.random.default_rng(4)
+    n = 300
+    x = rng.uniform(-2.0, 2.0, n)
+    y = np.sin(x) + rng.standard_t(3, n) * 0.3
+    # The adaptive delta scales with the residuals, so multiplying y by c
+    # multiplies every Huber loss by c**2 and leaves every decision alone.
+    fits = []
+    for scale in (1.0, 1000.0):
+        d = pl.DataFrame({"x": x, "y": scale * y})
+        m = mb.staged(d, "y", "bbs(x, df=4)", family=mb.Huber(), folds=3, max_mstop=400, seed=0)
+        fits.append(m.stages[0])
+    assert (fits[0].status, fits[0].mstop) == (fits[1].status, fits[1].mstop)
+    assert fits[1].cv_risk == pytest.approx(1e6 * fits[0].cv_risk, rel=1e-6)
+
+
+def test_gamma_stage_decisions_do_not_depend_on_the_units_of_y():
+    # A stage's gain is a share of the held-out deviance above its floor, so
+    # rescaling a positive response changes no decision and no reported share.
+    rng = np.random.default_rng(6)
+    n = 300
+    x1 = rng.uniform(-1.0, 1.0, n)
+    x2 = rng.uniform(-1.0, 1.0, n)
+    y = rng.gamma(3.0, np.exp(1.0 + 0.6 * x1 + 0.3 * x1 * x2) / 3.0)
+    fits = []
+    for scale in (1.0, 1000.0):
+        d = pl.DataFrame({"x1": x1, "x2": x2, "y": scale * y})
+        m = (mb.staged(d, "y", "bbs(x1, df=4) + bbs(x2, df=4)", family=mb.GammaReg(), folds=3,
+                       max_mstop=400, seed=0)
+             .boost("btree(x1, x2, maxdepth=2)", name="tree", max_mstop=200))
+        fits.append([(s.status, s.mstop, s.delta_cv_pct) for s in m.stages])
+    for a, b in zip(fits[0], fits[1], strict=True):
+        assert a[:2] == b[:2]
+        assert a[2] == pytest.approx(b[2], rel=1e-4)

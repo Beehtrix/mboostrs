@@ -303,19 +303,87 @@ def _eval_splits_loss(
     splits: tuple[tuple[np.ndarray, np.ndarray], ...],
     family: Any,
     weights: np.ndarray | None = None,
+    models: Sequence[Any] | None = None,
+    position: int | None = None,
 ) -> float:
-    """Exact weighted mean family loss over every judged ``(fold, val_idx)`` entry.
+    """Weighted mean family loss over every judged ``(fold, val_idx)`` entry.
 
     ``y`` is one target vector shared by every fold, or a ``(folds, n)`` array
     holding each fold's own target (the copula warp fitted on that fold's
-    training rows).
+    training rows). ``models`` and ``position`` are as in :func:`_held_out_loss`.
     """
     ys = [_fold_target(y, k)[va] for k, (_, va) in enumerate(splits)]
     etas = [fold_eta[k, va] for k, (_, va) in enumerate(splits)]
-    y_cat = np.concatenate(ys)
-    eta_cat = np.concatenate(etas)
-    w_cat = None if weights is None else np.concatenate([weights[va] for _, va in splits])
-    return _family_loss(y_cat, eta_cat, family, w_cat)
+    ws = None if weights is None else [weights[va] for _, va in splits]
+    return _held_out_loss(ys, etas, ws, family, models, position)
+
+
+def _saturated_eta(family: Any, y: np.ndarray) -> np.ndarray | None:
+    """The link-scale prediction equal to each observation, or None when the
+    family's loss is already zero at a perfect prediction (Binomial) or its
+    link is not one of the identity or log links handled here."""
+    name = type(family).__name__
+    if name in ("Gaussian", "GaussReg", "Laplace", "Huber", "Quantile", "Expectile"):
+        return np.asarray(y, dtype=np.float64)
+    if name in ("Poisson", "NBinomial", "GammaReg"):
+        return np.log(np.maximum(np.asarray(y, dtype=np.float64), 1e-300))
+    return None
+
+
+def _eval_splits_floor(
+    y: np.ndarray,
+    splits: tuple[tuple[np.ndarray, np.ndarray], ...],
+    family: Any,
+    weights: np.ndarray | None,
+    models: Sequence[Any] | None,
+    position: int | None,
+) -> float:
+    """Held-out loss at a perfect prediction, scored like `_eval_splits_loss`:
+    the floor that a stage's gain is measured against."""
+    ys = [_fold_target(y, k)[va] for k, (_, va) in enumerate(splits)]
+    etas = [_saturated_eta(family, yk) for yk in ys]
+    if any(e is None for e in etas):
+        return 0.0
+    ws = None if weights is None else [weights[va] for _, va in splits]
+    return _held_out_loss(ys, etas, ws, family, models, position)
+
+
+def _held_out_loss(
+    ys: Sequence[np.ndarray],
+    etas: Sequence[np.ndarray],
+    ws: Sequence[np.ndarray] | None,
+    family: Any,
+    models: Sequence[Any] | None = None,
+    position: int | None = None,
+) -> float:
+    """Weighted mean held-out loss pooled over folds, computed by the family's
+    own Rust risk.
+
+    A family with a nuisance parameter estimates it on each fold's training
+    rows while boosting: NBinomial's size, GammaReg's shape, adaptive Huber's
+    ``delta``. With ``models`` (one fitted fold model per fold), each fold's
+    rows are scored at that model's nuisance value at step ``position``
+    (default: its own step count); step 0 is the value estimated at the
+    stage's starting predictor. Without models the family's constructor
+    values are used, which is exact for families without a nuisance.
+    """
+    from mboostrs.explore import _fitted_family_score, _score
+
+    total, weight_sum = 0.0, 0.0
+    for k, (yk, ek) in enumerate(zip(ys, etas, strict=True)):
+        if len(yk) == 0:
+            continue
+        wk = np.ones(len(yk)) if ws is None else np.asarray(ws[k], dtype=np.float64)
+        sw = float(np.sum(wk))
+        if sw <= 0.0:
+            continue
+        if models is not None:
+            score = _fitted_family_score(models[k], family, yk, ek, wk, mstop=position)
+        else:
+            score = _score(family, yk, ek, wk)
+        total += score * sw
+        weight_sum += sw
+    return total / max(weight_sum, 1e-12)
 
 
 def _fold_target(y: np.ndarray, k: int) -> np.ndarray:
@@ -519,67 +587,6 @@ def _infer_family_and_target(
             else:
                 pos_label = "1"
     return fam, pos_label, target_fn
-
-
-def _family_loss(
-    y: np.ndarray,
-    eta: np.ndarray,
-    family: Any,
-    weights: np.ndarray | None = None,
-) -> float:
-    """Exact mean family loss matching mboostrs' link conventions."""
-    cname = type(family).__name__
-    y = np.asarray(y, dtype=np.float64)
-    eta = np.asarray(eta, dtype=np.float64)
-    if cname in ("Gaussian", "GaussReg"):
-        losses = (y - eta) ** 2
-    elif cname == "Binomial":
-        yt = 2.0 * y - 1.0
-        losses = np.logaddexp(0.0, -2.0 * yt * eta)
-    elif cname == "Poisson":
-        ec = np.clip(eta, -25.0, 25.0)
-        losses = np.exp(ec) - y * eta
-    elif cname == "GammaReg":
-        ec = np.clip(-eta, -25.0, 25.0)
-        losses = eta + y * np.exp(ec)
-    elif cname == "NBinomial":
-        ec = np.clip(eta, -20.0, 20.0)
-        mu = np.exp(ec)
-        # Profile negative binomial size via method-of-moments so NLL decreases
-        # smoothly as mu approaches E[y|x] and stays strictly proper across stages.
-        mean_mu = float(np.mean(mu))
-        mean_mu2 = float(np.mean(mu * mu))
-        excess = float(np.mean((y - mu) ** 2)) - mean_mu
-        size = float(np.clip(mean_mu2 / max(excess, 1e-3 * max(mean_mu2, 1e-6)), 0.05, 1e4))
-        losses = -(
-            _gammaln(y + size)
-            - _gammaln(size)
-            - _gammaln(y + 1.0)
-            + size * np.log(size / (size + mu))
-            + y * np.log(np.maximum(mu, 1e-15) / (size + mu))
-        )
-    elif cname == "Laplace":
-        losses = np.abs(y - eta)
-    elif cname == "Huber":
-        d = float(getattr(family, "delta", None) or getattr(family, "d", None) or 1.0)
-        r = np.abs(y - eta)
-        losses = np.where(r <= d, 0.5 * r * r, d * (r - 0.5 * d))
-    elif cname == "Quantile":
-        tau = float(getattr(family, "tau", 0.5))
-        r = y - eta
-        losses = np.where(r >= 0.0, tau * r, (tau - 1.0) * r)
-    elif cname == "Expectile":
-        tau = float(getattr(family, "tau", 0.5))
-        r = y - eta
-        losses = np.where(r >= 0.0, tau * r * r, (1.0 - tau) * r * r)
-    else:
-        mu = np.asarray(_gm._inverse_link(eta, family), dtype=np.float64)
-        losses = (y - mu) ** 2
-
-    if weights is not None:
-        w = np.asarray(weights, dtype=np.float64)
-        return float(np.sum(w * losses) / max(float(np.sum(w)), 1e-12))
-    return float(np.mean(losses))
 
 
 def _null_offset(
@@ -1319,7 +1326,6 @@ class StagedBoostModel:
         fold_eta = self._fold_eta
         eta_full = self._eta_full
 
-        prev_cv_risk = _eval_splits_loss(y, fold_eta, splits, self.family, weights)
         st_extrap = _stage_extrapolation(rhs, self.extrapolation)
 
         full_formula = f"{self.target} ~ {rhs}"
@@ -1355,6 +1361,7 @@ class StagedBoostModel:
             assert full_model is not None
 
             new_fold_eta = fold_eta.copy()
+            fixed_models: list[Any] = []
             for k, (tr_idx, _) in enumerate(splits):
                 w_tr = None if weights is None else weights[tr_idx]
                 mk = gamboost(
@@ -1377,8 +1384,13 @@ class StagedBoostModel:
                     ),
                     dtype=np.float64,
                 )
-            cur_cv_risk = _eval_splits_loss(y, new_fold_eta, splits, self.family, weights)
-            delta_pct = (cur_cv_risk - prev_cv_risk) / max(abs(prev_cv_risk), 1e-12) * 100.0
+                fixed_models.append(mk)
+            prev_cv_risk = _eval_splits_loss(y, fold_eta, splits, self.family, weights,
+                                             fixed_models, 0)
+            cur_cv_risk = _eval_splits_loss(y, new_fold_eta, splits, self.family, weights,
+                                            fixed_models)
+            floor = _eval_splits_floor(y, splits, self.family, weights, fixed_models, 0)
+            delta_pct = (cur_cv_risk - prev_cv_risk) / max(prev_cv_risk - floor, 1e-12) * 100.0
             new_eta_full = np.asarray(
                 full_model.predict(
                     data,
@@ -1450,8 +1462,6 @@ class StagedBoostModel:
             positions = _eval_grid_positions(horizon, fast_store=fast_store)
             y_chunks = [_fold_target(y, k)[va_idx] for k, (_, va_idx) in enumerate(splits)]
             w_chunks = None if weights is None else [weights[va_idx] for _, va_idx in splits]
-            y_cat = np.concatenate(y_chunks)
-            w_cat = None if w_chunks is None else np.concatenate(w_chunks)
             eta_chunks: list[np.ndarray] = []
             for k, (_, va_idx) in enumerate(splits):
                 va_df = data[va_idx.tolist()]
@@ -1466,14 +1476,24 @@ class StagedBoostModel:
                         unseen_levels=self.unseen_levels,
                     )
                 )
-            oof_grid = np.concatenate(eta_chunks, axis=1)
             risks = np.array(
-                [_family_loss(y_cat, oof_grid[i], self.family, w_cat) for i in range(len(positions))],
+                [_held_out_loss(y_chunks, [chunk[i] for chunk in eta_chunks], w_chunks,
+                                self.family, models, int(positions[i]))
+                 for i in range(len(positions))],
                 dtype=np.float64,
             )
             best_pos_idx = int(np.argmin(risks[1:])) + 1
             return int(positions[best_pos_idx]), float(risks[best_pos_idx])
 
+        # The stage's baseline is scored with the same fold models at step 0,
+        # so a nuisance parameter is estimated the same way for both sides of
+        # the comparison.
+        prev_cv_risk = _eval_splits_loss(y, fold_eta, splits, self.family, weights, fold_models, 0)
+        # Gains are shares of the held-out deviance left after the previous
+        # stages: the loss above its floor at a perfect prediction. A share
+        # does not depend on additive constants in the loss or on the units
+        # of y; for squared error the floor is 0.
+        floor = _eval_splits_floor(y, splits, self.family, weights, fold_models, 0)
         best_m, best_risk = score_horizon(fold_models, cur_max)
 
         while cur_max < max_mstop and best_m >= int(0.85 * cur_max):
@@ -1484,13 +1504,13 @@ class StagedBoostModel:
             fold_models = [mk.continue_to(next_max) for mk in fold_models]
             cur_max = next_max
             cand_m, cand_risk = score_horizon(fold_models, cur_max)
-            rel_imp = (prev_best_risk - cand_risk) / max(abs(prev_best_risk), 1e-12)
+            rel_imp = (prev_best_risk - cand_risk) / max(prev_best_risk - floor, 1e-12)
             best_m, best_risk = cand_m, cand_risk
             min_double_imp = 1e-3 if cur_max >= 800 else 1e-4
             if rel_imp < min_double_imp:
                 break
 
-        rel_gain = (prev_cv_risk - best_risk) / max(abs(prev_cv_risk), 1e-12)
+        rel_gain = (prev_cv_risk - best_risk) / max(prev_cv_risk - floor, 1e-12)
         delta_pct = -rel_gain * 100.0
 
         if use_gate and rel_gain <= min_gain:
@@ -2325,28 +2345,29 @@ def _gaussian_nll(y: np.ndarray, mu: np.ndarray) -> float:
     return 0.5 * (math.log(2.0 * math.pi * var) + 1.0)
 
 
-def _poisson_nll(y: np.ndarray, mu: np.ndarray) -> float:
-    mu_c = np.maximum(mu, 1e-8)
-    return float(np.mean(mu_c - y * np.log(mu_c) + _gammaln(y + 1.0)))
+def _gaussian_crps(y: np.ndarray, mu: np.ndarray) -> float:
+    """Mean CRPS of normal predictive distributions with the residual spread."""
+    from mboostrs._rust import crps_normal
+
+    sigma = max(float(np.sqrt(np.mean((y - mu) ** 2))), 1e-12)
+    return float(np.mean(crps_normal(np.ascontiguousarray(y, dtype=np.float64),
+                                     np.ascontiguousarray(mu, dtype=np.float64),
+                                     np.full(len(y), sigma))))
 
 
-def _nbinomial_nll(y: np.ndarray, mu: np.ndarray) -> float:
-    mu_c = np.maximum(mu, 1e-8)
-    mean_mu = float(np.mean(mu_c))
-    mean_mu2 = float(np.mean(mu_c * mu_c))
-    excess = float(np.mean((y - mu_c) ** 2)) - mean_mu
-    size = float(np.clip(mean_mu2 / max(excess, 1e-3 * max(mean_mu2, 1e-6)), 0.05, 1e4))
-    return float(
-        np.mean(
-            -(
-                _gammaln(y + size)
-                - _gammaln(size)
-                - _gammaln(y + 1.0)
-                + size * np.log(size / (size + mu_c))
-                + y * np.log(mu_c / (size + mu_c))
-            )
-        )
-    )
+def _count_crps(y: np.ndarray, mu: np.ndarray, size: float | None = None) -> float:
+    """Mean CRPS of Poisson (``size=None``) or negative binomial predictive
+    distributions, summed over count thresholds in Rust."""
+    from mboostrs.distribution_evaluation import _crps_count
+    from mboostrs.gamlss import NBinomialLSS, PoissonLSS
+
+    mu = np.ascontiguousarray(mu, dtype=np.float64)
+    if size is None:
+        family, params = PoissonLSS(), {"mu": mu}
+    else:
+        family, params = NBinomialLSS(), {"mu": mu, "sigma": np.full(len(mu), float(size))}
+    rows = _crps_count(family, np.ascontiguousarray(y, dtype=np.float64), params)
+    return float("nan") if rows is None else float(np.mean(rows))
 
 
 def _gamma_nll(y: np.ndarray, mu: np.ndarray) -> float:
@@ -2492,7 +2513,7 @@ def _select_family_auto(
             if not np.all(np.isfinite(mu_p)) or not np.all(mu_p > 0.0):
                 raise ValueError("Non-finite Poisson OOF predictions")
             poi_rmse = float(np.sqrt(np.mean((y_s - mu_p) ** 2)))
-            poi_nll = _poisson_nll(y_s, mu_p)
+            poi_crps = _count_crps(y_s, mu_p)
             safe_p = np.maximum(mu_p, max(1e-3 * float(np.mean(y_s)), 1e-8))
             disp = float(np.mean(((y_s - mu_p) ** 2) / safe_p))
         except Exception:
@@ -2518,10 +2539,15 @@ def _select_family_auto(
             )
             return Gaussian(), ev, m_gauss
 
+        # A Poisson or negative binomial likelihood is a probability mass and
+        # Gaussian's a density, so their log-likelihoods are not on one scale
+        # (comparable_measures). Every candidate is ranked by its held-out
+        # CRPS, which compares predictive distributions of either kind.
+        gauss_crps = _gaussian_crps(y_s, mu_gs)
         best_fam: Any = Poisson()
         best_name = "Poisson"
         best_model = m_poi
-        best_nll = poi_nll
+        best_crps = poi_crps
         best_rmse = poi_rmse
         cands: list[str] = ["Gaussian", "Poisson"]
 
@@ -2549,30 +2575,31 @@ def _select_family_auto(
                     gate=None,
                 )
                 mu_nb = m_nb.oof_predictions(type="response")[fin]
+                size = float(np.ravel(m_nb.stages[-1].model.nuisance())[0])
                 if np.all(np.isfinite(mu_nb)) and np.all(mu_nb > 0.0):
                     nb_rmse = float(np.sqrt(np.mean((y_s - mu_nb) ** 2)))
-                    nb_nll = _nbinomial_nll(y_s, mu_nb)
-                    if math.isfinite(nb_nll) and nb_nll < best_nll:
+                    nb_crps = _count_crps(y_s, mu_nb, size=size)
+                    if math.isfinite(nb_crps) and nb_crps < best_crps:
                         best_fam = NBinomial()
                         best_name = "NBinomial"
                         best_model = m_nb
-                        best_nll = nb_nll
+                        best_crps = nb_crps
                         best_rmse = nb_rmse
             except Exception:
                 pass
 
-        if math.isfinite(best_nll) and best_nll < gauss_nll and best_rmse <= 1.02 * max(gauss_rmse, 1e-12):
+        if math.isfinite(best_crps) and best_crps < gauss_crps and best_rmse <= 1.02 * max(gauss_rmse, 1e-12):
             ev = FamilySelectionEvidence(
                 chosen=best_name,
                 candidates=tuple(cands),
                 n_scored=n_scored,
                 dispersion=round(disp, 3),
-                metric_name="oof_nll",
-                chosen_score=round(best_nll, 4),
-                baseline_score=round(gauss_nll, 4),
+                metric_name="oof_crps",
+                chosen_score=round(best_crps, 4),
+                baseline_score=round(gauss_crps, 4),
                 sentence=(
                     f"count response (Poisson dispersion {disp:.2f}): selected {best_name} "
-                    f"(OOF NLL {best_nll:.4f} vs Gaussian {gauss_nll:.4f}; "
+                    f"(OOF CRPS {best_crps:.4f} vs Gaussian {gauss_crps:.4f}; "
                     f"RMSE {best_rmse:.4g} vs {gauss_rmse:.4g})"
                 ),
             )
@@ -2582,12 +2609,12 @@ def _select_family_auto(
             candidates=tuple(cands),
             n_scored=n_scored,
             dispersion=round(disp, 3),
-            metric_name="oof_nll",
-            chosen_score=round(gauss_nll, 4),
-            baseline_score=round(best_nll, 4),
+            metric_name="oof_crps",
+            chosen_score=round(gauss_crps, 4),
+            baseline_score=round(best_crps, 4),
             sentence=(
                 f"count response (Poisson dispersion {disp:.2f}): kept Gaussian over {best_name} "
-                f"(OOF NLL {gauss_nll:.4f} vs {best_nll:.4f}; "
+                f"(OOF CRPS {gauss_crps:.4f} vs {best_crps:.4f}; "
                 f"RMSE {gauss_rmse:.4g} vs {best_rmse:.4g})"
             ),
         )
@@ -2640,6 +2667,8 @@ def _select_family_auto(
         if not np.all(np.isfinite(mu_cs)) or not np.all(mu_cs > 0.0):
             raise ValueError("Non-finite or non-positive GammaReg OOF predictions")
         cand_rmse = float(np.sqrt(np.mean((y_s - mu_cs) ** 2)))
+        # Both are densities of y, so their log-likelihoods are on one scale
+        # (comparable_measures accepts the pair).
         cand_nll = _gamma_nll(y_s, mu_cs)
         if math.isfinite(cand_nll) and cand_nll < gauss_nll and cand_rmse <= 1.02 * max(gauss_rmse, 1e-12):
             ev = FamilySelectionEvidence(

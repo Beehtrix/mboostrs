@@ -430,3 +430,16 @@ def test_staged_extrapolation_clip_holds_the_edge_value():
     edge = model.predict(pl.DataFrame({"x1": [x_max], "x2": [0.0]}))
     beyond = model.predict(pl.DataFrame({"x1": [x_max + 5.0], "x2": [0.0]}))
     np.testing.assert_allclose(beyond, edge, rtol=0, atol=1e-10)
+
+
+@pytest.mark.parametrize("family", ["Poisson", "NBinomial"])
+def test_count_family_is_ranked_against_gaussian_by_crps_not_by_likelihood(family):
+    # A count mass and a Gaussian density are on different reference measures,
+    # so the selection compares their held-out CRPS and says so.
+    data = _family_frames()[family].drop("eta")
+    model = mb.autofit(data, "y", family="auto", **FAST)
+    evidence = model.family_evidence
+    assert evidence.chosen == family
+    assert evidence.metric_name == "oof_crps"
+    assert evidence.chosen_score < evidence.baseline_score
+    assert "CRPS" in evidence.sentence and "NLL" not in evidence.sentence
