@@ -30,7 +30,7 @@ def _r_glm(mstop, nu, n=200, seed=3):
         y <- (1 + 0.5 * x1) + exp(0.2 * x2) * rt(n, df = exp(1 + 0.3 * x3))
         m <- glmboostLSS(y ~ x1 + x2 + x3,
                          data = data.frame(y = y, x1 = x1, x2 = x2, x3 = x3),
-                         families = StudentTLSS(),
+                         families = StudentTLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(x1 = as.numeric(x1), x2 = as.numeric(x2), x3 = as.numeric(x3),
              y = as.numeric(y),
@@ -54,7 +54,7 @@ def _r_gam(mstop, nu, n=200, seed=3):
         x <- runif(n, -1, 1)
         y <- (1 + sin(2 * x)) + exp(0.2 * x) * rt(n, df = 5)
         m <- gamboostLSS(y ~ bbs(x, knots = 20, df = 4),
-                         data = data.frame(y = y, x = x), families = StudentTLSS(),
+                         data = data.frame(y = y, x = x), families = StudentTLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(x = as.numeric(x), y = as.numeric(y),
              mu = as.numeric(predict(m, parameter = "mu", type = "link")),
@@ -73,7 +73,7 @@ def test_studenttlss_glmboostlss_parity():
     r = _r_glm(mstop, nu)
     m = glmboostLSS("y ~ x1 + x2 + x3",
                     data={"y": r["y"], "x1": r["x1"], "x2": r["x2"], "x3": r["x3"]},
-                    families=StudentTLSS(), control=mboost.boost_control(mstop, nu),
+                    families=StudentTLSS(stabilization='none'), control=mboost.boost_control(mstop, nu),
                     response_scale=None)
     for p in PARAMS:
         np.testing.assert_allclose(
@@ -86,7 +86,7 @@ def test_studenttlss_gamboostlss_bbs_parity():
     mstop, nu = 100, 0.1
     r = _r_gam(mstop, nu)
     m = gamboostLSS("y ~ bbs(x, knots=20, df=4)", data={"y": r["y"], "x": r["x"]},
-                    families=StudentTLSS(), control=mboost.boost_control(mstop, nu),
+                    families=StudentTLSS(stabilization='none'), control=mboost.boost_control(mstop, nu),
                     response_scale=None)
     for p in PARAMS:
         np.testing.assert_allclose(

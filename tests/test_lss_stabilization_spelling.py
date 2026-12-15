@@ -47,7 +47,7 @@ def test_fit_level_overrides_the_family(data, control):
     plain = mb.glmboostLSS("y ~ bols(x)", data, control=control)
     overridden = mb.glmboostLSS(
         "y ~ bols(x)", data, families=mb.GaussianLSS(stabilization="MAD"),
-        control=control, stabilization="none")
+        control=control, stabilization="L2")
     assert np.allclose(plain.risk, overridden.risk)
 
 
@@ -64,7 +64,8 @@ def test_casing_is_normalized():
     # parser has always accepted them, so the Python surface does too.
     assert mb.GaussianLSS(stabilization="mad").stabilization == "MAD"
     assert mb.GaussianLSS(stabilization="l2").stabilization == "L2"
-    assert mb.GaussianLSS().stabilization == "none"
+    assert mb.GaussianLSS().stabilization == "L2"
+    assert mb.GaussianLSS(stabilization="NONE").stabilization == "none"
 
 
 def test_every_lss_family_accepts_the_argument():

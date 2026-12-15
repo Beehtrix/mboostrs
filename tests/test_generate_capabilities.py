@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from tools.generate_capabilities import (  # noqa: E402
     ContractError,
+    r_block_settings,
     validate_reference_versions,
     validate_upstream_names,
 )
@@ -177,3 +178,17 @@ def test_brad_is_recorded_as_implemented():
     # centres by farthest-point selection where mboost uses
     # fields::cover.design, so the fits differ and `verified` would overstate.
     assert rows["Brad"]["support"]["python"]["operations"]["fit"] == "smoke"
+
+
+def test_an_r_block_reports_the_stabilization_it_passes(tmp_path):
+    script = tmp_path / "test_block.R"
+    script.write_text(
+        "library(mboostrs)\n"
+        "#@validates first\n"
+        'fit <- glmboostLSS(y ~ x, data = d, families = GammaLSS(stabilization = "none"))\n'
+        "#@validates second\n"
+        "fit <- glmboostLSS(y ~ x, data = d, families = GammaLSS())\n"
+        "# GammaLSS(stabilization = \"MAD\") in a comment is not passed\n"
+    )
+    assert r_block_settings(script, "first") == {"stabilization": ["none"]}
+    assert r_block_settings(script, "second") == {}

@@ -19,7 +19,7 @@ chk <- function(a, b, what, tol = 1e-6) {
 }
 
 ours <- mboostrs::glmboostLSS(y ~ x1 + x2, data = d,
-                             families = mboostrs::BetaLSS(),
+                             families = mboostrs::BetaLSS(stabilization = "none"),
                              control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 ref <- gamboostLSS::glmboostLSS(y ~ x1 + x2, data = d,
                                families = gamboostLSS::BetaLSS(),
@@ -33,7 +33,7 @@ mug <- plogis(0.3 + sin(2 * xg)); phig <- exp(2 + 0.3 * xg)
 yg <- rbeta(n, mug * phig, (1 - mug) * phig)
 dg <- data.frame(y = yg, x = xg)
 oursg <- mboostrs::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = dg,
-                              families = mboostrs::BetaLSS(),
+                              families = mboostrs::BetaLSS(stabilization = "none"),
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 refg <- gamboostLSS::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = dg,
                                 families = gamboostLSS::BetaLSS(),

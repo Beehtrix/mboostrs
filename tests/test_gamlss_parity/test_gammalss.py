@@ -29,7 +29,7 @@ def _r_glm(mstop, nu, n=200, seed=1):
         mu <- exp(0.5 + 0.3 * x1); sig <- exp(0.2 + 0.2 * x2)
         y <- rgamma(n, shape = sig, scale = mu / sig)
         m <- glmboostLSS(y ~ x1 + x2, data = data.frame(y = y, x1 = x1, x2 = x2),
-                         families = GammaLSS(),
+                         families = GammaLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(x1 = as.numeric(x1), x2 = as.numeric(x2), y = as.numeric(y),
              mu = as.numeric(predict(m, parameter = "mu", type = "link")),
@@ -54,7 +54,7 @@ def _r_gam(mstop, nu, n=200, seed=1):
         mu <- exp(0.5 + 0.5 * sin(2 * x)); sig <- exp(0.3 + 0.3 * x)
         y <- rgamma(n, shape = sig, scale = mu / sig)
         m <- gamboostLSS(y ~ bbs(x, knots = 20, df = 4),
-                         data = data.frame(y = y, x = x), families = GammaLSS(),
+                         data = data.frame(y = y, x = x), families = GammaLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(x = as.numeric(x), y = as.numeric(y),
              mu = as.numeric(predict(m, parameter = "mu", type = "link")),
@@ -76,7 +76,7 @@ def test_gammalss_glmboostlss_parity():
     # "GammaLSS offset search" note in the book's parity chapter). The
     # boosting path is compared from R's offsets, as in the R-side test.
     m = glmboostLSS("y ~ x1 + x2", data={"y": r["y"], "x1": r["x1"], "x2": r["x2"]},
-                    families=GammaLSS(), control=mboost.boost_control(mstop, nu),
+                    families=GammaLSS(stabilization='none'), control=mboost.boost_control(mstop, nu),
                     response_scale=None, offset=list(r["offsets"]))
     np.testing.assert_allclose(m.predict(parameter="mu", type="link"), r["mu"],
                                rtol=RTOL, atol=ATOL, err_msg="GammaLSS mu (link)")
@@ -92,7 +92,7 @@ def test_gammalss_gamboostlss_bbs_parity():
     r = _r_gam(mstop, nu)
     # Started from R's offsets for the reason given in the linear test above.
     m = gamboostLSS("y ~ bbs(x, knots=20, df=4)", data={"y": r["y"], "x": r["x"]},
-                    families=GammaLSS(), control=mboost.boost_control(mstop, nu),
+                    families=GammaLSS(stabilization='none'), control=mboost.boost_control(mstop, nu),
                     response_scale=None, offset=list(r["offsets"]))
     np.testing.assert_allclose(m.predict(parameter="mu", type="link"), r["mu"],
                                rtol=RTOL, atol=ATOL, err_msg="GammaLSS bbs mu (link)")

@@ -22,7 +22,7 @@ chk <- function(a, b, what, tol = 1e-6) {
 
 # glmboostLSS (linear, 3 parameters). Namespace-qualify "ours".
 ours <- mboostrs::glmboostLSS(y ~ x1 + x2 + x3, data = d,
-                             families = mboostrs::StudentTLSS(),
+                             families = mboostrs::StudentTLSS(stabilization = "none"),
                              control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 ref <- gamboostLSS::glmboostLSS(y ~ x1 + x2 + x3, data = d,
                                families = gamboostLSS::StudentTLSS(),
@@ -36,7 +36,7 @@ xg <- runif(n, -1, 1)
 yg <- (1 + sin(2 * xg)) + exp(0.2 * xg) * rt(n, df = 5)
 dg <- data.frame(y = yg, x = xg)
 oursg <- mboostrs::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = dg,
-                              families = mboostrs::StudentTLSS(),
+                              families = mboostrs::StudentTLSS(stabilization = "none"),
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 refg <- gamboostLSS::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = dg,
                                 families = gamboostLSS::StudentTLSS(),

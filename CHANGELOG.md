@@ -8,6 +8,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Every distributional (LSS) family now defaults to `stabilization="L2"`
+  in Python and R: before each step, each parameter's negative gradient is
+  divided by its weighted root mean square. In 15 held-out
+  data-set-and-family comparisons (`benches/lss_stabilization`), the
+  unscaled gradient made GammaLSS and LogNormalLSS worse with every step on
+  the Dutch boys data (0.45 and 0.52 nats per row behind `L2`), and `"MAD"`
+  overflowed on the polio counts. `L2` failed on none of the 15 and was
+  never more than 0.003 per row behind either option, except behind `"MAD"`
+  on bodyfat GammaLSS (0.12 ± 0.08). Stabilized fits reach their best
+  score after more steps, so tune `mstop` again for models fitted at the
+  earlier default.
+  `stabilization="none"` reproduces gamboostLSS's path, and
+  `parity_notes()` names the setting on a fit that uses `L2` or `MAD`.
+  The R `DirichletLSS()` now takes `stabilization` as the other R
+  families do; before, R Dirichlet fits always used the unscaled gradient.
 - `StagedBoostModel.summary()` labels the CV risk as a selection
   diagnostic and says what the rows behind it also chose: the stopping
   iterations and gate decisions, and in `mb.autofit` the family, the later

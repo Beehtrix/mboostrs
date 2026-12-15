@@ -48,7 +48,7 @@ cases <- Filter(Negate(is.null), cases)
 for (f in cases) {
   f_ours <- if (is.null(f$ours)) f else f$ours
   f <- f[c("mu", "sigma")]
-  ours <- mboostrs::gamboostLSS(f_ours, data = d, families = mboostrs::GaussianLSS(),
+  ours <- mboostrs::gamboostLSS(f_ours, data = d, families = mboostrs::GaussianLSS(stabilization = "none"),
                                 control = mboostrs::boost_control(mstop = 100))
   up <- gamboostLSS::gamboostLSS(f, data = d, families = gamboostLSS::GaussianLSS(),
                                  control = mboost::boost_control(mstop = 100))

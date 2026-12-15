@@ -6,7 +6,7 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.Pareto2LSS`.
 *Class*
 
 ```python
-Pareto2LSS(stabilization: str = 'none')
+Pareto2LSS(stabilization: str = 'L2')
 ```
 
 Pareto type-2 (Lomax) family: `mu` (log link, scale), `sigma` (log
@@ -18,7 +18,7 @@ gamlss.dist `PARETO2` uses the reciprocal shape: this family's
 `(mu, sigma)` is `PARETO2(mu, 1 / sigma)`, so `pdf` equals
 `dPARETO2(y, mu, 1 / sigma)`. Requires `y > 0`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2267-2327](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2267-L2327)
+Source: [`python/mboostrs/gamlss.py` lines 2279-2339](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2279-L2339)
 
 ## Members
 
@@ -47,7 +47,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2282-2286](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2282-L2286)
+Source: [`python/mboostrs/gamlss.py` lines 2294-2298](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2294-L2298)
 
 (pareto2lss-mean)=
 ## `Pareto2LSS.mean`
@@ -66,7 +66,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2288-2294](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2288-L2294)
+Source: [`python/mboostrs/gamlss.py` lines 2300-2306](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2300-L2306)
 
 (pareto2lss-cdf)=
 ## `Pareto2LSS.cdf`
@@ -89,7 +89,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2296-2309](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2296-L2309)
+Source: [`python/mboostrs/gamlss.py` lines 2308-2321](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2308-L2321)
 
 (pareto2lss-quantile)=
 ## `Pareto2LSS.quantile`
@@ -102,7 +102,7 @@ Pareto2LSS.quantile(p, params) -> ndarray
 
 Pareto-II quantile, `mu * ((1 - p)**(-1 / sigma) - 1)`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2311-2313](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2311-L2313)
+Source: [`python/mboostrs/gamlss.py` lines 2323-2325](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2323-L2325)
 
 (pareto2lss-pdf)=
 ## `Pareto2LSS.pdf`
@@ -124,4 +124,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2315-2327](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2315-L2327)
+Source: [`python/mboostrs/gamlss.py` lines 2327-2339](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2327-L2339)

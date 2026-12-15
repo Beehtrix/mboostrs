@@ -7,7 +7,8 @@ negative gradient in ``f`` is ``2 (y - p) / log(2)``. Each step of
 ``Binomial()`` at step size ``nu'`` therefore moves ``logit(p)`` by
 ``4 nu' / log(2)`` times the learner's fit to ``y - p``, and both start at the
 logit of the mean. With ``nu' = nu log(2) / 4`` the two fits choose the same
-learner at every step and give the same probabilities. ``Binomial()`` is
+learner at every step and give the same probabilities. The equivalence needs
+the gradient unscaled, so the comparison uses ``stabilization="none"``. ``Binomial()`` is
 compared with R's mboost elsewhere, so this ties BinomialLSS on binary data to
 that comparison.
 """
@@ -31,7 +32,7 @@ def _binary(seed=0, n=300):
 def test_binomiallss_on_binary_outcomes_matches_binomial_at_the_equivalent_step(response_scale):
     data = _binary()
     formula = "y ~ bbs(x, df=4) + bols(z)"
-    lss = mb.gamboostLSS({"mu": formula}, data, families=mb.BinomialLSS(),
+    lss = mb.gamboostLSS({"mu": formula}, data, families=mb.BinomialLSS(stabilization="none"),
                          control=mb.boost_control(200, 0.1), response_scale=response_scale)
     one = mb.gamboost(formula, data, family=mb.Binomial(),
                       control=mb.boost_control(200, 0.1 * np.log(2) / 4))

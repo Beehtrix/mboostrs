@@ -32,7 +32,7 @@ def _run_r(mstop, nu, n=150, seed=1):
         set.seed(seed)
         x1 <- rnorm(n); x2 <- rnorm(n); y <- rnorm(n, 1 + 0.8 * x1, exp(0.3 * x2))
         m <- glmboostLSS(y ~ x1 + x2, data = data.frame(y = y, x1 = x1, x2 = x2),
-                         families = GaussianLSS(),
+                         families = GaussianLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu),
                          method = "noncyclic")
         cr <- attr(m, "combined_risk")()
@@ -55,7 +55,7 @@ def test_noncyclic_glmboostlss_counts_and_risk():
     mstop, nu = 50, 0.1
     r = _run_r(mstop, nu)
     m = glmboostLSS("y ~ x1 + x2", data={"y": r["y"], "x1": r["x1"], "x2": r["x2"]},
-                    families=GaussianLSS(), control=mboost.boost_control(mstop, nu),
+                    families=GaussianLSS(stabilization='none'), control=mboost.boost_control(mstop, nu),
                     method="noncyclic", response_scale=None)
     n_mu = len(m._params[0]["selected"])
     n_sigma = len(m._params[1]["selected"])
@@ -80,7 +80,7 @@ def test_noncyclic_matches_before_first_tie():
     function(x1, x2, y, mstop, nu) {
         suppressMessages(library(gamboostLSS))
         m <- glmboostLSS(y ~ x1 + x2, data = data.frame(y = y, x1 = x1, x2 = x2),
-                         families = GaussianLSS(),
+                         families = GaussianLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu),
                          method = "noncyclic")
         list(mu = as.numeric(predict(m, parameter = "mu", type = "link")),
@@ -92,7 +92,7 @@ def test_noncyclic_matches_before_first_tie():
     r_sigma = np.asarray(rp.rx2("sigma"))
 
     m = glmboostLSS("y ~ x1 + x2", data={"y": r["y"], "x1": r["x1"], "x2": r["x2"]},
-                    families=GaussianLSS(), control=mboost.boost_control(mstop, nu),
+                    families=GaussianLSS(stabilization='none'), control=mboost.boost_control(mstop, nu),
                     method="noncyclic", response_scale=None)
     np.testing.assert_allclose(m.predict(parameter="mu", type="link"), r_mu,
                                rtol=1e-6, atol=1e-7)

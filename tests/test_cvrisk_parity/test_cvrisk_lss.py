@@ -48,7 +48,7 @@ def test_cvrisk_glmboostlss_gaussian():
     r = _r_cvrisk("GaussianLSS", gen)
     res = cvrisk_glmboostLSS(
         "y ~ x1 + x2", data={"y": r["y"], "x1": r["x1"], "x2": r["x2"]},
-        families=GaussianLSS(), control=mboost.boost_control(30, 0.1),
+        families=GaussianLSS(stabilization='none'), control=mboost.boost_control(30, 0.1),
         folds=r["folds"], grid=r["grid"], response_scale=None,
     )
     np.testing.assert_allclose(res["risk"], r["risk"], rtol=1e-6, atol=1e-7,
@@ -63,7 +63,7 @@ def test_cvrisk_glmboostlss_gamma():
     r = _r_cvrisk("GammaLSS", gen)
     res = cvrisk_glmboostLSS(
         "y ~ x1 + x2", data={"y": r["y"], "x1": r["x1"], "x2": r["x2"]},
-        families=GammaLSS(), control=mboost.boost_control(30, 0.1),
+        families=GammaLSS(stabilization='none'), control=mboost.boost_control(30, 0.1),
         folds=r["folds"], grid=r["grid"], response_scale=None,
     )
     np.testing.assert_allclose(res["risk"], r["risk"], rtol=1e-6, atol=1e-7,

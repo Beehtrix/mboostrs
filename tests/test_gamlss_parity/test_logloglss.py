@@ -4,7 +4,7 @@ Log-logistic accelerated-failure-time model with a right-censored
 ``Surv(time, status)`` response: mu (identity link, log-location) and sigma
 (log link, scale).
 
-IMPORTANT: gamboostLSS' ``LogLogLSS()`` has a bug in its *sigma* auto-offset —
+IMPORTANT: gamboostLSS' ``LogLogLSS(stabilization='none')`` has a bug in its *sigma* auto-offset —
 the censored term of that one ``loss`` closure uses the standard-normal
 log-survival (``pnorm``) instead of the log-logistic one, while the event term
 and the boosting gradients stay log-logistic. mboostrs deliberately does NOT
@@ -58,7 +58,7 @@ def _r_glm(mstop, nu, n=200, seed=9):
         t <- exp(1 + 0.5 * x1 + exp(0.2 * x2) * rnorm(n)); st <- rbinom(n, 1, 0.7)
         m <- glmboostLSS(Surv(t, st) ~ x1 + x2,
                          data = data.frame(t = t, st = st, x1 = x1, x2 = x2),
-                         families = LogLogLSS(),
+                         families = LogLogLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(t = as.numeric(t), st = as.numeric(st),
              x1 = as.numeric(x1), x2 = as.numeric(x2),
@@ -85,7 +85,7 @@ def _r_gam(mstop, nu, n=200, seed=9):
         t <- exp(1 + sin(2 * x) + 0.4 * rnorm(n)); st <- rbinom(n, 1, 0.7)
         m <- gamboostLSS(Surv(t, st) ~ bbs(x, knots = 20, df = 4),
                          data = data.frame(t = t, st = st, x = x),
-                         families = LogLogLSS(),
+                         families = LogLogLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(t = as.numeric(t), st = as.numeric(st), x = as.numeric(x),
              omu = m$mu$offset, osigma = m$sigma$offset,
@@ -108,7 +108,7 @@ def test_logloglss_offset_minimizes_correct_risk():
     d = (rng.random(150) < 0.7).astype(float)
     m = glmboostLSS("Surv(t, st) ~ x",
                     data={"t": t, "st": d, "x": rng.standard_normal(150)},
-                    families=LogLogLSS(), control=mboost.boost_control(1, 0.1))
+                    families=LogLogLSS(stabilization='none'), control=mboost.boost_control(1, 0.1))
     mu_off = m._params[0]["offset"]
     sig_off = m._params[1]["offset"]
     h = 1e-3
@@ -127,7 +127,7 @@ def test_logloglss_boosting_parity_glm():
     r = _r_glm(mstop, nu)
     m = glmboostLSS("Surv(t, st) ~ x1 + x2",
                     data={"t": r["t"], "st": r["st"], "x1": r["x1"], "x2": r["x2"]},
-                    families=LogLogLSS(), control=mboost.boost_control(mstop, nu),
+                    families=LogLogLSS(stabilization='none'), control=mboost.boost_control(mstop, nu),
                     offset=r["offset"], response_scale=None)
     for p in PARAMS:
         np.testing.assert_allclose(
@@ -141,7 +141,7 @@ def test_logloglss_boosting_parity_gam_bbs():
     r = _r_gam(mstop, nu)
     m = gamboostLSS("Surv(t, st) ~ bbs(x, knots=20, df=4)",
                     data={"t": r["t"], "st": r["st"], "x": r["x"]},
-                    families=LogLogLSS(), control=mboost.boost_control(mstop, nu),
+                    families=LogLogLSS(stabilization='none'), control=mboost.boost_control(mstop, nu),
                     offset=r["offset"], response_scale=None)
     for p in PARAMS:
         np.testing.assert_allclose(

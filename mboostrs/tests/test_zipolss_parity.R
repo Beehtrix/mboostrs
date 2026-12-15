@@ -18,7 +18,7 @@ chk <- function(a, b, what, tol = 1e-6) {
   cat(sprintf("OK %-22s maxdiff=%.2e\n", what, md))
 }
 
-ours <- mboostrs::glmboostLSS(y ~ x1 + x2, data = d, families = mboostrs::ZIPoLSS(),
+ours <- mboostrs::glmboostLSS(y ~ x1 + x2, data = d, families = mboostrs::ZIPoLSS(stabilization = "none"),
                              control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 ref <- gamboostLSS::glmboostLSS(y ~ x1 + x2, data = d, families = gamboostLSS::ZIPoLSS(),
                                control = mboost::boost_control(mstop = 100, nu = 0.1))
@@ -31,7 +31,7 @@ mug <- exp(0.5 + sin(2 * xg)); pzg <- plogis(-1 + xg)
 zg <- rbinom(n, 1, pzg); yg <- ifelse(zg == 1, 0, rpois(n, mug))
 dg <- data.frame(y = yg, x = xg)
 oursg <- mboostrs::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = dg,
-                              families = mboostrs::ZIPoLSS(),
+                              families = mboostrs::ZIPoLSS(stabilization = "none"),
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 refg <- gamboostLSS::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = dg,
                                 families = gamboostLSS::ZIPoLSS(),

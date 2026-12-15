@@ -3,8 +3,9 @@
 Every gamboostLSS family takes `stabilization="none" | "MAD" | "L2"`, which
 sets how each parameter's negative gradient is scaled before a base learner
 is fitted to it. `"none"` uses the raw gradient. `"MAD"` divides it by its
-median absolute deviation. `"L2"` divides it by its root mean square. The
-default in mboostrs and in R's gamboostLSS 2.2-0 is `"none"`.
+median absolute deviation. `"L2"` divides it by its root mean square.
+R's gamboostLSS 2.2-0 defaults to `"none"`, as mboostrs did when this was
+run; on these results mboostrs now defaults to `"L2"`.
 
 ## Why this was measured
 

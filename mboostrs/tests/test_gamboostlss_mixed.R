@@ -15,7 +15,7 @@ forms <- list(
 
 #@validates parity.r.gamboostlss.mixed_bols_bbs
 fit <- gamboostLSS(
-  forms, data = dat, families = GaussianLSS(),
+  forms, data = dat, families = GaussianLSS(stabilization = "none"),
   control = boost_control(mstop = 10, nu = 0.1)
 )
 stopifnot(length(fit$params$mu$selected) == 10L)
@@ -65,6 +65,13 @@ random_fit <- gamboostLSS(
   random_formula, data = random_dat, families = GaussianLSS(),
   weights = seq(0.6, 1.4, length.out = n),
   control = boost_control(mstop = 6, nu = 0.1)
+)
+# Compared with gamboostLSS at the end of this script, so fitted with the
+# unscaled gradient as gamboostLSS fits it.
+random_local <- mboostrs::gamboostLSS(
+  y ~ brandom(group, df = 3) + bols(z), data = random_dat,
+  families = mboostrs::GaussianLSS(stabilization = "none"),
+  control = mboostrs::boost_control(mstop = 6, nu = 0.1)
 )
 stopifnot(max(abs(predict(random_fit, parameter = "mu") -
                       predict(random_fit, newdata = random_dat,
@@ -435,11 +442,6 @@ if (requireNamespace("gamboostLSS", quietly = TRUE) &&
     y ~ brandom(group, df = 3) + bols(z), data = random_dat,
     families = gamboostLSS::GaussianLSS(),
     control = mboost::boost_control(mstop = 6, nu = 0.1)
-  )
-  random_local <- mboostrs::gamboostLSS(
-    y ~ brandom(group, df = 3) + bols(z), data = random_dat,
-    families = mboostrs::GaussianLSS(),
-    control = mboostrs::boost_control(mstop = 6, nu = 0.1)
   )
   random_reference_link <- predict(random_reference, type = "link")
   stopifnot(max(abs(predict(random_local, parameter = "mu", type = "link") -
