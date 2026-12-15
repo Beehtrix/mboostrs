@@ -6091,12 +6091,13 @@
       "oracle": "mboostrs workflow contract",
       "compared_outputs": [
         "epistemic variance",
-        "aleatoric variance"
+        "aleatoric variance",
+        "held-out coverage"
       ],
       "atol": 0.0,
       "rtol": 0.0,
       "reference": "mboostrs workflow contract",
-      "rationale": "predict_uncertainty returns the REML and fold-ensemble decompositions for an autofit model. The test checks the variance identity, not interval coverage.",
+      "rationale": "predict_uncertainty returns the REML and fold-ensemble decompositions for an autofit model, with the variance identity, and its conformal 90% band covers between 80% and 99% of 100 held-out rows.",
       "kind": "contract",
       "covers": [
         {
@@ -6443,6 +6444,31 @@
         {
           "frontend": "python",
           "subject": "workflow:gamlss",
+          "operations": [
+            "uncertainty"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.staged.uncertainty",
+      "node_id": "tests/test_epistemic_aleatoric.py::test_staged_uncertainty_covers_held_out_rows_with_and_without_the_copula",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "variance identity",
+        "held-out coverage",
+        "band support"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "predict_uncertainty on a model built by staged(), with and without copula=True: the variance identity holds, the 90% band covers between 83% and 96% of 300 held-out rows, and with the copula the band stays inside the positive support of the response.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:staged",
           "operations": [
             "uncertainty"
           ]
@@ -13294,7 +13320,6 @@
         "cell_notes": {
           "python": {
             "survival": "Direct call: with family=CoxPH() and target='time' it raises ValueError asking for a Surv(time, event) response, which the target argument cannot take (a 'Surv(time, event)' target raises KeyError). No test.",
-            "uncertainty": "predict_uncertainty is tested only on models returned by autofit, which are the same StagedBoostModel class.",
             "recipe_export": "recipe() returns the list of stage specifications. No test shows that they reproduce the fit, and they omit the family, folds and controls."
           }
         },
@@ -13307,7 +13332,7 @@
               "counts": "smoke",
               "survival": "unverified",
               "refit": "smoke",
-              "uncertainty": "unverified",
+              "uncertainty": "smoke",
               "recipe_export": "unverified",
               "kumo_route": "unsupported"
             },
@@ -13315,7 +13340,8 @@
               "workflow.python.staged.binary_counts",
               "workflow.python.staged.lss_refused",
               "workflow.python.staged.one_parameter",
-              "workflow.python.staged.refit"
+              "workflow.python.staged.refit",
+              "workflow.python.staged.uncertainty"
             ]
           }
         }

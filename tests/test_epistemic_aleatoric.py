@@ -202,3 +202,32 @@ def test_misspecification_check_warns_when_interaction_omitted():
     g = mb.gam("y ~ bbs(x1, knots=8) + bbs(x2, knots=8)", df)
     with pytest.warns(UserWarning, match="Residual structure detected"):
         g.predict_uncertainty(df.head(10), check_misspecification=True)
+
+
+@pytest.mark.parametrize("copula", [False, True])
+def test_staged_uncertainty_covers_held_out_rows_with_and_without_the_copula(copula):
+    # A model built by staged() itself, not by autofit: its out-of-fold
+    # residuals calibrate the bands, and with copula=True each fold's
+    # residuals are on that fold's own warp.
+    rng = np.random.default_rng(20)
+    n = 700
+    x1 = rng.uniform(-2.0, 2.0, n)
+    x2 = rng.uniform(-2.0, 2.0, n)
+    y = np.exp(0.5 + 0.6 * np.sin(x1) + 0.3 * x2 + rng.normal(0.0, 0.5, n))
+    df = pl.DataFrame({"x1": x1, "x2": x2, "y": y})
+    tr, te = df[:400], df[400:]
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        m = mb.staged(tr, "y", "bbs(x1, df=4) + bbs(x2, df=4)", folds=5, max_mstop=400, seed=0,
+                      copula=copula)
+        u = m.predict_uncertainty(te, level=0.9)
+
+    _assert_variance_identity(u)
+    y_te = te["y"].to_numpy()
+    lower, upper = u["pred_lower"].to_numpy(), u["pred_upper"].to_numpy()
+    coverage = float(np.mean((y_te >= lower) & (y_te <= upper)))
+    assert 0.83 <= coverage <= 0.96
+    if copula:
+        # The warp maps the bands back into the positive support of y.
+        assert np.all(lower > 0.0)
