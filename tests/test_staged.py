@@ -546,3 +546,103 @@ def test_gamma_stage_decisions_do_not_depend_on_the_units_of_y():
     for a, b in zip(fits[0], fits[1], strict=True):
         assert a[:2] == b[:2]
         assert a[2] == pytest.approx(b[2], rel=1e-4)
+
+
+# --- stage outcomes are recorded or raised, never dropped -------------------
+
+
+def _outcome_frame(n=240, seed=9):
+    rng = np.random.default_rng(seed)
+    x, z = rng.uniform(-2.0, 2.0, (2, n))
+    return pl.DataFrame({"x": x, "z": z, "y": np.sin(x) + 0.5 * z + rng.normal(0.0, 0.3, n)})
+
+
+@pytest.mark.parametrize("mstops", [(None, None), (15, 10), (None, 10)],
+                         ids=["tuned", "fixed", "mixed"])
+def test_requested_fold_models_are_retained_and_predict_after_a_round_trip(mstops):
+    import pickle
+
+    d = _outcome_frame()
+    m = mb.staged(d, "y", "bbs(x, df=4)", folds=3, mstop=mstops[0], max_mstop=60, gate=None,
+                  retain_fold_models=True)
+    m = m.boost("bbs(z, df=4)", name="z", mstop=mstops[1], max_mstop=60, gate=None)
+    assert all(len(s.fold_models) == 3 for s in m.stages)
+    restored = pickle.loads(pickle.dumps(m))
+    u = restored.predict_uncertainty(d.head(5), method="fold_ensemble")
+    assert u.height == 5 and np.all(np.isfinite(u["std"].to_numpy()))
+
+
+def test_a_mistyped_radial_kernel_raises_before_any_fit():
+    with pytest.raises(ValueError, match="radial_kernel must be one of"):
+        mb.autofit(_outcome_frame(), "y", folds=3, radial_kernel="typo")
+
+
+def test_a_failed_optional_stage_is_recorded_apart_from_a_gated_one(monkeypatch):
+    staged_module = importlib.import_module("mboostrs.staged")
+
+    real = staged_module.gamboost
+
+    def failing(formula, *args, **kwargs):
+        if "btree" in formula:
+            raise RuntimeError("the design has no usable split")
+        return real(formula, *args, **kwargs)
+
+    monkeypatch.setattr(staged_module, "gamboost", failing)
+    m = mb.staged(_outcome_frame(), "y", "bbs(x, df=4) + bbs(z, df=4)", folds=3, max_mstop=200)
+    m = m.boost("bols(x)", name="redundant", gate="cv", optional=True)
+    m = m.boost("btree(x, z, maxdepth=2)", name="tree", optional=True)
+    by_name = {s.spec.name: s for s in m.stages}
+    assert by_name["redundant"].status == "skipped"
+    assert by_name["redundant"].note.startswith("gated")
+    assert by_name["tree"].status == "failed"
+    assert "RuntimeError: the design has no usable split" in by_name["tree"].note
+    # A failed stage contributes nothing; the model still predicts.
+    assert np.all(np.isfinite(m.predict(_outcome_frame().head(5))))
+    # A required stage raises instead.
+    with pytest.raises(RuntimeError, match="no usable split"):
+        m.boost("btree(x, z, maxdepth=2)", name="tree2")
+
+
+def test_an_unexpected_error_in_an_optional_stage_reaches_the_caller_with_the_stage_name(monkeypatch):
+    staged_module = importlib.import_module("mboostrs.staged")
+
+    real = staged_module.gamboost
+
+    def broken(formula, *args, **kwargs):
+        if "btree" in formula:
+            raise TypeError("unexpected keyword 'depth'")
+        return real(formula, *args, **kwargs)
+
+    monkeypatch.setattr(staged_module, "gamboost", broken)
+    m = mb.staged(_outcome_frame(), "y", "bbs(x, df=4)", folds=3, max_mstop=100)
+    with pytest.raises(TypeError, match="unexpected keyword") as info:
+        m.boost("btree(x, z, maxdepth=2)", name="tree", optional=True)
+    assert any("stage 'tree'" in note for note in info.value.__notes__)
+
+
+def test_autofit_auto_records_why_it_did_not_use_kumo(monkeypatch):
+    import sys
+    import types
+
+    class _FailingKumo:
+        def __init__(self, task):
+            self.task = task
+
+        def discover_dgp_spec(self, frame, target, seed=0):
+            raise RuntimeError("context too large")
+
+    fake = types.ModuleType("onceover_kumo")
+    fake.KumoModel = _FailingKumo
+    monkeypatch.setitem(sys.modules, "onceover_kumo", fake)
+    d = _outcome_frame()
+    with pytest.warns(RuntimeWarning, match="the Kumo route failed"):
+        m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
+                       include_tree=False, max_pairs=0)
+    assert m.surrogate_used == "none"
+    assert m.surrogate_note.startswith("Kumo not used: the Kumo route failed (RuntimeError")
+    assert "Surrogate: Kumo not used" in m.summary()
+
+    monkeypatch.setitem(sys.modules, "onceover_kumo", None)  # import raises ImportError
+    m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
+                   include_tree=False, max_pairs=0)
+    assert m.surrogate_note == "Kumo not used: onceover_kumo is not installed; the mboostrs route was fitted"

@@ -43,6 +43,7 @@ import math
 import os
 import re
 import time as _time
+import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -532,6 +533,22 @@ def _resolve_family(family: str | Any) -> Any:
     return fam
 
 
+def _check_stage_options(*, radial_kernel: str, tree_maxdepth: int, max_pairs: int = 0,
+                         max_mstop: int = 1, nu: float = 0.1) -> None:
+    """Refuse an automatic-stage option before any fit, so a typo raises
+    instead of failing inside an optional stage."""
+    from mboostrs._validate import check_int_at_least
+    from mboostrs.learners import _BRAD_KERNELS
+
+    if radial_kernel not in _BRAD_KERNELS:
+        raise ValueError(f"radial_kernel must be one of {_BRAD_KERNELS}, got {radial_kernel!r}")
+    check_int_at_least("tree_maxdepth", tree_maxdepth, 1)
+    check_int_at_least("max_pairs", max_pairs, 0)
+    check_int_at_least("max_mstop", max_mstop, 1)
+    if not (isinstance(nu, (int, float)) and 0.0 < float(nu) <= 1.0):
+        raise ValueError(f"nu must be in (0, 1], got {nu!r}")
+
+
 def _refuse_survival_target(target: str, columns: Sequence[str]) -> None:
     """A `Surv(time, event)` target names two columns; say so instead of
     reporting a missing column."""
@@ -892,14 +909,26 @@ class StageSpec:
     nu: float = 0.1
     gate: str | float | None = "cv"
     env: dict[str, Any] | None = None
+    #: An optional stage that fails while fitting is recorded with status
+    #: "failed" instead of raising; see `StagedBoostModel.boost`.
+    optional: bool = False
+
+
+#: Errors from fitting a stage's models that an optional stage records as a
+#: failed stage: the engine and the linear algebra report a design they cannot
+#: fit (collinear columns, too few distinct values, a non-finite step) with
+#: these. Any other exception is a defect or a caller error and is raised.
+_RECOVERABLE_STAGE_ERRORS = (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError)
 
 
 @dataclass(frozen=True)
 class FittedStage:
-    """Immutable record of one completed (kept or skipped) boosting stage."""
+    """Immutable record of one completed boosting stage."""
 
     spec: StageSpec
-    status: str  # "kept" | "skipped"
+    #: "kept"; "skipped" when the CV gate rejected it; "failed" when an
+    #: optional stage could not be fitted (``note`` gives the error).
+    status: str
     mstop: int
     cv_risk: float
     prev_cv_risk: float
@@ -917,6 +946,10 @@ class StagedBoostModel:
     Every :meth:`boost` call returns a new :class:`StagedBoostModel` leaving the
     receiver unchanged, so branching and notebook re-runs are safe.
     """
+
+    #: Why ``autofit`` did not use Kumo when ``surrogate`` asked for it or
+    #: allowed it, or None.
+    surrogate_note: str | None = None
 
     def __init__(
         self,
@@ -1084,6 +1117,7 @@ class StagedBoostModel:
         )
         m.positive_label = self.positive_label
         m.surrogate_used = self.surrogate_used
+        m.surrogate_note = self.surrogate_note
         m.surrogate_spec = self.surrogate_spec
         m.family_evidence = self.family_evidence
         for s in self.stages[:idx] + self.stages[idx + 1 :]:
@@ -1097,6 +1131,7 @@ class StagedBoostModel:
                 nu=sp.nu,
                 gate=sp.gate,
                 env=sp.env,
+                optional=getattr(sp, "optional", False),
             )
         return m
 
@@ -1248,6 +1283,7 @@ class StagedBoostModel:
         )
         m.positive_label = self.positive_label
         m.surrogate_used = self.surrogate_used
+        m.surrogate_note = self.surrogate_note
         m.surrogate_spec = self.surrogate_spec
         m.family_evidence = self.family_evidence
         for s in self.stages:
@@ -1261,6 +1297,7 @@ class StagedBoostModel:
                 nu=sp.nu,
                 gate=sp.gate,
                 env=sp.env,
+                optional=getattr(sp, "optional", False),
             )
         return m
 
@@ -1283,10 +1320,18 @@ class StagedBoostModel:
         nu: float = 0.1,
         gate: str | float | None = "cv",
         env: dict[str, Any] | None = None,
+        optional: bool = False,
     ) -> StagedBoostModel:
         """Add one boosting stage on top of the current model's fold-local OOF offsets.
 
         Returns a new :class:`StagedBoostModel`; the receiver is not mutated.
+
+        With ``optional=True``, a stage whose models cannot be fitted (the
+        engine raises ``ValueError``, ``RuntimeError``, an arithmetic or a
+        linear-algebra error) is recorded with status ``"failed"`` and the
+        error in its note, and the chain continues without it. A stage the CV
+        gate rejects is ``"skipped"``. Any other exception is raised, with a
+        note naming the stage.
         """
         if (
             self._frozen
@@ -1307,6 +1352,8 @@ class StagedBoostModel:
         if stage_name in self.stage_names:
             raise ValueError(f"Duplicate stage name {stage_name!r}; pass a unique name=.")
 
+        if not (gate in ("cv", None, False) or isinstance(gate, (int, float))):
+            raise ValueError(f"gate must be 'cv', a float min_gain, or None; got {gate!r}")
         spec = StageSpec(
             name=stage_name,
             rhs=rhs,
@@ -1316,8 +1363,31 @@ class StagedBoostModel:
             nu=nu,
             gate=gate,
             env=dict(env) if env is not None else None,
+            optional=bool(optional),
         )
+        try:
+            return self._fit_stage(spec, t0)
+        except Exception as exc:
+            if optional and isinstance(exc, _RECOVERABLE_STAGE_ERRORS):
+                failed = FittedStage(
+                    spec=spec,
+                    status="failed",
+                    mstop=0,
+                    cv_risk=self.cv_risk,
+                    prev_cv_risk=self.cv_risk,
+                    delta_cv_pct=0.0,
+                    seconds=round(_time.perf_counter() - t0, 2),
+                    model=None,
+                    note=f"failed: {type(exc).__name__}: {exc}",
+                )
+                return self._with_stage(failed, self._eta_full, self._fold_eta)
+            exc.add_note(f"raised while fitting stage {stage_name!r} ({rhs})")
+            raise
 
+    def _fit_stage(self, spec: StageSpec, t0: float) -> StagedBoostModel:
+        """Fit one stage's fold and full models; `boost` records the outcome."""
+        rhs, mstop, start_mstop, max_mstop = spec.rhs, spec.mstop, spec.start_mstop, spec.max_mstop
+        nu, gate, env = spec.nu, spec.gate, spec.env
         data = self._data
         # Each fold scores against its own target (copula: warp fitted on its rows).
         y = self._fold_y if self._fold_y is not None else self._y
@@ -1412,6 +1482,7 @@ class StagedBoostModel:
                 model=full_model,
                 equidistant_fallback=eq_fb,
                 note="fixed mstop",
+                fold_models=tuple(fixed_models) if self.retain_fold_models else (),
             )
             return self._with_stage(fs, new_eta_full, new_fold_eta)
 
@@ -1420,8 +1491,6 @@ class StagedBoostModel:
         use_gate = gate is not None and gate is not False
         if isinstance(gate, (int, float)):
             min_gain = float(gate)
-        elif gate not in ("cv", None, False):
-            raise ValueError(f"gate must be 'cv', a float min_gain, or None; got {gate!r}")
 
         eq_fb = False
         used_formula = attempts[0]
@@ -1885,8 +1954,10 @@ class StagedBoostModel:
             f"StagedBoostModel(target={self.target!r}, family={fam_name}, "
             f"folds={self.fold_label!r}{n_str}{grp_str}{time_str}{sur_str})"
         )
-        lines = [
-            header,
+        lines = [header]
+        if self.surrogate_note:
+            lines.append(f"Surrogate: {self.surrogate_note}")
+        lines += [
             f"  0  {'null':14s} {'base':7s} {'0':>5s} {'—':>5s}  {self.null_cv_risk:10.4g} {'—':>8s} {'—':>6s}",
         ]
         shares = self.stage_shares() if self._raw_data is not None else {}
@@ -1932,6 +2003,7 @@ def stages_from_spec(
     seed: int = 0,
 ) -> tuple[list[tuple[str, str, dict[str, Any] | None]], dict[str, float]]:
     """Decompose a DGP specification (e.g. ``onceover_kumo.DgpSpec``) into stages."""
+    _check_stage_options(radial_kernel=radial_kernel, tree_maxdepth=tree_maxdepth)
     ard_raw: dict[str, float] = dict(spec.ard_weights)
     ard_full = {**ard_raw, **{f"log_{k}": v for k, v in ard_raw.items()}}
 
@@ -2265,18 +2337,15 @@ class _StagedEntryPoint:
             else:
                 st_nu = base_nu
                 st_max = eff_max
-            try:
-                m = m.boost(
-                    st_rhs,
-                    name=st_name,
-                    max_mstop=st_max,
-                    nu=st_nu,
-                    gate=gate,
-                    env=st_env,
-                )
-            except Exception:
-                if st_name == "main":
-                    raise
+            m = m.boost(
+                st_rhs,
+                name=st_name,
+                max_mstop=st_max,
+                nu=st_nu,
+                gate=gate,
+                env=st_env,
+                optional=st_name != "main",
+            )
         return m
 
 
@@ -2516,7 +2585,7 @@ def _select_family_auto(
             poi_crps = _count_crps(y_s, mu_p)
             safe_p = np.maximum(mu_p, max(1e-3 * float(np.mean(y_s)), 1e-8))
             disp = float(np.mean(((y_s - mu_p) ** 2) / safe_p))
-        except Exception:
+        except _RECOVERABLE_STAGE_ERRORS:
             ev = FamilySelectionEvidence(
                 chosen="Gaussian",
                 candidates=("Gaussian", "Poisson"),
@@ -2585,8 +2654,8 @@ def _select_family_auto(
                         best_model = m_nb
                         best_crps = nb_crps
                         best_rmse = nb_rmse
-            except Exception:
-                pass
+            except _RECOVERABLE_STAGE_ERRORS as exc:
+                cands[-1] = f"NBinomial (failed: {type(exc).__name__})"
 
         if math.isfinite(best_crps) and best_crps < gauss_crps and best_rmse <= 1.02 * max(gauss_rmse, 1e-12):
             ev = FamilySelectionEvidence(
@@ -2701,7 +2770,7 @@ def _select_family_auto(
             ),
         )
         return Gaussian(), ev, m_gauss
-    except Exception:
+    except _RECOVERABLE_STAGE_ERRORS:
         ev = FamilySelectionEvidence(
             chosen="Gaussian",
             candidates=("Gaussian", "GammaReg"),
@@ -2849,7 +2918,11 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 seed=seed,
                 max_rows=2000,
             )
-    except Exception:
+    except _RECOVERABLE_STAGE_ERRORS as exc:
+        # The radar only proposes pairs; the residual pair screen still runs.
+        warnings.warn(f"autofit: the interaction radar failed ({type(exc).__name__}: {exc}); "
+                      f"pairs are proposed by the residual screen alone", RuntimeWarning,
+                      stacklevel=3)
         radar = None
 
     main_terms = list(term_by_col.values())
@@ -2927,7 +3000,11 @@ def _pure_mboostrs_autofit(  # noqa: C901
             vi = main_model.varimp()
             raw_red = vi.get("reduction", {}) if isinstance(vi, dict) else {}
             var_red = {str(k): max(0.0, float(v)) for k, v in raw_red.items()}
-        except Exception:
+        except _RECOVERABLE_STAGE_ERRORS as exc:
+            # The surface weights fall back to residual correlations alone.
+            warnings.warn(f"autofit: variable importance of the main stage failed "
+                          f"({type(exc).__name__}: {exc}); the radial surface weights use "
+                          f"residual correlations only", RuntimeWarning, stacklevel=3)
             var_red = {}
 
     # Score every non-group predictor by sqrt(risk reduction) + small residual correlation floor
@@ -3051,10 +3128,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
             if term not in chosen_pairs:
                 chosen_pairs.append(term)
         if chosen_pairs:
-            try:
-                m = m.boost(" + ".join(chosen_pairs), name="pairs", max_mstop=eff_max, nu=base_nu, gate=gate)
-            except Exception:
-                pass
+            m = m.boost(" + ".join(chosen_pairs), name="pairs", max_mstop=eff_max, nu=base_nu,
+                        gate=gate, optional=True)
 
     # Stage 3: Empirical-ARD Matern-3/2 radial surface over top numeric features
     if include_radial:
@@ -3085,17 +3160,15 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 rad_nu = min(0.15, base_nu * 1.5) if is_binary else min(0.25, base_nu * 2.5)
                 rad_base = min(eff_max, 1600) if is_binary else eff_max
                 rad_max = max(200, int(round(rad_base * (base_nu / rad_nu))))
-            try:
-                m = m.boost(
-                    rad_rhs,
-                    name="surface",
-                    max_mstop=rad_max,
-                    nu=rad_nu,
-                    gate=gate,
-                    env={"ard": ard_dict},
-                )
-            except Exception:
-                pass
+            m = m.boost(
+                rad_rhs,
+                name="surface",
+                max_mstop=rad_max,
+                nu=rad_nu,
+                gate=gate,
+                env={"ard": ard_dict},
+                optional=True,
+            )
 
     # Stage 4: Residual btree combining radar-detected interaction columns + top
     # Stage-1 non-group predictors with seeded subsampling.
@@ -3110,16 +3183,14 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 tree_cols.append(c)
         tree_cols = tree_cols[:16]
         if len(tree_cols) >= 2:
-            try:
-                m = m.boost(
-                    f"btree({', '.join(tree_cols)}, maxdepth={tree_maxdepth}, random_seed={int(seed)})",
-                    name="tree",
-                    max_mstop=tree_max,
-                    nu=base_nu,
-                    gate=gate,
-                )
-            except Exception:
-                pass
+            m = m.boost(
+                f"btree({', '.join(tree_cols)}, maxdepth={tree_maxdepth}, random_seed={int(seed)})",
+                name="tree",
+                max_mstop=tree_max,
+                nu=base_nu,
+                gate=gate,
+                optional=True,
+            )
 
     return m
 
@@ -3180,6 +3251,8 @@ def autofit(
     """
     raw_df = _to_polars(data)
     _refuse_survival_target(target, raw_df.columns)
+    _check_stage_options(radial_kernel=radial_kernel, tree_maxdepth=tree_maxdepth,
+                         max_pairs=max_pairs, max_mstop=max_mstop, nu=nu)
     if target not in raw_df.columns:
         raise KeyError(f"Target column {target!r} not found in data.")
 
@@ -3250,6 +3323,7 @@ def autofit(
             f"surrogate must be 'auto', 'kumo', 'none', a KumoModel, or a DgpSpec; got {surrogate!r}"
         )
 
+    fallback: str | None = None
     if want_kumo:
         p = raw_df.width - 1
         kumo_model = None
@@ -3258,12 +3332,19 @@ def autofit(
         else:
             try:
                 ok = importlib.import_module("onceover_kumo")
-                kumo_model = ok.KumoModel(task="regression")
-            except Exception as exc:
+            except ImportError as exc:
                 if require_kumo:
                     raise ImportError(
                         "surrogate='kumo' requires `onceover_kumo` to be installed."
                     ) from exc
+                fallback = "onceover_kumo is not installed"
+            else:
+                try:
+                    kumo_model = ok.KumoModel(task="regression")
+                except (OSError, *_RECOVERABLE_STAGE_ERRORS) as exc:
+                    if require_kumo:
+                        raise
+                    fallback = f"onceover_kumo could not load its model ({type(exc).__name__}: {exc})"
 
         if kumo_model is not None:
             if p > 500:
@@ -3272,6 +3353,7 @@ def autofit(
                         f"Kumo surrogate supports at most 500 features (got p={p}); "
                         f"use surrogate='none' or surrogate='auto'."
                     )
+                fallback = f"the table has {p} features and the Kumo route takes at most 500"
             else:
                 try:
                     san_df = _sanitize_tf(screen_df)
@@ -3340,9 +3422,14 @@ def autofit(
                         copula=copula,
                     )
                     return m_kumo
-                except Exception:
+                except (OSError, *_RECOVERABLE_STAGE_ERRORS) as exc:
                     if require_kumo:
                         raise
+                    fallback = f"the Kumo route failed ({type(exc).__name__}: {exc})"
+                    warnings.warn(
+                        f"autofit(surrogate='auto'): {fallback}; fitting the mboostrs route "
+                        f"instead. Pass surrogate='kumo' to raise the error.",
+                        RuntimeWarning, stacklevel=2)
 
     m_pure = _pure_mboostrs_autofit(
         raw_df,
@@ -3365,4 +3452,6 @@ def autofit(
         copula=copula,
         screen_df=screen_df,
     )
+    m_pure.surrogate_note = (
+        f"Kumo not used: {fallback}; the mboostrs route was fitted" if fallback else None)
     return m_pure
