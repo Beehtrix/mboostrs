@@ -157,3 +157,23 @@ def test_fit_level_stabilization_survives_slicing(data, control):
             not np.allclose(model.fitted()[name], plain.fitted()[name])
             for name in direct.param_names
         ), "the refit matches the unstabilized fit, so the setting was dropped"
+
+
+def test_an_overflowing_fit_names_the_stabilization_it_used():
+    """The polio counts overflow under MAD within 2000 cycles. The error
+    describes MAD, not the unstabilized GaussianLSS case, and points to L2."""
+    from mboostrs import MboostrsRuntimeError
+
+    data = mb.datasets.polio()
+    rhs = "bbs(year, df=4) + bbs(month, df=4)"
+    formula = {"mu": f"cases ~ {rhs}", "sigma": f"cases ~ {rhs}"}
+    with pytest.raises(MboostrsRuntimeError, match="risk became non-finite") as caught:
+        mb.gamboostLSS(formula, data, families=mb.NBinomialLSS(stabilization="MAD"),
+                       control=mb.boost_control(2000, 0.1))
+    message = str(caught.value)
+    assert 'stabilization="MAD"` divides each parameter' in message
+    assert 'Set `stabilization="L2"`' in message
+    assert "GaussianLSS" not in message
+    fit = mb.gamboostLSS(formula, data, families=mb.NBinomialLSS(stabilization="L2"),
+                         control=mb.boost_control(2000, 0.1))
+    assert np.isfinite(fit.risk()).all()

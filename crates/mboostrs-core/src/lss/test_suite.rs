@@ -82,9 +82,10 @@ mod tests {
             let mut best = 240.0_f64; // a typical Gaussian joint NLL
             let excursion = [242.0, 251.0, 268.0, 249.0, 239.5, 238.0];
             for (cycle, &risk) in excursion.iter().enumerate() {
-                check_lss_cycle_risk(risk, &mut best, cycle, "cyclic").unwrap_or_else(|e| {
-                    panic!("cycle {cycle}: recoverable excursion rejected: {e}")
-                });
+                check_lss_cycle_risk(risk, &mut best, cycle, "cyclic", Stabilization::None)
+                    .unwrap_or_else(|e| {
+                        panic!("cycle {cycle}: recoverable excursion rejected: {e}")
+                    });
             }
             // The running minimum followed the recovery down.
             assert!((best - 238.0).abs() < 1e-12);
@@ -96,12 +97,12 @@ mod tests {
         fn the_fire_boundary_is_the_published_increment() {
             let mut best = 240.0_f64;
             let just_under = 240.0 + LSS_DIVERGENCE_FACTOR * (240.0 + 1.0) * 0.999_999;
-            check_lss_cycle_risk(just_under, &mut best, 0, "cyclic")
+            check_lss_cycle_risk(just_under, &mut best, 0, "cyclic", Stabilization::None)
                 .expect("an excursion under the increment must not fire");
 
             let mut best2 = 240.0_f64;
             let just_over = 240.0 + LSS_DIVERGENCE_FACTOR * (240.0 + 1.0) * 1.000_001;
-            let err = check_lss_cycle_risk(just_over, &mut best2, 0, "cyclic")
+            let err = check_lss_cycle_risk(just_over, &mut best2, 0, "cyclic", Stabilization::None)
                 .expect_err("an excursion over the increment must fire");
             assert!(format!("{err}").contains("diverged"));
             // Firing does not corrupt the running minimum.
@@ -115,14 +116,15 @@ mod tests {
         #[test]
         fn signed_risks_use_an_absolute_increment() {
             let mut best = -12.0_f64;
-            check_lss_cycle_risk(-12.7, &mut best, 0, "cyclic")
+            check_lss_cycle_risk(-12.7, &mut best, 0, "cyclic", Stabilization::None)
                 .expect("a decrease from a negative minimum is ordinary");
             assert!((best - -12.7).abs() < 1e-12);
 
             let mut best2 = -12.0_f64;
             let climbed = -12.0 + LSS_DIVERGENCE_FACTOR * (12.0 + 1.0) * 1.1;
             assert!(
-                check_lss_cycle_risk(climbed, &mut best2, 0, "cyclic").is_err(),
+                check_lss_cycle_risk(climbed, &mut best2, 0, "cyclic", Stabilization::None)
+                    .is_err(),
                 "a million-fold climb from a negative minimum must fire"
             );
         }
@@ -132,12 +134,36 @@ mod tests {
         #[test]
         fn non_finite_risk_always_stops() {
             let mut best = 240.0_f64;
-            let err = check_lss_cycle_risk(f64::NAN, &mut best, 3, "cyclic")
+            let err = check_lss_cycle_risk(f64::NAN, &mut best, 3, "cyclic", Stabilization::None)
                 .expect_err("NaN risk must stop the fit");
             assert!(format!("{err}").contains("non-finite"));
-            let err = check_lss_cycle_risk(f64::INFINITY, &mut best, 3, "cyclic")
-                .expect_err("infinite risk must stop the fit");
+            let err =
+                check_lss_cycle_risk(f64::INFINITY, &mut best, 3, "cyclic", Stabilization::None)
+                    .expect_err("infinite risk must stop the fit");
             assert!(format!("{err}").contains("non-finite"));
+        }
+
+        /// The advice names the stabilization the fit used: L2 for an
+        /// unstabilized or MAD fit, a smaller step for an L2 fit.
+        #[test]
+        fn the_advice_follows_the_stabilization() {
+            let message = |how| {
+                let mut best = 240.0_f64;
+                format!(
+                    "{}",
+                    check_lss_cycle_risk(f64::NAN, &mut best, 0, "cyclic", how).unwrap_err()
+                )
+            };
+            let none = message(Stabilization::None);
+            assert!(
+                none.contains("Without stabilization") && none.contains("stabilization=\"L2\"")
+            );
+            let mad = message(Stabilization::Mad);
+            assert!(
+                mad.contains("median absolute deviation") && mad.contains("stabilization=\"L2\"")
+            );
+            let l2 = message(Stabilization::L2);
+            assert!(l2.contains("lower `nu`") && !l2.contains("Set `stabilization"));
         }
 
         /// What the policy boundary means at the fit level, on fixtures
