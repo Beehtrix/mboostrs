@@ -461,6 +461,31 @@ mod tests {
         }
     }
 
+    /// The shape offset does not depend on the response's units: R's search
+    /// interval for the log shape, `[0, max(y)]`, holds log shapes whose risk
+    /// overflows once `max(y)` passes about 700, and the search then returned
+    /// a log shape near `max(y)`.
+    #[test]
+    fn gammalss_shape_offset_is_the_same_at_every_response_scale() {
+        let w = vec![1.0; 500];
+        let base: Vec<f64> = (0..500)
+            .map(|i| 0.5 + (i as f64 * 0.37).sin().abs())
+            .collect();
+        let shape_at = |scale: f64| {
+            let y: Vec<f64> = base.iter().map(|v| v * scale).collect();
+            let mu = GammaLSS.offset(0, &y, &w, &[]);
+            GammaLSS.offset(1, &y, &w, &[mu])
+        };
+        let reference = shape_at(1.0);
+        for scale in [100.0, 1000.0, 5000.0, 1e6] {
+            let shape = shape_at(scale);
+            assert!(
+                (shape - reference).abs() < 1e-3,
+                "scale {scale}: log shape {shape} against {reference}"
+            );
+        }
+    }
+
     #[test]
     fn gammalss_response_links_apply_log_link_once() {
         let fam = GammaLSS;

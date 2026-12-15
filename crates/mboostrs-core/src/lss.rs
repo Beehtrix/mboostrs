@@ -3764,7 +3764,31 @@ impl LssFamily for GammaLSS {
                 // (a response more skewed than an exponential) is out of reach,
                 // and so is any shape when max(y) is small. Opened only when
                 // R's interval ends at the optimum's side of a boundary.
-                let (lower, upper) = (0.0, y_max);
+                let (lower, mut upper) = (0.0, y_max);
+                // The risk overflows from a log shape of about 700, so on a
+                // response whose maximum is that large the search ran on a
+                // plateau of infinities and returned a log shape near the
+                // upper end (2864 on a response with maximum 7500), from
+                // which every later likelihood is infinite. There the upper
+                // end is the method-of-moments log shape plus 10, a shape
+                // e^10 times larger.
+                if !risk(upper).is_finite() {
+                    let wvar = if sw > 1.0 {
+                        y.iter()
+                            .zip(w)
+                            .map(|(yi, wi)| wi * (yi - wmean) * (yi - wmean))
+                            .sum::<f64>()
+                            / (sw - 1.0)
+                    } else {
+                        0.0
+                    };
+                    let log_shape_mom = if wvar > 0.0 {
+                        (wmean * wmean / wvar).ln()
+                    } else {
+                        0.0
+                    };
+                    upper = log_shape_mom.max(lower) + 10.0;
+                }
                 let slope_at = |x: f64| risk(x + 1e-6) - risk(x - 1e-6);
                 let lower = if slope_at(lower) > 0.0 { -10.0 } else { lower };
                 let upper = if upper <= lower || slope_at(upper) < 0.0 {

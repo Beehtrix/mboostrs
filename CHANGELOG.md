@@ -33,6 +33,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- GammaLSS's starting value for the shape no longer depends on the
+  response's units. It is the minimum of the risk over log shapes from 0 to
+  the largest response, the interval gamboostLSS searches; once the largest
+  response passes about 700, the risk overflows inside that interval and
+  the search returned a log shape near its upper end (2864 for a response
+  whose largest value is 7500). `mb.gamlss` then failed with "no finite
+  penalized maximum" for every formula (on the Munich rent data, maximum
+  1843, even with two linear terms), and a gamboostLSS fit with
+  `response_scale="none"` started from that shape. When the risk is not
+  finite at the largest response, the search now ends at the
+  method-of-moments log shape plus 10. Responses whose largest value is
+  below about 700 search the same interval as before.
 - `StagedBoostModel.freeze()` (and so a frozen `mb.autofit` or `mb.staged`
   model) now removes the training response from every stage model. Before,
   each stage model kept the response in its refit record and in its stored
