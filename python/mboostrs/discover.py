@@ -1060,7 +1060,8 @@ class _Analysis:
         offered here. The stages that follow fit one mean model, and the
         spread stage is this analysis's own answer to the scale question.
         The probe returns ``None`` when the response leaves nothing to
-        compare (a binary or a categorical response); the dtype candidate
+        compare (a binary or categorical response, or one with negative
+        values); the dtype candidate
         then stands, as it does when the probe itself fails.
         """
         inferred = _infer_family(self.frame, self.response)
@@ -1091,8 +1092,10 @@ class _Analysis:
             return inferred
         if evidence is None:
             self._note("family", type(inferred).__name__,
-                       "the probe has no comparison to make on this response (a binary "
-                       "or a categorical response), so the dtype-inferred family stands")
+                       "the probe compares families only for counts and positive "
+                       "responses, and this response is neither (it is binary, "
+                       "categorical, or takes negative values), so the dtype-inferred "
+                       "family stands")
             return inferred
         family = evidence.recommended
         if getattr(family, "param_names", None) is not None:
