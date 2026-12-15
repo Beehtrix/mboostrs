@@ -91,3 +91,84 @@ were not tested.
 
 - `residual_targets.py`, `results_residual_targets.jsonl` (one line per
   design, seed and source), `residual_targets.log`.
+
+# Kumo's quantiles as a spread target: in context or cross-fitted
+
+On the Kumo route a double model can take each training row's spread from
+Kumo's predicted quantiles, for a Gaussian sigma_i ~ (q90 - q10)/2.56. Kumo
+predicts a row from context rows. When all training rows are the context, a
+training row's own outcome is among them, and if Kumo leans on near-exact
+matches the band at that row could come out narrower than the true spread.
+
+## Design
+
+`kumo_context.py`, Kumo with 4 estimators, quantile levels 0.05 to 0.95.
+For each data set and split the training rows' quantiles are predicted
+twice: **in context**, with all training rows as context, and
+**cross-fitted**, in five folds with each row's fold left out of the
+context. Test rows are predicted with all training rows as context, to
+check the calibration of the 10-90% band (target 0.80).
+
+Data: the two simulated designs above (1500 training rows, 3000 test rows,
+known sigma_i), Munich rent (2311 training rows), Dutch boys BMI (4000 of
+its rows sampled, 3000 for training) and the motorcycle data (99 training
+rows); three splits each, 75/25 for the real data. For the positive
+responses (rent, BMI) the band is also measured on log y.
+
+## Results
+
+`width ratio` is the mean in-context band width over the mean cross-fitted
+band width on the training rows. `own coverage` is the share of training
+rows whose own outcome lies in their band.
+
+| data | width ratio per split | ratio by quintile of cross-fitted width | own coverage, in context / cross-fitted | test coverage |
+|---|---|---|---|---|
+| simulated smooth | 1.002, 1.002, 1.007 | 0.99 to 1.01 | 0.82 / 0.81 | 0.809 |
+| simulated wiggly | 0.988, 1.004, 0.995 | 0.97 to 1.01 | 0.85 / 0.81 | 0.803 |
+| Munich rent | 0.936, 0.898, 0.944 | 0.91 to 0.95 | 0.87 / 0.80 | 0.808 |
+| Dutch boys BMI | 0.998, 1.001, 0.997 | 0.99 to 1.01 | 0.80 / 0.80 | 0.805 |
+| motorcycle | 1.025, 0.934, 0.999 | 0.93 to 1.10 | 0.94 / 0.75 | 0.716 (0.85, 0.62, 0.68) |
+
+On the simulated designs both band widths match the truth: the mean
+in-context width is 1.03 and 1.01 times 2.56 sigma_i, the cross-fitted
+1.02 and 1.01, with correlations of log width and log sigma_i of 0.995 and
+0.97 (in context) and 0.994 and 0.95 (cross-fitted). Test coverage by
+quintile of the true sigma_i is 0.80 to 0.82, except 0.77 in the top
+quintile of the wiggly design. On the log scale, Munich rent's ratio is
+0.94, 0.90 and 0.95, and Dutch boys' 1.00.
+
+## What the results show
+
+- On the simulated designs and Dutch boys the in-context bands have the same
+  width as the cross-fitted ones: within 1% overall and within 3% in every
+  quintile.
+- On Munich rent the in-context bands are 6 to 10% narrower on every split,
+  by about the same factor in every quintile (0.91 to 0.95). Its predictors
+  are mostly integers and codes (area, construction year, location, bath,
+  kitchen, district), so many rows have near-exact matches in the context.
+  A uniform factor would be absorbed by sigma's intercept, but the ratio
+  also varies by row (standard deviation of its log 0.12) and correlates
+  with single predictors up to 0.32.
+- The in-context band covers the row's own outcome more often than the
+  cross-fitted band (0.85 against 0.81 on the wiggly design, 0.87 against
+  0.80 on Munich rent) even where the widths agree: Kumo moves the band
+  toward the row's own outcome. That matters for a location target, not for
+  the width.
+- Held-out calibration is close to 0.80 on four data sets, overall and by
+  quintile of the predicted width. On the motorcycle data (99 training
+  rows) it is 0.72 on average and 0.62 on one split, so the calibration
+  check would reject the quantile route there.
+- Cross-fitting costs five Kumo calls instead of one: 3.6 s against about
+  1 s for 1500 rows, 6 s for 2311.
+
+## Limits
+
+Five data sets, three splits each, 4 estimators. Only the 10-90% band was
+compared; other levels and the asymmetry and tail ratios used for the family
+shortlist were not. The test does not say how much a 7% narrowing changes a
+fitted double model; that needs the spread search run on both targets.
+
+## Files
+
+- `kumo_context.py`, `results_kumo_context.jsonl` (one line per data set and
+  split), `kumo_context.log`.
