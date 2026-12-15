@@ -170,6 +170,103 @@ def test_autofit_copula_predictions_stay_in_the_target_support():
     assert np.all(pred >= 0.0)
 
 
+# One main stage with a fixed small horizon, no family, pair, radial or tree
+# search: isolates the copula warp from every other source of variation.
+COPULA_ONE_STAGE = {
+    "surrogate": "none", "family": "gaussian", "folds": 3, "seed": 0,
+    "include_tree": False, "include_radial": False, "max_pairs": 0,
+}
+
+
+def _skewed_frame(seed: int = 1, n: int = 120) -> pl.DataFrame:
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    return pl.DataFrame({"x": x, "y": np.exp(2 + 0.5 * x + rng.normal(size=n) * 0.2)})
+
+
+@pytest.mark.parametrize("copula", [False, True])
+def test_autofit_refit_on_the_same_rows_reproduces_the_model(copula):
+    # Gaussian control and copula case: refit replays the recipe on the same
+    # rows, so offset, step count and predictions must all match.
+    data = _skewed_frame()
+    model = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=40, copula=copula)
+    replay = model.refit(data)
+    assert replay.null_offset == pytest.approx(model.null_offset, abs=1e-12)
+    assert [s.mstop for s in replay.stages] == [s.mstop for s in model.stages]
+    np.testing.assert_allclose(replay.predict(data), model.predict(data), rtol=0, atol=1e-9)
+
+
+def test_copula_refit_on_new_rows_matches_a_fresh_fit():
+    # Refit fits a new warp on the new training responses: the same as
+    # running the recipe from scratch on those rows.
+    data = _skewed_frame()
+    shifted = data.with_columns(pl.col("y") * 3.0 + 5.0)
+    model = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=40, copula=True)
+    fresh = mb.staged(shifted, "y", copula=True, folds=3, seed=0)
+    for s in model.stages:
+        fresh = fresh.boost(s.spec.rhs, name=s.spec.name, max_mstop=s.spec.max_mstop,
+                            start_mstop=s.spec.start_mstop, nu=s.spec.nu, gate=s.spec.gate,
+                            env=s.spec.env)
+    np.testing.assert_allclose(
+        model.refit(shifted).predict(shifted), fresh.predict(shifted), rtol=0, atol=1e-9
+    )
+
+
+@pytest.mark.parametrize("copula", [False, True])
+def test_autofit_response_residuals_are_observed_minus_predicted(copula):
+    data = _skewed_frame()
+    y = data["y"].to_numpy()
+    model = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=40, copula=copula)
+    np.testing.assert_allclose(model.residuals(), y - model.predict(data), atol=1e-9)
+    np.testing.assert_allclose(
+        model.residuals(oof=True), y - model.oof_predictions(), atol=1e-9
+    )
+    np.testing.assert_allclose(model.residuals(data), y - model.predict(data), atol=1e-9)
+
+
+@pytest.mark.parametrize("copula", [False, True])
+def test_held_out_predictions_do_not_depend_on_their_own_labels(copula):
+    # Shift only one fold's held-out labels. With the same split and one
+    # boosting step, that fold's held-out predictions must not move: the warp
+    # of each fold is fitted on its training rows only.
+    data = _skewed_frame()
+    y = data["y"].to_numpy()
+    base = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=1, copula=copula)
+    train, valid = base._fold_splits[0]
+    shifted = y.copy()
+    shifted[valid] += 100.0
+    other = mb.autofit(data.with_columns(pl.Series("y", shifted)), "y",
+                       **COPULA_ONE_STAGE, max_mstop=1, copula=copula)
+    for i, j in zip((train, valid), other._fold_splits[0], strict=True):
+        np.testing.assert_array_equal(i, j)
+    assert base.stages[0].mstop == other.stages[0].mstop == 1
+    np.testing.assert_allclose(
+        base.oof_predictions()[valid], other.oof_predictions()[valid], rtol=0, atol=1e-9
+    )
+
+
+def test_copula_drop_of_an_interior_stage_refits_the_warp():
+    data = _skewed_frame()
+    m = mb.staged(data, "y", "bols(x)", copula=True, folds=3, max_mstop=40)
+    m = m.boost("bbs(x, df=3)", name="smooth", max_mstop=40, gate=None)
+    m = m.boost("btree(x)", name="tree", max_mstop=20, gate=None)
+    dropped = m.drop("smooth")
+    assert dropped.copula and dropped.copula_warp is not None
+    pred = dropped.predict(data)
+    y = data["y"].to_numpy()
+    # Predictions stay on the target's scale, not the latent normal scale.
+    assert abs(np.median(pred) - np.median(y)) < 0.5 * np.std(y)
+    np.testing.assert_allclose(dropped.residuals(), y - pred, atol=1e-9)
+
+
+def test_copula_survives_pickle_and_freeze():
+    data = _skewed_frame()
+    model = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=40, copula=True)
+    for other in (pickle.loads(pickle.dumps(model)), model.freeze()):
+        np.testing.assert_allclose(other.predict(data), model.predict(data), atol=1e-12)
+    assert model.freeze().refit(data).copula
+
+
 def test_autofit_refit_drop_and_freeze_keep_predictions_consistent():
     data = _family_frames()["Gaussian"].drop("eta")
     model = mb.autofit(data, "y", **FAST)

@@ -299,13 +299,56 @@ def _eval_splits_loss(
     family: Any,
     weights: np.ndarray | None = None,
 ) -> float:
-    """Exact weighted mean family loss over every judged ``(fold, val_idx)`` entry."""
-    ys = [y[va] for _, va in splits]
+    """Exact weighted mean family loss over every judged ``(fold, val_idx)`` entry.
+
+    ``y`` is one target vector shared by every fold, or a ``(folds, n)`` array
+    holding each fold's own target (the copula warp fitted on that fold's
+    training rows).
+    """
+    ys = [_fold_target(y, k)[va] for k, (_, va) in enumerate(splits)]
     etas = [fold_eta[k, va] for k, (_, va) in enumerate(splits)]
     y_cat = np.concatenate(ys)
     eta_cat = np.concatenate(etas)
     w_cat = None if weights is None else np.concatenate([weights[va] for _, va in splits])
     return _family_loss(y_cat, eta_cat, family, w_cat)
+
+
+def _fold_target(y: np.ndarray, k: int) -> np.ndarray:
+    """Fold ``k``'s target vector from a shared ``(n,)`` or per-fold ``(folds, n)`` array."""
+    return y if y.ndim == 1 else y[k]
+
+
+def _fit_target_warp(y_raw: np.ndarray) -> Any:
+    """Fit the rank-Gaussian copula warp on the finite values of ``y_raw``.
+
+    The warp keeps a lower bound of 0 when every value is non-negative, so
+    predictions stay in the target's support.
+    """
+    from mboostrs.uncertainty import EmpiricalCopulaWarp
+
+    fin = y_raw[np.isfinite(y_raw)]
+    lower = 0.0 if fin.size and float(np.min(fin)) >= 0.0 else None
+    return EmpiricalCopulaWarp.fit(fin, lower_bound=lower)
+
+
+def _check_copula_inputs(df: pl.DataFrame, target: str, family: str | Any) -> None:
+    """Refuse a copula warp on a non-Gaussian family or a non-continuous target."""
+    if isinstance(family, str):
+        if family.strip().lower() not in ("auto", "gaussian"):
+            raise ValueError(
+                f"copula=True fits in standard-normal latent space and requires "
+                f"family='auto' or 'gaussian'; got {family!r}."
+            )
+    elif type(family).__name__ != "Gaussian":
+        raise ValueError(
+            f"copula=True fits in standard-normal latent space and requires "
+            f"Gaussian family; got {type(family).__name__}."
+        )
+    if not df[target].dtype.is_numeric():
+        raise ValueError("copula=True requires a continuous numeric target column.")
+    vals = df[target].cast(pl.Float64).to_numpy()
+    if np.unique(vals[np.isfinite(vals)]).size <= 2:
+        raise ValueError("copula=True is for continuous targets, not binary responses.")
 
 
 def _oof_eta_from_splits(
@@ -886,9 +929,13 @@ class StagedBoostModel:
         family_evidence: FamilySelectionEvidence | None = None,
         retain_fold_models: bool = False,
         copula_warp: Any | None = None,
+        copula: bool = False,
         _raw_data: pl.DataFrame | None = None,
         _data: pl.DataFrame | None = None,
         _y: np.ndarray | None = None,
+        _y_raw: np.ndarray | None = None,
+        _fold_y: np.ndarray | None = None,
+        _fold_warps: tuple[Any, ...] | None = None,
         _weights: np.ndarray | None = None,
         _fold_splits: tuple[tuple[np.ndarray, np.ndarray], ...] | None = None,
         _eta_full: np.ndarray | None = None,
@@ -917,16 +964,32 @@ class StagedBoostModel:
         self.family_evidence: FamilySelectionEvidence | None = family_evidence
         self.retain_fold_models: bool = bool(retain_fold_models)
         self.copula_warp: Any | None = copula_warp
+        # The recipe: refit and drop fit a fresh warp on their own training rows.
+        self.copula: bool = bool(copula) or copula_warp is not None
 
         self._raw_data = _raw_data
         self._data = _data
+        # With a copula warp, ``_y`` is the latent target under the warp fitted on
+        # all rows, ``_y_raw`` the observed target, and ``_fold_y[k]`` the latent
+        # target under the warp fitted on fold k's training rows only.
         self._y = _y
+        self._y_raw = _y_raw
+        self._fold_y = _fold_y
+        self._fold_warps = _fold_warps
         self._weights = _weights
         self._fold_splits = _fold_splits
         self._eta_full = _eta_full
         self._fold_eta = _fold_eta
         self._fold_null_offsets = _fold_null_offsets
         self._frozen = _frozen
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        # Models pickled by 0.3.0 predate the copula recipe and per-fold targets.
+        state.setdefault("copula", state.get("copula_warp") is not None)
+        state.setdefault("_y_raw", None)
+        state.setdefault("_fold_y", None)
+        state.setdefault("_fold_warps", None)
+        self.__dict__.update(state)
 
     @property
     def stage_names(self) -> list[str]:
@@ -994,12 +1057,12 @@ class StagedBoostModel:
             weights=self._weights,
             transform=self.transform,
             retain_fold_models=self.retain_fold_models,
+            copula=self.copula,
         )
         m.positive_label = self.positive_label
         m.surrogate_used = self.surrogate_used
         m.surrogate_spec = self.surrogate_spec
         m.family_evidence = self.family_evidence
-        m.copula_warp = self.copula_warp
         for s in self.stages[:idx] + self.stages[idx + 1 :]:
             sp = s.spec
             m = m.boost(
@@ -1052,9 +1115,13 @@ class StagedBoostModel:
             family_evidence=self.family_evidence,
             retain_fold_models=self.retain_fold_models,
             copula_warp=self.copula_warp,
+            copula=self.copula,
             _raw_data=self._raw_data,
             _data=self._data,
             _y=self._y,
+            _y_raw=self._y_raw,
+            _fold_y=self._fold_y,
+            _fold_warps=self._fold_warps,
             _weights=self._weights,
             _fold_splits=self._fold_splits,
             _eta_full=eta_full,
@@ -1103,6 +1170,7 @@ class StagedBoostModel:
             family_evidence=self.family_evidence,
             retain_fold_models=False,
             copula_warp=self.copula_warp,
+            copula=self.copula,
             _frozen=True,
         )
 
@@ -1127,12 +1195,12 @@ class StagedBoostModel:
             weights=weights,
             transform=self.transform,
             retain_fold_models=self.retain_fold_models,
+            copula=self.copula,
         )
         m.positive_label = self.positive_label
         m.surrogate_used = self.surrogate_used
         m.surrogate_spec = self.surrogate_spec
         m.family_evidence = self.family_evidence
-        m.copula_warp = self.copula_warp
         for s in self.stages:
             sp = s.spec
             m = m.boost(
@@ -1146,6 +1214,14 @@ class StagedBoostModel:
                 env=sp.env,
             )
         return m
+
+    def _fold_frame(self, k: int, tr_idx: np.ndarray) -> pl.DataFrame:
+        """Fold ``k``'s training rows, with its own latent target under a copula warp."""
+        assert self._data is not None
+        frame = self._data[tr_idx.tolist()]
+        if self._fold_y is None:
+            return frame
+        return frame.with_columns(pl.Series(self.target, self._fold_y[k, tr_idx]))
 
     def boost(
         self,
@@ -1194,7 +1270,8 @@ class StagedBoostModel:
         )
 
         data = self._data
-        y = self._y
+        # Each fold scores against its own target (copula: warp fitted on its rows).
+        y = self._fold_y if self._fold_y is not None else self._y
         weights = self._weights
         splits = self._fold_splits
         fold_eta = self._fold_eta
@@ -1240,7 +1317,7 @@ class StagedBoostModel:
                 w_tr = None if weights is None else weights[tr_idx]
                 mk = gamboost(
                     used_formula,
-                    data[tr_idx.tolist()],
+                    self._fold_frame(k, tr_idx),
                     family=self.family,
                     control=BoostControl(chosen_m, nu, "inbag", False),
                     offset=fold_eta[k, tr_idx],
@@ -1304,7 +1381,7 @@ class StagedBoostModel:
                     w_tr = None if weights is None else weights[tr_idx]
                     mk = gamboost(
                         form,
-                        data[tr_idx.tolist()],
+                        self._fold_frame(k, tr_idx),
                         family=self.family,
                         control=BoostControl(cur_max, nu, "inbag", False),
                         offset=fold_eta[k, tr_idx],
@@ -1329,7 +1406,7 @@ class StagedBoostModel:
                 for mk in models
             )
             positions = _eval_grid_positions(horizon, fast_store=fast_store)
-            y_chunks = [y[va_idx] for _, va_idx in splits]
+            y_chunks = [_fold_target(y, k)[va_idx] for k, (_, va_idx) in enumerate(splits)]
             w_chunks = None if weights is None else [weights[va_idx] for _, va_idx in splits]
             y_cat = np.concatenate(y_chunks)
             w_cat = None if w_chunks is None else np.concatenate(w_chunks)
@@ -1473,9 +1550,13 @@ class StagedBoostModel:
             family_evidence=self.family_evidence,
             retain_fold_models=self.retain_fold_models,
             copula_warp=self.copula_warp,
+            copula=self.copula,
             _raw_data=self._raw_data,
             _data=self._data,
             _y=self._y,
+            _y_raw=self._y_raw,
+            _fold_y=self._fold_y,
+            _fold_warps=self._fold_warps,
             _weights=self._weights,
             _fold_splits=self._fold_splits,
             _eta_full=eta_full,
@@ -1612,19 +1693,49 @@ class StagedBoostModel:
         """
         if self._fold_eta is None or self._fold_splits is None or self._y is None:
             raise RuntimeError("OOF predictions unavailable on a frozen or sliced model.")
-        oof_eta = _oof_eta_from_splits(self._fold_eta, self._fold_splits, self._y.shape[0])
+        n = self._y.shape[0]
+        oof_eta = _oof_eta_from_splits(self._fold_eta, self._fold_splits, n)
         if type == "link":
             return oof_eta
         if type == "response":
+            if self._fold_warps is not None:
+                # Each held-out row maps back through its own fold's warp.
+                sums = np.zeros(n, dtype=np.float64)
+                counts = np.zeros(n, dtype=np.int64)
+                for k, (_, va) in enumerate(self._fold_splits):
+                    sums[va] += np.asarray(
+                        self._fold_warps[k].inverse(self._fold_eta[k, va]), dtype=np.float64
+                    )
+                    counts[va] += 1
+                out = np.full(n, np.nan, dtype=np.float64)
+                out[counts > 0] = sums[counts > 0] / counts[counts > 0]
+                return out
             out = np.full_like(oof_eta, np.nan)
             fin = np.isfinite(oof_eta)
             if np.any(fin):
-                if self.copula_warp is not None:
-                    out[fin] = np.asarray(self.copula_warp.inverse(oof_eta[fin]), dtype=np.float64)
-                else:
-                    out[fin] = np.asarray(_gm._inverse_link(oof_eta[fin], self.family), dtype=np.float64)
+                out[fin] = np.asarray(_gm._inverse_link(oof_eta[fin], self.family), dtype=np.float64)
             return out
         raise ValueError(f"type must be 'response' or 'link', got {type!r}")
+
+    def _oof_link_residuals(self) -> np.ndarray:
+        """Held-out link-scale residuals, each against its own fold's target.
+
+        Under a copula warp this is the latent residual in the fold's own warp,
+        so no held-out label enters the scale its residual is measured on.
+        Rows never held out are NaN.
+        """
+        if self._fold_eta is None or self._fold_splits is None or self._y is None:
+            raise RuntimeError("OOF residuals unavailable on a frozen or sliced model.")
+        y = self._fold_y if self._fold_y is not None else self._y
+        n = self._y.shape[0]
+        sums = np.zeros(n, dtype=np.float64)
+        counts = np.zeros(n, dtype=np.int64)
+        for k, (_, va) in enumerate(self._fold_splits):
+            sums[va] += _fold_target(y, k)[va] - self._fold_eta[k, va]
+            counts[va] += 1
+        out = np.full(n, np.nan, dtype=np.float64)
+        out[counts > 0] = sums[counts > 0] / counts[counts > 0]
+        return out
 
     def residuals(
         self,
@@ -1633,27 +1744,41 @@ class StagedBoostModel:
         type: str = "response",
         oof: bool = False,
     ) -> np.ndarray:
-        """Residuals ``y - pred`` on training data (in-sample or OOF) or ``newdata``."""
+        """Residuals ``y - pred`` on training data (in-sample or OOF) or ``newdata``.
+
+        ``type="response"`` subtracts the prediction from the observed target.
+        ``type="link"`` subtracts the linear predictor; under a copula warp it
+        is the residual in latent normal space (for out-of-fold rows, the
+        latent space of the warp fitted on that fold's training rows).
+        """
+        if type not in ("response", "link"):
+            raise ValueError(f"type must be 'response' or 'link', got {type!r}")
         if newdata is None:
             if self._y is None or self._eta_full is None:
                 raise RuntimeError("Training data was dropped by .freeze(); pass newdata= explicitly.")
-            y = self._y
-            eta = self.oof_predictions(type="link") if oof else self._eta_full
-            mu = np.full_like(eta, np.nan)
-            fin = np.isfinite(eta)
-            if np.any(fin):
-                mu[fin] = np.asarray(_gm._inverse_link(eta[fin], self.family), dtype=np.float64)
+            if type == "link" and oof:
+                return self._oof_link_residuals()
+            if type == "link":
+                return self._y - self._eta_full
+            y = self._y_raw if self._y_raw is not None else self._y
+            if oof:
+                mu = self.oof_predictions(type="response")
+            elif self.copula_warp is not None:
+                mu = np.asarray(self.copula_warp.inverse(self._eta_full), dtype=np.float64)
+            else:
+                mu = np.asarray(_gm._inverse_link(self._eta_full, self.family), dtype=np.float64)
+            eta = self._eta_full
         else:
             df = self._prepare_newdata(newdata)
             y = df[self.target].cast(pl.Float64).to_numpy()
             dec = self.decompose(newdata)
             mu = dec["prediction"].to_numpy()
             eta = dec["eta"].to_numpy()
+            if type == "link" and self.copula_warp is not None:
+                return np.asarray(self.copula_warp.forward(y), dtype=np.float64) - eta
         if type == "response":
             return y - mu
-        if type == "link":
-            return y - eta
-        raise ValueError(f"type must be 'response' or 'link', got {type!r}")
+        return y - eta
 
     def stage_shares(self, newdata: Any | None = None) -> dict[str, float]:
         """Fraction of total link-predictor variance contributed by each stage."""
@@ -1874,9 +1999,22 @@ class _StagedEntryPoint:
         gate: str | float | None = "cv",
         env: dict[str, Any] | None = None,
         retain_fold_models: bool = False,
+        copula: bool = False,
     ) -> StagedBoostModel:
+        """Start a staged model; with ``formula``, fit it as the first stage.
+
+        ``copula=True`` fits a Gaussian model to a rank-Gaussian warp of a
+        continuous target and maps predictions back to the target's scale. The
+        final model uses the warp fitted on all rows; each cross-validation
+        fold uses a warp fitted on its own training rows, so held-out labels
+        never shape the scale their own predictions are made on. ``refit`` and
+        ``drop`` fit fresh warps on their training rows.
+        """
         raw_df = _to_polars(data)
         df_t = transform(raw_df) if transform is not None else raw_df
+        if copula:
+            _check_copula_inputs(df_t, target, family)
+            family = Gaussian()
         fam, pos_label, target_fn = _infer_family_and_target(df_t, target, family)
         norm_groups = _normalize_groups(groups, df_t.columns, target)
         time_col = _validate_time_col(time, df_t.columns, target)
@@ -1907,16 +2045,29 @@ class _StagedEntryPoint:
             weights=w,
         )
 
+        y_raw: np.ndarray | None = None
+        fold_y: np.ndarray | None = None
+        fold_warps: tuple[Any, ...] | None = None
+        copula_warp: Any | None = None
+        if copula:
+            y_raw = y
+            copula_warp = _fit_target_warp(y_raw)
+            y = np.asarray(copula_warp.forward(y_raw), dtype=np.float64)
+            clean = clean.with_columns(pl.Series(target, y))
+            fold_warps = tuple(_fit_target_warp(y_raw[tr_idx]) for tr_idx, _ in fold_splits)
+            fold_y = np.vstack([np.asarray(wk.forward(y_raw), dtype=np.float64) for wk in fold_warps])
+        y_folds = fold_y if fold_y is not None else y
+
         null_off = _null_offset(y, fam, w)
         eta_full = np.full(n, null_off, dtype=np.float64)
         fold_eta = np.empty((n_folds, n), dtype=np.float64)
         fold_nulls = np.empty(n_folds, dtype=np.float64)
         for k, (tr_idx, _) in enumerate(fold_splits):
             w_tr = None if w is None else w[tr_idx]
-            c_k = _null_offset(y[tr_idx], fam, w_tr)
+            c_k = _null_offset(_fold_target(y_folds, k)[tr_idx], fam, w_tr)
             fold_eta[k, :] = c_k
             fold_nulls[k] = c_k
-        null_cv_risk = _eval_splits_loss(y, fold_eta, fold_splits, fam, w)
+        null_cv_risk = _eval_splits_loss(y_folds, fold_eta, fold_splits, fam, w)
 
         m0 = StagedBoostModel(
             target=target,
@@ -1936,9 +2087,14 @@ class _StagedEntryPoint:
             fold_scheme=fold_scheme,
             fold_label=fold_label,
             retain_fold_models=retain_fold_models,
+            copula_warp=copula_warp,
+            copula=copula,
             _raw_data=raw_df,
             _data=clean,
             _y=y,
+            _y_raw=y_raw,
+            _fold_y=fold_y,
+            _fold_warps=fold_warps,
             _weights=w,
             _fold_splits=fold_splits,
             _eta_full=eta_full,
@@ -1980,6 +2136,7 @@ class _StagedEntryPoint:
         surrogate_used: str = "spec",
         family_evidence: FamilySelectionEvidence | None = None,
         retain_fold_models: bool = False,
+        copula: bool = False,
     ) -> StagedBoostModel:
         """Build and fit a CV-gated multi-stage model from a DGP specification."""
         raw_df = _to_polars(data)
@@ -2001,6 +2158,7 @@ class _StagedEntryPoint:
             unseen_levels="zero_effect" if norm_groups else "average",
             transform=_spec_tf,
             retain_fold_models=retain_fold_models,
+            copula=copula,
         )
         fam_name = type(m.family).__name__
         is_binary = fam_name == "Binomial"
@@ -2563,13 +2721,20 @@ def _pure_mboostrs_autofit(  # noqa: C901
     pre_transform: Callable[[pl.DataFrame], pl.DataFrame],
     family_evidence: FamilySelectionEvidence | None = None,
     retain_fold_models: bool = False,
+    copula: bool = False,
+    screen_df: pl.DataFrame | None = None,
 ) -> StagedBoostModel:
-    """4-stage pure-mboostrs pipeline (zero GPU/Kumo dependency, works for any p)."""
+    """4-stage pure-mboostrs pipeline (zero GPU/Kumo dependency, works for any p).
+
+    ``screen_df`` is the frame used for screening before the folds are built
+    (the copula path passes the target warped on all rows); ``raw_df`` is the
+    frame every stage is fitted on.
+    """
     from types import SimpleNamespace
 
     from mboostrs._fast_screen import fast_radar
 
-    san_raw = pre_transform(raw_df)
+    san_raw = pre_transform(screen_df if screen_df is not None else raw_df)
     is_auto_fam = isinstance(family, str) and family.strip().lower() == "auto"
     fam_inf, _, target_fn_inf = _infer_family_and_target(san_raw, s_target, family)
     is_binary_inf = type(fam_inf).__name__ == "Binomial"
@@ -2668,6 +2833,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
             unseen_levels="zero_effect" if groups else "average",
             transform=_pure_tf,
             retain_fold_models=retain_fold_models,
+            copula=copula,
         )
         m.surrogate_used = "none"
         m.family_evidence = family_evidence
@@ -2676,7 +2842,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
     # Empirical ARD weights from Stage 1's risk-reduction importance + OOF residual correlations
     clean_df = m._data
     assert clean_df is not None
-    resid = m.residuals(oof=True, type="response")
+    # Latent residuals under a copula warp: the scale the stages are fitted on.
+    resid = m.residuals(oof=True, type="link" if m.copula else "response")
     fin_resid = np.isfinite(resid)
     resid_std = float(np.std(resid[fin_resid])) if int(np.sum(fin_resid)) >= 10 else 0.0
 
@@ -2942,30 +3109,16 @@ def autofit(
     if target not in raw_df.columns:
         raise KeyError(f"Target column {target!r} not found in data.")
 
-    copula_warp = None
+    # Screening before the folds (term typing, interaction radar, surrogate
+    # specification) sees the target warped on all rows; the fitted stages warp
+    # inside staged(), with a separate warp per fold.
+    screen_df = raw_df
     if copula:
-        from mboostrs.uncertainty import EmpiricalCopulaWarp
-
-        if not raw_df[target].dtype.is_numeric():
-            raise ValueError("copula=True requires a continuous numeric target column.")
-        if isinstance(family, str):
-            if family.strip().lower() not in ("auto", "gaussian"):
-                raise ValueError(
-                    f"copula=True fits in standard-normal latent space and requires "
-                    f"family='auto' or 'gaussian'; got {family!r}."
-                )
-        elif type(family).__name__ != "Gaussian":
-            raise ValueError(
-                f"copula=True fits in standard-normal latent space and requires "
-                f"Gaussian family; got {type(family).__name__}."
-            )
-        y_raw = raw_df[target].cast(pl.Float64).to_numpy()
-        fin_y = y_raw[np.isfinite(y_raw)]
-        if np.unique(fin_y).size <= 2:
-            raise ValueError("copula=True is for continuous targets, not binary responses.")
-        lower_b = 0.0 if float(np.min(fin_y)) >= 0.0 else None
-        copula_warp = EmpiricalCopulaWarp.fit(fin_y, lower_bound=lower_b)
-        raw_df = raw_df.with_columns(pl.Series(target, copula_warp.forward(y_raw)))
+        _check_copula_inputs(raw_df, target, family)
+        y_all = raw_df[target].cast(pl.Float64).to_numpy()
+        screen_df = raw_df.with_columns(
+            pl.Series(target, _fit_target_warp(y_all).forward(y_all))
+        )
         family = Gaussian()
 
     raw_groups = _normalize_groups(groups, raw_df.columns, target)
@@ -3004,8 +3157,8 @@ def autofit(
             pre_transform=_sanitize_tf,
             surrogate_used="kumo",
             retain_fold_models=retain_fold_models,
+            copula=copula,
         )
-        m_spec.copula_warp = copula_warp
         return m_spec
 
     # Check if we should run Kumo surrogate discovery
@@ -3047,7 +3200,7 @@ def autofit(
                     )
             else:
                 try:
-                    san_df = _sanitize_tf(raw_df)
+                    san_df = _sanitize_tf(screen_df)
                     is_auto_fam = isinstance(family, str) and family.strip().lower() == "auto"
                     fam, _, target_fn = _infer_family_and_target(san_df, s_target, family)
                     fam_ev: FamilySelectionEvidence | None = None
@@ -3110,8 +3263,8 @@ def autofit(
                         surrogate_used="kumo",
                         family_evidence=fam_ev,
                         retain_fold_models=retain_fold_models,
+                        copula=copula,
                     )
-                    m_kumo.copula_warp = copula_warp
                     return m_kumo
                 except Exception:
                     if require_kumo:
@@ -3135,6 +3288,7 @@ def autofit(
         gate=gate,
         pre_transform=_sanitize_tf,
         retain_fold_models=retain_fold_models,
+        copula=copula,
+        screen_df=screen_df,
     )
-    m_pure.copula_warp = copula_warp
     return m_pure
