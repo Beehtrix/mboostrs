@@ -747,3 +747,36 @@ def test_autofit_runs_a_real_kumo_specification():
     assert pred.shape == (50,) and np.all(np.isfinite(pred))
     # The specification's formulas are replayed, not rediscovered.
     assert [s.spec.rhs for s in m.refit(d).stages] == [s.spec.rhs for s in m.stages]
+
+
+def test_autofit_kumo_route_takes_weights_and_kumo_reads_only_positive_weight_rows():
+    onceover_kumo = pytest.importorskip("onceover_kumo")
+    rng = np.random.default_rng(3)
+    n = 300
+    x = rng.uniform(-2, 2, n)
+    z = rng.uniform(-2, 2, n)
+    d = pl.DataFrame({"x": x, "z": z, "y": np.sin(x) + 0.5 * x * z + rng.normal(0, 0.3, n)})
+    weights = np.where(np.arange(n) % 5 == 0, 0.0, 1.0)
+
+    class _Recording:
+        def __init__(self):
+            self.inner = onceover_kumo.KumoModel(task="regression")
+            self.rows = None
+
+        def discover_dgp_spec(self, frame, target, seed=0):
+            self.rows = frame.height
+            self.spec = self.inner.discover_dgp_spec(frame, target, seed=seed)
+            return self.spec
+
+    kumo = _Recording()
+    m = mb.autofit(d, "y", surrogate=kumo, weights=weights, folds=3, max_mstop=100)
+    assert kumo.rows == int(np.sum(weights > 0))
+    assert m.surrogate_used == "kumo" and m.weighted
+    # The precomputed specification takes the weights too: the response of a
+    # zero-weight row does not change the fit.
+    y = d["y"].to_numpy().copy()
+    y[weights == 0] += 50.0
+    a = mb.autofit(d, "y", surrogate=kumo.spec, weights=weights, folds=3, max_mstop=100)
+    b = mb.autofit(d.with_columns(pl.Series("y", y)), "y", surrogate=kumo.spec,
+                   weights=weights, folds=3, max_mstop=100)
+    np.testing.assert_allclose(b.predict(d), a.predict(d), rtol=0, atol=1e-10)

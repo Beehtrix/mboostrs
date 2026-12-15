@@ -6,6 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `mb.autofit(..., weights=w)` takes one non-negative weight per row. The
+  family probes, every stage and every fold's fit use them; the family
+  comparison and the stage gates score weighted held-out means; and the
+  residual screens that propose pairs and the radial surface's ARD weights
+  use weighted correlations. The interaction radar and, on the Kumo route,
+  `discover_dgp_spec` cannot take weights and read only the rows with a
+  positive weight. Changing the response of a zero-weight row leaves the fit
+  unchanged. `copula=True` is refused with weights, because its warp ranks
+  the rows without them. With inverse-variance weights on simulated
+  heteroscedastic data, the error of the fitted mean fell by half.
+
 ### Changed
 
 - Every distributional (LSS) family now defaults to `stabilization="L2"`

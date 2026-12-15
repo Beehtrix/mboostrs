@@ -24,7 +24,8 @@ autofit(
     nu: float = 0.1,
     gate: str | float | None = 'cv',
     retain_fold_models: bool = False,
-    copula: bool = False
+    copula: bool = False,
+    weights: Any = None
 ) -> StagedBoostModel
 ```
 
@@ -55,6 +56,17 @@ and a pure-`mboostrs` CPU fallback:
 - `surrogate=<KumoModel or DgpSpec>`: reuses an already-loaded Kumo model
   or pre-computed DGP specification directly.
 
+`weights=` takes one non-negative weight per row of `data`. Every fit
+uses them: the family probes, every stage, and each fold's fit, as
+`staged(weights=...)` does. Held-out scores (the family comparison and
+the stage gates) are weighted means, and the residual screens that propose
+pairs and the radial surface's ARD weights use weighted correlations. Two
+steps cannot take weights and read only the rows with a positive weight:
+the interaction radar and, on the Kumo route, `discover_dgp_spec`. A row
+with weight zero takes no part in the fit. `refit` on new rows needs
+weights for those rows (or `weights=None`). `copula=True` is refused
+with weights, because its warp ranks the rows without them.
+
 Each stage picks its number of steps by predicting its held-out folds at a
 grid of steps, all in one pass. Setting the environment variable
 `MBOOSTRS_SLOW_STAGE_SCORING=1` predicts them one step at a time instead,
@@ -69,4 +81,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `ImportError`
 
-Source: [`python/mboostrs/staged.py` lines 3287-3548](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L3287-L3548)
+Source: [`python/mboostrs/staged.py` lines 3340-3629](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L3340-L3629)

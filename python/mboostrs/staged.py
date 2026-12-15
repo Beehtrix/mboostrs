@@ -2343,8 +2343,12 @@ class _StagedEntryPoint:
         family_evidence: FamilySelectionEvidence | None = None,
         retain_fold_models: bool = False,
         copula: bool = False,
+        weights: np.ndarray | None = None,
     ) -> StagedBoostModel:
-        """Build and fit a CV-gated multi-stage model from a DGP specification."""
+        """Build and fit a CV-gated multi-stage model from a DGP specification.
+
+        ``weights`` are row weights for every stage fit, as in ``staged()``.
+        """
         raw_df = _to_polars(data)
         pre_df = pre_transform(raw_df) if pre_transform is not None else raw_df
         norm_groups = _normalize_groups(groups, pre_df.columns, spec.target)
@@ -2363,6 +2367,7 @@ class _StagedEntryPoint:
             extrapolation="allow",
             unseen_levels="zero_effect" if norm_groups else "average",
             transform=_spec_tf,
+            weights=weights,
             retain_fold_models=retain_fold_models,
             copula=copula,
         )
@@ -2478,23 +2483,57 @@ def _enforce_group_terms_in_stages(
     return out
 
 
-def _gaussian_nll(y: np.ndarray, mu: np.ndarray) -> float:
+def _wmean(x: np.ndarray, w: np.ndarray | None) -> float:
+    """Mean of ``x``, weighted by the row weights ``w`` when given."""
+    x = np.asarray(x, dtype=np.float64)
+    if w is None:
+        return float(np.mean(x))
+    return float(np.sum(w * x) / np.sum(w))
+
+
+def _wcorr(a: np.ndarray, b: np.ndarray, w: np.ndarray | None) -> float:
+    """Pearson correlation of ``a`` and ``b`` under row weights ``w``; 0 when
+    either is constant."""
+    a = np.asarray(a, dtype=np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    ww = np.ones_like(a) if w is None else np.asarray(w, dtype=np.float64)
+    total = float(np.sum(ww))
+    if total <= 0.0:
+        return 0.0
+    da = a - float(np.sum(ww * a)) / total
+    db = b - float(np.sum(ww * b)) / total
+    va = float(np.sum(ww * da * da))
+    vb = float(np.sum(ww * db * db))
+    if va <= 1e-24 * total or vb <= 1e-24 * total:
+        return 0.0
+    return float(np.sum(ww * da * db) / math.sqrt(va * vb))
+
+
+def _effective_rows(w: np.ndarray | None, n: int) -> float:
+    """Kish's effective number of rows, ``(sum w)^2 / sum w^2``; ``n`` unweighted."""
+    if w is None:
+        return float(n)
+    return float(np.sum(w)) ** 2 / max(float(np.sum(w * w)), 1e-300)
+
+
+def _gaussian_nll(y: np.ndarray, mu: np.ndarray, w: np.ndarray | None = None) -> float:
     resid = y - mu
-    var = max(float(np.mean(resid * resid)), 1e-12)
+    var = max(_wmean(resid * resid, w), 1e-12)
     return 0.5 * (math.log(2.0 * math.pi * var) + 1.0)
 
 
-def _gaussian_crps(y: np.ndarray, mu: np.ndarray) -> float:
+def _gaussian_crps(y: np.ndarray, mu: np.ndarray, w: np.ndarray | None = None) -> float:
     """Mean CRPS of normal predictive distributions with the residual spread."""
     from mboostrs._rust import crps_normal
 
-    sigma = max(float(np.sqrt(np.mean((y - mu) ** 2))), 1e-12)
-    return float(np.mean(crps_normal(np.ascontiguousarray(y, dtype=np.float64),
-                                     np.ascontiguousarray(mu, dtype=np.float64),
-                                     np.full(len(y), sigma))))
+    sigma = max(math.sqrt(_wmean((y - mu) ** 2, w)), 1e-12)
+    return _wmean(crps_normal(np.ascontiguousarray(y, dtype=np.float64),
+                              np.ascontiguousarray(mu, dtype=np.float64),
+                              np.full(len(y), sigma)), w)
 
 
-def _count_crps(y: np.ndarray, mu: np.ndarray, size: float | None = None) -> float:
+def _count_crps(y: np.ndarray, mu: np.ndarray, size: float | None = None,
+                w: np.ndarray | None = None) -> float:
     """Mean CRPS of Poisson (``size=None``) or negative binomial predictive
     distributions, summed over count thresholds in Rust."""
     from mboostrs.distribution_evaluation import _crps_count
@@ -2506,25 +2545,19 @@ def _count_crps(y: np.ndarray, mu: np.ndarray, size: float | None = None) -> flo
     else:
         family, params = NBinomialLSS(), {"mu": mu, "sigma": np.full(len(mu), float(size))}
     rows = _crps_count(family, np.ascontiguousarray(y, dtype=np.float64), params)
-    return float("nan") if rows is None else float(np.mean(rows))
+    return float("nan") if rows is None else _wmean(rows, w)
 
 
-def _gamma_nll(y: np.ndarray, mu: np.ndarray) -> float:
+def _gamma_nll(y: np.ndarray, mu: np.ndarray, w: np.ndarray | None = None) -> float:
     y_c = np.maximum(y, 1e-12)
     mu_c = np.maximum(mu, 1e-12)
     # Profile Gamma shape from deviance D = 2 * mean(log(mu/y) + (y - mu)/mu)
-    dev = float(np.mean(np.log(mu_c / y_c) + (y_c - mu_c) / mu_c))
+    dev = _wmean(np.log(mu_c / y_c) + (y_c - mu_c) / mu_c, w)
     dev = max(dev, 1e-6)
     shape = float(np.clip((1.0 + math.sqrt(1.0 + 4.0 * dev / 3.0)) / (4.0 * dev), 0.1, 1e4))
-    return float(
-        np.mean(
-            -shape * math.log(shape)
-            + float(_gammaln(shape))
-            + shape * np.log(mu_c)
-            - (shape - 1.0) * np.log(y_c)
-            + shape * (y_c / mu_c)
-        )
-    )
+    rows = (-shape * math.log(shape) + float(_gammaln(shape)) + shape * np.log(mu_c)
+            - (shape - 1.0) * np.log(y_c) + shape * (y_c / mu_c))
+    return _wmean(rows, w)
 
 
 def _select_family_auto(
@@ -2539,17 +2572,21 @@ def _select_family_auto(
     nu: float,
     probe_max_mstop: int,
     transform: Callable[[pl.DataFrame], pl.DataFrame],
+    weights: np.ndarray | None = None,
 ) -> tuple[Any, FamilySelectionEvidence | None, StagedBoostModel | None]:
     """Statistically select among Gaussian, Poisson, NBinomial, and GammaReg on shared folds.
 
     Returns ``(chosen_family, evidence, reusable_stage1_model)`` so pure ``autofit``
-    never wastes a Stage-1 fit.
+    never wastes a Stage-1 fit. With row ``weights`` every candidate is fitted
+    with them and every held-out score is a weighted mean; the standard errors
+    of the dispersion and spread screens use Kish's effective number of rows.
     """
     from mboostrs._screen import NARROW_POSITIVE_CV, _large_whole_numbers
 
     san_df = transform(raw_df)
     y_all = san_df[s_target].cast(pl.Float64).to_numpy()
-    obs = y_all[np.isfinite(y_all)]
+    in_fit = np.isfinite(y_all) if weights is None else np.isfinite(y_all) & (weights > 0.0)
+    obs = y_all[in_fit]
     if obs.size < 20:
         return Gaussian(), None, None
 
@@ -2559,8 +2596,10 @@ def _select_family_auto(
         and not _large_whole_numbers(obs)
     )
     is_positive = bool(np.all(obs > 0.0))
-    mean_obs = float(np.mean(obs))
-    cv_obs = float(np.std(obs) / mean_obs) if mean_obs > 1e-12 else 0.0
+    w_obs = None if weights is None else weights[in_fit]
+    mean_obs = _wmean(obs, w_obs)
+    cv_obs = (math.sqrt(_wmean((obs - mean_obs) ** 2, w_obs)) / mean_obs
+              if mean_obs > 1e-12 else 0.0)
     is_wide_pos = bool(
         is_positive and not is_count and not np.all(obs <= 1.0) and cv_obs >= NARROW_POSITIVE_CV
     )
@@ -2591,27 +2630,32 @@ def _select_family_auto(
         extrapolation="allow",
         unseen_levels=unseen_policy,
         transform=transform,
+        weights=weights,
     )
     m_gauss = m_gauss.boost(main_rhs, name="main", max_mstop=probe_max_mstop, nu=nu, gate=None)
     mu_g = m_gauss.oof_predictions(type="response")
     y_vec = m_gauss._y
     assert y_vec is not None
     fin = np.isfinite(mu_g) & np.isfinite(y_vec)
+    if weights is not None:
+        fin &= weights > 0.0
     n_scored = int(np.sum(fin))
+    w_s = None if weights is None else weights[fin]
+    n_eff = _effective_rows(w_s, n_scored)
     if n_scored < 12:
         return Gaussian(), None, m_gauss
 
     y_s = y_vec[fin]
     mu_gs = mu_g[fin]
     resid = y_s - mu_gs
-    gauss_rmse = float(np.sqrt(np.mean(resid * resid)))
-    gauss_nll = _gaussian_nll(y_s, mu_gs)
+    gauss_rmse = math.sqrt(_wmean(resid * resid, w_s))
+    gauss_nll = _gaussian_nll(y_s, mu_gs, w_s)
 
     if is_count:
         # Quick underdispersion screen on Gaussian residuals (e.g. bounded ratings 3..9)
-        safe_g = np.maximum(mu_gs, max(1e-3 * float(np.mean(y_s)), 1e-8))
-        disp_g = float(np.mean((resid * resid) / safe_g))
-        se = math.sqrt(2.0 / n_scored)
+        safe_g = np.maximum(mu_gs, max(1e-3 * _wmean(y_s, w_s), 1e-8))
+        disp_g = _wmean((resid * resid) / safe_g, w_s)
+        se = math.sqrt(2.0 / n_eff)
         if disp_g + 2.0 * se < 0.6:
             ev = FamilySelectionEvidence(
                 chosen="Gaussian",
@@ -2640,6 +2684,7 @@ def _select_family_auto(
                 extrapolation="clip",
                 unseen_levels=unseen_policy,
                 transform=transform,
+                weights=weights,
             )
             m_poi = m_poi.boost(
                 main_rhs,
@@ -2651,10 +2696,10 @@ def _select_family_auto(
             mu_p = m_poi.oof_predictions(type="response")[fin]
             if not np.all(np.isfinite(mu_p)) or not np.all(mu_p > 0.0):
                 raise ValueError("Non-finite Poisson OOF predictions")
-            poi_rmse = float(np.sqrt(np.mean((y_s - mu_p) ** 2)))
-            poi_crps = _count_crps(y_s, mu_p)
-            safe_p = np.maximum(mu_p, max(1e-3 * float(np.mean(y_s)), 1e-8))
-            disp = float(np.mean(((y_s - mu_p) ** 2) / safe_p))
+            poi_rmse = math.sqrt(_wmean((y_s - mu_p) ** 2, w_s))
+            poi_crps = _count_crps(y_s, mu_p, w=w_s)
+            safe_p = np.maximum(mu_p, max(1e-3 * _wmean(y_s, w_s), 1e-8))
+            disp = _wmean(((y_s - mu_p) ** 2) / safe_p, w_s)
         except _RECOVERABLE_STAGE_ERRORS:
             ev = FamilySelectionEvidence(
                 chosen="Gaussian",
@@ -2682,7 +2727,7 @@ def _select_family_auto(
         # Gaussian's a density, so their log-likelihoods are not on one scale
         # (comparable_measures). Every candidate is ranked by its held-out
         # CRPS, which compares predictive distributions of either kind.
-        gauss_crps = _gaussian_crps(y_s, mu_gs)
+        gauss_crps = _gaussian_crps(y_s, mu_gs, w_s)
         best_fam: Any = Poisson()
         best_name = "Poisson"
         best_model = m_poi
@@ -2705,6 +2750,7 @@ def _select_family_auto(
                     extrapolation="clip",
                     unseen_levels=unseen_policy,
                     transform=transform,
+                    weights=weights,
                 )
                 m_nb = m_nb.boost(
                     main_rhs,
@@ -2716,8 +2762,8 @@ def _select_family_auto(
                 mu_nb = m_nb.oof_predictions(type="response")[fin]
                 size = float(np.ravel(m_nb.stages[-1].model.nuisance())[0])
                 if np.all(np.isfinite(mu_nb)) and np.all(mu_nb > 0.0):
-                    nb_rmse = float(np.sqrt(np.mean((y_s - mu_nb) ** 2)))
-                    nb_crps = _count_crps(y_s, mu_nb, size=size)
+                    nb_rmse = math.sqrt(_wmean((y_s - mu_nb) ** 2, w_s))
+                    nb_crps = _count_crps(y_s, mu_nb, size=size, w=w_s)
                     if math.isfinite(nb_crps) and nb_crps < best_crps:
                         best_fam = NBinomial()
                         best_name = "NBinomial"
@@ -2761,12 +2807,8 @@ def _select_family_auto(
 
     # Wide positive continuous response: test whether spread grows with fitted mean -> GammaReg
     abs_r = np.abs(resid)
-    tracks = (
-        float(np.corrcoef(abs_r, mu_gs)[0, 1])
-        if float(np.std(abs_r)) > 1e-12 and float(np.std(mu_gs)) > 1e-12
-        else 0.0
-    )
-    se = 1.0 / math.sqrt(n_scored)
+    tracks = _wcorr(abs_r, mu_gs, w_s)
+    se = 1.0 / math.sqrt(n_eff)
     if tracks <= 0.25 + 2.0 * se:
         ev = FamilySelectionEvidence(
             chosen="Gaussian",
@@ -2793,6 +2835,7 @@ def _select_family_auto(
             extrapolation="clip",
             unseen_levels=unseen_policy,
             transform=transform,
+            weights=weights,
         )
         m_gam = m_gam.boost(
             main_rhs,
@@ -2805,10 +2848,10 @@ def _select_family_auto(
         mu_cs = mu_c[fin]
         if not np.all(np.isfinite(mu_cs)) or not np.all(mu_cs > 0.0):
             raise ValueError("Non-finite or non-positive GammaReg OOF predictions")
-        cand_rmse = float(np.sqrt(np.mean((y_s - mu_cs) ** 2)))
+        cand_rmse = math.sqrt(_wmean((y_s - mu_cs) ** 2, w_s))
         # Both are densities of y, so their log-likelihoods are on one scale
         # (comparable_measures accepts the pair).
-        cand_nll = _gamma_nll(y_s, mu_cs)
+        cand_nll = _gamma_nll(y_s, mu_cs, w_s)
         if math.isfinite(cand_nll) and cand_nll < gauss_nll and cand_rmse <= 1.02 * max(gauss_rmse, 1e-12):
             ev = FamilySelectionEvidence(
                 chosen="GammaReg",
@@ -2935,12 +2978,15 @@ def _pure_mboostrs_autofit(  # noqa: C901
     retain_fold_models: bool = False,
     copula: bool = False,
     screen_df: pl.DataFrame | None = None,
+    weights: np.ndarray | None = None,
 ) -> StagedBoostModel:
     """4-stage pure-mboostrs pipeline (zero GPU/Kumo dependency, works for any p).
 
     ``screen_df`` is the frame used for screening before the folds are built
     (the copula path passes the target warped on all rows); ``raw_df`` is the
-    frame every stage is fitted on.
+    frame every stage is fitted on. Row ``weights`` reach every stage fit and
+    the residual screens (weighted correlations); the interaction radar, which
+    takes no weights, reads only the rows with a positive weight.
     """
     from types import SimpleNamespace
 
@@ -2981,7 +3027,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
         ]
         if len(radar_cols) >= 2:
             radar = fast_radar(
-                df_pre,
+                df_pre if weights is None else df_pre.filter(pl.Series(weights > 0.0)),
                 s_target,
                 radar_cols,
                 is_binary=is_binary_inf,
@@ -3019,6 +3065,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
             nu=nu,
             probe_max_mstop=eff_max,
             transform=_pure_tf,
+            weights=weights,
         )
 
     fam_name = type(chosen_fam).__name__
@@ -3048,6 +3095,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
             extrapolation="clip" if (is_binary or is_log_link) else "allow",
             unseen_levels="zero_effect" if groups else "average",
             transform=_pure_tf,
+            weights=weights,
             retain_fold_models=retain_fold_models,
             copula=copula,
         )
@@ -3061,7 +3109,15 @@ def _pure_mboostrs_autofit(  # noqa: C901
     # Latent residuals under a copula warp: the scale the stages are fitted on.
     resid = m.residuals(oof=True, type="link" if m.copula else "response")
     fin_resid = np.isfinite(resid)
-    resid_std = float(np.std(resid[fin_resid])) if int(np.sum(fin_resid)) >= 10 else 0.0
+    if weights is not None:
+        # Rows with zero weight take no part in the fit, nor in the screens.
+        fin_resid &= weights > 0.0
+    w_fin = None if weights is None else weights[fin_resid]
+    if int(np.sum(fin_resid)) >= 10:
+        r_all = resid[fin_resid]
+        resid_std = math.sqrt(_wmean((r_all - _wmean(r_all, w_fin)) ** 2, w_fin))
+    else:
+        resid_std = 0.0
 
     var_red: dict[str, float] = {}
     main_model = m["main"]
@@ -3088,11 +3144,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
             arr = clean_df[c].cast(pl.Float64).to_numpy()
             fin = np.isfinite(arr) & fin_resid
             if np.sum(fin) > 10:
-                a = arr[fin]
-                r = resid[fin]
-                sa = float(np.std(a))
-                if sa > 1e-12:
-                    res_corr = abs(float(np.corrcoef(a, r)[0, 1]))
+                res_corr = abs(_wcorr(arr[fin], resid[fin],
+                                      None if weights is None else weights[fin]))
         ard_scores[c] = base_w + 0.15 * res_corr
 
     ranked_cols = sorted(ard_scores, key=lambda c: -ard_scores[c])
@@ -3109,9 +3162,10 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 arr = clean_df[c].cast(pl.Float64).to_numpy()[fin_resid]
                 med = float(np.nanmedian(arr)) if np.any(np.isfinite(arr)) else 0.0
                 arr = np.where(np.isfinite(arr), arr, med)
-                sd = float(np.std(arr))
+                centre = _wmean(arr, w_fin)
+                sd = math.sqrt(_wmean((arr - centre) ** 2, w_fin))
                 if sd > 1e-12:
-                    num_z[c] = (arr - float(np.mean(arr))) / sd
+                    num_z[c] = (arr - centre) / sd
 
         pair_hits: list[tuple[float, str]] = []
         for i in range(len(cand_cols)):
@@ -3123,7 +3177,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
                     prod = num_z[c1] * num_z[c2]
                     sp = float(np.std(prod))
                     if sp > 1e-12:
-                        corr = abs(float(np.corrcoef(prod, r_fin)[0, 1]))
+                        corr = abs(_wcorr(prod, r_fin, w_fin))
                         if corr >= 0.04:
                             k_1 = min(7, max(4, col_nunique[c1] // 4))
                             k_2 = min(7, max(4, col_nunique[c2] // 4))
@@ -3140,16 +3194,15 @@ def _pure_mboostrs_autofit(  # noqa: C901
                         cats = clean_df[cc].cast(pl.Utf8).to_numpy()[fin_resid]
                         z = num_z[nc]
                         ss_gain = 0.0
+                        w_total = float(n_fin) if w_fin is None else float(np.sum(w_fin))
                         for lvl in np.unique(cats):
                             mask = cats == lvl
                             if np.sum(mask) >= 10:
-                                zm = z[mask]
-                                rm = r_fin[mask]
-                                sz = float(np.std(zm))
-                                sr = float(np.std(rm))
-                                if sz > 1e-12 and sr > 1e-12:
-                                    r_l = float(np.corrcoef(zm, rm)[0, 1])
-                                    ss_gain += (np.sum(mask) / n_fin) * (r_l * r_l)
+                                w_l = None if w_fin is None else w_fin[mask]
+                                r_l = _wcorr(z[mask], r_fin[mask], w_l)
+                                share = (float(np.sum(mask)) if w_l is None
+                                         else float(np.sum(w_l))) / w_total
+                                ss_gain += share * (r_l * r_l)
                         score = math.sqrt(ss_gain)
                         if score >= 0.05:
                             min_df = max(6, 2 * (n_lvl - 1) + 2)
@@ -3304,6 +3357,7 @@ def autofit(
     gate: str | float | None = "cv",
     retain_fold_models: bool = False,
     copula: bool = False,
+    weights: Any = None,
 ) -> StagedBoostModel:
     """Automatically discover structure, select family, and fit a CV-gated :class:`StagedBoostModel`.
 
@@ -3332,6 +3386,17 @@ def autofit(
     - ``surrogate=<KumoModel or DgpSpec>``: reuses an already-loaded Kumo model
       or pre-computed DGP specification directly.
 
+    ``weights=`` takes one non-negative weight per row of ``data``. Every fit
+    uses them: the family probes, every stage, and each fold's fit, as
+    ``staged(weights=...)`` does. Held-out scores (the family comparison and
+    the stage gates) are weighted means, and the residual screens that propose
+    pairs and the radial surface's ARD weights use weighted correlations. Two
+    steps cannot take weights and read only the rows with a positive weight:
+    the interaction radar and, on the Kumo route, ``discover_dgp_spec``. A row
+    with weight zero takes no part in the fit. ``refit`` on new rows needs
+    weights for those rows (or ``weights=None``). ``copula=True`` is refused
+    with weights, because its warp ranks the rows without them.
+
     Each stage picks its number of steps by predicting its held-out folds at a
     grid of steps, all in one pass. Setting the environment variable
     ``MBOOSTRS_SLOW_STAGE_SCORING=1`` predicts them one step at a time instead,
@@ -3344,6 +3409,15 @@ def autofit(
                          max_pairs=max_pairs, max_mstop=max_mstop, nu=nu)
     if target not in raw_df.columns:
         raise KeyError(f"Target column {target!r} not found in data.")
+    if weights is not None:
+        from mboostrs._weights import normalize_weights
+
+        if copula:
+            raise ValueError(
+                "autofit(copula=True) does not take weights: the copula warp ranks the "
+                "rows without them. Pass weights without copula=True, or copula=True "
+                "without weights.")
+        weights = normalize_weights(weights, raw_df.height, policy="raw").given
 
     # Screening before the folds (term typing, interaction radar, surrogate
     # specification) sees the target warped on all rows; the fitted stages warp
@@ -3394,6 +3468,7 @@ def autofit(
             surrogate_used="kumo",
             retain_fold_models=retain_fold_models,
             copula=copula,
+            weights=weights,
         )
         return m_spec
 
@@ -3471,9 +3546,13 @@ def autofit(
                                 nu=nu,
                                 probe_max_mstop=min(max_mstop, 600),
                                 transform=_probe_tf,
+                                weights=weights,
                             )
 
                     spec_df = target_fn(san_df) if target_fn is not None else san_df
+                    if weights is not None:
+                        # Kumo reads rows without weights; zero-weight rows are left out.
+                        spec_df = spec_df.filter(pl.Series(weights > 0.0))
                     if s_groups:
                         spec_df = spec_df.drop([g for g in s_groups if g in spec_df.columns])
                     spec_df = _prepare_clean_frame(spec_df, s_target)
@@ -3509,6 +3588,7 @@ def autofit(
                         family_evidence=fam_ev,
                         retain_fold_models=retain_fold_models,
                         copula=copula,
+                        weights=weights,
                     )
                     # discover_dgp_spec read every row, the response included.
                     m_kumo.selection_choices = _autofit_selection_choices(fam_ev, (), kumo=True)
@@ -3542,6 +3622,7 @@ def autofit(
         retain_fold_models=retain_fold_models,
         copula=copula,
         screen_df=screen_df,
+        weights=weights,
     )
     m_pure.surrogate_note = (
         f"Kumo not used: {fallback}; the mboostrs route was fitted" if fallback else None)

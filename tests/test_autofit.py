@@ -443,3 +443,53 @@ def test_count_family_is_ranked_against_gaussian_by_crps_not_by_likelihood(famil
     assert evidence.metric_name == "oof_crps"
     assert evidence.chosen_score < evidence.baseline_score
     assert "CRPS" in evidence.sentence and "NLL" not in evidence.sentence
+
+
+@pytest.mark.parametrize("family", ["Gaussian", "Poisson", "NBinomial", "GammaReg"])
+def test_autofit_weights_reach_every_fit_and_zero_weight_rows_do_not_count(family):
+    # Changing the response on rows with weight zero leaves the family choice,
+    # the stage decisions and the predictions unchanged: the family probes,
+    # every stage fit, the held-out scores and the residual screens all use
+    # the weights.
+    data = _family_frames()[family].drop("eta")
+    n = data.height
+    weights = np.where(np.arange(n) % 4 == 0, 0.0, 1.0 + np.arange(n) % 3)
+    zero = weights == 0.0
+    y = data["y"].to_numpy()
+    changed = y.copy()
+    changed[zero] = y[zero] + 100 if family == "Gaussian" else y[zero] * 7 + 50
+    other = data.with_columns(pl.Series("y", changed))
+    first = mb.autofit(data, "y", family="auto", weights=weights, **FAST)
+    second = mb.autofit(other, "y", family="auto", weights=weights, **FAST)
+    assert first.weighted and second.weighted
+    assert first.family_evidence.chosen == second.family_evidence.chosen == family
+    assert [s.status for s in first.stages] == [s.status for s in second.stages]
+    # GammaReg's starting value is R's optimize over (0, max(y^2)) of all rows,
+    # accurate to its tolerance, so it moves by about 1e-5 with the interval.
+    atol = 1e-4 if family == "GammaReg" else 1e-10
+    np.testing.assert_allclose(second.predict(data), first.predict(data), rtol=0, atol=atol)
+
+
+def test_autofit_weights_change_the_fit_and_are_checked():
+    rng = np.random.default_rng(1)
+    n = 800
+    x1, x2, x3 = rng.uniform(-2, 2, (3, n))
+    sigma = np.exp(0.6 * x2)
+    truth = np.sin(2 * x1) + x3
+    data = pl.DataFrame({"x1": x1, "x2": x2, "x3": x3, "y": truth + sigma * rng.normal(size=n)})
+    plain = mb.autofit(data, "y", **FAST)
+    weighted = mb.autofit(data, "y", weights=1.0 / sigma**2, **FAST)
+    # Inverse-variance weights recover the mean better than equal weights.
+    error = {name: float(np.sqrt(np.mean((m.predict(data) - truth) ** 2)))
+             for name, m in (("plain", plain), ("weighted", weighted))}
+    assert error["weighted"] < 0.8 * error["plain"]
+    np.testing.assert_allclose(mb.autofit(data, "y", weights=np.ones(n), **FAST).predict(data),
+                               plain.predict(data), rtol=0, atol=1e-12)
+    with pytest.raises(ValueError, match="weights length"):
+        mb.autofit(data, "y", weights=np.ones(n - 1), **FAST)
+    with pytest.raises(ValueError, match="non-negative"):
+        mb.autofit(data, "y", weights=-np.ones(n), **FAST)
+    with pytest.raises(ValueError, match="copula warp ranks the rows without them"):
+        mb.autofit(data, "y", weights=np.ones(n), copula=True, **FAST)
+    with pytest.raises(ValueError, match="weights=None"):
+        weighted.refit(data)
