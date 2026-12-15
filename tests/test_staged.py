@@ -444,3 +444,32 @@ def test_staged_offset_matches_the_explicit_fit_and_ignores_zero_weight_labels(m
                              control=mb.boost_control(1))
             assert s._fold_null_offsets[k] == pytest.approx(float(gk.offset), **tol)
     assert offsets[0] == pytest.approx(offsets[1], **tol)
+
+
+# --- survival responses are refused with the call that fits them -----------
+
+
+def _survival_frame():
+    rng = np.random.default_rng(5)
+    x = rng.uniform(-1.0, 1.0, 120)
+    t = rng.exponential(np.exp(-0.5 * x))
+    c = rng.exponential(1.5, 120)
+    return pl.DataFrame({"x": x, "time": np.minimum(t, c), "event": (t <= c).astype(np.int64)})
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda d: mb.staged(d.drop("event"), "time", "bbs(x)", family=mb.CoxPH(), folds=3),
+        lambda d: mb.autofit(d.drop("event"), "time", family=mb.Weibull(), folds=3),
+        lambda d: mb.autofit(d, "Surv(time, event)", folds=3),
+        lambda d: mb.staged(d, "Surv(time, event)", "bbs(x)", folds=3),
+        lambda d: mb.discover(d.drop("event"), "time", family=mb.CoxPH(), folds=3),
+        lambda d: mb.discover(d, "Surv(time, event)", folds=3),
+    ],
+    ids=["staged-CoxPH", "autofit-Weibull", "autofit-Surv", "staged-Surv", "discover-CoxPH",
+         "discover-Surv"],
+)
+def test_survival_responses_are_refused_with_the_call_that_fits_them(call):
+    with pytest.raises(ValueError, match=r"cannot fit a censored survival response.*mb\.gamboost\("):
+        call(_survival_frame())

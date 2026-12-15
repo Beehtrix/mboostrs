@@ -151,7 +151,14 @@ from mboostrs.explore import (
     pair_term_for,
     tune_mstop,
 )
-from mboostrs.families import Gaussian, NBinomial, Poisson, _family_rust_name
+from mboostrs.families import (
+    SURVIVAL_FAMILIES,
+    Gaussian,
+    NBinomial,
+    Poisson,
+    _family_rust_name,
+    survival_refusal,
+)
 from mboostrs.formula import term_variables
 from mboostrs.gamboost import gamboost
 from mboostrs.gamlss import GaussianLSS, LSSModel, gamboostLSS
@@ -727,6 +734,11 @@ def discover(data, response: str, *, newdata=None, calibration=None, family=None
     if calibration is data and calibration is not None:
         raise ValueError("calibration must be held-out data, not the same object used for discovery")
     frame = _as_frame(data)
+    survival = family() if isinstance(family, type) else family
+    if isinstance(survival, SURVIVAL_FAMILIES) or getattr(survival, "_survival", False):
+        raise ValueError(survival_refusal("discover()", type(survival).__name__))
+    if response not in frame.columns and response.replace(" ", "").startswith("Surv("):
+        raise ValueError(survival_refusal("discover()"))
     if response not in frame.columns:
         raise ValueError(
             f"response {response!r} is not a column of data; pass the name of "

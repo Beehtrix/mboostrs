@@ -439,3 +439,16 @@ def test_direct_gam_and_refit_brad_bmrf_and_uncertainty():
     err = np.max(np.abs(u_gl["std"].to_numpy() ** 2 - (u_gl["epistemic"].to_numpy() ** 2 + u_gl["aleatoric"].to_numpy() ** 2)))
     assert float(err) < 1e-11
 
+
+
+def test_gamlss_refuses_a_one_parameter_family_and_a_survival_response():
+    rng = np.random.default_rng(8)
+    x = rng.uniform(-1.0, 1.0, 80)
+    t = rng.exponential(np.exp(-0.5 * x))
+    frame = pl.DataFrame({"x": x, "y": x + rng.normal(size=80), "time": t,
+                          "event": (rng.uniform(size=80) < 0.8).astype(np.int64)})
+    with pytest.raises(TypeError, match=r"one-parameter family.*mb\.gam\("):
+        mb.gamlss({"mu": "y ~ bbs(x)"}, frame, family=mb.Gaussian())
+    with pytest.raises(ValueError, match=r"censored survival response.*mb\.gamboostLSS\("):
+        mb.gamlss({"mu": "Surv(time, event) ~ bbs(x)", "sigma": "Surv(time, event) ~ 1"}, frame,
+                  family=mb.WeibullLSS())

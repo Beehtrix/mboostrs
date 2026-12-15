@@ -52,6 +52,7 @@ import polars as pl
 
 from mboostrs._control import BoostControl
 from mboostrs.families import (
+    SURVIVAL_FAMILIES,
     Binomial,
     Expectile,
     GammaReg,
@@ -61,6 +62,7 @@ from mboostrs.families import (
     NBinomial,
     Poisson,
     Quantile,
+    survival_refusal,
 )
 from mboostrs.folds import FoldScheme, grouped_folds, rolling_folds
 from mboostrs.gamboost import gamboost
@@ -452,6 +454,8 @@ def _resolve_family(family: str | Any) -> Any:
     else:
         fam = family
     cname = type(fam).__name__
+    if isinstance(fam, SURVIVAL_FAMILIES) or getattr(fam, "_survival", False):
+        raise ValueError(survival_refusal("staged() and autofit()", cname))
     if any(tok in cname for tok in _UNSUPPORTED_FAMILIES):
         raise ValueError(
             f"staged() supports scalar-link families only; {cname} requires "
@@ -460,10 +464,18 @@ def _resolve_family(family: str | Any) -> Any:
     return fam
 
 
+def _refuse_survival_target(target: str, columns: Sequence[str]) -> None:
+    """A `Surv(time, event)` target names two columns; say so instead of
+    reporting a missing column."""
+    if target not in columns and target.replace(" ", "").startswith("Surv("):
+        raise ValueError(survival_refusal("staged() and autofit()"))
+
+
 def _infer_family_and_target(
     df: pl.DataFrame, target: str, family: str | Any
 ) -> tuple[Any, str | None, Callable[[pl.DataFrame], pl.DataFrame] | None]:
     """Resolve `family='auto'` and optional binary label recoding to 0/1."""
+    _refuse_survival_target(target, df.columns)
     col = df[target]
     dt = col.dtype
     fam: Any
@@ -3138,6 +3150,7 @@ def autofit(
     check that.
     """
     raw_df = _to_polars(data)
+    _refuse_survival_target(target, raw_df.columns)
     if target not in raw_df.columns:
         raise KeyError(f"Target column {target!r} not found in data.")
 

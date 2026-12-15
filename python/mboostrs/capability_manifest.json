@@ -6475,6 +6475,68 @@
         }
       ],
       "settings": {}
+    },
+    {
+      "id": "workflow.python.survival_refused",
+      "node_id": "tests/test_staged.py::test_survival_responses_are_refused_with_the_call_that_fits_them",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "ValueError message"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "staged, autofit and discover refuse a survival family and a Surv(time, event) response with a ValueError that names the gamboost and gamboostLSS calls that fit it.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "survival"
+          ]
+        },
+        {
+          "frontend": "python",
+          "subject": "workflow:staged",
+          "operations": [
+            "survival"
+          ]
+        },
+        {
+          "frontend": "python",
+          "subject": "workflow:discover",
+          "operations": [
+            "survival"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.gamlss.refusals",
+      "node_id": "tests/test_direct_reml_gam.py::test_gamlss_refuses_a_one_parameter_family_and_a_survival_response",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "TypeError message",
+        "ValueError message"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "gamlss refuses a one-parameter family, naming gam as the REML fit for it, and a Surv(time, event) response, naming the gamboostLSS call that fits it.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:gamlss",
+          "operations": [
+            "one_parameter",
+            "survival"
+          ]
+        }
+      ],
+      "settings": {}
     }
   ],
   "tables": {
@@ -13268,12 +13330,16 @@
         "entry_point": "mb.autofit",
         "notes": "Builds a staged chain automatically: main effects, pairs, a radial surface and a tree.",
         "unavailable": {
-          "python": {}
+          "python": {
+            "survival": {
+              "kind": "refused",
+              "reason": "the response is one column; a survival family or a Surv(time, event) response raises ValueError naming the gamboost and gamboostLSS calls that fit it."
+            }
+          }
         },
         "cell_notes": {
           "python": {
             "lss": "Direct call: family=GaussianLSS() raises ValueError ('staged() supports scalar-link families only'). No test calls autofit with a distributional family.",
-            "survival": "Direct call: with family=CoxPH() and target='time' it raises ValueError asking for a Surv(time, event) response, which the target argument cannot take (a 'Surv(time, event)' target raises KeyError). No test.",
             "recipe_export": "recipe() returns the list of stage specifications. No test shows that they reproduce the fit, and they omit the family, folds and controls.",
             "kumo_route": "Tested with a mock specification only."
           }
@@ -13285,7 +13351,7 @@
               "lss": "unverified",
               "binary": "smoke",
               "counts": "smoke",
-              "survival": "unverified",
+              "survival": "unsupported",
               "refit": "smoke",
               "uncertainty": "smoke",
               "recipe_export": "unverified",
@@ -13296,7 +13362,8 @@
               "workflow.python.autofit.kumo_mock",
               "workflow.python.autofit.refit_new_rows",
               "workflow.python.autofit.refit_same_rows",
-              "workflow.python.autofit.uncertainty"
+              "workflow.python.autofit.uncertainty",
+              "workflow.python.survival_refused"
             ]
           }
         }
@@ -13314,12 +13381,15 @@
             "kumo_route": {
               "kind": "absent",
               "reason": "staged takes formulas; a Kumo specification enters through autofit(surrogate=...)."
+            },
+            "survival": {
+              "kind": "refused",
+              "reason": "the response is one column; a survival family or a Surv(time, event) response raises ValueError naming the gamboost and gamboostLSS calls that fit it."
             }
           }
         },
         "cell_notes": {
           "python": {
-            "survival": "Direct call: with family=CoxPH() and target='time' it raises ValueError asking for a Surv(time, event) response, which the target argument cannot take (a 'Surv(time, event)' target raises KeyError). No test.",
             "recipe_export": "recipe() returns the list of stage specifications. No test shows that they reproduce the fit, and they omit the family, folds and controls."
           }
         },
@@ -13330,7 +13400,7 @@
               "lss": "unsupported",
               "binary": "smoke",
               "counts": "smoke",
-              "survival": "unverified",
+              "survival": "unsupported",
               "refit": "smoke",
               "uncertainty": "smoke",
               "recipe_export": "unverified",
@@ -13341,7 +13411,8 @@
               "workflow.python.staged.lss_refused",
               "workflow.python.staged.one_parameter",
               "workflow.python.staged.refit",
-              "workflow.python.staged.uncertainty"
+              "workflow.python.staged.uncertainty",
+              "workflow.python.survival_refused"
             ]
           }
         }
@@ -13363,13 +13434,16 @@
             "kumo_route": {
               "kind": "absent",
               "reason": "discover has no surrogate argument."
+            },
+            "survival": {
+              "kind": "refused",
+              "reason": "the response is one column; a survival family or a Surv(time, event) response raises ValueError naming the gamboost and gamboostLSS calls that fit it."
             }
           }
         },
         "cell_notes": {
           "python": {
-            "lss": "Gaussian responses only, with at most one log-scale term. For other families the spread stage does not run. Passing family=GaussianLSS() raises TypeError (no test).",
-            "survival": "Direct call: the response must be one column, and family=CoxPH() then raises ValueError asking for a Surv(time, event) response. No test."
+            "lss": "Gaussian responses only, with at most one log-scale term. For other families the spread stage does not run. Passing family=GaussianLSS() raises TypeError (no test)."
           }
         },
         "support": {
@@ -13379,7 +13453,7 @@
               "lss": "smoke",
               "binary": "smoke",
               "counts": "smoke",
-              "survival": "unverified",
+              "survival": "unsupported",
               "refit": "unsupported",
               "uncertainty": "smoke",
               "recipe_export": "unsupported",
@@ -13390,7 +13464,8 @@
               "workflow.python.discover.counts",
               "workflow.python.discover.gaussian",
               "workflow.python.discover.intervals",
-              "workflow.python.discover.spread"
+              "workflow.python.discover.spread",
+              "workflow.python.survival_refused"
             ]
           }
         }
@@ -13461,25 +13536,31 @@
             "kumo_route": {
               "kind": "absent",
               "reason": "gamlss has no surrogate argument."
+            },
+            "one_parameter": {
+              "kind": "refused",
+              "reason": "a one-parameter family raises TypeError naming mb.gam as its REML fit."
+            },
+            "survival": {
+              "kind": "refused",
+              "reason": "a Surv(time, event) response raises ValueError naming the gamboostLSS call that fits it."
             }
           }
         },
         "cell_notes": {
           "python": {
-            "one_parameter": "Direct call: Gaussian() raises AttributeError ('Gaussian' object has no attribute 'param_names') instead of a refusal. No test.",
             "binary": "A direct call with BinomialLSS on 0/1 outcomes succeeded. No test.",
-            "counts": "Direct calls with PoissonLSS and NBinomialLSS succeeded. No test.",
-            "survival": "Direct call: a Surv(time, event) response raises ColumnNotFoundError. No test."
+            "counts": "Direct calls with PoissonLSS and NBinomialLSS succeeded. No test."
           }
         },
         "support": {
           "python": {
             "operations": {
-              "one_parameter": "unverified",
+              "one_parameter": "unsupported",
               "lss": "smoke",
               "binary": "unverified",
               "counts": "unverified",
-              "survival": "unverified",
+              "survival": "unsupported",
               "refit": "unsupported",
               "uncertainty": "smoke",
               "recipe_export": "unsupported",
@@ -13487,6 +13568,7 @@
             },
             "validation_ids": [
               "workflow.python.gamlss.lss",
+              "workflow.python.gamlss.refusals",
               "workflow.python.gamlss.uncertainty"
             ]
           }
