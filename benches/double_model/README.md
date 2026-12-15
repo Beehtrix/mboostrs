@@ -172,3 +172,185 @@ fitted double model; that needs the spread search run on both targets.
 
 - `kumo_context.py`, `results_kumo_context.jsonl` (one line per data set and
   split), `kumo_context.log`.
+
+# Prototype: the double model against the copula and a hand-written LSS model
+
+The double model in step 2 of the plan, built from existing tools, scored
+on held-out rows against the arms of `benches/copula_vs_lss`.
+
+## Design
+
+`prototype.py`. Five random 75/25 splits per data set, the splits of
+`benches/copula_vs_lss`:
+
+- Munich rent (2352 training rows, 730 test), Dutch boys BMI (5541 / 1753)
+  and a simulated log-normal response (1534 / 466): positive responses.
+- The two simulated Gaussian designs from the first section, 2000 rows
+  (1534 / 466).
+
+Arms, all fitted on the training rows only:
+
+- **gauss**: `autofit` with the Gaussian family; quantiles are the mean
+  plus the quantiles of its out-of-fold residuals.
+- **copula**: `autofit(copula=True)`, as in `benches/copula_vs_lss`.
+- **lss_hand**: gamboostLSS with `bbs(·, df=4)` on every predictor for
+  both parameters (`GammaLSS(stabilization="MAD")` on positive responses,
+  `GaussianLSS` otherwise), mstop by `tune_mstop`.
+- **dm_gauss**: the double model with a Gaussian mean. The mean is
+  `autofit(family="gaussian")`; the variance is `autofit(family="gammareg")`
+  on the out-of-fold squared residuals. Then the mean's kept stages are
+  refitted through `staged` with weights 1/sigma_i^2 and the variance search
+  is repeated on the new residuals, until the selected terms of both models
+  are unchanged (at most three rounds).
+- **dm_gamma** (positive responses only): the same with a Gamma mean
+  (`family="gammareg"`) and the out-of-fold Gamma unit deviances as the
+  dispersion target, weights 1/phi_i.
+- **_reml**: the double model's mean and spread formulas refitted jointly
+  by `mb.gamlss` (GaussianLSS or GammaLSS), one penalized likelihood with
+  smoothing parameters chosen by REML. Skipped when a formula holds a
+  `btree`, which `mb.gamlss` cannot fit; `brad`'s ARD weights are removed.
+- **_boosting**: the same formulas refitted jointly by gamboostLSS, with
+  each `bbs(x)` rewritten as `bols(x) + bbs(x, center=TRUE, df=1)`; `brad`
+  keeps its df and `btree` is kept; mstop by `tune_mstop` up to 10000.
+
+Scores on the test rows: CRPS from 99 quantiles, negative log-likelihood
+per row (NLL; not for gauss and copula, which give quantiles), and the
+coverage and width of the central 90% interval. Lower CRPS and NLL are
+better.
+
+## Results
+
+Means over the five splits. `n` is the number of splits the arm was scored
+on.
+
+| data | arm | n | CRPS | NLL | cov90 |
+|---|---|---|---|---|---|
+| Munich rent | gauss | 5 | 71.91 | | 0.908 |
+| | copula | 5 | 70.96 | | 0.914 |
+| | lss_hand | 5 | 70.08 | 6.191 | 0.915 |
+| | dm_gauss | 5 | 70.34 | 6.182 | 0.910 |
+| | dm_gauss_reml | 0 | | | |
+| | dm_gauss_boosting | 5 | 71.46 | 6.194 | 0.908 |
+| | dm_gamma | 5 | 70.31 | 6.195 | 0.919 |
+| | dm_gamma_reml | 2 | 70.59 | 6.205 | 0.907 |
+| | dm_gamma_boosting | 5 | 71.30 | 6.209 | 0.920 |
+| Dutch boys BMI | gauss | 5 | 1.1205 | | 0.903 |
+| | copula | 5 | 1.1116 | | 0.913 |
+| | lss_hand | 5 | 1.1155 | 2.0662 | 0.919 |
+| | dm_gauss | 5 | 1.1053 | 2.0776 | 0.926 |
+| | dm_gauss_reml | 5 | 1.0943 | 2.0649 | 0.924 |
+| | dm_gauss_boosting | 5 | 1.1404 | 2.1093 | 0.924 |
+| | dm_gamma | 5 | 1.0921 | 2.0384 | 0.921 |
+| | dm_gamma_reml | 5 | 1.0895 | 2.0355 | 0.918 |
+| | dm_gamma_boosting | 5 | 1.1234 | 2.0684 | 0.920 |
+| log-normal sim | gauss | 5 | 1.3543 | | 0.903 |
+| | copula | 5 | 1.2658 | | 0.899 |
+| | lss_hand | 5 | 1.2125 | 1.7057 | 0.919 |
+| | dm_gauss | 5 | 1.2484 | 1.9144 | 0.936 |
+| | dm_gauss_reml | 5 | 1.2482 | 1.9161 | 0.930 |
+| | dm_gauss_boosting | 5 | 1.2528 | 1.9278 | 0.937 |
+| | dm_gamma | 5 | 1.2139 | 1.7075 | 0.928 |
+| | dm_gamma_reml | 5 | 1.2130 | 1.7049 | 0.915 |
+| | dm_gamma_boosting | 5 | 1.2136 | 1.7067 | 0.919 |
+| simulated smooth | gauss | 5 | 0.5114 | | 0.899 |
+| | copula | 5 | 0.5154 | | 0.906 |
+| | lss_hand | 5 | 0.4838 | 1.1213 | 0.889 |
+| | dm_gauss | 5 | 0.4839 | 1.1203 | 0.894 |
+| | dm_gauss_reml | 5 | 0.4834 | 1.1198 | 0.882 |
+| | dm_gauss_boosting | 5 | 0.4861 | 1.1300 | 0.887 |
+| simulated wiggly | gauss | 5 | 0.5441 | | 0.903 |
+| | copula | 5 | 0.5510 | | 0.916 |
+| | lss_hand | 5 | 0.8930 | 1.6755 | 0.913 |
+| | dm_gauss | 5 | 0.5233 | 1.2086 | 0.900 |
+| | dm_gauss_reml | 3 | 0.5114 | 1.2301 | 0.840 |
+| | dm_gauss_boosting | 5 | 0.5172 | 1.2188 | 0.897 |
+
+Paired differences over the same splits, as mean and number of splits on
+which the first arm is better. "Double model" is dm_gamma on the positive
+responses and dm_gauss on the simulated Gaussian designs.
+
+| data | double model − copula, CRPS | double model − lss_hand, CRPS | double model − lss_hand, NLL | reml − double model, CRPS | reml − double model, NLL | boosting − double model, CRPS | boosting − double model, NLL |
+|---|---|---|---|---|---|---|---|
+| Munich rent | −0.648, 5/5 | +0.234, 2/5 | +0.004, 2/5 | +0.464, 0/2 | +0.003, 0/2 | +0.995, 0/5 | +0.015, 0/5 |
+| Dutch boys BMI | −0.0195, 5/5 | −0.0233, 5/5 | −0.0278, 5/5 | −0.0026, 5/5 | −0.0029, 5/5 | +0.0313, 0/5 | +0.0300, 0/5 |
+| log-normal sim | −0.0518, 5/5 | +0.0014, 1/5 | +0.0019, 1/5 | −0.0009, 3/5 | −0.0026, 4/5 | −0.0003, 2/5 | −0.0009, 4/5 |
+| simulated smooth | −0.0315, 5/5 | +0.0001, 2/5 | −0.0009, 3/5 | −0.0005, 3/5 | −0.0005, 2/5 | +0.0022, 1/5 | +0.0097, 0/5 |
+| simulated wiggly | −0.0277, 5/5 | −0.3697, 5/5 | −0.4669, 5/5 | −0.0056, 2/3 | +0.0334, 0/3 | −0.0061, 3/5 | +0.0102, 1/5 |
+
+The alternation stopped with unchanged terms in 38 of the 40 double-model
+fits; 28 stopped after the first reweighted round. Two reached the
+three-round limit with the spread's terms still changing (Munich rent
+split 2, simulated smooth split 4). The mean
+or spread held a `btree` in 10 fits, so 10 REML refits were skipped: all
+five Gaussian fits on Munich rent, three Gamma fits there and two on the
+wiggly design. The boosting refit stopped at its 10000-step limit on four
+of five Dutch boys splits for both families.
+
+## What the results show
+
+- The double model beats the copula on CRPS on every split of every data
+  set: by 0.9% on Munich rent, 1.8% on Dutch boys, 4.1% on the log-normal
+  response and 5 to 6% on the simulated designs. The copula has one
+  spread for all rows; the double model fits the spread to the predictors.
+- Against the hand-written LSS model it is within 0.1% CRPS on the
+  log-normal response and the smooth simulated design, better on Dutch boys (5 of 5 splits) and
+  much better on the wiggly design, whose mean has an x1 x2 interaction
+  that the additive LSS formulas cannot fit (CRPS 0.52 against 0.89). On
+  Munich rent its CRPS is 0.3% worse and its NLL equal.
+- The family matters on skewed data: on the log-normal response the Gamma
+  double model's NLL is 0.21 per row better than the Gaussian one's, and
+  its CRPS 2.8% better.
+- The REML refit improves the double model on Dutch boys (on all five
+  splits, by 0.2% CRPS with the Gamma mean and 1.0% with the Gaussian),
+  changes little on the log-normal and smooth data, and is worse on Munich
+  rent (0.7% CRPS on the two splits it could fit). On the wiggly design its
+  CRPS is 1% better (on two of three splits) but its NLL is worse on all
+  three and its 90%
+  interval covers 0.84: on splits 1 and 2 its mean is closer to the truth
+  (root mean squared error 0.23 against 0.50 and 0.30), with 114 and 133
+  effective degrees of freedom in `brad`, but sigma is 3 to 6% below the
+  true sigma, because the joint likelihood estimates it from in-sample
+  residuals of that flexible mean. The double model's sigma is 7 to 13%
+  above the truth there, because it also holds the mean's error.
+- The boosting refit is worse than the double model on Munich rent and
+  Dutch boys on every split. Elsewhere its NLL is 0.001 per row better on
+  the log-normal response with the Gamma mean and 0.01 worse on the
+  simulated designs. On Dutch
+  boys its df=1 smooths were still improving at 10000 steps. Before `brad`
+  kept its df (`boosting_refit.py`, below), it was also far worse on the
+  wiggly design.
+- Neither refit improves the double model on every data set, so the rule
+  in the plan, to keep a refit only if it beats the double model on
+  held-out rows, is needed.
+
+## Limits
+
+Five data sets, five splits each. The REML refit was scored on two Munich
+rent splits and three wiggly splits only. The keep-a-refit-if-better rule
+was not run: each refit was scored on the test rows, which the rule could
+not see. The alternation was not compared with the first round alone, so
+its effect is not measured. No Kumo spread target was used.
+
+## Boosting refit settings
+
+`boosting_refit.py` refits the Gaussian double model's formulas by
+gamboostLSS on sim_wiggly, Dutch boys and Munich rent with `brad` at df=1
+(the df-matching rewrite) and an mstop limit of 3000 or 10000, at df=4, or
+at the df autofit chose (48 on the split inspected). Mean CRPS on sim_wiggly:
+0.714 at df=1 with limit 3000, 0.654 with limit 10000, 0.544 at df=4,
+0.517 at autofit's df; Munich rent was unchanged except a small gain at
+autofit's df (71.52 to 71.46). At df=1 the radial basis moves so little per
+step that the x1 x2 surface is not fitted within 10000 steps; the
+centred-margin tensor `bbs(x1, center=TRUE) %X% bbs(x2, center=TRUE)` in
+the same formula adds nothing for x1 x2 (test RMSE of a one-parameter fit
+against the true mean 1.375 with it, 1.377 without), as expected: centring
+removes the linear part of each margin, and x1 x2 is the product of the
+two linear parts. On Dutch boys, which has no `brad`, every variant was
+still improving at its limit; on two splits, a step length of 0.5 and the
+unmatched `bbs(age, df=4)` were also still improving at 10000 steps.
+
+## Files
+
+- `prototype.py`, `results_prototype.jsonl` (one line per data set, split
+  and arm), `prototype.log`.
+- `boosting_refit.py`, `results_boosting_refit.jsonl`, `boosting_refit.log`.
