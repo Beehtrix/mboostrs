@@ -575,28 +575,19 @@ def _null_offset(
     family: Any,
     weights: np.ndarray | None = None,
 ) -> float:
-    """Exact Stage-0 intercept on the family's link scale."""
-    cname = type(family).__name__
-    y = np.asarray(y, dtype=np.float64)
-    w = None if weights is None else np.asarray(weights, dtype=np.float64)
-    mean_y = (
-        float(np.mean(y))
-        if w is None
-        else float(np.sum(w * y) / max(float(np.sum(w)), 1e-12))
-    )
-    if cname in ("Gaussian", "GaussReg", "Huber"):
-        return mean_y
-    if cname == "Binomial":
-        p = float(np.clip(mean_y, 1e-6, 1.0 - 1e-6))
-        return 0.5 * math.log(p / (1.0 - p))
-    if cname in ("Poisson", "GammaReg", "NBinomial"):
-        return math.log(max(mean_y, 1e-8))
-    if cname == "Laplace":
-        return float(np.median(y))
-    if cname == "Quantile":
-        tau = float(getattr(family, "tau", 0.5))
-        return float(np.quantile(y, tau))
-    return mean_y
+    """Stage-0 intercept on the family's link scale.
+
+    Uses the family's own offset rule in the Rust core (``Family::offset``),
+    the rule an explicit ``gamboost`` fit uses: weighted, and honouring
+    family parameters such as ``Quantile(qoffset=...)``.
+    """
+    from mboostrs._rust import family_offset
+    from mboostrs.families import _family_params, _family_rust_name
+
+    y = np.ascontiguousarray(y, dtype=np.float64)
+    w = (np.ones_like(y) if weights is None
+         else np.ascontiguousarray(weights, dtype=np.float64))
+    return float(family_offset(_family_rust_name(family), _family_params(family), y, w))
 
 
 # ---------------------------------------------------------------------------

@@ -408,6 +408,30 @@ fn family_class(
     })
 }
 
+/// The family's starting value of the linear predictor (`Family::offset`) for
+/// responses `y` and weights `w`: the rule an explicit fit uses, so a staged
+/// fit's intercept agrees with it (weighted, and honouring `qoffset`).
+#[pyfunction]
+fn family_offset(
+    family_name: &str,
+    family_params: HashMap<String, f64>,
+    y: PyReadonlyArray1<f64>,
+    w: PyReadonlyArray1<f64>,
+) -> PyResult<f64> {
+    let family = family_config(family_name, &family_params)
+        .map(|config| config.build())
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
+    let (y, w) = (y.as_array(), w.as_array());
+    if y.len() != w.len() {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "family_offset: y has {} values but w has {}",
+            y.len(),
+            w.len()
+        )));
+    }
+    Ok(family.offset(y, w))
+}
+
 /// The centered linear design retained by glmboost, with its intercept.
 #[pyfunction]
 fn glmboost_design<'py>(
@@ -8940,6 +8964,7 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(quantile_inner_knots, m)?)?;
     m.add_function(wrap_pyfunction!(family_diagnostics, m)?)?;
     m.add_function(wrap_pyfunction!(family_class, m)?)?;
+    m.add_function(wrap_pyfunction!(family_offset, m)?)?;
     m.add_function(wrap_pyfunction!(check_family, m)?)?;
     m.add_function(wrap_pyfunction!(glmboost_design, m)?)?;
     m.add_function(wrap_pyfunction!(same_family_glm_fit, m)?)?;

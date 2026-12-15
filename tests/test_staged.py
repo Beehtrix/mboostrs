@@ -406,3 +406,36 @@ def test_refit_with_generated_folds_reproduces_the_model():
     data = _time_panel(90)
     m = mb.staged(data, "y", "bols(x)", folds=3, max_mstop=40)
     np.testing.assert_allclose(m.refit(data).predict(data), m.predict(data), atol=1e-12)
+
+
+# --- the family owns its offset ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "family",
+    [mb.Gaussian(), mb.Laplace(), mb.Huber(), mb.Quantile(0.8), mb.Quantile(0.8, qoffset=0.5),
+     mb.Quantile(0.2, qoffset=0.9)],
+    ids=lambda f: repr(f),
+)
+def test_staged_offset_matches_the_explicit_fit_and_ignores_zero_weight_labels(family):
+    x = np.arange(60, dtype=float)
+    w = np.zeros(60)
+    w[:12] = 1.0
+    w[12:20] = 0.6  # fractional weights count too (0.6 keeps the weighted median unique)
+    # Laplace's weighted median comes from a Brent search that stops within
+    # about 1.2e-4 * |x| of the kink (families.rs), and the explicit fit runs it
+    # on rescaled responses; every other rule is closed-form.
+    tol = {"rel": 1e-3} if isinstance(family, mb.Laplace) else {"abs": 1e-9}
+    offsets = []
+    for shift in (0.0, 1000.0):
+        d = pl.DataFrame({"x": x, "y": x + 1.0 + shift * (w == 0)})
+        s = mb.staged(d, "y", family=family, weights=w, folds=3)
+        g = mb.gamboost("y ~ bols(x)", d, family=family, weights=w, control=mb.boost_control(1))
+        assert s.null_offset == pytest.approx(float(g.offset), **tol)
+        offsets.append(s.null_offset)
+        # Each fold's intercept follows the same rule on its own training rows.
+        for k, (tr, _) in enumerate(s._fold_splits):
+            gk = mb.gamboost("y ~ bols(x)", d[tr.tolist()], family=family, weights=w[tr],
+                             control=mb.boost_control(1))
+            assert s._fold_null_offsets[k] == pytest.approx(float(gk.offset), **tol)
+    assert offsets[0] == pytest.approx(offsets[1], **tol)
