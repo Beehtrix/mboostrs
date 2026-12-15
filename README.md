@@ -6,6 +6,10 @@ selection and refitting, effect estimation, prediction intervals, and causal
 analysis. Models can be specified directly with formulas, layered interactively with
 `mb.staged(...)`, or built automatically with `mb.autofit(...)`.
 
+> **Warning**
+>
+> The public API is still evolving. Releases before v1.0.0 may include breaking changes.
+
 Its methods and interfaces build on the work of the authors of
 [`mboost`](https://cran.r-project.org/package=mboost),
 [`gamboostLSS`](https://cran.r-project.org/package=gamboostLSS), and
