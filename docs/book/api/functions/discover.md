@@ -183,4 +183,4 @@ names the family; every prediction is then the mean of the response.
 [['x']]
 ```
 
-Source: [`python/mboostrs/discover.py` lines 546-802](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L546-L802)
+Source: [`python/mboostrs/discover.py` lines 553-814](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L553-L814)

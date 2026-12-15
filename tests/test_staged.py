@@ -646,3 +646,51 @@ def test_autofit_auto_records_why_it_did_not_use_kumo(monkeypatch):
     m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
                    include_tree=False, max_pairs=0)
     assert m.surrogate_note == "Kumo not used: onceover_kumo is not installed; the mboostrs route was fitted"
+
+
+def _float_hits(blob: bytes, values: np.ndarray) -> int:
+    """How many of `values` appear, as float64 bytes, anywhere in `blob`."""
+    return sum(np.float64(v).tobytes() in blob for v in values)
+
+
+@pytest.mark.parametrize("copula", [False, True], ids=["plain", "copula"])
+def test_freeze_drops_the_response_from_every_stage_model_and_predicts_the_same(copula):
+    import pickle
+
+    rng = np.random.default_rng(11)
+    n = 160
+    x = rng.uniform(-2, 2, n)
+    z = rng.uniform(-2, 2, n)
+    y = np.sin(x) + 0.5 * z + rng.normal(0, 0.3, n)
+    d = pl.DataFrame({"x": x, "z": z, "y": y})
+    new = pl.DataFrame({"x": rng.uniform(-2, 2, 40), "z": rng.uniform(-2, 2, 40)})
+    m = mb.autofit(d, "y", folds=3, max_mstop=100, copula=copula, include_tree=False)
+    # The detector finds the response in the unfrozen model.
+    assert _float_hits(pickle.dumps(m), y) == n
+
+    frozen = pickle.loads(pickle.dumps(m.freeze()))
+    np.testing.assert_allclose(frozen.predict(new), m.predict(new), rtol=0, atol=1e-12)
+    np.testing.assert_allclose(frozen.refit(d).predict(new), m.refit(d).predict(new), rtol=0, atol=1e-12)
+    kept = [s.model for s in frozen.stages if s.model is not None]
+    assert kept
+    for stage_model in kept:
+        state = stage_model.__getstate__()
+        assert state["refit_bundle"] is None and state["residual"] is None
+        assert "y" not in state["replay_columns"]
+    if copula:
+        # The warp inverts through the sorted distinct responses; nothing
+        # else in the frozen model holds a response value.
+        np.testing.assert_array_equal(frozen.copula_warp.y_sorted, np.unique(y))
+        frozen.copula_warp = None
+    assert _float_hits(pickle.dumps(frozen), y) == 0
+
+
+def test_a_frozen_stage_model_refuses_refits_with_the_retention_error():
+    d = _outcome_frame()
+    frozen = mb.staged(d, "y", "bbs(x, df=4)", folds=3, max_mstop=60).freeze()
+    main = frozen["main"]
+    assert {"continue_to", "cvrisk", "update"} <= {r["operation"] for r in main.unavailable_operations()}
+    with pytest.raises(ValueError, match="did not retain the inputs"):
+        main.continue_to(200)
+    with pytest.raises(ValueError, match="update is unavailable"):
+        main.update(nu=0.3)

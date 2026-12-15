@@ -21,7 +21,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`boost_control`](functions/boost_control.md) | The control record a fitting function takes. |
 | [`build_info`](functions/build_info.md) | Return immutable compile-time identity for the loaded Rust extension. |
 | [`calibration_frame`](functions/calibration_frame.md) | Compare observed and fitted means within bins. |
-| [`capabilities`](functions/capabilities.md) | Return family, learner, and Python-method capability tables. |
+| [`capabilities`](functions/capabilities.md) | Return family, learner, Python-method and workflow capability tables. |
 | [`causal.causal_trap_report`](functions/causal_trap_report.md) | Check a declared causal design against the data before estimating it. |
 | [`centile_fan_data`](functions/centile_fan_data.md) | Observed responses and fitted centiles ordered by one numeric covariate. |
 | [`check_declarations`](functions/check_declarations.md) | Test each declaration of a specification against the data. |
@@ -210,7 +210,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`Expectile`](classes/Expectile.md) | Asymmetric squared error loss for expectile regression. |
 | [`results.FamilySelectionEvidence`](classes/FamilySelectionEvidence.md) | Audit record of automatic family selection inside :func:`autofit`. |
 | [`results.Finding`](classes/Finding.md) | One thing the discovery pipeline found, and what to do about it. |
-| [`results.FittedStage`](classes/FittedStage.md) | Immutable record of one completed (kept or skipped) boosting stage. |
+| [`results.FittedStage`](classes/FittedStage.md) | Immutable record of one completed boosting stage. |
 | [`FoldScheme`](classes/FoldScheme.md) | An ``(n, B)`` in-bag weight matrix, and what it means. |
 | [`GAMBoostModel`](classes/GAMBoostModel.md) | Fitted generalized additive boosting model. |
 | [`GLMBoostModel`](classes/GLMBoostModel.md) | Fitted gradient boosting model with one linear learner per design column. |

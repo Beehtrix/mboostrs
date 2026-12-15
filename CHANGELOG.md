@@ -6,6 +6,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `StagedBoostModel.freeze()` (and so a frozen `mb.autofit` or `mb.staged`
+  model) now removes the training response from every stage model. Before,
+  each stage model kept the response in its refit record and in its stored
+  learner columns, so a frozen model held the full training response. Each
+  stage model is now reduced to what `mb.save_model(..., scoring_only=True)`
+  keeps; predictions and `frozen.refit(new_data)` are unchanged, and
+  refitting a frozen stage model directly (`frozen["main"].continue_to`,
+  `cvrisk`, `update` with a new `nu`) raises the retention error. A frozen
+  model still holds the training predictor columns, the observation weights,
+  the in-sample fitted values and, with `copula=True`, the sorted distinct
+  training responses. Treat models frozen by 0.3.0 or earlier as containing
+  the training response.
+- `mb.save_model` warns when the fit's refit record holds a value the
+  artifact format cannot encode and is written without it. The loaded model
+  predicts but refuses refits; before, nothing said so.
+
 ## [0.3.0] - 2026-12-14
 
 ### Removed

@@ -1190,7 +1190,28 @@ class StagedBoostModel:
         )
 
     def freeze(self) -> StagedBoostModel:
-        """Drop training data and fold offset caches for lightweight inference/storage."""
+        """Return a copy for prediction that leaves out the training response.
+
+        The copy drops the training frame, the response, the weights, the
+        out-of-fold predictions and the fold models. Each stage model is
+        reduced to what ``mb.save_model(..., scoring_only=True)`` keeps: the
+        response leaves its stored columns, and its refit record is removed,
+        so ``frozen["main"].continue_to(...)``, ``cvrisk()`` and the other
+        refits raise the retention error.
+        ``frozen.refit(new_data)`` still works, because it fits the stage
+        formulas again on the rows it is given. Predictions on new rows are
+        the same as the original model's.
+
+        Row-level training information remains. Each stage model keeps the
+        training predictor columns its learners are rebuilt from, its
+        observation weights and its in-sample fitted values, and a model
+        fitted with ``copula=True`` keeps the sorted distinct training
+        response values its warp inverts. A model frozen by mboostrs 0.3.0 or
+        earlier also kept the response in every stage model. Treat a frozen
+        model as containing training data when deciding where to share it.
+        """
+        from mboostrs.serialize import _scoring_only_copy
+
         clean_stages = tuple(
             FittedStage(
                 spec=s.spec,
@@ -1200,7 +1221,7 @@ class StagedBoostModel:
                 prev_cv_risk=s.prev_cv_risk,
                 delta_cv_pct=s.delta_cv_pct,
                 seconds=s.seconds,
-                model=s.model,
+                model=None if s.model is None else _scoring_only_copy(s.model),
                 equidistant_fallback=s.equidistant_fallback,
                 note=s.note,
                 fold_models=(),
