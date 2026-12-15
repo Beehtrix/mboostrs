@@ -329,3 +329,80 @@ def test_slow_stage_scoring_setting_gives_the_same_model(monkeypatch):
     np.testing.assert_allclose(fast.predict(data), slow.predict(data), rtol=0, atol=1e-10)
     # One pass per fold for each kept stage instead of one call per step.
     assert slow_calls > 10 * max(fast_calls, 1)
+
+
+# --- refit keeps the validation design ------------------------------------------------
+
+
+def _time_panel(n: int, seed: int = 3) -> pl.DataFrame:
+    rng = np.random.default_rng(seed)
+    t = np.arange(n, dtype=float)
+    x = rng.normal(size=n)
+    return pl.DataFrame({"t": t, "x": x, "y": 0.02 * t + x + rng.normal(0, 0.3, n)})
+
+
+def _trains_on_future(model, t: np.ndarray) -> int:
+    return sum(int(t[tr].max() > t[va].min()) for tr, va in model._fold_splits)
+
+
+def test_refit_refuses_to_reuse_a_supplied_fold_scheme():
+    data = _time_panel(120)
+    m = mb.staged(data, "y", "bols(x)", folds=mb.rolling_folds(data.height, B=3),
+                  max_mstop=40, gate=None)
+    assert m.folds_supplied
+    # Even at the same length, the scheme's row alignment is unknown.
+    with pytest.raises(ValueError, match="supplied FoldScheme"):
+        m.refit(data)
+    with pytest.raises(ValueError, match="supplied FoldScheme"):
+        m.freeze().refit(data)
+    # An explicit replacement is honoured.
+    other = _time_panel(150, seed=4)
+    r = m.refit(other, folds=mb.rolling_folds(other.height, B=3))
+    assert r.fold_label == m.fold_label
+    assert _trains_on_future(r, other["t"].to_numpy()) == 0
+    assert m.refit(other, folds=3).fold_label == "3-fold"
+
+
+@pytest.mark.parametrize("order", ["ordered", "permuted", "new_length"])
+def test_refit_rebuilds_time_folds_from_the_time_column(order):
+    data = _time_panel(120)
+    m = mb.staged(data, "y", "bols(x)", time="t", folds=3, max_mstop=40, gate=None)
+    new = {
+        "ordered": data,
+        "permuted": data.sample(fraction=1.0, shuffle=True, seed=7),
+        "new_length": _time_panel(170, seed=5),
+    }[order]
+    r = m.refit(new)
+    assert not r.folds_supplied
+    assert r.fold_label.startswith("rolling")
+    assert _trains_on_future(r, new["t"].to_numpy()) == 0
+
+
+def test_refit_rebuilds_grouped_folds_from_the_group_column():
+    rng = np.random.default_rng(8)
+    n = 180
+    g = rng.integers(0, 12, n).astype(str)
+    data = pl.DataFrame({"g": g, "x": rng.normal(size=n), "y": rng.normal(size=n)})
+    m = mb.staged(data, "y", "bols(x)", groups="g", folds=3, max_mstop=40, gate=None)
+    r = m.refit(data.sample(fraction=1.0, shuffle=True, seed=2))
+    gr = r._data["g"].to_numpy()
+    for tr, va in r._fold_splits:
+        assert set(gr[tr]).isdisjoint(gr[va])
+
+
+def test_refit_requires_weights_for_a_weighted_model():
+    data = _time_panel(90)
+    w = np.linspace(0.5, 1.5, data.height)
+    m = mb.staged(data, "y", "bols(x)", weights=w, folds=3, max_mstop=40, gate=None)
+    for model in (m, m.freeze()):
+        with pytest.raises(ValueError, match="row weights"):
+            model.refit(data)
+    same = m.refit(data, weights=w)
+    np.testing.assert_allclose(same.predict(data), m.predict(data), atol=1e-9)
+    assert m.refit(data, weights=None)._weights is None
+
+
+def test_refit_with_generated_folds_reproduces_the_model():
+    data = _time_panel(90)
+    m = mb.staged(data, "y", "bols(x)", folds=3, max_mstop=40)
+    np.testing.assert_allclose(m.refit(data).predict(data), m.predict(data), atol=1e-12)

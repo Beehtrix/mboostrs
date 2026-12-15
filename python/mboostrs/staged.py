@@ -68,6 +68,9 @@ from mboostrs.learners import Buser
 
 _gm = importlib.import_module("mboostrs.gamboost")
 
+# Marks a keyword argument the caller did not pass (``None`` is a valid value).
+_UNSET: Any = object()
+
 # Setting MBOOSTRS_SLOW_STAGE_SCORING=1 makes each stage score its held-out
 # folds with one `predict` call per evaluated step. The pairs and surface
 # stages used to always score that way; the setting keeps the old route
@@ -930,6 +933,8 @@ class StagedBoostModel:
         retain_fold_models: bool = False,
         copula_warp: Any | None = None,
         copula: bool = False,
+        folds_supplied: bool = False,
+        weighted: bool | None = None,
         _raw_data: pl.DataFrame | None = None,
         _data: pl.DataFrame | None = None,
         _y: np.ndarray | None = None,
@@ -966,6 +971,12 @@ class StagedBoostModel:
         self.copula_warp: Any | None = copula_warp
         # The recipe: refit and drop fit a fresh warp on their own training rows.
         self.copula: bool = bool(copula) or copula_warp is not None
+        # A supplied FoldScheme is tied to the rows it was built for; refit
+        # needs a replacement. Generated folds (k-fold, groups=, time=) are
+        # rebuilt from the new rows.
+        self.folds_supplied: bool = bool(folds_supplied)
+        # Kept through freeze(), which drops the weights themselves.
+        self.weighted: bool = bool(weighted) if weighted is not None else _weights is not None
 
         self._raw_data = _raw_data
         self._data = _data
@@ -986,6 +997,8 @@ class StagedBoostModel:
     def __setstate__(self, state: dict[str, Any]) -> None:
         # Models pickled by 0.3.0 predate the copula recipe and per-fold targets.
         state.setdefault("copula", state.get("copula_warp") is not None)
+        state.setdefault("folds_supplied", False)
+        state.setdefault("weighted", state.get("_weights") is not None)
         state.setdefault("_y_raw", None)
         state.setdefault("_fold_y", None)
         state.setdefault("_fold_warps", None)
@@ -1116,6 +1129,7 @@ class StagedBoostModel:
             retain_fold_models=self.retain_fold_models,
             copula_warp=self.copula_warp,
             copula=self.copula,
+            folds_supplied=self.folds_supplied,
             _raw_data=self._raw_data,
             _data=self._data,
             _y=self._y,
@@ -1171,6 +1185,8 @@ class StagedBoostModel:
             retain_fold_models=False,
             copula_warp=self.copula_warp,
             copula=self.copula,
+            folds_supplied=self.folds_supplied,
+            weighted=self.weighted,
             _frozen=True,
         )
 
@@ -1178,14 +1194,37 @@ class StagedBoostModel:
         self,
         new_data: Any,
         *,
-        weights: np.ndarray | None = None,
+        weights: np.ndarray | None = _UNSET,
+        folds: int | FoldScheme = _UNSET,
     ) -> StagedBoostModel:
-        """Replay this model's stage recipe cleanly on a new training dataset."""
+        """Replay this model's stage recipe cleanly on a new training dataset.
+
+        Folds built by the model (k-fold, ``groups=``, ``time=``) are rebuilt
+        from ``new_data``'s rows and columns. A ``FoldScheme`` supplied at fit
+        time and row weights are tied to the original rows, so a model fitted
+        with either needs ``folds=`` or ``weights=`` for the new rows; pass
+        ``weights=None`` to refit unweighted.
+        """
+        if folds is _UNSET:
+            if self.folds_supplied:
+                raise ValueError(
+                    f"This model was fitted with a supplied FoldScheme ({self.fold_label!r}), "
+                    f"which belongs to its original rows. Pass folds= with a FoldScheme "
+                    f"built for new_data, or an int for ordinary k-fold."
+                )
+            folds = self.folds
+        if weights is _UNSET:
+            if self.weighted:
+                raise ValueError(
+                    "This model was fitted with row weights, which belong to its original "
+                    "rows. Pass weights= for new_data, or weights=None to refit unweighted."
+                )
+            weights = None
         m = staged(
             new_data,
             self.target,
             family=self.family,
-            folds=self.folds,
+            folds=folds,
             groups=self.groups or None,
             time=self.time,
             seed=self.seed,
@@ -1551,6 +1590,7 @@ class StagedBoostModel:
             retain_fold_models=self.retain_fold_models,
             copula_warp=self.copula_warp,
             copula=self.copula,
+            folds_supplied=self.folds_supplied,
             _raw_data=self._raw_data,
             _data=self._data,
             _y=self._y,
@@ -2089,6 +2129,7 @@ class _StagedEntryPoint:
             retain_fold_models=retain_fold_models,
             copula_warp=copula_warp,
             copula=copula,
+            folds_supplied=isinstance(folds, FoldScheme),
             _raw_data=raw_df,
             _data=clean,
             _y=y,
