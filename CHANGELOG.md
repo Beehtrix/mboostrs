@@ -33,6 +33,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `mb.gamlss` and `mb.gam` fit `brad(..., weights=w)`, with the ARD
+  weights `w` passed through `env`. Before, the missing-value check read
+  `w` as a data column and stopped with `ColumnNotFoundError`. The fit
+  equals `gamlss_refit` of a boosted model with the same term.
 - GammaLSS's starting value for the shape no longer depends on the
   response's units. It is the minimum of the risk over log shapes from 0 to
   the largest response, the interval gamboostLSS searches; once the largest
