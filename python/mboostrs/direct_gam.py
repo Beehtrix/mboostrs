@@ -385,7 +385,7 @@ def gamlss(formulas, data, *, family=None, weights=None, na_action="error",
     -------
     GamlssRefit
         With ``predict(parameter=..., interval=True)``, ``predict_uncertainty``,
-        ``effects``, ``contrast``, ``draws`` and ``vcov``, per parameter. Each
+        ``effects``, ``contrast``, ``draws``, ``coef`` and ``vcov``, per parameter. Each
         parameter is on its own link scale, identity for ``mu`` and log for
         ``sigma``.
     """
