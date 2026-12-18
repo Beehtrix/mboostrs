@@ -24,6 +24,7 @@ unfamiliar call. These conventions differ from sklearn and from R's mboost.
 | Binary, encoded 0/1 | `mb.Binomial()` | probability of 1 |
 | Nonnegative integer counts | `mb.Poisson()` | expected count; check dispersion |
 | Strictly positive continuous | `mb.GammaReg()` | conditional mean; zeros need another model |
+| Positive and right-skewed, when spread or quantiles matter (durations, costs) | `mb.gamboostLSS(..., families=mb.LogNormalLSS())`, or `mb.autofit(data, "y", family="lognormallss")` | mean and standard deviation of `log(y)`; the 90th percentile is `model.centiles(probs=[0.9], newdata=rows)`, or `model.quantile(rows, 0.9)` from `autofit` |
 
 Support narrows the candidates; it does not establish the correct distribution.
 Use `mb.family_set("realplus")` (or `mb.FAMILY_SETS`) to list candidate LSS

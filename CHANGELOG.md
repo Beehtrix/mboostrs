@@ -60,6 +60,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `LogNormalLSS` is documented as the log-normal distribution for a
+  positive response, with additive models for the mean and standard
+  deviation of `log(y)` and quantiles from `centiles()`. Its docstring and
+  the `Lognormal` docstring led with the censored survival model, and an
+  analyst agent with a positive duration outcome read them as survival-only.
+  The agent guides list it for positive, right-skewed responses.
 - Every distributional (LSS) family now defaults to `stabilization="L2"`
   in Python and R: before each step, each parameter's negative gradient is
   divided by its weighted root mean square. In 15 held-out

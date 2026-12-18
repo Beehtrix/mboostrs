@@ -242,7 +242,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`Laplace`](classes/Laplace.md) | Absolute error loss, ``\|y - f\|``, with an identity link. |
 | [`results.LearnerDesign`](classes/LearnerDesign.md) | A fitted design/penalty recipe for ``buser`` and inspection. |
 | [`LogLogLSS`](classes/LogLogLSS.md) | Log-logistic AFT family. Takes a right-censored ``Surv(time, status)`` |
-| [`LogNormalLSS`](classes/LogNormalLSS.md) | Log-normal AFT family. Matches R ``gamboostLSS::LogNormalLSS()`` for a |
+| [`LogNormalLSS`](classes/LogNormalLSS.md) | Log-normal distribution for a positive, right-skewed response. |
 | [`LogisticLSS`](classes/LogisticLSS.md) | Logistic family: ``mu`` (identity link, location), ``sigma`` (log link, |
 | [`Loglog`](classes/Loglog.md) | Log-logistic accelerated-failure-time model for right-censored data. |
 | [`Lognormal`](classes/Lognormal.md) | Log-normal accelerated-failure-time model for right-censored data. |
