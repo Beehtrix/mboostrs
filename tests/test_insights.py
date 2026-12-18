@@ -1,4 +1,4 @@
-"""Tests for mboostrs.insights (issues #292, #305, #307).
+"""Tests for mboostrs.insights (issues #292, #305, #307, #79).
 
 These tests assert rankings, effect directions, and behavior -- never exact
 screening scores, so they pass both before and after the #298 Rust
@@ -83,8 +83,10 @@ def test_no_duplicates_across_stages(frame):
     findings = insights(df, "y", seed=0)
     keys = []
     for f in findings:
+        # A column can drive the mean and the spread: two findings.
         cols = f.evidence.get("columns")
-        keys.append(tuple(sorted(cols)) if cols else f.finding)
+        keys.append((f.evidence.get("parameter", "mu"),
+                     tuple(sorted(cols)) if cols else f.finding))
     assert len(keys) == len(set(keys)), f"duplicate findings: {keys}"
 
 
@@ -173,3 +175,98 @@ def test_overdispersed_counts_flagged(frame):
     assert over, "expected the overdispersion finding on mixed counts"
     assert "NegBinomial" in over[0].next_action
     assert over[0].effect_size > 1.5
+
+
+def _issue_79_frame():
+    """The reproduction from #79: a sine mean effect in x1, a group x x5
+    interaction, a hinge in x4, and a spread driven only by x2 (residual
+    standard deviation 0.61 at x2 = 0, 3.70 at x2 = 2)."""
+    rng = np.random.default_rng(42)
+    n = 5000
+    x1 = rng.uniform(-3, 3, n)
+    x2 = rng.uniform(0, 2, n)
+    group = rng.choice(["A", "B"], n)
+    x4 = rng.uniform(0, 10, n)
+    x5 = rng.normal(0, 1, n)
+    mu = (10 + 2 * np.sin(1.5 * x1) + np.where(group == "B", 1.5 * x5, 0.0)
+          + np.maximum(x4 - 6, 0) * 1.2)
+    sigma = np.exp(-0.5 + 0.9 * x2)
+    y = mu + rng.normal(0, sigma)
+    return pl.DataFrame({"y": y, "x1": x1, "x2": x2, "group": group,
+                         "x4": x4, "x5": x5, "x_noise": rng.normal(0, 1, n)})
+
+
+@pytest.fixture(scope="module")
+def issue_79_findings():
+    return insights(_issue_79_frame(), "y")
+
+
+def test_no_nan_uncertainty_is_printed(issue_79_findings):
+    # #79: a detection has no measured uncertainty; it is None, and the
+    # printed statement carries no "±" term rather than "±nan".
+    assert issue_79_findings
+    for f in issue_79_findings:
+        assert f.uncertainty is None or np.isfinite(f.uncertainty), f
+        assert "nan" not in repr(f), repr(f)
+        if f.basis == "detected":
+            assert f.uncertainty is None
+            assert "±" not in repr(f)
+        json.dumps(f.to_dict(), allow_nan=False)
+
+
+def test_turning_effect_is_not_labelled_monotone(issue_79_findings):
+    # #79: 2*sin(1.5*x1) over [-3, 3] turns several times; the old label read
+    # the sign of one slope and called it "decreasing".
+    x1 = [f for f in issue_79_findings
+          if f.evidence.get("columns") == ["x1"] and f.basis == "measured"]
+    assert x1, [f.finding for f in issue_79_findings]
+    assert "increasing" not in x1[0].finding
+    assert "decreasing" not in x1[0].finding
+    assert x1[0].evidence["shape"] == "non-monotone"
+    assert "(non-monotone)" in x1[0].finding
+
+
+def test_spread_driver_column_is_named(issue_79_findings):
+    # #79: x2 moves the spread and not the mean, so the fitted-value test
+    # cannot see it; the column-wise test names it.
+    spread = [f for f in issue_79_findings
+              if f.evidence.get("parameter") == "sigma"]
+    assert len(spread) == 1, [f.finding for f in issue_79_findings]
+    finding = spread[0]
+    assert finding.evidence["driver"] == "x2"
+    assert finding.evidence["columns"] == ["x2"]
+    assert "x2" in finding.finding and "x2" in finding.next_action
+    assert finding.basis == "detected"
+    # Residual standard deviation at the 90th percentile of x2 against the
+    # 10th. The planted ratio is exp(0.9 * 1.6), about 4.2; the unmodelled
+    # group x x5 interaction adds constant spread, which pulls it down.
+    assert 2.0 < finding.effect_size < 6.0
+    assert "x2" in finding.evidence["tested_columns"]
+    assert "group" in finding.evidence["untested_columns"]
+
+
+@BOTH_FRAMES
+def test_u_shaped_effect_is_named(frame):
+    rng = np.random.default_rng(7)
+    n = 800
+    x = rng.uniform(-2, 2, n)
+    z = rng.uniform(-2, 2, n)
+    # A second effect, so term_report has a term to keep when it drops x.
+    df = pd.DataFrame({"x": x, "z": z,
+                       "y": x ** 2 + z + rng.normal(0, 0.3, n)})
+    findings = insights(_as(frame, df), "y", seed=0)
+    effect = [f for f in findings
+              if f.evidence.get("columns") == ["x"] and f.basis == "measured"]
+    assert effect and effect[0].evidence["shape"] == "U-shaped"
+    assert "(U-shaped)" in effect[0].finding
+    straight = [f for f in findings
+                if f.evidence.get("columns") == ["z"] and f.basis == "measured"]
+    assert straight and straight[0].evidence["shape"] == "increasing"
+
+
+@BOTH_FRAMES
+def test_constant_spread_gives_no_spread_finding(frame):
+    df = _as(frame, _known_structure())
+    findings = insights(df, "y", seed=0)
+    assert not [f for f in findings if f.evidence.get("parameter") == "sigma"], [
+        f.finding for f in findings]

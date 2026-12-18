@@ -19,10 +19,11 @@ Pipeline
 3. **Diagnose**: :func:`mboostrs.explore.term_report` (what each term earns,
    shape alternatives), :func:`mboostrs.explore.screen_interactions` on the
    fitted residuals (what is left), :func:`mboostrs.explore.heteroscedasticity`
-   (does the spread move with the fit -- asked only under the Gaussian
-   contract; a count or binary response gets the overdispersion check or
-   nothing instead), :func:`mboostrs.explore.sensitivity`
-   (effect directions and magnitudes).
+   (does the spread move with the fitted value or with any numeric column,
+   whether or not the mean uses it -- asked only under the Gaussian contract;
+   a count or binary response gets the overdispersion check or nothing
+   instead), :func:`mboostrs.explore.sensitivity` (the shape of each effect:
+   increasing, decreasing, or one that turns).
 4. **Propose**: :func:`mboostrs.explore.suggest_specifications` turns the report
    into ranked, measured suggestions; screen-stage detections are merged in and
    deduplicated, measured evidence winning over detected.
@@ -57,22 +58,138 @@ class Finding:
     structure was found in a residual without any model of it fitted. A
     detected signal says something is there; it does not say which learner
     will capture it.
+
+    ``uncertainty`` is the standard error of ``effect_size`` where one was
+    measured, and None where none was: a detection, a spread or dispersion
+    check, or a fold set too small to give one.
     """
 
     finding: str
     effect_size: float
-    uncertainty: float
+    uncertainty: float | None = None
     basis: str = "measured"
     evidence: dict = field(default_factory=dict)
     next_action: str = ""
 
     def __repr__(self):  # pragma: no cover - display only
-        return (f"{self.finding}: {self.effect_size:+.4g} "
-                f"(±{self.uncertainty:.2g}) [{self.basis}] -> {self.next_action}")
+        spread = ("" if self.uncertainty is None
+                  else f" (±{self.uncertainty:.2g})")
+        return (f"{self.finding}: {self.effect_size:+.4g}{spread} "
+                f"[{self.basis}] -> {self.next_action}")
 
     def to_dict(self, *, include_arrays=False):
         """A JSON-safe record of the finding and its evidence."""
         return export_result(self, include_arrays=include_arrays)
+
+
+def _measured(value):
+    """A standard error as a float, or None when none was measured."""
+    if value is None:
+        return None
+    value = float(value)
+    return value if np.isfinite(value) else None
+
+
+#: Words for the shape labels of :func:`mboostrs.discover._label_curve`.
+_SHAPE_WORDS = {"u_shaped": "U-shaped", "inverted_u": "inverted U-shaped",
+                "nonmonotone": "non-monotone"}
+
+
+def _effect_shapes(model, data):
+    """The shape word of each fitted variable's effect, keyed by variable.
+
+    The curve and its ``turns`` flag come from the same grid
+    :func:`mboostrs.explore.sensitivity` reads. An effect that does not turn
+    is ``"increasing"`` or ``"decreasing"`` by the sign of its slope between
+    the 10th and 90th percentiles; one that turns is named by the shape of
+    its curve (``"U-shaped"``, ``"inverted U-shaped"`` or
+    ``"non-monotone"``), because a single direction would misdescribe it. An
+    unordered categorical effect has no shape and gets no entry.
+    """
+    from mboostrs.discover import _label_curve
+    from mboostrs.explore import _effects
+
+    shapes = {}
+    for row, curve in _effects(model, data, None, 25, (0.1, 0.9), None):
+        turns = row.get("turns")
+        if turns is None or (isinstance(turns, float) and np.isnan(turns)):
+            continue
+        if turns:
+            shapes[row["variable"]] = _SHAPE_WORDS.get(_label_curve(curve),
+                                                       "non-monotone")
+            continue
+        slope = next((v for k, v in row.items() if k.startswith("slope")),
+                     float("nan"))
+        if isinstance(slope, (int, float)) and np.isfinite(slope) and slope != 0:
+            shapes[row["variable"]] = "increasing" if slope > 0 else "decreasing"
+    return shapes
+
+
+def _term_columns(term, columns):
+    """The screened columns a term names, matched as whole names."""
+    import re
+
+    named = {unquote_name(name) for name in re.findall(N, term or "")}
+    return [c for c in columns if c in named]
+
+
+def _spread_finding(model, data, response):
+    """A detection when the residual spread changes with a column or the fit.
+
+    The test is :func:`mboostrs.explore.heteroscedasticity`, run against the
+    fitted value and against every numeric predictor of `data`, whether or
+    not the mean uses it, and judged by the rule
+    :func:`mboostrs.explore.suggest_specifications` uses. Returns None when
+    the spread does not change by that rule.
+    """
+    from mboostrs.explore import _spread_verdict, heteroscedasticity
+    from mboostrs.terms import classify_columns
+
+    try:
+        candidates = [kind.name for kind in
+                      classify_columns(data, response=response)]
+    except (ValueError, TypeError):
+        candidates = None
+    if candidates is not None:
+        candidates = [c for c in candidates if c != response]
+    spread = heteroscedasticity(model, data, columns=candidates)
+    verdict = _spread_verdict(spread)
+    if verdict is None:
+        return None
+    evidence = {"columns": [], "parameter": "sigma",
+                "fitted_t": float(spread["t"]),
+                "fitted_spread_ratio": float(spread["spread_ratio"]),
+                "tested_columns": list(spread["tested_columns"]),
+                "untested_columns": dict(spread["untested_columns"]),
+                "by_column": spread["by_column"]}
+    driver, ratio = verdict["driver"], verdict["spread_ratio"]
+    evidence.update({"driver": driver, "spread_ratio": ratio, "t": verdict["t"]})
+    if driver is None:
+        return Finding(
+            finding=("residual spread moves with the fitted value (standard "
+                     f"deviation ratio {ratio:.2g}, 10th to 90th percentile)"),
+            effect_size=ratio,
+            uncertainty=None,
+            basis="detected",
+            evidence=evidence,
+            next_action=("fit a distributional model (gamboostLSS with "
+                         "GaussianLSS) whose sigma has its own predictor, and "
+                         "score it against the constant-spread fit on "
+                         "held-out data"),
+        )
+    evidence["columns"] = [driver]
+    return Finding(
+        finding=(f"residual spread changes with {driver} (standard deviation "
+                 f"ratio {ratio:.2g}, 10th to 90th percentile)"),
+        effect_size=ratio,
+        uncertainty=None,
+        basis="detected",
+        evidence=evidence,
+        next_action=(f"fit a distributional model (gamboostLSS with "
+                     f"GaussianLSS) with {driver} in the sigma formula, and "
+                     "score it against the constant-spread fit on held-out "
+                     "data"),
+    )
 
 
 def _screen_mains(data, response, top_k=8):
@@ -212,7 +329,7 @@ def _coordinate_surface_finding(data, response, columns, family, mstop, seed):
     return Finding(
         finding=f"{tree_term} beats {surface_term}",
         effect_size=float(share),
-        uncertainty=float(se / scale),
+        uncertainty=_measured(se / scale),
         basis="measured",
         evidence={"columns": [x, y], "term": tree_term,
                   "surface_term": surface_term,
@@ -233,11 +350,14 @@ def _boost_nu(mstop):
 
 
 def _dedupe_key(finding):
-    """Identity of a finding for dedup: the columns it concerns, sorted."""
+    """Identity of a finding for dedup: the distribution parameter it is
+    about and the columns it concerns, sorted. A column can drive both the
+    mean and the spread, and those are two findings."""
+    parameter = finding.evidence.get("parameter", "mu")
     cols = finding.evidence.get("columns")
     if cols:
-        return ("cols", tuple(sorted(cols)))
-    return ("text", finding.finding)
+        return (parameter, "cols", tuple(sorted(cols)))
+    return (parameter, "text", finding.finding)
 
 
 def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
@@ -263,12 +383,7 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
     list of :class:`Finding`, ranked measured-first, deduplicated across the
     screen and propose stages.
     """
-    from mboostrs.explore import (
-        heteroscedasticity,
-        sensitivity,
-        suggest_specifications,
-        term_report,
-    )
+    from mboostrs.explore import suggest_specifications, term_report
     from mboostrs.families import Poisson
     from mboostrs.terms import screen_interactions
 
@@ -300,21 +415,12 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
         screened_pairs = screen_interactions(data, resid, response=response,
                                              seed=seed)
         try:
-            sens_rows = sensitivity(model, data)
+            shapes = _effect_shapes(model, data)
         except ValueError:
             # sensitivity() cannot yet map a bols(<string column>) term's
             # derived __by<k> column back to its source (#309); the findings
-            # then carry no direction rather than the whole call failing.
-            sens_rows = []
-    sens_by_var = {}
-    for row in sens_rows:
-        var = row.get("variable", "")
-        slope = next((v for k, v in row.items()
-                      if k.startswith("slope")), float("nan"))
-        direction = ""
-        if isinstance(slope, (int, float)) and np.isfinite(slope):
-            direction = "increasing" if slope > 0 else "decreasing"
-        sens_by_var[var] = direction
+            # then carry no shape rather than the whole call failing.
+            shapes = {}
 
     findings = []
 
@@ -326,19 +432,18 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
             contrib, "earns", 0.0)
         se = contrib.get("se", 0.0) if isinstance(contrib, dict) else getattr(
             contrib, "se", 0.0)
-        cols = [c for c in columns if c in term]
-        direction = ""
-        for var, d in sens_by_var.items():
-            if var and var in term:
-                direction = d
-                break
+        cols = _term_columns(term, columns)
+        shape = shapes.get(cols[0], "") if len(cols) == 1 else ""
+        evidence = {"columns": cols, "term": term, "mstop": mstop,
+                    "out_of_fold_gain": float(earned)}
+        if shape:
+            evidence["shape"] = shape
         findings.append(Finding(
-            finding=f"effect of {term}" + (f" ({direction})" if direction else ""),
+            finding=f"effect of {term}" + (f" ({shape})" if shape else ""),
             effect_size=float(earned),
-            uncertainty=float(se),
+            uncertainty=_measured(se),
             basis="measured",
-            evidence={"columns": cols, "term": term, "mstop": mstop,
-                      "out_of_fold_gain": float(earned)},
+            evidence=evidence,
             next_action=(f"keep {term}" if earned > 0
                          else f"consider dropping {term}; refit and compare"),
         ))
@@ -349,26 +454,16 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
     if coordinate is not None:
         findings.append(coordinate)
 
-    # Measured: residual spread -> distributional suggestion. Only a Gaussian
+    # Detected: residual spread -> distributional suggestion. Only a Gaussian
     # contract makes the raw residual spread a test; a Binomial or a Poisson
     # fit has spread that legitimately moves with the mean, so the spread
-    # finding would fire on a perfectly correct fit.
+    # finding would fire on a perfectly correct fit. The spread is tested
+    # against every numeric column as well as the fitted value: a column that
+    # moves only the spread is invisible to the fitted-value test.
     if _is_gaussian(family):
-        het = heteroscedasticity(model)
-        slope = het.get("slope", 0.0)
-        t_stat = het.get("t", 0.0)
-        if abs(t_stat) > 2.0:
-            findings.append(Finding(
-                finding="residual spread moves with the fitted value",
-                effect_size=float(het.get("spread_ratio", 1.0)),
-                uncertainty=float(1.0 / max(abs(t_stat), 1e-9)),
-                basis="measured",
-                evidence={"columns": [], "slope": float(slope),
-                          "t": float(t_stat),
-                          "spread_ratio": float(het.get("spread_ratio", 1.0))},
-                next_action=("fit a distributional model (gamboostLSS) with a "
-                             "scale predictor"),
-            ))
+        spread = _spread_finding(model, data, response)
+        if spread is not None:
+            findings.append(spread)
     elif isinstance(family, Poisson):
         # For counts the question is not whether the spread moves with the
         # mean (Poisson says it does) but whether it moves *more* than the
@@ -383,7 +478,7 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
                 findings.append(Finding(
                     finding="counts are overdispersed relative to Poisson",
                     effect_size=dispersion,
-                    uncertainty=float("nan"),
+                    uncertainty=None,
                     # In-sample residual structure with no model of it
                     # fitted: a detection, not a held-out measurement.
                     basis="detected",
@@ -402,7 +497,7 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
         findings.append(Finding(
             finding=f"interaction between {left} and {right}",
             effect_size=float(removed),
-            uncertainty=float("nan"),
+            uncertainty=None,
             basis="detected",
             evidence={"columns": [left, right], "removed": float(removed),
                       # Every pair the screen ranked, not only the reported ones.
@@ -421,11 +516,11 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
             m = re.fullmatch(r"\s*(\w+)\s*x\s*(\w+)\s*", sugg.term or "")
             cols = sorted(m.groups()) if m else []
         if not cols:
-            cols = [c for c in columns if c in (sugg.term or "")]
+            cols = _term_columns(sugg.term, columns)
         findings.append(Finding(
             finding=sugg.reason,
             effect_size=float(sugg.expected_gain),
-            uncertainty=float("nan"),
+            uncertainty=None,
             basis=sugg.basis,
             evidence={"columns": cols, "term": sugg.term,
                       "specification": sugg.specification,

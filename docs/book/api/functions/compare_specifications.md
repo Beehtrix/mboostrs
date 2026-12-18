@@ -177,4 +177,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/explore.py` lines 3739-4042](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/explore.py#L3739-L4042)
+Source: [`python/mboostrs/explore.py` lines 3759-4062](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/explore.py#L3759-L4062)
