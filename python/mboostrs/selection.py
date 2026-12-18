@@ -39,7 +39,7 @@ from mboostrs._names import partition_tilde, quote_name, split_top_level, unquot
 from mboostrs._names import split_terms as _split_plus
 from mboostrs._output import export_result, json_safe
 from mboostrs._workflow import call_fit, fit_checkpoint
-from mboostrs.families import _TYPE_DEFAULT, maybe_warn_link_scale
+from mboostrs.families import _TYPE_DEFAULT, link_scale_label, maybe_warn_link_scale
 
 __all__ = ["Deselection", "EffectContrast", "GamRefit", "Probing", "deselect", "gam_refit",
            "probe"]
@@ -767,6 +767,9 @@ class GamRefit:
     conditional_on_selection: bool
     #: Scale of `effects` and `predict`: "identity", "logit" (log-odds) or "log".
     link: str = "identity"
+    #: The family's name ("Gaussian", "Binomial", "Poisson", "GammaReg",
+    #: "NBinomial" or "CoxPH"), as `GamlssRefit.family` stores it.
+    family: str = "Gaussian"
     #: -2 x restricted log-likelihood at the optimum, up to a constant.
     reml_score: float = float("nan")
     #: Newton and PIRLS iteration counts, the final gradient norm, and
@@ -1137,12 +1140,16 @@ class GamRefit:
                                            corrected=False)
         return _effect_contrast(float(estimate), float(se), level, "link")
 
-    def predict(self, newdata, type="link", *, unseen_levels="error", offset=None,
+    def predict(self, newdata, type=_TYPE_DEFAULT, *, unseen_levels="error", offset=None,
                 interval=False, level=0.9, corrected=False, output="auto",
                 extrapolation="warn"):
         """The refit's prediction at the rows of `newdata`, on the link scale
-        (``type="link"``) or the response scale (``type="response"``).
-        ``unseen_levels`` is as in :meth:`effects`. ``offset`` is the new
+        (``type="link"``, the default) or the response scale
+        (``type="response"``). Leaving ``type`` unset predicts on the link
+        scale and, for a family whose link is not the identity, emits a
+        one-time ``UserWarning`` per refit naming that scale, as the boosted
+        models' ``predict`` does; pass ``type="link"`` explicitly for the
+        link scale without the warning. ``unseen_levels`` is as in :meth:`effects`. ``offset`` is the new
         rows' offset (log exposure) when the model was fitted with one; it is
         added to the linear predictor.
 
@@ -1181,8 +1188,13 @@ class GamRefit:
             (``output="auto"``, the default, gives Polars when it is installed;
             ``output="records"`` gives a list of dicts with the same keys).
         """
+        type_was_default = type is _TYPE_DEFAULT
+        if type_was_default:
+            type = "link"
         if type not in ("link", "response"):
             raise ValueError('type must be "link" or "response"')
+        maybe_warn_link_scale(self, type_was_default, method="predict",
+                              scale=(_refit_scale_label(self.family, self.link), self.family))
         pairs = _range_rows(self._ranges, newdata)
         outside = _outside_mask(pairs)
         newdata = _apply_range_policy(pairs, newdata, extrapolation)
@@ -1406,6 +1418,21 @@ class GamRefit:
 _REFIT_FAMILIES = {"Gaussian": ("identity", False), "Binomial": ("logit", True),
                    "Poisson": ("log", True), "GammaReg": ("log", False),
                    "NBinomial": ("log", True), "CoxPH": ("log", True)}
+
+#: What `GamRefit.predict` returns on its link scale, in the words the
+#: link-scale warning quotes. These differ from the boosted families' labels
+#: where the parametrization does: the refit's Binomial link is the full
+#: log-odds, not mboost's half log-odds.
+_REFIT_SCALE_LABELS = {"Binomial": "log-odds", "Poisson": "log-mean",
+                       "GammaReg": "log-mean", "NBinomial": "log-mean",
+                       "CoxPH": "log hazard ratio (larger = shorter survival)"}
+
+
+def _refit_scale_label(family, link):
+    """The label for `GamRefit`'s link scale, or None when it is the identity."""
+    if link == "identity":
+        return None
+    return _REFIT_SCALE_LABELS.get(family, f"{link} scale")
 
 #: One column, bare or under a log/sqrt transform, with the term's options.
 _REFIT_TERM = re.compile(
@@ -2107,7 +2134,7 @@ def gam_refit(model, terms=None, *, which="selected", unsupported="error"):
                                     else tuple(values) if values else 0.0)
     return GamRefit(terms=tuple(terms), edf=edf, smoothing=smoothing,
                     sigma=float(np.sqrt(core.scale)), conditional_on_selection=conditional,
-                    link=core.link, reml_score=float(core.reml_score),
+                    link=core.link, family=family, reml_score=float(core.reml_score),
                     convergence=dict(core.convergence()),
                     theta=core.theta, held=tuple(refused),
                     _blocks=tuple(blocks), _core=core,
@@ -2426,7 +2453,8 @@ class GamlssRefit:
             type = "link"
         if type not in ("link", "response"):
             raise ValueError('type must be "link" or "response"')
-        maybe_warn_link_scale(self, type_was_default, method="predict")
+        maybe_warn_link_scale(self, type_was_default, method="predict",
+                              scale=(link_scale_label(self.family), self.family))
         if unseen_levels not in ("error", "zero_effect", "average"):
             raise ValueError("unseen_levels must be 'error', 'zero_effect' or 'average'")
         pairs = _range_rows(self._union_ranges(), newdata)
