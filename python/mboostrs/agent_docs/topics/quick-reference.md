@@ -39,11 +39,11 @@ Write learners inside a string; do not import `bbs` or `bols` from Python.
 `"y ~ bols(category)"` an unpenalized categorical effect, and
 `"y ~ brandom(site, df=4)"` a penalized group effect. A bare numeric name
 in `gamboost` is a smooth; in `glmboost` it is a linear learner. Be explicit.
-`bbs` takes one column, so `bbs(x, z)` is an error. A smooth surface over
-two numeric columns is `"bbs(x, df=2.5) %X% bbs(z, df=2.5)"`, a tensor
-product whose df is the product of the margin dfs (6.25 here, 16 for two
-margins at df=4), or `"bspatial(x, z, df=6)"`, which uses one smoothing
-level for both columns. `"btree(x, z)"` fits a tree on both columns, and
+A smooth surface over two numeric columns is
+`"bbs(x, df=2.5) %X% bbs(z, df=2.5)"`, a tensor product whose df is the
+product of the margin dfs (6.25 here, 16 for two margins at df=4), or
+`"bbs(x, z)"`, the same learner as `"bspatial(x, z)"`, which uses one
+smoothing level for both columns and 6 df by default. `"btree(x, z)"` fits a tree on both columns, and
 `"bbs(x, by=z)"` fits the smooth of `x` multiplied by `z`. Read "pitfalls"
 about the tensor df floor and cost before comparing a surface to main effects.
 In boosting, matching learner df helps comparisons; in direct REML,

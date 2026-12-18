@@ -677,6 +677,16 @@ def _resolve_env_symbol(
     return env[symbol]
 
 
+#: What to write for an effect of several columns together, quoted by the
+#: errors that refuse a second bare column name.
+_SEVERAL_COLUMNS = (
+    "For a joint effect of two numeric columns, write bbs(a, b) or "
+    "bspatial(a, b) (a tensor-product P-spline surface), "
+    "bbs(a, df=2.5) %X% bbs(b, df=2.5) (a tensor product of two smooths), "
+    "btree(a, b) or brad(a, b). buser() takes an explicit design matrix."
+)
+
+
 def _kwarg_matches(kwargs_str: str, learner: str):
     """The keyword assignments in ``kwargs_str``, proving nothing was ignored.
 
@@ -721,8 +731,7 @@ def _kwarg_matches(kwargs_str: str, learner: str):
             raise ValueError(
                 f"{learner}(...) has text mboostrs did not understand: "
                 f"{residue!r}. Each argument after the variable must be "
-                f"name=value. A learner over several columns is written as one "
-                f"term per column, or as buser() with an explicit design."
+                f"name=value. {_SEVERAL_COLUMNS}"
             )
     return matches
 
@@ -917,6 +926,45 @@ def _parse_bbs_kwargs(kwargs_str: str) -> dict:
     return kwargs
 
 
+def _bbs_surface(name1: str, tail: str | None) -> "Bspatial | None":
+    """`bbs(a, b, ...)` as a tensor-product P-spline surface, or None.
+
+    `bbs(a, b)` builds the same learner as `bspatial(a, b)`, including its
+    default of 6 df. R mboost reads `bbs(a, b)` the same way but defaults to
+    4 df, which equals the dimension of the penalty's null space: every
+    coefficient is unpenalized, the fit is the bilinear surface
+    1, a, b, a*b, and R warns. With an explicit df the two agree. A third
+    column is refused, as R refuses it. Returns None for one column.
+    """
+    if not tail:
+        return None
+    pieces = [piece.strip() for _, piece in split_top_level(tail, ",")]
+    names = []
+    for piece in pieces:
+        if "=" in piece or not re.match(rf"^{N}$", piece):
+            break
+        names.append(unquote_name(piece))
+    if not names:
+        return None
+    if len(names) > 1:
+        raise ValueError(
+            f"bbs({name1}, {', '.join(names)}) names {len(names) + 1} columns. "
+            "bbs takes one column, or two for a tensor-product surface. "
+            "Use btree() or brad() for more than two columns together."
+        )
+    rest = ", ".join(pieces[1:])
+    for match in _kwarg_matches(rest, "bbs"):
+        key = match.group(1).strip()
+        if key in _LEARNER_PARAMETERS["bbs"] and key not in _LEARNER_PARAMETERS["bspatial"]:
+            raise ValueError(
+                f"bbs({name1}, {names[0]}, {key}=...) is not available: bbs with "
+                f"two columns is a tensor-product surface (the bspatial learner), "
+                f"and {key}= applies to one-column bbs only."
+            )
+    kwargs = _parse_bspatial_kwargs(rest) if rest else {}
+    return Bspatial(name1, names[0], **kwargs)
+
+
 def _reject_extra_positional(term_name: str, tail: str) -> None:
     """Refuse a learner call whose extra arguments are bare column names.
 
@@ -937,8 +985,7 @@ def _reject_extra_positional(term_name: str, tail: str) -> None:
                 f"learner over several columns — R's {term_name}(a, b), which "
                 "selects them jointly — is not supported. Write one term per "
                 f"column ({term_name}(a) + {term_name}(b)) to select them "
-                "separately, or use Buser with an explicit design matrix to "
-                "keep them in one learner."
+                f"separately. {_SEVERAL_COLUMNS}"
             )
 
 
@@ -1360,6 +1407,10 @@ def parse_gamboost_formula(  # noqa: C901
         m_bbs = _BBS_CALL_RE.match(term)
         if m_bbs:
             name = unquote_name(m_bbs.group(1))
+            surface = _bbs_surface(name, m_bbs.group(2))
+            if surface is not None:
+                learners.append(surface)
+                continue
             kwargs = _parse_bbs_kwargs(m_bbs.group(2)) if m_bbs.group(2) else {}
             learners.append(Bbs(name, **kwargs))
             continue

@@ -28,10 +28,10 @@ Decision: pairs with `removed` clearly above zero (and above the noise of
 its neighbours in the list) become interaction candidates for step 6; the
 rest do not. The screen nominates; it never adopts.
 
-**Writing a pair as a term.** `bbs` takes one column, so `bbs(a, b, df=6)`
-fails. For a smooth surface over two numeric columns write
-`bbs(a, df=2.5) %X% bbs(b, df=2.5)` (the 6.25-df tensor the screen
-proposes) or `bspatial(a, b, df=6)` (one smoothing level for both columns).
+**Writing a pair as a term.** For a smooth surface over two numeric columns
+write `bbs(a, df=2.5) %X% bbs(b, df=2.5)` (the 6.25-df tensor the screen
+proposes) or `bbs(a, b)`, which is `bspatial(a, b)`: one smoothing level for
+both columns, 6 df by default. A third column in `bbs` is an error.
 `btree(a, b)` fits a tree on both columns; `bbs(a, by=b)` fits the smooth of
 `a` multiplied by `b`.
 
