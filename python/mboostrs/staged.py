@@ -343,9 +343,12 @@ def _eval_splits_floor(
     """Held-out loss at a perfect prediction, scored like `_eval_splits_loss`:
     the floor that a stage's gain is measured against."""
     ys = [_fold_target(y, k)[va] for k, (_, va) in enumerate(splits)]
-    etas = [_saturated_eta(family, yk) for yk in ys]
-    if any(e is None for e in etas):
-        return 0.0
+    etas = []
+    for yk in ys:
+        eta = _saturated_eta(family, yk)
+        if eta is None:
+            return 0.0
+        etas.append(eta)
     ws = None if weights is None else [weights[va] for _, va in splits]
     return _held_out_loss(ys, etas, ws, family, models, position)
 
@@ -1494,6 +1497,8 @@ class StagedBoostModel:
         splits = self._fold_splits
         fold_eta = self._fold_eta
         eta_full = self._eta_full
+        assert data is not None and y is not None and splits is not None
+        assert fold_eta is not None and eta_full is not None
 
         st_extrap = _stage_extrapolation(rhs, self.extrapolation)
 
@@ -2581,7 +2586,7 @@ def _enforce_group_terms_in_stages(
     return out
 
 
-def _wmean(x: np.ndarray, w: np.ndarray | None) -> float:
+def _wmean(x: np.ndarray | Sequence[float], w: np.ndarray | None) -> float:
     """Mean of ``x``, weighted by the row weights ``w`` when given."""
     x = np.asarray(x, dtype=np.float64)
     if w is None:
@@ -2638,6 +2643,7 @@ def _count_crps(y: np.ndarray, mu: np.ndarray, size: float | None = None,
     from mboostrs.gamlss import NBinomialLSS, PoissonLSS
 
     mu = np.ascontiguousarray(mu, dtype=np.float64)
+    family: PoissonLSS | NBinomialLSS
     if size is None:
         family, params = PoissonLSS(), {"mu": mu}
     else:
@@ -2858,7 +2864,9 @@ def _select_family_auto(
                     gate=None,
                 )
                 mu_nb = m_nb.oof_predictions(type="response")[fin]
-                size = float(np.ravel(m_nb.stages[-1].model.nuisance())[0])
+                last_stage = m_nb.stages[-1].model
+                assert last_stage is not None
+                size = float(np.ravel(last_stage.nuisance())[0])
                 if np.all(np.isfinite(mu_nb)) and np.all(mu_nb > 0.0):
                     nb_rmse = math.sqrt(_wmean((y_s - mu_nb) ** 2, w_s))
                     nb_crps = _count_crps(y_s, mu_nb, size=size, w=w_s)

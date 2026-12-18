@@ -27,7 +27,7 @@ models for inspection.
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import polars as pl
@@ -35,6 +35,7 @@ import polars as pl
 from mboostrs.folds import FoldScheme
 
 if TYPE_CHECKING:
+    from mboostrs._double_search import JointFit
     from mboostrs.staged import StagedBoostModel
 
 #: The location-scale families autofit fits as a double model, by class name.
@@ -77,6 +78,7 @@ def _selected_terms(model: StagedBoostModel) -> tuple[str, ...]:
     """The terms each kept stage selected, as ``"stage:term"``, sorted."""
     out: list[str] = []
     for s in model.active_stages:
+        assert s.model is not None
         sel = s.model.selected
         sel = sel() if callable(sel) else sel
         out += [f"{s.spec.name}:{t}" for t in sorted({str(v) for v in sel})]
@@ -215,8 +217,9 @@ def fit_double_model(
     spread_col = _unique_column("spread_target", set(df.columns))
     common = dict(folds=folds, groups=groups, time=time, seed=seed, **options)
 
-    mean = autofit(df, target, family=mean_family, surrogate=surrogate, weights=weights,
-                   **common, **constraints.get("mu", {}))
+    mean = cast("StagedBoostModel", autofit(
+        df, target, family=mean_family, surrogate=surrogate, weights=weights,
+        **common, **constraints.get("mu", {})))
     expert, spread_evidence = None, {"source": "residuals"}
     if mean.surrogate_used == "kumo":
         from mboostrs._double_kumo import kumo_targets
@@ -244,9 +247,10 @@ def fit_double_model(
                     targets = expert[rows] / oof[rows] ** 2
             frame, spread_w, spread_folds = _spread_frame(
                 features, spread_col, targets, w0, rows, weighted=weights is not None, folds=folds)
-            spread = autofit(frame, spread_col, family="gammareg", surrogate="none",
-                             weights=spread_w, **{**common, "folds": spread_folds},
-                             **constraints.get("sigma", {}))
+            spread = cast("StagedBoostModel", autofit(
+                frame, spread_col, family="gammareg", surrogate="none",
+                weights=spread_w, **{**common, "folds": spread_folds},
+                **constraints.get("sigma", {})))
         terms = (_selected_terms(mean), _selected_terms(spread))
         rounds.append({"round": r, "mean_terms": list(terms[0]),
                        "spread_terms": list(terms[1])})
@@ -299,6 +303,11 @@ class DoubleModel:
     Predictions use ``joint_model`` when the comparison selected one.
     """
 
+    _spread_rows: tuple[int, ...]
+    _spread_response: np.ndarray
+    _spread_target: str
+    _training_hashes: np.ndarray
+
     def __init__(self, *, family: Any, target: str, mean_model: StagedBoostModel,
                  spread_model: StagedBoostModel,
                  rounds: list[dict[str, Any]], converged: bool, weighted: bool) -> None:
@@ -309,7 +318,7 @@ class DoubleModel:
         self.rounds = rounds
         self.converged = converged
         self.weighted = weighted
-        self._joint = None
+        self._joint: JointFit | None = None
         self.joint_refit: dict[str, Any] | None = None
         self.family_selection: dict[str, Any] | None = None
         self.spread_evidence: dict[str, Any] = {"source": "residuals"}
@@ -389,6 +398,7 @@ class DoubleModel:
             from mboostrs.staged import _to_polars
 
             return self._predict_sigma(_to_polars(newdata))
+        raise ValueError(f"No staged predictor for distribution parameter {parameter!r}.")
 
     def quantile(self, newdata: Any, p: float | np.ndarray) -> np.ndarray:
         """The ``p`` quantile per row; ``p`` is one probability or one per row."""

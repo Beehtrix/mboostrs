@@ -85,6 +85,8 @@ def _joint_frame(base: DoubleModel, data: pl.DataFrame, formulas: dict[str, str]
     if base.target in data.columns:
         mean = mean.drop(base.mean_model.target, strict=False)
         target = parse_response(formulas["mu"])
+        if not isinstance(target, str):
+            raise ValueError("A joint double model requires a single response column.")
         columns.append(data[base.target].cast(pl.Float64).alias(target))
     return mean.with_columns(columns)
 
