@@ -40,7 +40,7 @@ distribution parameter to `{term: value}`. `effects` returns each
 term's centred effect with a pointwise interval; `predict` returns
 each parameter on the link or the natural scale.
 
-Source: [`python/mboostrs/selection.py` lines 2247-2622](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2247-L2622)
+Source: [`python/mboostrs/selection.py` lines 2274-2650](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2274-L2650)
 
 ## Members
 
@@ -68,7 +68,7 @@ GamlssRefit.parameters
 
 The distribution parameters, in family order.
 
-Source: [`python/mboostrs/selection.py` lines 2301-2304](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2301-L2304)
+Source: [`python/mboostrs/selection.py` lines 2328-2331](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2328-L2331)
 
 (gamlssrefit-vcov)=
 ## `GamlssRefit.vcov`
@@ -89,7 +89,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 2311-2319](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2311-L2319)
+Source: [`python/mboostrs/selection.py` lines 2338-2346](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2338-L2346)
 
 (gamlssrefit-effects)=
 ## `GamlssRefit.effects`
@@ -118,7 +118,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 2321-2332](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2321-L2332)
+Source: [`python/mboostrs/selection.py` lines 2348-2359](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2348-L2359)
 
 (gamlssrefit-coef)=
 ## `GamlssRefit.coef`
@@ -148,7 +148,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `RuntimeError`
 
-Source: [`python/mboostrs/selection.py` lines 2357-2399](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2357-L2399)
+Source: [`python/mboostrs/selection.py` lines 2384-2426](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2384-L2426)
 
 (gamlssrefit-predict)=
 ## `GamlssRefit.predict`
@@ -196,7 +196,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 2401-2450](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2401-L2450)
+Source: [`python/mboostrs/selection.py` lines 2428-2478](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2428-L2478)
 
 (gamlssrefit-contrast)=
 ## `GamlssRefit.contrast`
@@ -218,7 +218,7 @@ Arguments are as for `GamRefit.contrast`. The result is a dict
 `parameter` is given. Each parameter's change is on its own link scale:
 the identity for `mu` and the log for a scale parameter.
 
-Source: [`python/mboostrs/selection.py` lines 2452-2476](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2452-L2476)
+Source: [`python/mboostrs/selection.py` lines 2480-2504](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2480-L2504)
 
 (gamlssrefit-draws)=
 ## `GamlssRefit.draws`
@@ -252,7 +252,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 2478-2496](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2478-L2496)
+Source: [`python/mboostrs/selection.py` lines 2506-2524](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2506-L2524)
 
 (gamlssrefit-predict_uncertainty)=
 ## `GamlssRefit.predict_uncertainty`
@@ -281,7 +281,7 @@ exact law of total variance (`std**2 == epistemic**2 + aleatoric**2`).
 Supported for `GaussianLSS`, `StudentTLSS`, `GammaLSS`, and
 `LogNormalLSS`.
 
-Source: [`python/mboostrs/selection.py` lines 2498-2531](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2498-L2531)
+Source: [`python/mboostrs/selection.py` lines 2526-2559](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2526-L2559)
 
 (gamlssrefit-summary)=
 ## `GamlssRefit.summary`
@@ -300,7 +300,7 @@ smoothing parameter. The refit carries no term tests, so the table
 reports the fitted quantities only. `effects` gives a term's
 shape with a pointwise interval.
 
-Source: [`python/mboostrs/selection.py` lines 2595-2614](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2595-L2614)
+Source: [`python/mboostrs/selection.py` lines 2623-2642](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2623-L2642)
 
 (gamlssrefit-to_dict)=
 ## `GamlssRefit.to_dict`
@@ -314,4 +314,4 @@ GamlssRefit.to_dict(*, include_arrays=False)
 A JSON-safe record of the terms, edf and smoothing parameters per
 distribution parameter; `include_arrays=True` adds the coefficients.
 
-Source: [`python/mboostrs/selection.py` lines 2616-2622](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2616-L2622)
+Source: [`python/mboostrs/selection.py` lines 2644-2650](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L2644-L2650)

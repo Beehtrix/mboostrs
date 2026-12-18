@@ -122,6 +122,16 @@ def test_discover_topic_keeps_the_scale_documentation_within_the_limit():
     assert len(text) <= GUIDE_LIMIT, f"discover topic is {len(text)} characters"
 
 
+def test_modeling_tactics_states_the_factor_by_coding():
+    # A factor `by=` term alone leaves the reference level flat in the
+    # covariate (#81); the topic that recommends the term must say so and
+    # give the main-smooth form, within the size limit.
+    text = mboostrs.agent.agent_guide("modeling-tactics")
+    assert "`bbs(x) + bbs(x, by=f, df=6)`" in text
+    assert "stays flat in `x`" in text
+    assert len(text) <= GUIDE_LIMIT, f"modeling-tactics topic is {len(text)} characters"
+
+
 def test_entry_point_stays_short_enough_to_read_whole():
     size = len(mboostrs.agent.agent_guide())
     assert size < ENTRY_LIMIT, f"SKILL.md is {size} characters; keep it under {ENTRY_LIMIT}"

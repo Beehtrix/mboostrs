@@ -91,6 +91,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `insights()` gave three misleading statements on data with a curved
+  effect, an interaction or a spread driver (#79). An effect that turns,
+  such as a sine, is now labelled by its shape (`U-shaped`,
+  `inverted U-shaped` or `non-monotone`, also in `evidence["shape"]`)
+  instead of "increasing" or "decreasing" from the sign of one slope.
+  `Finding.uncertainty` is `None` where nothing was measured, and the
+  printed finding then has no `±` term; detections used to print `(±nan)`.
+  The residual spread is now tested against every numeric column as well as
+  the fitted value, with the rule `suggest_specifications` uses, so a column
+  that moves only the spread is named with its spread ratio. The spread
+  finding is `basis="detected"`, since it is an in-sample test, and the
+  fitted-value test needs `|t| > 3` and a spread ratio above 1.3, where it
+  needed only `|t| > 2` and was marked as measured.
 - The R frontend's `bbs(a, b)` read the first column and dropped the second
   without a message.
 - The error for a second bare column name in a learner call now names the

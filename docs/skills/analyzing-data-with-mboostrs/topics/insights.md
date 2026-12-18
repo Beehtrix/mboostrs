@@ -10,7 +10,12 @@ the numeric order of a code, avoid interpreting a slope on that code.
 one call and returns a ranked list of `Finding`s (`.finding`,
 `.effect_size`, `.uncertainty`, `.basis`, `.next_action`). `basis="measured"`
 means the effect was fitted and scored on held-out folds; `"detected"` means
-structure was found in a residual without fitting that structure. Treat each
+structure was found in a residual without fitting that structure.
+`.uncertainty` is None where nothing was measured. An effect that turns is
+labelled by its shape (`U-shaped`, `inverted U-shaped`, `non-monotone`), not
+as increasing or decreasing. Under a Gaussian fit the residual spread is
+tested against each numeric column and the fitted value, and a column that
+moves it is named. Treat each
 finding as a hypothesis to check. Interpret predictive gains in the loss
 units, such as squared response units for a Gaussian fit. Pass `family=`
 explicitly for a binary or count response.

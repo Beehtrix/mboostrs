@@ -173,3 +173,69 @@ def test_gamlss_refit_coef_per_parameter(gamlss_refit):
     assert np.all(coef["estimate"].to_numpy() <= coef["upper"].to_numpy())
     with pytest.raises(ValueError, match="parameter must be one of"):
         fit.coef(parameter="tau")
+
+
+# ─── GamRefit: the same warning on the other REML refit (#80) ──────
+
+
+@pytest.fixture()
+def count_data():
+    rng = np.random.default_rng(3)
+    n = 400
+    x = rng.uniform(-2, 2, n)
+    y = rng.poisson(np.exp(0.5 + 0.6 * np.sin(x)))
+    return pl.DataFrame({"x": x, "y": y})
+
+
+@pytest.mark.parametrize("family, label", [
+    ("poisson", "log-mean for Poisson"),
+    ("binomial", "log-odds for Binomial"),
+])
+def test_gam_refit_default_predict_warns_once(count_data, family, label):
+    data = count_data if family == "poisson" else count_data.with_columns(
+        y=(pl.col("y") > 1).cast(pl.Int64))
+    fit = mb.gam("y ~ bbs(x)", data, family=family)
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        link = fit.predict(data.head(5))
+        fit.predict(data.head(5))
+    msgs = _scale_warnings(w)
+    assert len(msgs) == 1
+    assert label in str(msgs[0].message)
+    # Values unchanged: the default is still the link scale.
+    np.testing.assert_allclose(link, fit.predict(data.head(5), type="link"))
+
+
+def test_gam_refit_binomial_label_is_the_full_log_odds(count_data):
+    """The boosted Binomial predicts half the log-odds (mboost's +/-1 coding);
+    the REML refit predicts the log-odds itself, so the warning must not borrow
+    the boosted label."""
+    data = count_data.with_columns(y=(pl.col("y") > 1).cast(pl.Int64))
+    fit = mb.gam("y ~ bbs(x)", data, family="binomial")
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        link = np.asarray(fit.predict(data.head(5)))
+    assert "half" not in str(_scale_warnings(w)[0].message)
+    np.testing.assert_allclose(1 / (1 + np.exp(-link)),
+                               fit.predict(data.head(5), type="response"))
+
+
+def test_gam_refit_identity_link_and_explicit_type_never_warn(gaussian_data, count_data):
+    gaussian = mb.gam("y ~ bbs(x)", gaussian_data)
+    poisson = mb.gam("y ~ bbs(x)", count_data, family="poisson")
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        gaussian.predict(gaussian_data.head(3))
+        poisson.predict(count_data.head(3), type="link")
+        poisson.predict(count_data.head(3), type="response")
+        poisson.predict(count_data.head(3), "link")
+        poisson.predict(count_data.head(3), interval=True, type="link")
+    assert _scale_warnings(w) == []
+
+
+def test_gam_refit_records_its_family(count_data, gaussian_data):
+    assert mb.gam("y ~ bbs(x)", count_data, family="poisson").family == "Poisson"
+    assert mb.gam("y ~ bbs(x)", gaussian_data).family == "Gaussian"
+    boosted = mb.gamboost("y ~ bbs(x)", count_data, family=mb.Poisson(),
+                          control=mb.boost_control(mstop=50, nu=0.1))
+    assert mb.gam_refit(boosted).family == "Poisson"
