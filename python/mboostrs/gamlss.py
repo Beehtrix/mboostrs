@@ -6677,6 +6677,12 @@ def gamboostLSS(
     from mboostrs.interactions import factor_columns as _factor_columns_of
 
     _factor_cols = _factor_columns_of(data)
+    # A factor by= without its main term leaves the first level flat (#81);
+    # checked here, before the terms are lowered.
+    from mboostrs.interactions import warn_factor_by_without_main
+
+    for f in formulas:
+        warn_factor_by_without_main(f, data, _factor_cols)
     # Read before the transforms below encode the categorical columns and
     # rewrite the terms, so the labels carry the terms as the user wrote them.
     _factor_labels_by_param = [factor_term_labels(f, data) for f in formulas]

@@ -43,4 +43,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `TypeError`
 
-Source: [`python/mboostrs/selection.py` lines 455-564](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L455-L564)
+Source: [`python/mboostrs/selection.py` lines 456-565](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L456-L565)

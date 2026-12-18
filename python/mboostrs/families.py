@@ -739,9 +739,11 @@ def link_scale_label(family) -> "str | None":
     publish: the identity-link families, and ``Quantile``, whose link is the
     quantile itself. Everywhere else it returns a short label naming the
     scale, so a warning can quote it. LSS families are matched by class name
-    (importing gamlss here would be circular) with one label per parameter.
+    (importing gamlss here would be circular) with one label per parameter,
+    so `family` may be an instance or its class name, as `GamlssRefit.family`
+    stores it.
     """
-    name = type(family).__name__
+    name = family if isinstance(family, str) else type(family).__name__
     # Identity link, or the link is itself the estimand: nothing to warn about.
     if name in ("Gaussian", "GaussReg", "Laplace", "Huber", "Expectile", "Quantile"):
         return None
@@ -808,7 +810,7 @@ def link_scale_label(family) -> "str | None":
 _TYPE_DEFAULT = object()
 
 
-def maybe_warn_link_scale(model, type_was_default, method="predict"):
+def maybe_warn_link_scale(model, type_was_default, method="predict", *, scale=None):
     """Warn once per fitted model when ``predict`` runs on the default link scale.
 
     Fires only when the caller did not pass ``type`` explicitly and the
@@ -821,18 +823,32 @@ def maybe_warn_link_scale(model, type_was_default, method="predict"):
     message points at the right call: every caller passes it explicitly
     (``"predict"``; ``predict_parameters`` resolves its own default to
     ``type="response"`` and does not reach this warning, #326).
+
+    ``scale`` is ``(label, family_name)``, for a fitted object whose link scale
+    is not read from a boosting family: the REML refits, whose Binomial link
+    is the full log-odds rather than mboost's half log-odds, and whose family
+    is stored as a name. Without it the label is
+    ``link_scale_label(model._family)``. A label of None means the link scale
+    is the publishable one, and nothing is warned.
     """
     if not type_was_default:
         return
     if getattr(model, "_mboostrs_scale_warned", False):
         return
-    label = link_scale_label(model._family)
+    if scale is None:
+        family = model._family
+        scale = (link_scale_label(family), type(family).__name__)
+    label, family_name = scale
     if label is None:
         return
-    model._mboostrs_scale_warned = True
+    try:
+        model._mboostrs_scale_warned = True
+    except AttributeError:
+        # The refits are frozen dataclasses; the flag is bookkeeping, not state.
+        object.__setattr__(model, "_mboostrs_scale_warned", True)
     warnings.warn(
         f"{method}() with default type='link' returns the {label} for "
-        f"{type(model._family).__name__}; pass type='response' for response scale.",
+        f"{family_name}; pass type='response' for response scale.",
         UserWarning,
         stacklevel=3,
     )

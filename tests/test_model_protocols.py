@@ -23,7 +23,7 @@ import warnings
 
 import numpy as np
 import pytest
-from mboostrs._protocols import BoostModel, LSSBoostModel, StandardBoostModel
+from mboostrs._protocols import BoostModel, LSSBoostModel, RefitModel, StandardBoostModel
 from mboostrs._results import Provenance
 
 import mboostrs as mb
@@ -98,6 +98,45 @@ def test_runtime_branching_does_not_go_through_the_protocols(glm, lss):
 
     assert _dispatch.is_lss(lss) and not _dispatch.is_lss(glm)
     assert _dispatch.is_standard(glm) and not _dispatch.is_standard(lss)
+
+
+# ─── the REML refits ───────────────────────────────────────────────
+
+
+@pytest.fixture(scope="module")
+def refits(data):
+    import polars as pl
+
+    frame = pl.DataFrame(data)
+    return {
+        "gam": mb.gam("y ~ bbs(x) + bols(z)", frame),
+        "gamlss": mb.gamlss({"mu": "y ~ bbs(x)", "sigma": "y ~ bols(z)"}, frame,
+                            family=mb.GaussianLSS()),
+    }
+
+
+def test_both_refits_satisfy_the_refit_protocol(refits, every_model):
+    """`GamRefit` and `GamlssRefit` drifted apart before (#80: one had `coef`,
+    the other did not); a member missing from either is a failure here."""
+    for name, refit in refits.items():
+        assert isinstance(refit, RefitModel), name
+    for name, model in every_model.items():
+        assert not isinstance(model, RefitModel), name
+
+
+def test_every_predict_takes_the_same_type_default():
+    """Each predict surface, boosted or refit, leaves `type` at the shared
+    sentinel, which is what lets an omitted `type` warn about the link scale.
+    A class that defaults to the bare string "link" predicts the link scale
+    silently, which is how #80 happened."""
+    import inspect
+
+    from mboostrs.families import _TYPE_DEFAULT
+    from mboostrs.selection import GamlssRefit, GamRefit
+
+    for cls in (mb.GAMBoostModel, mb.GLMBoostModel, mb.LSSModel, GamRefit, GamlssRefit):
+        default = inspect.signature(cls.predict).parameters["type"].default
+        assert default is _TYPE_DEFAULT, cls.__name__
 
 
 # ─── control, offset, selected: one form each ──────────────────────

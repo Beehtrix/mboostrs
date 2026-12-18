@@ -48,7 +48,7 @@ parameter chosen by REML, as `gamlss_refit` does for a boosted model.
 
 GamlssRefit
     With `predict(parameter=..., interval=True)`, `predict_uncertainty`,
-    `effects`, `contrast`, `draws` and `vcov`, per parameter. Each
+    `effects`, `contrast`, `draws`, `coef` and `vcov`, per parameter. Each
     parameter is on its own link scale, identity for `mu` and log for
     `sigma`.
 
@@ -59,4 +59,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `TypeError`
 
-Source: [`python/mboostrs/direct_gam.py` lines 349-463](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L349-L463)
+Source: [`python/mboostrs/direct_gam.py` lines 351-466](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L351-L466)
