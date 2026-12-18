@@ -116,3 +116,60 @@ def test_summary_reports_prediction_scale(gamma_data, gaussian_data):
                        control=mb.boost_control(mstop=50, nu=0.1))
     assert fitg.summary(as_dict=True)["prediction_scale"] == \
         "link (identity: same as response)"
+
+
+@pytest.fixture()
+def gamlss_refit():
+    rng = np.random.default_rng(42)
+    n = 800
+    x = rng.uniform(-3, 3, n)
+    z = rng.uniform(0, 2, n)
+    y = 10 + 2 * np.sin(1.5 * x) + rng.normal(0, np.exp(-0.5 + 0.9 * z))
+    data = pl.DataFrame({"y": y, "x": x, "z": z})
+    fit = mb.gamlss({"mu": "y ~ bbs(x)", "sigma": "y ~ bols(z)"}, data,
+                    family=mb.GaussianLSS())
+    grid = data.head(3).with_columns(z=pl.Series([0.0, 1.0, 2.0]))
+    return fit, grid
+
+
+def test_gamlss_refit_default_predict_warns_once(gamlss_refit):
+    # #80: the default is log-sigma, and nothing in the array says so.
+    fit, grid = gamlss_refit
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        link = fit.predict(grid, parameter="sigma")
+        fit.predict(grid, parameter="sigma")
+    msgs = _scale_warnings(w)
+    assert len(msgs) == 1
+    assert "sigma: log-scale" in str(msgs[0].message)
+    assert "GaussianLSS" in str(msgs[0].message)
+    np.testing.assert_allclose(
+        np.exp(np.asarray(link)),
+        np.asarray(fit.predict(grid, parameter="sigma", type="response")))
+
+
+def test_gamlss_refit_explicit_type_never_warns(gamlss_refit):
+    fit, grid = gamlss_refit
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        fit.predict(grid, parameter="sigma", type="link")
+        fit.predict(grid, parameter="sigma", type="response")
+        fit.predict(grid, "sigma", "link")
+    assert _scale_warnings(w) == []
+
+
+def test_gamlss_refit_coef_per_parameter(gamlss_refit):
+    fit, _ = gamlss_refit
+    coef = fit.coef()
+    assert coef.columns == ["parameter", "term", "coefficient", "estimate",
+                            "se", "lower", "upper"]
+    assert coef.height == fit.vcov().shape[0]
+    assert set(coef["parameter"].to_list()) == {"mu", "sigma"}
+    sigma = fit.coef(parameter="sigma")
+    assert sigma["term"].to_list() == ["(Intercept)", "bols(z)"]
+    intercept = sigma.filter(pl.col("term") == "(Intercept)")["estimate"][0]
+    assert intercept == pytest.approx(fit.intercepts["sigma"]["estimate"])
+    assert np.all(coef["lower"].to_numpy() <= coef["estimate"].to_numpy())
+    assert np.all(coef["estimate"].to_numpy() <= coef["upper"].to_numpy())
+    with pytest.raises(ValueError, match="parameter must be one of"):
+        fit.coef(parameter="tau")

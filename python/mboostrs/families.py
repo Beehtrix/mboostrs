@@ -741,7 +741,7 @@ def link_scale_label(family) -> "str | None":
     scale, so a warning can quote it. LSS families are matched by class name
     (importing gamlss here would be circular) with one label per parameter.
     """
-    name = type(family).__name__
+    name = family if isinstance(family, str) else type(family).__name__
     # Identity link, or the link is itself the estimand: nothing to warn about.
     if name in ("Gaussian", "GaussReg", "Laplace", "Huber", "Expectile", "Quantile"):
         return None
@@ -826,13 +826,20 @@ def maybe_warn_link_scale(model, type_was_default, method="predict"):
         return
     if getattr(model, "_mboostrs_scale_warned", False):
         return
-    label = link_scale_label(model._family)
+    family = getattr(model, "_family", None)
+    if family is None:
+        family = model.family
+    label = link_scale_label(family)
     if label is None:
         return
-    model._mboostrs_scale_warned = True
+    try:
+        model._mboostrs_scale_warned = True
+    except AttributeError:
+        object.__setattr__(model, "_mboostrs_scale_warned", True)
+    name = family if isinstance(family, str) else type(family).__name__
     warnings.warn(
         f"{method}() with default type='link' returns the {label} for "
-        f"{type(model._family).__name__}; pass type='response' for response scale.",
+        f"{name}; pass type='response' for response scale.",
         UserWarning,
         stacklevel=3,
     )

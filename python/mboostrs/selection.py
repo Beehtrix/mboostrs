@@ -39,6 +39,7 @@ from mboostrs._names import partition_tilde, quote_name, split_top_level, unquot
 from mboostrs._names import split_terms as _split_plus
 from mboostrs._output import export_result, json_safe
 from mboostrs._workflow import call_fit, fit_checkpoint
+from mboostrs.families import _TYPE_DEFAULT, maybe_warn_link_scale
 
 __all__ = ["Deselection", "EffectContrast", "GamRefit", "Probing", "deselect", "gam_refit",
            "probe"]
@@ -2353,13 +2354,60 @@ class GamlssRefit:
                 union.setdefault(name, bounds)
         return union
 
-    def predict(self, newdata, parameter=None, type="link", *, unseen_levels="error",
+    def coef(self, level=0.95, *, parameter=None, type="bayesian"):
+        """The joint coefficients as a table, with pointwise intervals.
+
+        One row per coefficient, in the order of :meth:`vcov`: each
+        parameter's intercept, then its terms, parameter by parameter. The
+        columns are ``parameter``, ``term``, ``coefficient``, ``estimate``,
+        ``se``, ``lower`` and ``upper``, as in :meth:`GamRefit.coef`; with
+        ``parameter``, only that parameter's rows. Coefficients are on the
+        parameter's link scale (the log scale for ``sigma`` of
+        ``GaussianLSS``), and a term's coefficients are weights on its
+        constrained basis, not level differences or slopes: read an effect
+        with :meth:`effects`.
+        """
+        from statistics import NormalDist
+
+        import polars as pl
+
+        if not 0.0 < float(level) < 1.0:
+            raise ValueError(f"level must lie strictly between 0 and 1, got {level!r}")
+        if parameter is not None:
+            self._index(parameter)
+        estimate = np.asarray(self._core.coef, dtype=float)
+        se = np.sqrt(np.clip(np.diag(self.vcov(type)), 0.0, None))
+        z = NormalDist().inv_cdf(0.5 + float(level) / 2.0)
+        labels = []
+        for info in self._core.params():
+            labels.append((info["name"], "(Intercept)", "(Intercept)"))
+            for block in info["blocks"]:
+                width = int(block["end"]) - int(block["start"])
+                labels.extend((info["name"], block["name"], f"{block['name']}[{j}]")
+                              for j in range(1, width + 1))
+        if len(labels) != estimate.size:
+            raise RuntimeError("the refit's coefficient labels do not match its coefficients")
+        table = pl.DataFrame({
+            "parameter": [name for name, _, _ in labels],
+            "term": [term for _, term, _ in labels],
+            "coefficient": [name for _, _, name in labels],
+            "estimate": estimate,
+            "se": se,
+            "lower": estimate - z * se,
+            "upper": estimate + z * se,
+        })
+        return table if parameter is None else table.filter(table["parameter"] == parameter)
+
+    def predict(self, newdata, parameter=None, type=_TYPE_DEFAULT, *, unseen_levels="error",
                 interval=False, level=0.9, corrected=False, output="auto",
                 extrapolation="warn"):
-        """Each parameter's linear predictor (``type="link"``) or its value on
-        the natural scale through the family's inverse link
+        """Each parameter's linear predictor (``type="link"``, the default) or
+        its value on the natural scale through the family's inverse link
         (``type="response"``), as ``{parameter: array}``; with `parameter`,
-        that parameter's array.
+        that parameter's array. Leaving ``type`` unset predicts on the link
+        scale and emits a one-time ``UserWarning`` per refit naming that
+        scale, as ``LSSModel.predict`` does; pass ``type="link"`` explicitly
+        for the link scale without the warning.
 
         ``interval=True`` returns, for each parameter, a frame with
         ``estimate``, ``se``, ``lower`` and ``upper`` per row (a frame for
@@ -2373,8 +2421,12 @@ class GamlssRefit:
         ``level``, ``corrected``, ``output`` and ``extrapolation`` are as in
         :meth:`GamRefit.predict`; the policy is applied to each covariate
         once, across all parameters that read it."""
+        type_was_default = type is _TYPE_DEFAULT
+        if type_was_default:
+            type = "link"
         if type not in ("link", "response"):
             raise ValueError('type must be "link" or "response"')
+        maybe_warn_link_scale(self, type_was_default, method="predict")
         if unseen_levels not in ("error", "zero_effect", "average"):
             raise ValueError("unseen_levels must be 'error', 'zero_effect' or 'average'")
         pairs = _range_rows(self._union_ranges(), newdata)
