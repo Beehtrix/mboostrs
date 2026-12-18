@@ -75,7 +75,8 @@ together with `python -m mboostrs guide fit-and-tune causal uncertainty`.
   are 0/1. Use `type="response"` for probabilities or means; the link-scale
   predictor is different for non-identity links.
 - Terms are formula syntax, not imported Python constructors:
-  `"y ~ bols(x) + bbs(z, df=4) + brandom(site, df=4)"`. Exclude IDs and
+  `"y ~ bols(x) + bbs(z, df=4) + brandom(site, df=4)"`. A surface over two
+  columns is `bbs(x, z)`, the same learner as `bspatial(x, z)`. Exclude IDs and
   post-outcome columns unless their role is deliberate. Set a missing-data
   policy and keep category dtypes consistent at prediction.
 - For boosting, inspect `.mstop` and `.at_boundary` from `tune_mstop` and

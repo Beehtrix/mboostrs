@@ -14,6 +14,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A formula term `bbs(a, b)` with two columns builds the tensor-product
+  P-spline surface, the learner `bspatial(a, b)` builds, in Python and R.
+  It takes bspatial's arguments and its 6-df default. R mboost reads
+  `bbs(a, b)` as the same surface with 4 df, which equals the dimension of
+  the penalty's null space and fits only `1, a, b, a*b`; with an explicit
+  df the two agree to 1e-7. A third column, or a one-column argument such as
+  `cyclic=`, is refused.
 - `explore_table()` audits row keys, group codes, ordering, replicated
   associations, and field predictability before a target is selected.
   Cross-fitted Kumo predictions are available as an optional comparison.
@@ -78,6 +85,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The R frontend's `bbs(a, b)` read the first column and dropped the second
+  without a message.
+- The error for a second bare column name in a learner call now names the
+  spellings that fit two columns together: `bbs(a, b)`, `bspatial(a, b)`,
+  `bbs(a, df=2.5) %X% bbs(b, df=2.5)`, `btree(a, b)` and `brad(a, b)`.
 - `mb.gamlss` and `mb.gam` fit `brad(..., weights=w)`, with the ARD
   weights `w` passed through `env`. Before, the missing-value check read
   `w` as a data column and stopped with `ColumnNotFoundError`. The fit
