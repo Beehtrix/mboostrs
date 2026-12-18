@@ -20,7 +20,7 @@ d <- data.frame(y = y, x1 = x1, x2 = x2)
 # GaussianLSS, so "ours" must be namespace-qualified or it silently resolves to
 # gamboostLSS (making the comparison trivially pass).
 ours <- mboostrs::glmboostLSS(y ~ x1 + x2, data = d,
-                    families = mboostrs::GaussianLSS(),
+                    families = mboostrs::GaussianLSS(stabilization = "none"),
                     control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 ref <- gamboostLSS::glmboostLSS(
   y ~ x1 + x2, data = d,
@@ -41,7 +41,7 @@ chk(predict(ours, parameter = "sigma", type = "response"),
 
 # Per-parameter mstop (R's mstop<- vector).
 ours2 <- mboostrs::glmboostLSS(y ~ x1 + x2, data = d,
-                     families = mboostrs::GaussianLSS(),
+                     families = mboostrs::GaussianLSS(stabilization = "none"),
                      control = mboostrs::boost_control(mstop = 60, nu = 0.1),
                      mstop = c(mu = 50, sigma = 20))
 ref2 <- gamboostLSS::glmboostLSS(

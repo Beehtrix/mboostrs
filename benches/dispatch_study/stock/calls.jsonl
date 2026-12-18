@@ -1,0 +1,14 @@
+{"script": "inspect_data.py", "status": "ok", "seconds": 0.4911063750041649, "loaded": []}
+{"script": "audit.py", "status": "ok", "seconds": 1.0509429580997676, "loaded": []}
+{"script": "profiles.py", "status": "ok", "seconds": 1.024044333025813, "loaded": []}
+{"script": "distributions.py", "status": "ok", "seconds": 0.7687912919791415, "loaded": []}
+{"script": "diagnose.py", "status": "ok", "seconds": 2.844484875095077, "loaded": []}
+{"script": "pilot.py", "status": "ok", "seconds": 2.2911308329785243, "loaded": []}
+{"script": "east_test.py", "status": "ok", "seconds": 4.053971750079654, "loaded": []}
+{"script": "east_test2.py", "status": "ok", "seconds": 8.970434000017121, "loaded": []}
+{"script": "valcw.py", "status": "ok", "seconds": 4.653785750037059, "loaded": []}
+{"script": "auditval.py", "status": "ok", "seconds": 9.197862791945226, "loaded": []}
+{"script": "quality.py", "status": "ok", "seconds": 1.4198965830728412, "loaded": []}
+{"script": "checks.py", "status": "ok", "seconds": 6.689563374966383, "loaded": []}
+{"script": "replay.py", "status": "ok", "seconds": 2.989940791972913, "loaded": []}
+{"script": "verify.py", "status": "ok", "seconds": 0.3711794170085341, "loaded": []}

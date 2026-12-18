@@ -6,7 +6,7 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.LogNormalLSS`.
 *Class*
 
 ```python
-LogNormalLSS(stabilization: str = 'none')
+LogNormalLSS(stabilization: str = 'L2')
 ```
 
 Log-normal AFT family. Matches R `gamboostLSS::LogNormalLSS()` for a
@@ -16,7 +16,7 @@ A plain positive response is treated as uncensored (every status 1). Its
 risk is the negative log-likelihood of the response on its own scale,
 comparable with the other `realplus` families.
 
-Source: [`python/mboostrs/gamlss.py` lines 2920-2946](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2920-L2946)
+Source: [`python/mboostrs/gamlss.py` lines 2932-2958](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2932-L2958)
 
 ## Members
 
@@ -41,4 +41,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2930-2936](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2930-L2936)
+Source: [`python/mboostrs/gamlss.py` lines 2942-2948](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2942-L2948)

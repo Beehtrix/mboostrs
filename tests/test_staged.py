@@ -329,3 +329,454 @@ def test_slow_stage_scoring_setting_gives_the_same_model(monkeypatch):
     np.testing.assert_allclose(fast.predict(data), slow.predict(data), rtol=0, atol=1e-10)
     # One pass per fold for each kept stage instead of one call per step.
     assert slow_calls > 10 * max(fast_calls, 1)
+
+
+# --- refit keeps the validation design ------------------------------------------------
+
+
+def _time_panel(n: int, seed: int = 3) -> pl.DataFrame:
+    rng = np.random.default_rng(seed)
+    t = np.arange(n, dtype=float)
+    x = rng.normal(size=n)
+    return pl.DataFrame({"t": t, "x": x, "y": 0.02 * t + x + rng.normal(0, 0.3, n)})
+
+
+def _trains_on_future(model, t: np.ndarray) -> int:
+    return sum(int(t[tr].max() > t[va].min()) for tr, va in model._fold_splits)
+
+
+def test_refit_refuses_to_reuse_a_supplied_fold_scheme():
+    data = _time_panel(120)
+    m = mb.staged(data, "y", "bols(x)", folds=mb.rolling_folds(data.height, B=3),
+                  max_mstop=40, gate=None)
+    assert m.folds_supplied
+    # Even at the same length, the scheme's row alignment is unknown.
+    with pytest.raises(ValueError, match="supplied FoldScheme"):
+        m.refit(data)
+    with pytest.raises(ValueError, match="supplied FoldScheme"):
+        m.freeze().refit(data)
+    # An explicit replacement is honoured.
+    other = _time_panel(150, seed=4)
+    r = m.refit(other, folds=mb.rolling_folds(other.height, B=3))
+    assert r.fold_label == m.fold_label
+    assert _trains_on_future(r, other["t"].to_numpy()) == 0
+    assert m.refit(other, folds=3).fold_label == "3-fold"
+
+
+@pytest.mark.parametrize("order", ["ordered", "permuted", "new_length"])
+def test_refit_rebuilds_time_folds_from_the_time_column(order):
+    data = _time_panel(120)
+    m = mb.staged(data, "y", "bols(x)", time="t", folds=3, max_mstop=40, gate=None)
+    new = {
+        "ordered": data,
+        "permuted": data.sample(fraction=1.0, shuffle=True, seed=7),
+        "new_length": _time_panel(170, seed=5),
+    }[order]
+    r = m.refit(new)
+    assert not r.folds_supplied
+    assert r.fold_label.startswith("rolling")
+    assert _trains_on_future(r, new["t"].to_numpy()) == 0
+
+
+def test_refit_rebuilds_grouped_folds_from_the_group_column():
+    rng = np.random.default_rng(8)
+    n = 180
+    g = rng.integers(0, 12, n).astype(str)
+    data = pl.DataFrame({"g": g, "x": rng.normal(size=n), "y": rng.normal(size=n)})
+    m = mb.staged(data, "y", "bols(x)", groups="g", folds=3, max_mstop=40, gate=None)
+    r = m.refit(data.sample(fraction=1.0, shuffle=True, seed=2))
+    gr = r._data["g"].to_numpy()
+    for tr, va in r._fold_splits:
+        assert set(gr[tr]).isdisjoint(gr[va])
+
+
+def test_refit_requires_weights_for_a_weighted_model():
+    data = _time_panel(90)
+    w = np.linspace(0.5, 1.5, data.height)
+    m = mb.staged(data, "y", "bols(x)", weights=w, folds=3, max_mstop=40, gate=None)
+    for model in (m, m.freeze()):
+        with pytest.raises(ValueError, match="row weights"):
+            model.refit(data)
+    same = m.refit(data, weights=w)
+    np.testing.assert_allclose(same.predict(data), m.predict(data), atol=1e-9)
+    assert m.refit(data, weights=None)._weights is None
+
+
+def test_refit_with_generated_folds_reproduces_the_model():
+    data = _time_panel(90)
+    m = mb.staged(data, "y", "bols(x)", folds=3, max_mstop=40)
+    np.testing.assert_allclose(m.refit(data).predict(data), m.predict(data), atol=1e-12)
+
+
+# --- the family owns its offset ------------------------------------------------------
+
+
+# The families are built inside the test: a Quantile with a non-default
+# qoffset built at import time would be noted as a reference setting for
+# every test in this module (tests/conftest.py).
+@pytest.mark.parametrize(
+    "make_family",
+    [mb.Gaussian, mb.Laplace, mb.Huber, lambda: mb.Quantile(0.8),
+     lambda: mb.Quantile(0.8, qoffset=0.5), lambda: mb.Quantile(0.2, qoffset=0.9)],
+    ids=["Gaussian", "Laplace", "Huber", "Quantile-0.8", "Quantile-0.8-qoffset-0.5",
+         "Quantile-0.2-qoffset-0.9"],
+)
+def test_staged_offset_matches_the_explicit_fit_and_ignores_zero_weight_labels(make_family):
+    family = make_family()
+    x = np.arange(60, dtype=float)
+    w = np.zeros(60)
+    w[:12] = 1.0
+    w[12:20] = 0.6  # fractional weights count too (0.6 keeps the weighted median unique)
+    # Laplace's weighted median comes from a Brent search that stops within
+    # about 1.2e-4 * |x| of the kink (families.rs), and the explicit fit runs it
+    # on rescaled responses; every other rule is closed-form.
+    tol = {"rel": 1e-3} if isinstance(family, mb.Laplace) else {"abs": 1e-9}
+    offsets = []
+    for shift in (0.0, 1000.0):
+        d = pl.DataFrame({"x": x, "y": x + 1.0 + shift * (w == 0)})
+        s = mb.staged(d, "y", family=family, weights=w, folds=3)
+        g = mb.gamboost("y ~ bols(x)", d, family=family, weights=w, control=mb.boost_control(1))
+        assert s.null_offset == pytest.approx(float(g.offset), **tol)
+        offsets.append(s.null_offset)
+        # Each fold's intercept follows the same rule on its own training rows.
+        for k, (tr, _) in enumerate(s._fold_splits):
+            gk = mb.gamboost("y ~ bols(x)", d[tr.tolist()], family=family, weights=w[tr],
+                             control=mb.boost_control(1))
+            assert s._fold_null_offsets[k] == pytest.approx(float(gk.offset), **tol)
+    assert offsets[0] == pytest.approx(offsets[1], **tol)
+
+
+# --- survival responses are refused with the call that fits them -----------
+
+
+def _survival_frame():
+    rng = np.random.default_rng(5)
+    x = rng.uniform(-1.0, 1.0, 120)
+    t = rng.exponential(np.exp(-0.5 * x))
+    c = rng.exponential(1.5, 120)
+    return pl.DataFrame({"x": x, "time": np.minimum(t, c), "event": (t <= c).astype(np.int64)})
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda d: mb.staged(d.drop("event"), "time", "bbs(x)", family=mb.CoxPH(), folds=3),
+        lambda d: mb.autofit(d.drop("event"), "time", family=mb.Weibull(), folds=3),
+        lambda d: mb.autofit(d, "Surv(time, event)", folds=3),
+        lambda d: mb.staged(d, "Surv(time, event)", "bbs(x)", folds=3),
+        lambda d: mb.discover(d.drop("event"), "time", family=mb.CoxPH(), folds=3),
+        lambda d: mb.discover(d, "Surv(time, event)", folds=3),
+    ],
+    ids=["staged-CoxPH", "autofit-Weibull", "autofit-Surv", "staged-Surv", "discover-CoxPH",
+         "discover-Surv"],
+)
+def test_survival_responses_are_refused_with_the_call_that_fits_them(call):
+    with pytest.raises(ValueError, match=r"cannot fit a censored survival response.*mb\.gamboost\("):
+        call(_survival_frame())
+
+
+# --- held-out loss is the family's own risk at the fold fit's nuisance ------
+
+
+@pytest.mark.parametrize("make_family", [mb.NBinomial, mb.Huber, mb.GammaReg],
+                         ids=["NBinomial", "Huber-adaptive", "GammaReg"])
+def test_stage_cv_risk_is_the_family_risk_at_each_fold_fits_nuisance(make_family):
+    from mboostrs._rust import family_held_out_score
+    from mboostrs.explore import _fitted_nuisance
+    from mboostrs.families import _family_params, _family_rust_name
+
+    rng = np.random.default_rng(3)
+    n = 240
+    x = rng.uniform(-1.0, 1.0, n)
+    mu = np.exp(1.0 + 0.7 * x)
+    y = (rng.negative_binomial(1.5, 1.5 / (1.5 + mu)).astype(float) if make_family is mb.NBinomial
+         else rng.gamma(2.0, mu / 2.0))
+    d = pl.DataFrame({"x": x, "y": y})
+    family = make_family()
+    m = mb.staged(d, "y", "bbs(x, df=4)", family=family, folds=3, mstop=40, gate=None)
+    stage = m.stages[0]
+
+    total, weight = 0.0, 0.0
+    for k, (tr, va) in enumerate(m._fold_splits):
+        fit = mb.gamboost("y ~ bbs(x, df=4)", d[tr.tolist()], family=family,
+                          offset=m._fold_null_offsets[k] * np.ones(len(tr)),
+                          control=mb.boost_control(40, 0.1))
+        eta = fit.predict(d[va.tolist()], type="link",
+                          offset=m._fold_null_offsets[k] * np.ones(len(va)))
+        scalar, vector = _fitted_nuisance(fit)
+        score = family_held_out_score(_family_rust_name(family), _family_params(family),
+                                      y[va], np.asarray(eta, dtype=float), np.ones(len(va)),
+                                      scalar, vector)
+        total += score * len(va)
+        weight += len(va)
+    assert stage.cv_risk == pytest.approx(total / weight, rel=1e-8)
+
+
+def test_adaptive_huber_stage_choice_does_not_depend_on_the_units_of_y():
+    rng = np.random.default_rng(4)
+    n = 300
+    x = rng.uniform(-2.0, 2.0, n)
+    y = np.sin(x) + rng.standard_t(3, n) * 0.3
+    # The adaptive delta scales with the residuals, so multiplying y by c
+    # multiplies every Huber loss by c**2 and leaves every decision alone.
+    fits = []
+    for scale in (1.0, 1000.0):
+        d = pl.DataFrame({"x": x, "y": scale * y})
+        m = mb.staged(d, "y", "bbs(x, df=4)", family=mb.Huber(), folds=3, max_mstop=400, seed=0)
+        fits.append(m.stages[0])
+    assert (fits[0].status, fits[0].mstop) == (fits[1].status, fits[1].mstop)
+    assert fits[1].cv_risk == pytest.approx(1e6 * fits[0].cv_risk, rel=1e-6)
+
+
+def test_gamma_stage_decisions_do_not_depend_on_the_units_of_y():
+    # A stage's gain is a share of the held-out deviance above its floor, so
+    # rescaling a positive response changes no decision and no reported share.
+    rng = np.random.default_rng(6)
+    n = 300
+    x1 = rng.uniform(-1.0, 1.0, n)
+    x2 = rng.uniform(-1.0, 1.0, n)
+    y = rng.gamma(3.0, np.exp(1.0 + 0.6 * x1 + 0.3 * x1 * x2) / 3.0)
+    fits = []
+    for scale in (1.0, 1000.0):
+        d = pl.DataFrame({"x1": x1, "x2": x2, "y": scale * y})
+        m = (mb.staged(d, "y", "bbs(x1, df=4) + bbs(x2, df=4)", family=mb.GammaReg(), folds=3,
+                       max_mstop=400, seed=0)
+             .boost("btree(x1, x2, maxdepth=2)", name="tree", max_mstop=200))
+        fits.append([(s.status, s.mstop, s.delta_cv_pct) for s in m.stages])
+    for a, b in zip(fits[0], fits[1], strict=True):
+        assert a[:2] == b[:2]
+        assert a[2] == pytest.approx(b[2], rel=1e-4)
+
+
+# --- stage outcomes are recorded or raised, never dropped -------------------
+
+
+def _outcome_frame(n=240, seed=9):
+    rng = np.random.default_rng(seed)
+    x, z = rng.uniform(-2.0, 2.0, (2, n))
+    return pl.DataFrame({"x": x, "z": z, "y": np.sin(x) + 0.5 * z + rng.normal(0.0, 0.3, n)})
+
+
+@pytest.mark.parametrize("mstops", [(None, None), (15, 10), (None, 10)],
+                         ids=["tuned", "fixed", "mixed"])
+def test_requested_fold_models_are_retained_and_predict_after_a_round_trip(mstops):
+    import pickle
+
+    d = _outcome_frame()
+    m = mb.staged(d, "y", "bbs(x, df=4)", folds=3, mstop=mstops[0], max_mstop=60, gate=None,
+                  retain_fold_models=True)
+    m = m.boost("bbs(z, df=4)", name="z", mstop=mstops[1], max_mstop=60, gate=None)
+    assert all(len(s.fold_models) == 3 for s in m.stages)
+    restored = pickle.loads(pickle.dumps(m))
+    u = restored.predict_uncertainty(d.head(5), method="fold_ensemble")
+    assert u.height == 5 and np.all(np.isfinite(u["std"].to_numpy()))
+
+
+def test_a_mistyped_radial_kernel_raises_before_any_fit():
+    with pytest.raises(ValueError, match="radial_kernel must be one of"):
+        mb.autofit(_outcome_frame(), "y", folds=3, radial_kernel="typo")
+
+
+def test_a_failed_optional_stage_is_recorded_apart_from_a_gated_one(monkeypatch):
+    staged_module = importlib.import_module("mboostrs.staged")
+
+    real = staged_module.gamboost
+
+    def failing(formula, *args, **kwargs):
+        if "btree" in formula:
+            raise RuntimeError("the design has no usable split")
+        return real(formula, *args, **kwargs)
+
+    monkeypatch.setattr(staged_module, "gamboost", failing)
+    m = mb.staged(_outcome_frame(), "y", "bbs(x, df=4) + bbs(z, df=4)", folds=3, max_mstop=200)
+    m = m.boost("bols(x)", name="redundant", gate="cv", optional=True)
+    m = m.boost("btree(x, z, maxdepth=2)", name="tree", optional=True)
+    by_name = {s.spec.name: s for s in m.stages}
+    assert by_name["redundant"].status == "skipped"
+    assert by_name["redundant"].note.startswith("gated")
+    assert by_name["tree"].status == "failed"
+    assert "RuntimeError: the design has no usable split" in by_name["tree"].note
+    # A failed stage contributes nothing; the model still predicts.
+    assert np.all(np.isfinite(m.predict(_outcome_frame().head(5))))
+    # A required stage raises instead.
+    with pytest.raises(RuntimeError, match="no usable split"):
+        m.boost("btree(x, z, maxdepth=2)", name="tree2")
+
+
+def test_an_unexpected_error_in_an_optional_stage_reaches_the_caller_with_the_stage_name(monkeypatch):
+    staged_module = importlib.import_module("mboostrs.staged")
+
+    real = staged_module.gamboost
+
+    def broken(formula, *args, **kwargs):
+        if "btree" in formula:
+            raise TypeError("unexpected keyword 'depth'")
+        return real(formula, *args, **kwargs)
+
+    monkeypatch.setattr(staged_module, "gamboost", broken)
+    m = mb.staged(_outcome_frame(), "y", "bbs(x, df=4)", folds=3, max_mstop=100)
+    with pytest.raises(TypeError, match="unexpected keyword") as info:
+        m.boost("btree(x, z, maxdepth=2)", name="tree", optional=True)
+    assert any("stage 'tree'" in note for note in info.value.__notes__)
+
+
+def test_autofit_auto_records_why_it_did_not_use_kumo(monkeypatch):
+    import sys
+    import types
+
+    class _FailingKumo:
+        def __init__(self, task):
+            self.task = task
+
+        def discover_dgp_spec(self, frame, target, seed=0):
+            raise RuntimeError("context too large")
+
+    fake = types.ModuleType("onceover_kumo")
+    fake.KumoModel = _FailingKumo
+    monkeypatch.setitem(sys.modules, "onceover_kumo", fake)
+    d = _outcome_frame()
+    with pytest.warns(RuntimeWarning, match="the Kumo route failed"):
+        m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
+                       include_tree=False, max_pairs=0)
+    assert m.surrogate_used == "none"
+    assert m.surrogate_note.startswith("Kumo not used: the Kumo route failed (RuntimeError")
+    assert "Surrogate: Kumo not used" in m.summary()
+
+    monkeypatch.setitem(sys.modules, "onceover_kumo", None)  # import raises ImportError
+    m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
+                   include_tree=False, max_pairs=0)
+    assert m.surrogate_note == "Kumo not used: onceover_kumo is not installed; the mboostrs route was fitted"
+
+
+def _float_hits(blob: bytes, values: np.ndarray) -> int:
+    """How many of `values` appear, as float64 bytes, anywhere in `blob`."""
+    return sum(np.float64(v).tobytes() in blob for v in values)
+
+
+@pytest.mark.parametrize("copula", [False, True], ids=["plain", "copula"])
+def test_freeze_drops_the_response_from_every_stage_model_and_predicts_the_same(copula):
+    import pickle
+
+    rng = np.random.default_rng(11)
+    n = 160
+    x = rng.uniform(-2, 2, n)
+    z = rng.uniform(-2, 2, n)
+    y = np.sin(x) + 0.5 * z + rng.normal(0, 0.3, n)
+    d = pl.DataFrame({"x": x, "z": z, "y": y})
+    new = pl.DataFrame({"x": rng.uniform(-2, 2, 40), "z": rng.uniform(-2, 2, 40)})
+    m = mb.autofit(d, "y", folds=3, max_mstop=100, copula=copula, include_tree=False)
+    # The detector finds the response in the unfrozen model.
+    assert _float_hits(pickle.dumps(m), y) == n
+
+    frozen = pickle.loads(pickle.dumps(m.freeze()))
+    np.testing.assert_allclose(frozen.predict(new), m.predict(new), rtol=0, atol=1e-12)
+    np.testing.assert_allclose(frozen.refit(d).predict(new), m.refit(d).predict(new), rtol=0, atol=1e-12)
+    kept = [s.model for s in frozen.stages if s.model is not None]
+    assert kept
+    for stage_model in kept:
+        state = stage_model.__getstate__()
+        assert state["refit_bundle"] is None and state["residual"] is None
+        assert "y" not in state["replay_columns"]
+    if copula:
+        # The warp inverts through the sorted distinct responses; nothing
+        # else in the frozen model holds a response value.
+        np.testing.assert_array_equal(frozen.copula_warp.y_sorted, np.unique(y))
+        frozen.copula_warp = None
+    assert _float_hits(pickle.dumps(frozen), y) == 0
+
+
+def test_a_frozen_stage_model_refuses_refits_with_the_retention_error():
+    d = _outcome_frame()
+    frozen = mb.staged(d, "y", "bbs(x, df=4)", folds=3, max_mstop=60).freeze()
+    main = frozen["main"]
+    assert {"continue_to", "cvrisk", "update"} <= {r["operation"] for r in main.unavailable_operations()}
+    with pytest.raises(ValueError, match="did not retain the inputs"):
+        main.continue_to(200)
+    with pytest.raises(ValueError, match="update is unavailable"):
+        main.update(nu=0.3)
+
+
+def test_cv_risk_is_labelled_with_what_the_same_rows_chose():
+    d = _outcome_frame()
+    m = mb.autofit(d, "y", folds=3, max_mstop=100, include_tree=False)
+    later = [s.spec.name for s in m.stages[1:]]
+    assert later == ["pairs", "surface"]
+    assert m.selection_choices == ("the formulas of the pairs and surface stages",)
+    assert m.cv_risk_note == (
+        "CV risk is a selection diagnostic: the rows it is computed on also chose the stopping "
+        "iterations, which stages to keep and the formulas of the pairs and surface stages. For a "
+        "held-out estimate, refit on training rows and score rows the fit never saw."
+    )
+    assert m.cv_risk_note in m.summary()
+    # A chain on the same rows keeps the label; a refit keeps the formulas fixed.
+    for same_rows in (m.boost("bols(x)", name="extra", max_mstop=20), m[:2], m.freeze(), m.drop("surface")):
+        assert same_rows.selection_choices == m.selection_choices
+    refitted = m.refit(d)
+    assert refitted.selection_choices == ()
+    assert "the stopping iterations" in refitted.cv_risk_note
+
+    fixed = mb.staged(d, "y", "bbs(x, df=4)", folds=3, mstop=30, gate=None)
+    assert fixed.cv_risk_note is None
+
+
+def test_the_surrogate_note_survives_boost_refit_slicing_and_freeze(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "onceover_kumo", None)
+    d = _outcome_frame()
+    m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
+                   include_tree=False, max_pairs=0)
+    assert m.surrogate_note is not None
+    for other in (m.boost("bols(x)", name="extra", max_mstop=20), m.refit(d), m[:1], m.freeze()):
+        assert other.surrogate_note == m.surrogate_note
+
+
+def test_autofit_runs_a_real_kumo_specification():
+    pytest.importorskip("onceover_kumo")
+    rng = np.random.default_rng(3)
+    n = 300
+    x = rng.uniform(-2, 2, n)
+    z = rng.uniform(-2, 2, n)
+    d = pl.DataFrame({"x": x, "z": z, "w": rng.normal(size=n), "y": np.sin(x) + 0.5 * x * z + rng.normal(0, 0.3, n)})
+    m = mb.autofit(d, "y", surrogate="kumo", folds=3, max_mstop=100)
+    assert m.surrogate_used == "kumo" and m.surrogate_note is None
+    assert m.stages[0].status == "kept"
+    assert "the Kumo specification that sets the stage formulas" in m.cv_risk_note
+    new = pl.DataFrame({"x": rng.uniform(-2, 2, 50), "z": rng.uniform(-2, 2, 50), "w": rng.normal(size=50)})
+    pred = m.predict(new)
+    assert pred.shape == (50,) and np.all(np.isfinite(pred))
+    # The specification's formulas are replayed, not rediscovered.
+    assert [s.spec.rhs for s in m.refit(d).stages] == [s.spec.rhs for s in m.stages]
+
+
+def test_autofit_kumo_route_takes_weights_and_kumo_reads_only_positive_weight_rows():
+    onceover_kumo = pytest.importorskip("onceover_kumo")
+    rng = np.random.default_rng(3)
+    n = 300
+    x = rng.uniform(-2, 2, n)
+    z = rng.uniform(-2, 2, n)
+    d = pl.DataFrame({"x": x, "z": z, "y": np.sin(x) + 0.5 * x * z + rng.normal(0, 0.3, n)})
+    weights = np.where(np.arange(n) % 5 == 0, 0.0, 1.0)
+
+    class _Recording:
+        def __init__(self):
+            self.inner = onceover_kumo.KumoModel(task="regression")
+            self.rows = None
+
+        def discover_dgp_spec(self, frame, target, seed=0):
+            self.rows = frame.height
+            self.spec = self.inner.discover_dgp_spec(frame, target, seed=seed)
+            return self.spec
+
+    kumo = _Recording()
+    m = mb.autofit(d, "y", surrogate=kumo, weights=weights, folds=3, max_mstop=100)
+    assert kumo.rows == int(np.sum(weights > 0))
+    assert m.surrogate_used == "kumo" and m.weighted
+    # The precomputed specification takes the weights too: the response of a
+    # zero-weight row does not change the fit.
+    y = d["y"].to_numpy().copy()
+    y[weights == 0] += 50.0
+    a = mb.autofit(d, "y", surrogate=kumo.spec, weights=weights, folds=3, max_mstop=100)
+    b = mb.autofit(d.with_columns(pl.Series("y", y)), "y", surrogate=kumo.spec,
+                   weights=weights, folds=3, max_mstop=100)
+    np.testing.assert_allclose(b.predict(d), a.predict(d), rtol=0, atol=1e-10)

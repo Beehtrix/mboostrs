@@ -5,14 +5,17 @@
 \title{Pareto2LSS family (mu log link = location, sigma log link = scale).
 Requires y > 0.}
 \usage{
-Pareto2LSS(stabilization = c("none", "MAD", "L2"))
+Pareto2LSS(stabilization = c("L2", "none", "MAD"))
 }
 \arguments{
 \item{stabilization}{How each negative gradient is scaled before its
-step, as upstream \code{gamboostLSS}'s family argument: \code{"none"} (default),
-\code{"MAD"} divides by the weighted median absolute deviation, \code{"L2"} by the
-weighted root mean square. It keeps the parameters' steps on comparable
-scales when the gradients' magnitudes differ widely.}
+step, as upstream \code{gamboostLSS}'s family argument: \code{"L2"} (default)
+divides by the weighted root mean square, \code{"MAD"} by the weighted median
+absolute deviation, and \code{"none"} uses the gradient as the family computes
+it. \code{"none"} is gamboostLSS's default and reproduces its fits. In
+held-out comparisons \code{"none"} made GammaLSS and LogNormalLSS fits worse
+with every step on the Dutch boys BMI data, as it does in gamboostLSS,
+and \code{"MAD"} overflowed on the polio counts; \code{"L2"} failed on none of them.}
 }
 \value{
 Family list.

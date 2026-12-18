@@ -17,7 +17,7 @@ d <- data.frame(y = y, x = x)
 # NB: gamboostLSS is attached after mboostrs and also exports gamboostLSS /
 # GaussianLSS, so "ours" must be namespace-qualified.
 ours <- mboostrs::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = d,
-                              families = mboostrs::GaussianLSS(),
+                              families = mboostrs::GaussianLSS(stabilization = "none"),
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 ref <- gamboostLSS::gamboostLSS(
   y ~ bbs(x, knots = 20, df = 4), data = d,
@@ -38,7 +38,7 @@ chk(predict(ours, parameter = "sigma", type = "response"),
 
 # Per-parameter mstop (R's mstop<- vector).
 ours2 <- mboostrs::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = d,
-                              families = mboostrs::GaussianLSS(),
+                              families = mboostrs::GaussianLSS(stabilization = "none"),
                               control = mboostrs::boost_control(mstop = 80, nu = 0.1),
                               mstop = c(mu = 60, sigma = 30))
 ref2 <- gamboostLSS::gamboostLSS(

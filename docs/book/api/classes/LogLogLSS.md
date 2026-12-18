@@ -6,7 +6,7 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.LogLogLSS`.
 *Class*
 
 ```python
-LogLogLSS(stabilization: str = 'none')
+LogLogLSS(stabilization: str = 'L2')
 ```
 
 Log-logistic AFT family. Takes a right-censored `Surv(time, status)`
@@ -17,7 +17,7 @@ Negative log-likelihood, gradients, and risk match R
 offset minimizes the log-logistic negative log-likelihood; its value can
 differ from the initialization used by R's `gamboostLSS`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2949-2981](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2949-L2981)
+Source: [`python/mboostrs/gamlss.py` lines 2961-2993](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2961-L2993)
 
 ## Members
 
@@ -42,4 +42,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2961-2967](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2961-L2967)
+Source: [`python/mboostrs/gamlss.py` lines 2973-2979](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2973-L2979)

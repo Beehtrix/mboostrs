@@ -22,7 +22,7 @@ def _data(seed=9, n=300):
 
 def test_gamboostlss_bbs_newdata_self_consistent():
     d = _data()
-    m = gamboostLSS("y ~ bbs(x, df=4)", data=d, families=GaussianLSS(),
+    m = gamboostLSS("y ~ bbs(x, df=4)", data=d, families=GaussianLSS(stabilization='none'),
                     control=mb.boost_control(200, 0.1))
     for par in ("mu", "sigma"):
         insample = m.predict(parameter=par, type="link")
@@ -48,7 +48,7 @@ def test_gamboostlss_bbs_newdata_matches_r():
         y <- 1 + 2 * x + exp(0.2 + 0.4 * x) * rnorm(n)
         nx <- seq(-1.9, 1.9, length.out = 25)
         m <- gamboostLSS(y ~ bbs(x, df = 4), data = data.frame(x = x, y = y),
-                         families = GaussianLSS(), control = boost_control(mstop = 200, nu = 0.1))
+                         families = GaussianLSS(stabilization='none'), control = boost_control(mstop = 200, nu = 0.1))
         nd <- data.frame(x = nx)
         list(x = x, y = y, nx = nx,
              mu = as.numeric(predict(m, parameter = "mu", newdata = nd, type = "link")),
@@ -60,7 +60,7 @@ def test_gamboostlss_bbs_newdata_matches_r():
     y = np.asarray(r.rx2("y"), float)
     nx = np.asarray(r.rx2("nx"), float)
     m = gamboostLSS("y ~ bbs(x, df=4)", data={"x": x, "y": y},
-                    families=GaussianLSS(), control=mb.boost_control(200, 0.1),
+                    families=GaussianLSS(stabilization='none'), control=mb.boost_control(200, 0.1),
                     response_scale=None)
     for par, key in (("mu", "mu"), ("sigma", "sigma")):
         ours = np.asarray(m.predict(parameter=par, newdata={"x": nx}, type="link"), float)

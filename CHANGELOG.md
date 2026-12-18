@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Deprecated
+
+- `copula=True` in `staged` and `autofit` now emits a `FutureWarning`.
+  Use distributional `autofit` with `family="auto_lss"` or a stated
+  distributional family for predictive intervals.
+
 ### Added
 
 - A formula term `bbs(a, b)` with two columns builds the tensor-product
@@ -15,6 +21,67 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the penalty's null space and fits only `1, a, b, a*b`; with an explicit
   df the two agree to 1e-7. A third column, or a one-column argument such as
   `cyclic=`, is refused.
+- `explore_table()` audits row keys, group codes, ordering, replicated
+  associations, and field predictability before a target is selected.
+  Cross-fitted Kumo predictions are available as an optional comparison.
+- `discover(surrogate="kumo")` reports the expert specification next to
+  its own findings. `graph_search()` and `discover(graph=...)` compare
+  graph-guided model specifications on common held-out training folds.
+  `autofit()` accepts candidate, mandatory, forbidden-pair, and heredity rules.
+- Python and R `bmono()` accept joint slope and curvature constraints, such
+  as `increasing_concave`. Distributional declarations compare unrestricted
+  and restricted fits on paired folds and can evaluate Kumo on the same
+  accumulated local effect design.
+
+- Distributional `mb.autofit` models location and spread separately and
+  exposes both formulas, predictive quantiles and intervals. It accepts
+  Gaussian, Gamma, uncensored log-normal, Student-t and negative binomial
+  families. `family="auto_lss"` chooses among candidates on training folds.
+  The spread search uses out-of-fold residual information or calibrated,
+  cross-fitted Kumo quantile bands.
+- Distributional `autofit` compares the double model and a joint REML or
+  boosting refit on the same training folds. The default tries REML and uses
+  boosting for terms REML cannot fit. The joint fit is selected only if its
+  held-out log loss is lower.
+- Distributional `autofit` and `discover` export editable fit recipes.
+  Scalar staged and autofit models expose the fitted specification through
+  `refit_recipe()`.
+
+- `mb.autofit(..., weights=w)` takes one non-negative weight per row. The
+  family probes, every stage and every fold's fit use them; the family
+  comparison and the stage gates score weighted held-out means; and the
+  residual screens that propose pairs and the radial surface's ARD weights
+  use weighted correlations. The interaction radar and, on the Kumo route,
+  `discover_dgp_spec` cannot take weights and read only the rows with a
+  positive weight. Changing the response of a zero-weight row leaves the fit
+  unchanged. `copula=True` is refused with weights, because its warp ranks
+  the rows without them. With inverse-variance weights on simulated
+  heteroscedastic data, the error of the fitted mean fell by half.
+
+### Changed
+
+- Every distributional (LSS) family now defaults to `stabilization="L2"`
+  in Python and R: before each step, each parameter's negative gradient is
+  divided by its weighted root mean square. In 15 held-out
+  data-set-and-family comparisons (`benches/lss_stabilization`), the
+  unscaled gradient made GammaLSS and LogNormalLSS worse with every step on
+  the Dutch boys data (0.45 and 0.52 nats per row behind `L2`), and `"MAD"`
+  overflowed on the polio counts. `L2` failed on none of the 15 and was
+  never more than 0.003 per row behind either option, except behind `"MAD"`
+  on bodyfat GammaLSS (0.12 ± 0.08). Stabilized fits reach their best
+  score after more steps, so tune `mstop` again for models fitted at the
+  earlier default.
+  `stabilization="none"` reproduces gamboostLSS's path, and
+  `parity_notes()` names the setting on a fit that uses `L2` or `MAD`.
+  The R `DirichletLSS()` now takes `stabilization` as the other R
+  families do; before, R Dirichlet fits always used the unscaled gradient.
+- `StagedBoostModel.summary()` labels the CV risk as a selection
+  diagnostic and says what the rows behind it also chose: the stopping
+  iterations and gate decisions, and in `mb.autofit` the family, the later
+  stage formulas or the Kumo specification, which `discover_dgp_spec` fits
+  on every row. The same text is in the new `cv_risk_note` property, and
+  the choices autofit made are in `selection_choices`. For a held-out
+  estimate, refit on training rows and score rows the fit never saw.
 
 ### Fixed
 
@@ -23,6 +90,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The error for a second bare column name in a learner call now names the
   spellings that fit two columns together: `bbs(a, b)`, `bspatial(a, b)`,
   `bbs(a, df=2.5) %X% bbs(b, df=2.5)`, `btree(a, b)` and `brad(a, b)`.
+- `mb.gamlss` and `mb.gam` fit `brad(..., weights=w)`, with the ARD
+  weights `w` passed through `env`. Before, the missing-value check read
+  `w` as a data column and stopped with `ColumnNotFoundError`. The fit
+  equals `gamlss_refit` of a boosted model with the same term.
+- GammaLSS's starting value for the shape no longer depends on the
+  response's units. It is the minimum of the risk over log shapes from 0 to
+  the largest response, the interval gamboostLSS searches; once the largest
+  response passes about 700, the risk overflows inside that interval and
+  the search returned a log shape near its upper end (2864 for a response
+  whose largest value is 7500). `mb.gamlss` then failed with "no finite
+  penalized maximum" for every formula (on the Munich rent data, maximum
+  1843, even with two linear terms), and a gamboostLSS fit with
+  `response_scale="none"` started from that shape. When the risk is not
+  finite at the largest response, the search now ends at the
+  method-of-moments log shape plus 10. Responses whose largest value is
+  below about 700 search the same interval as before.
+- `StagedBoostModel.freeze()` (and so a frozen `mb.autofit` or `mb.staged`
+  model) now removes the training response from every stage model. Before,
+  each stage model kept the response in its refit record and in its stored
+  learner columns, so a frozen model held the full training response. Each
+  stage model is now reduced to what `mb.save_model(..., scoring_only=True)`
+  keeps; predictions and `frozen.refit(new_data)` are unchanged, and
+  refitting a frozen stage model directly (`frozen["main"].continue_to`,
+  `cvrisk`, `update` with a new `nu`) raises the retention error. A frozen
+  model still holds the training predictor columns, the observation weights,
+  the in-sample fitted values and, with `copula=True`, the sorted distinct
+  training responses. Treat models frozen by 0.3.0 or earlier as containing
+  the training response.
+- `mb.save_model` warns when the fit's refit record holds a value the
+  artifact format cannot encode and is written without it. The loaded model
+  predicts but refuses refits; before, nothing said so.
 
 ## [0.3.0] - 2026-12-14
 

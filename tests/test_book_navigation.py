@@ -162,8 +162,12 @@ def test_the_r_block_names_the_python_spellings():
     """A migration reader needs the mapping, not just the equivalence."""
     text = prose("usage/quickstart.ipynb")
     block = text.split("## The same workflow in R", 1)[1].split("## See also", 1)[0]
-    assert "fit[:k]" in block
-    assert "cvr.optimal_mstop" in block
+    # R truncates with `fit[m]`; the page gives the Python `fit[:m]` for the
+    # same variable, whatever it is called.
+    r_index = re.search(r"final <- fit\[(\w+)\]", block)
+    assert r_index, "the R block truncates the path with fit[m]"
+    assert f"fit[:{r_index.group(1)}]" in block
+    assert "mstop(cvr)" in block and "cvr.optimal_mstop" in block
 
 
 # ─── the benchmarks intro carries the scorecard its pages cite ──────

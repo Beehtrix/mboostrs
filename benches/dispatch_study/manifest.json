@@ -1,0 +1,55 @@
+{
+  "dependencies": {
+    "mboostrs": "0.3.0",
+    "numpy": "2.4.6",
+    "onceover": "0.1.14",
+    "pandas": "2.3.3",
+    "polars": "1.41.0",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.16.3",
+    "statsmodels": "0.15.0",
+    "xgboost": "3.4.1"
+  },
+  "inputs": {
+    "private/future.csv": {
+      "primary": "a1b71826d0381adbdfbfdf281da531623028b52541d2dfd75abea00a0e5b4880",
+      "replicate": "7c367a9dbff1c15513d6e44f49441f5f7ccba50053843155d00d3d8e919cebb3"
+    },
+    "private/truth_4.csv": {
+      "primary": "18929d6388464341d3fc9e0c58c7d660bcb63ec34c20132355f60c4ce15df232",
+      "replicate": "6dbd45c8f5aeb8d934a08a2779faa53457616853d3ad494dc63edd74e5136572"
+    },
+    "private/truth_5.csv": {
+      "primary": "83aa7f80314bb5b9a95fc2ebdf59093fc3bffe47562e08612091fd7eb55d2933",
+      "replicate": "38ef63fe74109d37b7ed05796e70065bfa24b430a20feca38170205e29d21d15"
+    },
+    "stock/data/completions.csv": {
+      "primary": "66e4f583f2a6ae35e00976385f752d9391b59bb9b3f5f395d04c215ffbfc62e0",
+      "replicate": "b9e86b659ba88e11ef43a450e80dbab3dd59a9e70d33ef0287dee16fe68a9977"
+    },
+    "stock/data/dispatch.csv": {
+      "primary": "5cdba4f74b2dd8fdd4d942a898c115394a6b6b292dbb9e40f9829bc215175484",
+      "replicate": "34ae0ac3ec2612bab15af44d004b109fffa8d968d469e36dabf73511b64ec7ab"
+    },
+    "stock/data/preview.csv": {
+      "primary": "d31893fc60053adec6a644fcb3504008d1111bec9df97362e24af83c60c6c7a1",
+      "replicate": "106cd30e315e3e2a69ee361fa5efd2faa5c7eeabe757bb623af3f8913dd256bc"
+    },
+    "treatment/data/completions.csv": {
+      "primary": "66e4f583f2a6ae35e00976385f752d9391b59bb9b3f5f395d04c215ffbfc62e0",
+      "replicate": "b9e86b659ba88e11ef43a450e80dbab3dd59a9e70d33ef0287dee16fe68a9977"
+    },
+    "treatment/data/dispatch.csv": {
+      "primary": "5cdba4f74b2dd8fdd4d942a898c115394a6b6b292dbb9e40f9829bc215175484",
+      "replicate": "34ae0ac3ec2612bab15af44d004b109fffa8d968d469e36dabf73511b64ec7ab"
+    },
+    "treatment/data/preview.csv": {
+      "primary": "d31893fc60053adec6a644fcb3504008d1111bec9df97362e24af83c60c6c7a1",
+      "replicate": "106cd30e315e3e2a69ee361fa5efd2faa5c7eeabe757bb623af3f8913dd256bc"
+    }
+  },
+  "source": {
+    "trips_a.parquet": "e8dd2a0afde3fe8be942dd638fe1d946f8edbe5b377cf6c1d645e1206b3c7662",
+    "trips_b.parquet": "15ff57840a1103d49298ad244492730ca4236b4de0d2758a689ded08bc332752"
+  }
+}

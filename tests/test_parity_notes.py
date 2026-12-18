@@ -294,6 +294,18 @@ def test_lss_collects_notes_from_each_parameters_learners(data):
     assert "parity note" in model.summary().as_text()
 
 
+@pytest.mark.parametrize(("stabilization", "carried"),
+                         [("L2", True), ("MAD", True), ("none", False)])
+def test_a_stabilized_lss_fit_carries_the_stabilization_note(data, stabilization, carried):
+    model = mb.glmboostLSS(
+        "y ~ x", data={"x": data["x"], "y": data["y"]},
+        families=mb.GaussianLSS(stabilization=stabilization),
+        control=mb.boost_control(10, 0.1),
+    )
+    names = {note.name for note in notes_for(model)}
+    assert ("distributional gradients are rescaled every step" in names) is carried
+
+
 def test_artifact_carries_the_notes_visible_when_it_was_written(data, tmp_path):
     import json
 

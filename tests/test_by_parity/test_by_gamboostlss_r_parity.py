@@ -21,7 +21,7 @@ atol = 1e-7
 
 @pytest.mark.r_parity
 def test_by_bbs_gamboostlss_predict_newdata_parity():
-    """bbs(x, by=z, df=4) + bols(w) under GaussianLSS(): newdata predictions
+    """bbs(x, by=z, df=4) + bols(w) under GaussianLSS(stabilization='none'): newdata predictions
     for both mu and sigma must match R's gamboostLSS package."""
     import rpy2.robjects as ro
 
@@ -40,7 +40,7 @@ def test_by_bbs_gamboostlss_predict_newdata_parity():
         fit <- gamboostLSS(
             y ~ bbs(x, by = z, df = 4) + bols(w),
             data = data.frame(x = x, z = z, w = w, y = y),
-            families = GaussianLSS(),
+            families = GaussianLSS(stabilization='none'),
             control = boost_control(mstop = mstop, nu = nu)
         )
         nd_z0 <- data.frame(x = c(2.0, 4.0, 6.0, 8.0), z = c(0, 0, 0, 0), w = c(0.3, -0.3, 0.6, -0.6))
@@ -75,7 +75,7 @@ def test_by_bbs_gamboostlss_predict_newdata_parity():
     model = gamboostLSS(
         "y ~ bbs(x, df=4, by=z) + bols(w)",
         data=data,
-        families=GaussianLSS(),
+        families=GaussianLSS(stabilization='none'),
         control=mb.boost_control(mstop_val, nu_val),
         response_scale=None,
     )

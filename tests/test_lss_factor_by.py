@@ -37,7 +37,7 @@ def _links(model, newdata=None):
 @pytest.mark.parametrize("mu,sigma", CASES)
 def test_fits_and_replays(mu, sigma):
     d = _data()
-    fit = mb.gamboostLSS({"mu": mu, "sigma": sigma}, data=d, families=mb.GaussianLSS(),
+    fit = mb.gamboostLSS({"mu": mu, "sigma": sigma}, data=d, families=mb.GaussianLSS(stabilization='none'),
                          control=mb.boost_control(60))
     np.testing.assert_allclose(_links(fit, d), _links(fit), atol=1e-10)
 
@@ -45,14 +45,14 @@ def test_fits_and_replays(mu, sigma):
 def test_both_parameters_can_carry_a_factor_by():
     d = _data()
     fit = mb.gamboostLSS({"mu": "y ~ bols(x, by=g)", "sigma": "y ~ bols(w, by=g)"},
-                         data=d, families=mb.GaussianLSS(), control=mb.boost_control(60))
+                         data=d, families=mb.GaussianLSS(stabilization='none'), control=mb.boost_control(60))
     np.testing.assert_allclose(_links(fit, d), _links(fit), atol=1e-10)
 
 
 def test_cvrisk_and_stabsel_run_with_a_factor_by():
     d = _data(n=300)
     f = {"mu": "y ~ bbs(x, by=g, df=6) + bols(w)", "sigma": "y ~ bols(w)"}
-    cv = mb.cvrisk_gamboostLSS(f, data=d, families=mb.GaussianLSS(),
+    cv = mb.cvrisk_gamboostLSS(f, data=d, families=mb.GaussianLSS(stabilization='none'),
                                control=mb.boost_control(40), folds=mb.cv_weights(300, "kfold", 3))
     assert np.all(np.isfinite(np.asarray(cv.risk_matrix, dtype=float)))
 
@@ -60,7 +60,7 @@ def test_cvrisk_and_stabsel_run_with_a_factor_by():
 def test_glmboostlss_still_refuses_a_factor_by():
     with pytest.raises(NotImplementedError, match="factor by="):
         mb.glmboostLSS({"mu": "y ~ bols(x, by=g)", "sigma": "y ~ w"}, data=_data(),
-                       families=mb.GaussianLSS(), control=mb.boost_control(10))
+                       families=mb.GaussianLSS(stabilization='none'), control=mb.boost_control(10))
 
 
 @pytest.mark.r_parity
@@ -78,11 +78,11 @@ def test_matches_gamboostlss(mu, sigma):
     upstream = ro.r(
         "suppressMessages(library(gamboostLSS)); d$g <- factor(d$g); "
         f"m <- gamboostLSS(list(mu = {mu}, sigma = {sigma}), data = d, "
-        "families = GaussianLSS(), control = boost_control(mstop = 100)); "
+        "families = GaussianLSS(stabilization='none'), control = boost_control(mstop = 100)); "
         "nd <- d[c(201:211, 391:400), ]; nd$z <- 2 * nd$z; "
         "list(unlist(predict(m, type = 'link')), "
         "unlist(predict(m, newdata = nd, type = 'link')))")
-    fit = mb.gamboostLSS({"mu": mu, "sigma": sigma}, data=d, families=mb.GaussianLSS(),
+    fit = mb.gamboostLSS({"mu": mu, "sigma": sigma}, data=d, families=mb.GaussianLSS(stabilization='none'),
                          control=mb.boost_control(100), response_scale=None)
     np.testing.assert_allclose(_links(fit), np.asarray(upstream[0]), atol=1e-10)
     new = d.iloc[list(range(200, 211)) + list(range(390, 400))].copy()

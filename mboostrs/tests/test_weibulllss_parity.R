@@ -33,7 +33,7 @@ nll <- function(mu, es) {
 }
 
 ours <- mboostrs::glmboostLSS(Surv(t, st) ~ x1 + x2, data = d,
-                             families = mboostrs::WeibullLSS(),
+                             families = mboostrs::WeibullLSS(stabilization = "none"),
                              control = mboostrs::boost_control(mstop = 1, nu = 0.1))
 mu_off <- ours$params$mu$offset; sig_off <- ours$params$sigma$offset
 h <- 1e-3
@@ -48,7 +48,7 @@ ref <- gamboostLSS::glmboostLSS(Surv(t, st) ~ x1 + x2, data = d,
                                control = mboost::boost_control(mstop = 100, nu = 0.1))
 roff <- c(ref$mu$offset, ref$sigma$offset)
 oursf <- mboostrs::glmboostLSS(Surv(t, st) ~ x1 + x2, data = d,
-                              families = mboostrs::WeibullLSS(), offset = roff,
+                              families = mboostrs::WeibullLSS(stabilization = "none"), offset = roff,
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 for (p in c("mu", "sigma"))
   chk(predict(oursf, parameter = p, type = "link"),
@@ -62,7 +62,7 @@ refg <- gamboostLSS::gamboostLSS(Surv(t, st) ~ bbs(x, knots = 20, df = 4), data 
                                 control = mboost::boost_control(mstop = 100, nu = 0.1))
 roffg <- c(refg$mu$offset, refg$sigma$offset)
 oursg <- mboostrs::gamboostLSS(Surv(t, st) ~ bbs(x, knots = 20, df = 4), data = dg,
-                              families = mboostrs::WeibullLSS(), offset = roffg,
+                              families = mboostrs::WeibullLSS(stabilization = "none"), offset = roffg,
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 for (p in c("mu", "sigma"))
   chk(predict(oursg, parameter = p, type = "link"),

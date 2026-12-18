@@ -62,5 +62,5 @@ def test_an_unlisted_exception_fails_instead_of_being_recorded():
 
 @pytest.mark.parametrize("key", sorted(CASES))
 def test_output_matches_snapshot(key):
-    diff = golden_cases.compare(_recorded(key), golden_cases.run_case(key, CASES[key]))
+    diff = golden_cases.compare_case(key, _recorded(key), golden_cases.run_case(key, CASES[key]))
     assert diff is None, f"{key} moved: {diff}"

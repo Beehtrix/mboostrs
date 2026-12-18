@@ -1,0 +1,761 @@
+{
+ "mboostrs": "0.3.0",
+ "native_revision": "5d3926b5877f18718a09ae0039fa6cd6eb0ddc87",
+ "python": "3.12.11",
+ "rows": [
+  {
+   "dataset": "munich_rent",
+   "split": 0,
+   "arm": "gauss",
+   "crps": 74.37460216242603,
+   "cov90": 0.905,
+   "width90": 431.74240291546084,
+   "seconds": 4.443213082966395,
+   "n_train": 2282,
+   "n_test": 800,
+   "stages": [
+    "main",
+    "pairs",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 0,
+   "arm": "copula",
+   "crps": 73.45755283537764,
+   "cov90": 0.91,
+   "width90": 438.14587894699184,
+   "seconds": 2.8510443749837577,
+   "n_train": 2282,
+   "n_test": 800,
+   "stages": [
+    "main",
+    "pairs",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main",
+    "surface"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 0,
+   "arm": "lss",
+   "crps": 72.50901157067965,
+   "cov90": 0.9075,
+   "width90": 421.84715511337197,
+   "seconds": 0.6295229999814183,
+   "n_train": 2282,
+   "n_test": 800,
+   "mstop": 24,
+   "at_boundary": false
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 1,
+   "arm": "gauss",
+   "crps": 71.09527922814769,
+   "cov90": 0.9032258064516129,
+   "width90": 435.11327506621456,
+   "seconds": 2.525082040927373,
+   "n_train": 2307,
+   "n_test": 775,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 1,
+   "arm": "copula",
+   "crps": 70.51969820958422,
+   "cov90": 0.9212903225806451,
+   "width90": 447.5971996019848,
+   "seconds": 2.3154187500476837,
+   "n_train": 2307,
+   "n_test": 775,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main",
+    "tree"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 1,
+   "arm": "lss",
+   "crps": 69.04458774231041,
+   "cov90": 0.927741935483871,
+   "width90": 426.5616888888355,
+   "seconds": 0.633795875008218,
+   "n_train": 2307,
+   "n_test": 775,
+   "mstop": 42,
+   "at_boundary": false
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 2,
+   "arm": "gauss",
+   "crps": 70.6717346577631,
+   "cov90": 0.9182305630026809,
+   "width90": 437.6812631037238,
+   "seconds": 2.912972416030243,
+   "n_train": 2336,
+   "n_test": 746,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 2,
+   "arm": "copula",
+   "crps": 69.6339478425656,
+   "cov90": 0.9249329758713136,
+   "width90": 439.23789362640287,
+   "seconds": 2.5271352500421926,
+   "n_train": 2336,
+   "n_test": 746,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main",
+    "tree"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 2,
+   "arm": "lss",
+   "crps": 69.01042596522166,
+   "cov90": 0.9276139410187667,
+   "width90": 422.3251684170548,
+   "seconds": 0.6057324580615386,
+   "n_train": 2336,
+   "n_test": 746,
+   "mstop": 32,
+   "at_boundary": false
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 3,
+   "arm": "gauss",
+   "crps": 70.4345419670862,
+   "cov90": 0.9137709137709138,
+   "width90": 434.3120032573578,
+   "seconds": 2.8806158339139074,
+   "n_train": 2305,
+   "n_test": 777,
+   "stages": [
+    "main",
+    "pairs",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 3,
+   "arm": "copula",
+   "crps": 70.12650434068652,
+   "cov90": 0.9060489060489061,
+   "width90": 442.5916742052942,
+   "seconds": 2.483201374998316,
+   "n_train": 2305,
+   "n_test": 777,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main",
+    "tree"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 3,
+   "arm": "lss",
+   "crps": 68.8353722433146,
+   "cov90": 0.9111969111969112,
+   "width90": 430.1612452642095,
+   "seconds": 0.6211051249410957,
+   "n_train": 2305,
+   "n_test": 777,
+   "mstop": 32,
+   "at_boundary": false
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 4,
+   "arm": "gauss",
+   "crps": 72.63249817280027,
+   "cov90": 0.8972602739726028,
+   "width90": 428.7295805671714,
+   "seconds": 2.898180791991763,
+   "n_train": 2352,
+   "n_test": 730,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 4,
+   "arm": "copula",
+   "crps": 71.04679601818582,
+   "cov90": 0.9082191780821918,
+   "width90": 439.1936502300235,
+   "seconds": 2.5196525839855894,
+   "n_train": 2352,
+   "n_test": 730,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main",
+    "tree"
+   ]
+  },
+  {
+   "dataset": "munich_rent",
+   "split": 4,
+   "arm": "lss",
+   "crps": 70.97697085353543,
+   "cov90": 0.9013698630136986,
+   "width90": 418.6021197835198,
+   "seconds": 0.5959005410550162,
+   "n_train": 2352,
+   "n_test": 730,
+   "mstop": 35,
+   "at_boundary": false
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 0,
+   "arm": "gauss",
+   "crps": 1.0919502701022392,
+   "cov90": 0.9099836333878887,
+   "width90": 6.619575070247789,
+   "seconds": 0.6145498330006376,
+   "n_train": 5461,
+   "n_test": 1833,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 0,
+   "arm": "copula",
+   "crps": 1.0833745282230585,
+   "cov90": 0.92253136933988,
+   "width90": 6.642757141196524,
+   "seconds": 0.6301720830379054,
+   "n_train": 5461,
+   "n_test": 1833,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 0,
+   "arm": "lss",
+   "crps": 1.0821519807944586,
+   "cov90": 0.928532460447354,
+   "width90": 6.502097497411456,
+   "seconds": 3.046482834033668,
+   "n_train": 5461,
+   "n_test": 1833,
+   "mstop": 112,
+   "at_boundary": false
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 1,
+   "arm": "gauss",
+   "crps": 1.0973454373252343,
+   "cov90": 0.9068389876144318,
+   "width90": 6.614874882550937,
+   "seconds": 0.611906333011575,
+   "n_train": 5437,
+   "n_test": 1857,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 1,
+   "arm": "copula",
+   "crps": 1.0872190342511654,
+   "cov90": 0.9165320409262251,
+   "width90": 6.726978967819869,
+   "seconds": 0.6323402910493314,
+   "n_train": 5437,
+   "n_test": 1857,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 1,
+   "arm": "lss",
+   "crps": 1.096198907562647,
+   "cov90": 0.9240710823909531,
+   "width90": 6.600950266810607,
+   "seconds": 2.9651387080084532,
+   "n_train": 5437,
+   "n_test": 1857,
+   "mstop": 63,
+   "at_boundary": false
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 2,
+   "arm": "gauss",
+   "crps": 1.1971381862720254,
+   "cov90": 0.884334643458731,
+   "width90": 6.39985422688342,
+   "seconds": 0.7834621249930933,
+   "n_train": 5513,
+   "n_test": 1781,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 2,
+   "arm": "copula",
+   "crps": 1.1818012380018326,
+   "cov90": 0.9017405951712522,
+   "width90": 6.569558014902843,
+   "seconds": 0.8035675409482792,
+   "n_train": 5513,
+   "n_test": 1781,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 2,
+   "arm": "lss",
+   "crps": 1.1914993045118945,
+   "cov90": 0.8972487366647951,
+   "width90": 6.440668132650734,
+   "seconds": 3.1961144589586183,
+   "n_train": 5513,
+   "n_test": 1781,
+   "mstop": 52,
+   "at_boundary": false
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 3,
+   "arm": "gauss",
+   "crps": 1.1112407877228276,
+   "cov90": 0.9076673866090713,
+   "width90": 6.558875323175578,
+   "seconds": 0.7667750000255182,
+   "n_train": 5442,
+   "n_test": 1852,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 3,
+   "arm": "copula",
+   "crps": 1.1055702256339222,
+   "cov90": 0.9092872570194385,
+   "width90": 6.569629776562538,
+   "seconds": 0.8985798750072718,
+   "n_train": 5442,
+   "n_test": 1852,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 3,
+   "arm": "lss",
+   "crps": 1.1074982876201616,
+   "cov90": 0.9211663066954644,
+   "width90": 6.5189110733605995,
+   "seconds": 3.5995089159114286,
+   "n_train": 5442,
+   "n_test": 1852,
+   "mstop": 83,
+   "at_boundary": false
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 4,
+   "arm": "gauss",
+   "crps": 1.1047278950685566,
+   "cov90": 0.908157444381061,
+   "width90": 6.574639527735706,
+   "seconds": 0.8639008339960128,
+   "n_train": 5541,
+   "n_test": 1753,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 4,
+   "arm": "copula",
+   "crps": 1.1002811614107506,
+   "cov90": 0.91500285225328,
+   "width90": 6.743181967207973,
+   "seconds": 0.8468982080230489,
+   "n_train": 5541,
+   "n_test": 1753,
+   "stages": [
+    "main"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "dutchboys_bmi",
+   "split": 4,
+   "arm": "lss",
+   "crps": 1.1000806353541603,
+   "cov90": 0.9212778094694809,
+   "width90": 6.605704171106648,
+   "seconds": 3.0689146670047194,
+   "n_train": 5541,
+   "n_test": 1753,
+   "mstop": 76,
+   "at_boundary": false
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 0,
+   "arm": "gauss",
+   "crps": 1.2570208782940127,
+   "cov90": 0.9190751445086706,
+   "width90": 7.996396397082094,
+   "seconds": 1.9537684159586206,
+   "n_train": 1481,
+   "n_test": 519,
+   "stages": [
+    "main",
+    "pairs",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 0,
+   "arm": "copula",
+   "crps": 1.1701798206841114,
+   "cov90": 0.8940269749518305,
+   "width90": 6.9156441447265475,
+   "seconds": 1.574633290991187,
+   "n_train": 1481,
+   "n_test": 519,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 0,
+   "arm": "lss",
+   "crps": 1.1191220993012851,
+   "cov90": 0.9190751445086706,
+   "width90": 6.459324844573092,
+   "seconds": 0.374534499947913,
+   "n_train": 1481,
+   "n_test": 519,
+   "mstop": 24,
+   "at_boundary": false
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 1,
+   "arm": "gauss",
+   "crps": 1.3776819647807066,
+   "cov90": 0.8808080808080808,
+   "width90": 7.383020971467419,
+   "seconds": 1.901645875070244,
+   "n_train": 1505,
+   "n_test": 495,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 1,
+   "arm": "copula",
+   "crps": 1.2812090729872443,
+   "cov90": 0.8909090909090909,
+   "width90": 6.778950429060726,
+   "seconds": 1.5932404160266742,
+   "n_train": 1505,
+   "n_test": 495,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 1,
+   "arm": "lss",
+   "crps": 1.214954208513437,
+   "cov90": 0.9292929292929293,
+   "width90": 6.489377053602422,
+   "seconds": 0.3618603750364855,
+   "n_train": 1505,
+   "n_test": 495,
+   "mstop": 21,
+   "at_boundary": false
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 2,
+   "arm": "gauss",
+   "crps": 1.334786550538036,
+   "cov90": 0.9131313131313131,
+   "width90": 7.593217967953733,
+   "seconds": 1.78287325007841,
+   "n_train": 1505,
+   "n_test": 495,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 2,
+   "arm": "copula",
+   "crps": 1.2489841794684395,
+   "cov90": 0.9191919191919192,
+   "width90": 6.515647702937285,
+   "seconds": 1.6188758329953998,
+   "n_train": 1505,
+   "n_test": 495,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 2,
+   "arm": "lss",
+   "crps": 1.2056038041605126,
+   "cov90": 0.9272727272727272,
+   "width90": 6.091451762186431,
+   "seconds": 0.36340783291962,
+   "n_train": 1505,
+   "n_test": 495,
+   "mstop": 24,
+   "at_boundary": false
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 3,
+   "arm": "gauss",
+   "crps": 1.4680975805190892,
+   "cov90": 0.880859375,
+   "width90": 7.327365806888249,
+   "seconds": 1.8584328750148416,
+   "n_train": 1488,
+   "n_test": 512,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 3,
+   "arm": "copula",
+   "crps": 1.3701858674247633,
+   "cov90": 0.884765625,
+   "width90": 6.637684074464825,
+   "seconds": 1.5871024589287117,
+   "n_train": 1488,
+   "n_test": 512,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 3,
+   "arm": "lss",
+   "crps": 1.305770436873929,
+   "cov90": 0.921875,
+   "width90": 6.430259499594337,
+   "seconds": 0.3724034579936415,
+   "n_train": 1488,
+   "n_test": 512,
+   "mstop": 23,
+   "at_boundary": false
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 4,
+   "arm": "gauss",
+   "crps": 1.335478650333198,
+   "cov90": 0.9206008583690987,
+   "width90": 7.758344668430414,
+   "seconds": 1.767256124992855,
+   "n_train": 1534,
+   "n_test": 466,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 4,
+   "arm": "copula",
+   "crps": 1.2583867651749647,
+   "cov90": 0.907725321888412,
+   "width90": 6.669958788264074,
+   "seconds": 1.6235346249304712,
+   "n_train": 1534,
+   "n_test": 466,
+   "stages": [
+    "main",
+    "surface",
+    "tree"
+   ],
+   "active": [
+    "main"
+   ]
+  },
+  {
+   "dataset": "lognormal_sim",
+   "split": 4,
+   "arm": "lss",
+   "crps": 1.2171111200980396,
+   "cov90": 0.8969957081545065,
+   "width90": 6.2266630963227705,
+   "seconds": 0.3433930000755936,
+   "n_train": 1534,
+   "n_test": 466,
+   "mstop": 22,
+   "at_boundary": false
+  }
+ ]
+}

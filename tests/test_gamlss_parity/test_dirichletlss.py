@@ -29,7 +29,7 @@ def _r_glm(mstop, nu, n=150, seed=2):
         a1 <- exp(0.5 + 0.3 * x); a2 <- exp(0.2); a3 <- exp(0.4 - 0.2 * x)
         Y <- t(apply(cbind(a1, a2, a3), 1, function(a) { g <- rgamma(3, a); g / sum(g) }))
         colnames(Y) <- c("y1", "y2", "y3"); dat <- data.frame(Y, x = x)
-        m <- glmboostLSS(cbind(y1, y2, y3) ~ x, data = dat, families = DirichletLSS(K = 3),
+        m <- glmboostLSS(cbind(y1, y2, y3) ~ x, data = dat, families = DirichletLSS(K = 3, stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(y1 = Y[, 1], y2 = Y[, 2], y3 = Y[, 3], x = x,
              a1 = as.numeric(predict(m, parameter = "a1", type = "link")),
@@ -54,7 +54,7 @@ def _r_gam(mstop, nu, n=150, seed=2):
         Y <- t(apply(cbind(a1, a2, a3), 1, function(a) { g <- rgamma(3, a); g / sum(g) }))
         colnames(Y) <- c("y1", "y2", "y3"); dat <- data.frame(Y, x = x)
         m <- gamboostLSS(cbind(y1, y2, y3) ~ bbs(x, knots = 20, df = 4), data = dat,
-                         families = DirichletLSS(K = 3),
+                         families = DirichletLSS(K = 3, stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(y1 = Y[, 1], y2 = Y[, 2], y3 = Y[, 3], x = x,
              a1 = as.numeric(predict(m, parameter = "a1", type = "link")),
@@ -73,7 +73,7 @@ def test_dirichletlss_glmboostlss_parity():
     r = _r_glm(mstop, nu)
     m = glmboostLSS("cbind(y1, y2, y3) ~ x",
                     data={"y1": r["y1"], "y2": r["y2"], "y3": r["y3"], "x": r["x"]},
-                    families=DirichletLSS(K=3), control=mboost.boost_control(mstop, nu))
+                    families=DirichletLSS(K=3, stabilization='none'), control=mboost.boost_control(mstop, nu))
     for p in PARAMS:
         np.testing.assert_allclose(
             m.predict(parameter=p, type="link"), r[p], rtol=RTOL, atol=ATOL,
@@ -86,7 +86,7 @@ def test_dirichletlss_gamboostlss_bbs_parity():
     r = _r_gam(mstop, nu)
     m = gamboostLSS("cbind(y1, y2, y3) ~ bbs(x, knots=20, df=4)",
                     data={"y1": r["y1"], "y2": r["y2"], "y3": r["y3"], "x": r["x"]},
-                    families=DirichletLSS(K=3), control=mboost.boost_control(mstop, nu))
+                    families=DirichletLSS(K=3, stabilization='none'), control=mboost.boost_control(mstop, nu))
     for p in PARAMS:
         np.testing.assert_allclose(
             m.predict(parameter=p, type="link"), r[p], rtol=RTOL, atol=ATOL,

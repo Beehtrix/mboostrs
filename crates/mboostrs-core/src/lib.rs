@@ -20,6 +20,7 @@
 #![allow(clippy::doc_lazy_continuation)]
 #![warn(missing_docs)]
 
+pub mod ale;
 pub mod artifact;
 #[doc(hidden)]
 pub mod binding;
@@ -33,6 +34,7 @@ pub mod count_conformal;
 pub mod cv;
 pub mod declarations;
 pub mod disc;
+pub mod double_model;
 pub mod effect_modifiers;
 pub mod engine;
 #[cfg(test)]
@@ -40,6 +42,7 @@ pub mod engine_test_parity_perf;
 /// Boosting families: loss, risk, and negative-gradient definitions.
 pub mod families;
 pub mod gam;
+pub mod graph_search;
 pub mod grid_search;
 pub mod impute;
 pub mod inference;
@@ -66,6 +69,7 @@ pub mod special;
 pub mod stabsel;
 pub mod support;
 pub mod survival;
+pub mod table_exploration;
 pub mod transform;
 
 pub use artifact::{Artifact, ArtifactError, FamilySpec, NewData, Scale};

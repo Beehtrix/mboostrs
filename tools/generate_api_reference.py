@@ -47,6 +47,8 @@ SECTIONS: list[tuple[str, str, Any]] = [
                 "trees) with strict out-of-fold stage gating and variance-share "
                 "attribution. `stages_from_spec(...)` extracts ordered stage "
                 "definitions from an `onceover` Kumo `DgpSpec`. "
+                "`autofit` also fits separate mean and spread models for "
+                "`GaussianLSS()` and `GammaLSS()`. "
                 "`glmboost` and `gamboost` fit a supplied formula; `glmboostLSS` "
                 "and `gamboostLSS` fit distributional models (LSS: location, scale "
                 "and shape), in which each distribution parameter has its own "
@@ -58,7 +60,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
     ("Control", "Set the maximum iterations and update step length.",
      lambda name, _obj: name in ("boost_control", "BoostControl")),
     ("Fitted models", "Fitted-model classes, staged boosting containers, and stopping budgets.",
-     lambda name, _obj: name in ("StagedBoostModel", "StageSpec", "FittedStage",
+     lambda name, _obj: name in ("StagedBoostModel", "DoubleModel", "StageSpec", "FittedStage",
                                 "FamilySelectionEvidence", "EmpiricalCopulaWarp",
                                 "Fit", "GLMBoostModel",
                                 "GAMBoostModel", "LSSModel", "MultiQuantileModel",
@@ -125,7 +127,9 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "scale_absorption", "ScaleAbsorption")),
     ("Choosing a specification", "Compare candidate families and terms using the specified folds and scoring rules.",
      lambda name, _obj: name in (
-         "check_declarations", "DeclarationCheck", "classify_columns", "column_screen", "insights", "Finding", "discover", "DiscoveryResult", "agent_guide", "api_card", "install_skill", "suggest_terms", "term_report", "cv_risk",
+         "check_declarations", "DeclarationCheck", "classify_columns", "column_screen", "insights", "Finding",
+         "discover", "DiscoveryResult", "explore_table", "graph_search", "agent_guide", "api_card",
+         "install_skill", "suggest_terms", "term_report", "cv_risk",
          "compare_specifications", "suggest_specifications", "sensitivity",
          "estimate_cost",
          "holdout",
@@ -228,6 +232,12 @@ EXAMPLES: dict[str, str] = {
     "insights": 'for f in mb.insights(data, "y"):\n    print(f.finding, f.basis, f.next_action)',
     "Finding": 'f.finding, f.effect_size, f.uncertainty, f.basis, f.evidence, f.next_action',
     "discover": 'result = mb.discover(data, "y", newdata=new, seed=0)\nprint(result.formula, result.mean_effects)',
+    "explore_table": 'report = mb.explore_table(mb.datasets.munich_rent(), seed=0)\nreport["predictability"]',
+    "graph_search": (
+        'df = mb.datasets.bodyfat().select("age", "waistcirc", "DEXfat")\n'
+        'graph = {"directed": [("age", "waistcirc"), ("age", "DEXfat"), ("waistcirc", "DEXfat")]}\n'
+        'report = mb.graph_search(df, "DEXfat", graph=graph, exposure="waistcirc")'
+    ),
     "DiscoveryResult": 'result.contrast("x", -1.0, 1.0).estimate\nresult.log[:3]  # stage, candidate, change, se, adopted, reason',
     "reference_gap": 'res = mb.reference_gap("y ~ bbs(x, df=4) + bols(g)", data, folds=5, seed=0)\nprint(res.describe())\nres.candidates  # ranked terms, with measured held-out gains',
     "ReferenceGapResult": 'res.gap, res.gap_se, res.material, res.closed_share\nres.to_dict()',
@@ -592,6 +602,11 @@ EXAMPLES: dict[str, str] = {
     "StagedBoostModel": (
         'm = mb.autofit(mb.datasets.bodyfat(), "DEXfat", surrogate="none", folds=5, seed=0)\n'
         'm.stage_table(), m.glass_box_share, m.predict(mb.datasets.bodyfat().head(3))'
+    ),
+    "DoubleModel": (
+        'df = mb.datasets.bodyfat()\n'
+        'm = mb.autofit(df, "DEXfat", family=mb.GaussianLSS(), joint_refit="none")\n'
+        'm.prediction_interval(df.head(5), level=0.9)'
     ),
     "StageSpec": (
         'spec = mb.StageSpec(name="main", rhs="bbs(waistcirc, df=4)", mstop=200, nu=0.1)\n'

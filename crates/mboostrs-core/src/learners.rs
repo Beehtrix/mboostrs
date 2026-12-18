@@ -5434,12 +5434,39 @@ pub enum MonoConstraint {
     Convex,
     /// Second differences ≤ 0  → spline is concave.
     Concave,
+    /// Non-decreasing and convex.
+    IncreasingConvex,
+    /// Non-decreasing and concave.
+    IncreasingConcave,
+    /// Non-increasing and convex.
+    DecreasingConvex,
+    /// Non-increasing and concave.
+    DecreasingConcave,
     /// `β ≥ 0`  → spline is non-negative.
     Positive,
     /// `β ≤ 0`  → spline is non-positive.
     Negative,
     /// Custom constraint matrix D β ≥ 0.
     Constrained,
+}
+
+impl MonoConstraint {
+    /// Read a named shape constraint shared by both frontends.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Some(match name {
+            "increasing" => Self::Increasing,
+            "decreasing" => Self::Decreasing,
+            "convex" => Self::Convex,
+            "concave" => Self::Concave,
+            "increasing_convex" => Self::IncreasingConvex,
+            "increasing_concave" => Self::IncreasingConcave,
+            "decreasing_convex" => Self::DecreasingConvex,
+            "decreasing_concave" => Self::DecreasingConcave,
+            "positive" => Self::Positive,
+            "negative" => Self::Negative,
+            _ => return None,
+        })
+    }
 }
 
 /// Which inner solver to use for `bmono`'s per-step constrained QP.
@@ -5513,6 +5540,18 @@ pub fn build_mono_constraint(constraint: MonoConstraint, _p: usize) -> Array2<f6
             d.mapv_inplace(|v| -v);
             d
         }
+        MonoConstraint::IncreasingConvex => {
+            joint_mono_constraint(MonoConstraint::Increasing, MonoConstraint::Convex, _p)
+        }
+        MonoConstraint::IncreasingConcave => {
+            joint_mono_constraint(MonoConstraint::Increasing, MonoConstraint::Concave, _p)
+        }
+        MonoConstraint::DecreasingConvex => {
+            joint_mono_constraint(MonoConstraint::Decreasing, MonoConstraint::Convex, _p)
+        }
+        MonoConstraint::DecreasingConcave => {
+            joint_mono_constraint(MonoConstraint::Decreasing, MonoConstraint::Concave, _p)
+        }
         MonoConstraint::Positive => Array2::eye(_p),
         MonoConstraint::Negative => {
             let mut d = Array2::<f64>::eye(_p);
@@ -5525,6 +5564,17 @@ pub fn build_mono_constraint(constraint: MonoConstraint, _p: usize) -> Array2<f6
             )
         }
     }
+}
+
+fn joint_mono_constraint(
+    slope: MonoConstraint,
+    curvature: MonoConstraint,
+    p: usize,
+) -> Array2<f64> {
+    let first = build_mono_constraint(slope, p);
+    let second = build_mono_constraint(curvature, p);
+    ndarray::concatenate(ndarray::Axis(0), &[first.view(), second.view()])
+        .expect("both operators use the same coefficient count")
 }
 
 /// Build a mono constraint matrix from an external D matrix.

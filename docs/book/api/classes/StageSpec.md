@@ -14,10 +14,11 @@ StageSpec(
     max_mstop: int = 2000,
     nu: float = 0.1,
     gate: str | float | None = 'cv',
-    env: dict[str, typing.Any] | None = None
+    env: dict[str, typing.Any] | None = None,
+    optional: bool = False
 ) -> None
 ```
 
 Declarative specification of one boosting stage.
 
-Source: [`python/mboostrs/staged.py` lines 827-838](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L827-L838)
+Source: [`python/mboostrs/staged.py` lines 904-918](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L904-L918)

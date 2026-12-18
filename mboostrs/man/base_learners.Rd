@@ -45,7 +45,10 @@ formula spelling is otherwise the same.
     fitted curve can shrink to zero entirely, and any positive \code{df} is
     attainable.}
   \item{\code{bmono(x, constraint = "increasing")}}{P-spline constrained to be
-    increasing, decreasing, convex, concave, positive, or negative.}
+    increasing, decreasing, convex, concave, positive, or negative.
+    Combine slope and curvature with \code{"increasing_concave"},
+    \code{"increasing_convex"}, \code{"decreasing_concave"}, or
+    \code{"decreasing_convex"}.}
   \item{\code{bconstrained(x, C = C)}}{P-spline subject to a caller-supplied
     linear constraint matrix \eqn{C\beta \ge 0}. Bind \code{C} by name from the
     calling environment.}

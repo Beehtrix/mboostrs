@@ -153,14 +153,13 @@ class _Item:
         return f"{self.kind}({self.variable})"
 
 
-def check_declarations(model, data, *, folds=5, seed=0):
+def check_declarations(model, data, *, folds=5, seed=0, surrogate="none", contrast=None, bins=10):
     """Test each declaration of a specification against the data.
 
     Parameters
     ----------
-    model : GAMBoostModel
-        A fitted `gamboost` model. Its declarations are the ``bmono`` terms of
-        its formula.
+    model : GAMBoostModel or LSSModel
+        The fitted model's ``bmono`` terms supply the declarations.
     data : dict, Polars frame or pandas frame
         The rows the specification was built on. Rows with a missing response
         or a missing formula column are left out.
@@ -169,6 +168,15 @@ def check_declarations(model, data, *, folds=5, seed=0):
         folds at random.
     seed : int, default 0
         Seed for the fold assignment.
+    surrogate : {"none", "kumo"} or a Kumo predictor
+        Use the same accumulated local effect design for the fitted model
+        and Kumo. Kumo predicts the counterfactual rows from the supplied
+        context. Its comparison is descriptive.
+    contrast : tuple of float, optional
+        Endpoints inside the observed range. Defaults to the 10th and
+        90th percentiles for the accumulated local effect comparison.
+    bins : int, default 10
+        Number of quantile bins in the accumulated local effect design.
 
     Returns
     -------
@@ -208,8 +216,20 @@ def check_declarations(model, data, *, folds=5, seed=0):
     The measurements are associations in the data. They do not estimate what
     would happen under an intervention on the variable.
     """
-    if int(folds) < 2:
+    from mboostrs.folds import FoldScheme
+    from mboostrs.gamlss import LSSModel
+
+    if not isinstance(folds, FoldScheme) and int(folds) < 2:
         raise ValueError("folds must be at least 2; pass folds=5 or another count")
+    formula = getattr(model, "_formula", "")
+    joint = any(shape in str(formula) for shape in (
+        "increasing_convex", "increasing_concave", "decreasing_convex", "decreasing_concave"))
+    if isinstance(model, LSSModel) or surrogate != "none" or contrast is not None or joint \
+            or isinstance(folds, FoldScheme):
+        from mboostrs._shape_checks import check_shapes
+
+        return check_shapes(model, data, folds=folds, seed=int(seed), surrogate=surrogate,
+                            contrast=contrast, bins=bins)
     spec = _resolve(model)
     return _check(spec, data, folds=int(folds), seed=int(seed))
 
@@ -347,7 +367,8 @@ def _check(spec: _Spec, data, *, folds: int, seed: int) -> list[DeclarationCheck
                 test=None, verdict="inconclusive",
                 agreement=f"{item.declaration} is not tested against the fit: "
                           f"{item.reason}.",
-                evidence={"rows": n, "rows_dropped": dropped}, reason=item.reason))
+                evidence={"rows": n, "rows_dropped": dropped, "enforcement": "measured"},
+                reason=item.reason))
             continue
         records.append(_test_constraint(spec, item, data, response, held, n, dropped, seed))
     return records
@@ -413,6 +434,7 @@ def _test_constraint(spec, item, data, response, held, n, dropped, seed) -> Decl
         fits += SIGN_BOOTSTRAP_REPLICATES
     base = {"rows": n, "rows_dropped": dropped, "folds": held.shape[1],
             "fits": fits, "variable": variable, "constraint": item.kind}
+    base["enforcement"] = "approximate" if "iterative" in item.term else "exact on the fitted component"
     if boot is not None:
         (contrast, fold_contrasts, lower, upper, folds_agreeing,
          verdict) = declaration_sign_check(sign, hi, lo, fold_hi, fold_lo, boot)

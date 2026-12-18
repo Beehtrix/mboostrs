@@ -85,20 +85,25 @@ class RefitSpec:
     raw_data: Any = None
     raw_arguments: dict[str, Any] | None = None
     refits_preprocessing: bool = False
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     def entry_point(self):
+        from mboostrs.direct_gam import gamlss
         from mboostrs.gamboost import gamboost
         from mboostrs.gamlss import gamboostLSS, glmboostLSS
         from mboostrs.glmboost import glmboost
+        from mboostrs.staged import staged
 
         return {
             "glmboost": glmboost,
             "gamboost": gamboost,
             "glmboostLSS": glmboostLSS,
             "gamboostLSS": gamboostLSS,
+            "gamlss": gamlss,
+            "staged": staged,
         }[self.kind]
 
-    def build(self, **overrides):
+    def build(self, *, data=None, **overrides):
         """Fit the model this spec describes, with ``overrides`` applied."""
         arguments = {**self.arguments, **overrides}
         arguments = {k: v for k, v in arguments.items() if v is not None
@@ -111,9 +116,20 @@ class RefitSpec:
         # what a row subset would misalign; only the *call* has to choose.
         if arguments.get("env") is not None:
             arguments.pop("learners", None)
-        model = self.entry_point()(
-            self.formula, data=self.data, **arguments
-        )
+        frame = self.data if data is None else data
+        if self.kind == "staged":
+            model = self.entry_point()(frame, arguments.pop("target"), **arguments)
+            for stage in self.formula:
+                model = model.boost(stage.rhs, name=stage.name, mstop=stage.mstop,
+                                    start_mstop=stage.start_mstop, max_mstop=stage.max_mstop,
+                                    nu=stage.nu, gate=stage.gate, env=stage.env, optional=stage.optional)
+            model.positive_label = self.metadata.get("positive_label")
+            model.search_constraints = self.metadata.get("constraints")
+            model.surrogate_used = self.metadata.get("surrogate")
+            return model
+        model = self.entry_point()(self.formula, data=frame, **arguments)
+        if self.kind == "gamlss" and self.metadata.get("conditional_on_selection"):
+            return replace(model, conditional_on_selection=True)
         if self.transform_recipe is not None and not self.refits_preprocessing:
             model._transform_recipe = self.transform_recipe
         # The response step rides along with the recipe for the same reason:
@@ -409,6 +425,10 @@ def refit_spec(model) -> RefitSpec:
         formula = arguments.pop("formula")
         data = arguments.pop("data")
         arguments.setdefault("weights", getattr(model, "_input_weights", None))
+        counts = model.mstop
+        if model._method == "noncyclic" and isinstance(counts, dict):
+            counts = sum(counts.values())
+        arguments.update(method=model._method, mstop=counts)
         # The rewritten formula names each tensor term's `buser` symbol, and
         # the refit reads the interaction records to replay those terms on new
         # rows. The records are carried as the gamboost branch below does.
@@ -424,6 +444,8 @@ def refit_spec(model) -> RefitSpec:
         )
         return RefitSpec(kind=kind, formula=formula, data=data,
                          arguments=arguments,
+                         transform_recipe=getattr(model, "_transform_recipe", None),
+                         response_transform=getattr(model, "_response_transform", None),
                          interactions=getattr(model, "_interactions", None),
                          raw_formula=raw.get("formula"), raw_data=raw.get("data"),
                          raw_arguments=raw_args)

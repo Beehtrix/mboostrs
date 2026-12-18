@@ -1,7 +1,7 @@
 """R-parity tests for glmboostLSS with the GaussianLSS family.
 
 Verifies the cyclic LSS fit (mboostrs_core::lss) against R's
-``gamboostLSS::glmboostLSS(..., families = GaussianLSS())`` value-for-value:
+``gamboostLSS::glmboostLSS(..., families = GaussianLSS(stabilization='none'))`` value-for-value:
 per-parameter fitted predictors on the link scale (mu, eta_sigma) and the
 response scale (sigma = exp(eta_sigma)).
 
@@ -34,7 +34,7 @@ def _run_r(mstop, nu, n=200, seed=1):
         y <- rnorm(n, mean = mu_true, sd = sigma_true)
         m <- glmboostLSS(
             y ~ x1 + x2, data = data.frame(y = y, x1 = x1, x2 = x2),
-            families = GaussianLSS(),
+            families = GaussianLSS(stabilization='none'),
             control = boost_control(mstop = mstop, nu = nu))
         list(
             x1 = as.numeric(x1), x2 = as.numeric(x2), y = as.numeric(y),
@@ -56,7 +56,7 @@ def test_gaussianlss_glmboostlss_parity():
     data = {"y": r["y"], "x1": r["x1"], "x2": r["x2"]}
 
     m = glmboostLSS(
-        "y ~ x1 + x2", data=data, families=GaussianLSS(),
+        "y ~ x1 + x2", data=data, families=GaussianLSS(stabilization='none'),
         control=mboost.boost_control(mstop, nu), response_scale=None,
     )
 
@@ -87,7 +87,7 @@ def _run_r_per_param_mstop(max_mstop, nu, mu_m, sigma_m, n=200, seed=1):
         y <- rnorm(n, mean = 1 + 0.8 * x1, sd = exp(0.3 * x2))
         m <- glmboostLSS(
             y ~ x1 + x2, data = data.frame(y = y, x1 = x1, x2 = x2),
-            families = GaussianLSS(),
+            families = GaussianLSS(stabilization='none'),
             control = boost_control(mstop = max_mstop, nu = nu))
         mstop(m) <- c(mu = mu_m, sigma = sigma_m)
         list(
@@ -110,7 +110,7 @@ def test_gaussianlss_per_param_mstop_parity():
     r = _run_r_per_param_mstop(60, 0.1, mu_m, sigma_m)
     data = {"y": r["y"], "x1": r["x1"], "x2": r["x2"]}
     m = glmboostLSS(
-        "y ~ x1 + x2", data=data, families=GaussianLSS(),
+        "y ~ x1 + x2", data=data, families=GaussianLSS(stabilization='none'),
         control=mboost.boost_control(60, 0.1), mstop={"mu": mu_m, "sigma": sigma_m},
         response_scale=None,
     )
@@ -131,7 +131,7 @@ def test_gaussianlss_predict_newdata_consistency():
     mstop, nu = 50, 0.1
     r = _run_r(mstop, nu, seed=7)
     data = {"y": r["y"], "x1": r["x1"], "x2": r["x2"]}
-    m = glmboostLSS("y ~ x1 + x2", data=data, families=GaussianLSS(),
+    m = glmboostLSS("y ~ x1 + x2", data=data, families=GaussianLSS(stabilization='none'),
                     control=mboost.boost_control(mstop, nu))
     for param in ("mu", "sigma"):
         fitted = m.predict(parameter=param, type="link")

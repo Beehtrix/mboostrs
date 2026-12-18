@@ -1,63 +1,69 @@
 ---
 name: analyzing-data-with-mboostrs
-description: Fit, tune, diagnose, interpret, and save mboostrs models in Python. Use for additive boosting, REML GAMs, distributional regression, and the package's causal estimators.
+description: Explore a table with or without a target, review column roles, and fit, tune, interpret and save mboostrs models in Python. Covers additive boosting, REML GAMs, distributional regression and causal analysis.
 ---
 
 # Analyzing data with mboostrs
 
-Use the API installed in the working environment. This guide ships inside the
-wheel; no repository checkout or internet access is needed. Start with
-[the runnable first analysis](topics/golden-path.md) (`"golden-path"`). It
-reserves test rows, tunes a boosted model, predicts, and checks the result.
-Adapt its response, predictors, family, and split to the user's task.
+## Understand the table first
 
-## Find the exact call before using it
+Before screening, choosing terms or calling an automatic fit, identify what
+one row represents and review **every column**. Use the data dictionary,
+collection process and sample values. Record each field’s meaning, units,
+timing, role and use or exclusion. Never assign meaning by a name pattern,
+regex or dtype. Use these and automatic suggestions only as clues. If
+renumbering a code should leave predictions unchanged, avoid fitting a
+numeric trend to it. Resolve material ambiguities with the analyst or
+state what you left out and why.
+
+[Review column roles](topics/before-the-first-fit.md) before preparing the
+modeling frame. With no target, explore relationships and propose questions
+without inventing an outcome. For prediction, reserve evaluation units first
+and explore only training rows. Use [the runnable first analysis](topics/golden-path.md)
+("golden-path") to tune, predict and check a fit.
+
+## Check the installed API
 
 ```sh
-python -m mboostrs guide golden-path
+python -m mboostrs guide before-the-first-fit golden-path
 python -m mboostrs sig tune_mstop
 python -m mboostrs sig GAMBoostModel.predict
 python -m mboostrs guide index
 ```
 
-In Python, `mb.agent.agent_guide("golden-path")` returns the same text;
-`mb.agent.api_card("tune_mstop")` gives the signature, return type, and example.
-Use `help(mb.tune_mstop)` for details omitted by the short card. Inspect the
-returned object's type and documented fields instead of guessing sklearn
-methods. Fitting takes a formula and data together; prediction is
-`model.predict(newdata=rows, type="response")`.
+Use `mb.agent.agent_guide("before-the-first-fit")` for the column review and
+`mb.agent.api_card("tune_mstop")` for the signature, return type and example.
+Check the installed help and returned fields before using a method.
 
 ## Choose the fitting route
 
 | User's task | Start with | Read next |
 |---|---|---|
+| Explore a table without a target | Review column roles and investigate patterns | [before the first fit](topics/before-the-first-fit.md) |
 | Additive prediction, shrinkage, or learner selection, with a formula | `mb.gamboost` + `mb.tune_mstop`; `mb.glmboost` for linear learners | [first analysis](topics/golden-path.md) |
-| A predictive model on a table when no formula is given | `mb.autofit(data, "y")` | `help(mb.autofit)` |
+| Prediction with a known target and no formula | `mb.autofit(data, "y")` | `help(mb.autofit)` |
 | Stages added by hand: a smooth model, then a tree on its residual | `mb.staged(data, "y", formula)` then `.boost(...)` | `help(mb.staged)` |
 | Penalized smooth regression with REML and effect intervals, without a boosting path | `mb.gam` | [direct REML](topics/direct-reml-gam.md) |
 | Model location and scale or other distribution parameters | `mb.gamboostLSS` (boosting) or `mb.gamlss` (REML) | [distributional branch](topics/distributional-branch.md), [direct REML](topics/direct-reml-gam.md) |
-| Automated exploratory search requested by the user | `mb.discover` | [discover](topics/discover.md), [limits](topics/discover-limits.md) |
+| Explore a specified outcome | `mb.discover` | [discover](topics/discover.md), [limits](topics/discover-limits.md) |
 | Observational treatment effect | The estimators and assumptions in the causal route | [causal](topics/causal.md) |
 
-A supplied formula is a starting specification; do not replace it with an
-automatic search unless the task calls for that.
+Respect a supplied formula. Flag conflicts with the column review before
+changing it.
 
 ## The automatic model
 
-`mb.autofit(data, "y")` picks the family on held-out log-likelihood and fits
-stages (main effects, screened pairs, a smooth surface, a residual tree),
-keeping each only if it lowers the cross-validated risk. Read `.stage_names`
-for what was kept; predict with `model.predict(newdata)`. Pass `groups=` or
-`time=` so the stages are gated on the split the model will meet.
+`mb.autofit(data, "y")` uses cross-validation to build a model in stages.
+Check the family and compare the terms in `model.active_stages` with the
+column review. Pass `groups=` or `time=` when the task requires those
+splits. Check whether those fields also enter the fitted predictors.
 
 `mb.fit` and `mb.autospec` were removed in 0.3.0; use `mb.autofit` or
 `mb.staged`.
 
-## Fast v0.2.5 workflow
-
-- Multi-quantile: `mb.quantile_boost("y ~ bbs(x1) + bbs(x2)", data)` tunes quantiles together with `.predict_interval(...)` and `.crps(...)`.
-- Overlap & CATE intervals: `mb.causal.CausalSpec(..., estimand="ato")` targets overlap weights (`.ato_companion` on thin-overlap `estimand="ate"`); `mb.causal.effect_model(data, spec, interval_method="dr_orthogonal")` calibrates intervals for `"smooth"`, `"stumps"`, and `"joint"`.
-- Multi-topic guide: `python -m mboostrs guide fit-and-tune causal uncertainty`.
+For joint quantiles see `mb.quantile_boost`. For overlap and heterogeneous
+effects see `mb.causal.CausalSpec` and `mb.causal.effect_model`. Read topics
+together with `python -m mboostrs guide fit-and-tune causal uncertainty`.
 
 ## Decisions that affect correctness
 

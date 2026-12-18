@@ -79,10 +79,11 @@ def test_the_three_settings_give_three_different_paths(data):
     assert paths["MAD"] != paths["L2"]
 
 
-def test_none_is_the_default(data):
-    """`gamboostLSS`'s default too, so an unchanged call is unchanged."""
+def test_l2_is_the_default(data):
+    """mboostrs departs from gamboostLSS's "none" here (see
+    benches/lss_stabilization); "none" is passed to reproduce R."""
     np.testing.assert_allclose(
-        [float(v) for v in _fit(data, "none").coef()["mu"].values()],
+        [float(v) for v in _fit(data, "L2").coef()["mu"].values()],
         [float(v) for v in mb.glmboostLSS(
             "y ~ x", data=data, families=mb.GaussianLSS(),
             control=mb.boost_control(60, 0.1), response_scale=None,

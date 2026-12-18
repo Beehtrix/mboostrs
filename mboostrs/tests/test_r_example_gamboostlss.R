@@ -32,7 +32,7 @@ for (i in 1:1000)
 dat <- data.frame(x1, x2, x3, x4, x5, x6, y)
 
 ours_nb <- mboostrs::glmboostLSS(y ~ ., data = dat,
-                      families = mboostrs::NBinomialLSS(),
+                      families = mboostrs::NBinomialLSS(stabilization = "none"),
                       control = mboostrs::boost_control(mstop = 200, nu = 0.1))
 ref_nb <- gamboostLSS::glmboostLSS(y ~ ., data = dat,
                        families = gamboostLSS::NBinomialLSS(),
@@ -54,7 +54,7 @@ toy$y <- rnorm(n, mean = 1 + 2 * x1 - x2,
                      sd = exp(0.5 - 0.25 * x1 + 0.5 * x3))
 
 ours_g <- mboostrs::glmboostLSS(y ~ x1 + x2 + x3, data = toy,
-                     families = mboostrs::GaussianLSS(),
+                     families = mboostrs::GaussianLSS(stabilization = "none"),
                      control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 ref_g <- gamboostLSS::glmboostLSS(y ~ x1 + x2 + x3, data = toy,
                       families = gamboostLSS::GaussianLSS(),
@@ -70,7 +70,7 @@ chk(predict(ours_g, parameter = "sigma", type = "link"),
 ours_pp <- mboostrs::glmboostLSS(
     formula = list(mu = y ~ x1 + x2 + x3 + x4,
                    sigma = y ~ x3 + x4 + x5 + x6),
-    families = mboostrs::NBinomialLSS(), data = dat,
+    families = mboostrs::NBinomialLSS(stabilization = "none"), data = dat,
     control = mboostrs::boost_control(mstop = 200, nu = 0.1),
     mstop = c(mu = 200, sigma = 150))
 ref_pp <- gamboostLSS::glmboostLSS(

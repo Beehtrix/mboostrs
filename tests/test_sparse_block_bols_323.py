@@ -54,7 +54,7 @@ def test_gaussian_lss_matches_the_pre_change_fit(data):
     wage["log_wage"] = wage.pop("y_gauss")
     spec = {"mu": "log_wage ~ " + RHS, "sigma": "log_wage ~ " + RHS}
     # The reference values were recorded on R's raw-units path.
-    fit = mb.gamboostLSS(spec, wage, family=mb.GaussianLSS(),
+    fit = mb.gamboostLSS(spec, wage, family=mb.GaussianLSS(stabilization='none'),
                          control=mb.boost_control(mstop=MSTOP), response_scale=None)
 
     assert list(fit.selected["mu"])[:6] == ["x", "x", "x", "z", "x", "z"]

@@ -25,7 +25,8 @@ Supported base-learners: \code{bbs()} (smooth P-spline), \code{bols()} (linear),
 
 \code{bmono()} takes \code{constraint} (\code{"increasing"} by default,
 also \code{"decreasing"}, \code{"convex"}, \code{"concave"},
-\code{"positive"}, \code{"negative"}) and \code{type}, which selects the
+\code{"positive"}, \code{"negative"}, and combined shapes such as
+\code{"increasing_concave"}) and \code{type}, which selects the
 inner constrained solver. \code{"quad.prog"} (the default here and in
 \code{mboost}) solves the constrained quadratic programme exactly, so the
 fitted curve satisfies the constraint at every iteration count.
