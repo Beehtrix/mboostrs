@@ -6,7 +6,39 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Deprecated
+
+- `copula=True` in `staged` and `autofit` now emits a `FutureWarning`.
+  Use distributional `autofit` with `family="auto_lss"` or a stated
+  distributional family for predictive intervals.
+
 ### Added
+
+- `explore_table()` audits row keys, group codes, ordering, replicated
+  associations, and field predictability before a target is selected.
+  Cross-fitted Kumo predictions are available as an optional comparison.
+- `discover(surrogate="kumo")` reports the expert specification next to
+  its own findings. `graph_search()` and `discover(graph=...)` compare
+  graph-guided model specifications on common held-out training folds.
+  `autofit()` accepts candidate, mandatory, forbidden-pair, and heredity rules.
+- Python and R `bmono()` accept joint slope and curvature constraints, such
+  as `increasing_concave`. Distributional declarations compare unrestricted
+  and restricted fits on paired folds and can evaluate Kumo on the same
+  accumulated local effect design.
+
+- Distributional `mb.autofit` models location and spread separately and
+  exposes both formulas, predictive quantiles and intervals. It accepts
+  Gaussian, Gamma, uncensored log-normal, Student-t and negative binomial
+  families. `family="auto_lss"` chooses among candidates on training folds.
+  The spread search uses out-of-fold residual information or calibrated,
+  cross-fitted Kumo quantile bands.
+- Distributional `autofit` compares the double model and a joint REML or
+  boosting refit on the same training folds. The default tries REML and uses
+  boosting for terms REML cannot fit. The joint fit is selected only if its
+  held-out log loss is lower.
+- Distributional `autofit` and `discover` export editable fit recipes.
+  Scalar staged and autofit models expose the fitted specification through
+  `refit_recipe()`.
 
 - `mb.autofit(..., weights=w)` takes one non-negative weight per row. The
   family probes, every stage and every fold's fit use them; the family

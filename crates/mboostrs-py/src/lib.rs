@@ -54,6 +54,7 @@ fn attach_frontend_timings(
     });
 }
 
+mod discovery_bindings;
 /// Convert a `MboostrsError` into a Python exception.
 ///
 /// Constructs the matching `mboostrs._errors` class so the error carries the
@@ -1115,19 +1116,11 @@ fn parse_learner_blueprint_list(
                     refuse_spec_option(spec, "bmono", &name, "knot_positions")?;
                     let constraint_name = optional_spec_value::<String>(spec, "constraint")?
                         .unwrap_or_else(|| "increasing".to_string());
-                    let constraint = match constraint_name.as_str() {
-                        "increasing" => MonoConstraint::Increasing,
-                        "decreasing" => MonoConstraint::Decreasing,
-                        "convex" => MonoConstraint::Convex,
-                        "concave" => MonoConstraint::Concave,
-                        "positive" => MonoConstraint::Positive,
-                        "negative" => MonoConstraint::Negative,
-                        other => {
-                            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                                "unknown bmono constraint {other:?}"
-                            )))
-                        }
-                    };
+                    let constraint = MonoConstraint::from_name(&constraint_name).ok_or_else(|| {
+                        pyo3::exceptions::PyValueError::new_err(format!(
+                            "unknown bmono constraint {constraint_name:?}"
+                        ))
+                    })?;
                     let solver_name = optional_spec_value::<String>(spec, "type")?
                         .unwrap_or_else(|| "quad.prog".to_string());
                     LearnerBlueprint::bmono(
@@ -8931,6 +8924,7 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     mboostrs_core::linalg::configure_faer();
     m.add_function(wrap_pyfunction!(student_t_pdf, m)?)?;
     m.add_function(wrap_pyfunction!(centered_group_effects, m)?)?;
+    discovery_bindings::register(m)?;
     selection_bindings::register(m)?;
     selection_stats::register(m)?;
     m.add_function(wrap_pyfunction!(gam_refit::gam_refit_core, m)?)?;

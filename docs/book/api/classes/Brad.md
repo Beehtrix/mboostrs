@@ -78,7 +78,7 @@ Args:
         bandwidth (default 1.0). Useful for multi-scale radial boosting.
     seed: random seed for `centre_method='density'` (default 0).
 
-Source: [`python/mboostrs/learners.py` lines 1344-1556](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1344-L1556)
+Source: [`python/mboostrs/learners.py` lines 1346-1558](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1346-L1558)
 
 ## Members
 
@@ -108,7 +108,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/learners.py` lines 1533-1541](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1533-L1541)
+Source: [`python/mboostrs/learners.py` lines 1535-1543](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1535-L1543)
 
 (brad-name)=
 ## `Brad.name`
@@ -121,7 +121,7 @@ Brad.name
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/learners.py` lines 1543-1545](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1543-L1545)
+Source: [`python/mboostrs/learners.py` lines 1545-1547](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1545-L1547)
 
 (brad-as_buser)=
 ## `Brad.as_buser`
@@ -140,4 +140,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/learners.py` lines 1547-1556](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1547-L1556)
+Source: [`python/mboostrs/learners.py` lines 1549-1558](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L1549-L1558)

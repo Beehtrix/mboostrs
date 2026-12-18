@@ -354,3 +354,72 @@ unmatched `bbs(age, df=4)` were also still improving at 10000 steps.
 - `prototype.py`, `results_prototype.jsonl` (one line per data set, split
   and arm), `prototype.log`.
 - `boosting_refit.py`, `results_boosting_refit.jsonl`, `boosting_refit.log`.
+
+## Production autofit on the five held-out splits
+
+[Per-split scores](results_autofit.jsonl) use the same outer rows and 99
+quantiles as the prototype. The production arm uses
+`family="auto_lss", joint_refit="reml", folds=3, max_mstop=400` with the
+default CPU search. The copula and hand-written GammaLSS scores come from the
+prototype's stored baselines, which used caps of 2,000 and 4,000. Family
+selection and the decision to keep a joint fit each use training-fold
+predictions. The outer assessment set is used for scoring.
+
+| Data | Autofit CRPS | Copula CRPS | Hand-written GammaLSS CRPS | Autofit 90% coverage | Joint refit kept |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Munich rent | 70.387 | 70.957 | 70.075 | 91.36% | 0/5 |
+| Dutch boys BMI | 1.094 | 1.112 | 1.115 | 92.39% | 5/5 |
+| Simulated log-normal | 1.212 | 1.266 | 1.213 | 91.34% | 1/5 |
+
+All three mean CRPS scores beat the copula and are at most 1% above the
+hand-written model. Mean coverage is inside the planned 87–93% band for
+each dataset. The search chose GaussianLSS on Munich rent and Dutch boys
+BMI and LogNormalLSS on the simulated data in all five splits. Mean runtime
+per split under the measured settings was 50 seconds on Munich rent, 7
+seconds on Dutch boys BMI and 55 seconds on the simulation while the
+datasets were running concurrently.
+
+The recorded Kumo pilot used Munich rent split 0, with joint refit disabled
+to measure the expert spread route. The five cross-fitted 10–90% bands
+covered 80.46% of training rows and passed the coverage check. On the
+untouched test rows, central 90% coverage was 89.13% and CRPS was 73.711,
+compared with 73.458 for the copula and 72.509 for the hand-written LSS.
+This is one split.
+
+Run from the repository root with a new output path.
+
+```bash
+for data in munich_rent dutchboys_bmi lognormal_sim; do
+  .venv/bin/python benches/double_model/autofit.py "$data" --folds 3 \
+    --max-mstop 400 --output /tmp/autofit-double-model.jsonl
+done
+```
+
+## Five paired splits per dataset for the Kumo spread route
+
+The [paired results](results_kumo_paired.jsonl) use the same five outer
+splits for each route. Both arms use three training folds, a 400-step
+cap and `joint_refit="none"`. The family is held fixed within each
+dataset. Munich rent and Dutch boys BMI use GaussianLSS. The simulated
+log-normal response uses LogNormalLSS. This comparison measures the
+surrogate route at a fixed family and refit policy.
+
+| Data | Local CRPS | Kumo-guided CRPS | Local 90% coverage | Kumo-guided 90% coverage | Kumo spread adopted |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Munich rent | 70.387 | 70.919 | 91.36% | 90.57% | 5/5 |
+| Dutch boys BMI | 1.126 | 1.107 | 92.49% | 92.69% | 0/5 |
+| Simulated log-normal | 1.212 | 1.212 | 91.62% | 90.74% | 5/5 |
+
+Kumo's BMI quantiles did not pass the spread check. The arm therefore
+used a Kumo-guided mean and residual-based spread. All three Kumo arms
+met the coverage target. Munich's Kumo-guided CRPS was 1.20% above the
+hand-written GammaLSS reference. The local model was within 1% on the
+same dataset.
+
+```bash
+for route in none kumo; do
+  python benches/double_model/autofit.py munich_rent --family gaussianlss \
+    --surrogate "$route" --joint-refit none --folds 3 --max-mstop 400 \
+    --output /tmp/munich-distributional-routes.jsonl
+done
+```

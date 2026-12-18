@@ -1,9 +1,10 @@
 # First analysis: tune, predict, evaluate
 
 This example runs on the installed package with only its required dependencies.
-It uses independent synthetic rows and Gaussian regression. For your data,
-choose the response, allowed predictors, response family, missing-data policy,
-and evaluation unit first. A formula is not a sklearn estimator: pass the
+It uses independent synthetic rows and Gaussian regression. For real data,
+first [review what each column means](before-the-first-fit.md). Choose the
+response, eligible predictors, family, missing-data policy and evaluation
+unit before fitting. A formula is not a sklearn estimator: pass the
 formula and training data together.
 
 ```python

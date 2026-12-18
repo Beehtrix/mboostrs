@@ -28,7 +28,10 @@ discover(
     candidates: collections.abc.Mapping | None = None,
     max_mstop: int | None = None,
     extrapolation: str = 'warn',
-    unseen_levels: str = 'error'
+    unseen_levels: str = 'error',
+    surrogate: str | typing.Any = 'none',
+    graph: Any = None,
+    graph_options: collections.abc.Mapping | None = None
 ) -> DiscoveryResult
 ```
 
@@ -40,6 +43,16 @@ Workflow, pitfalls and worked analyses: `mboostrs.agent.agent_guide()`, or
 
 **Parameters**
 
+- `surrogate` ({"none", "auto", "kumo"}, KumoModel or DgpSpec): Add Kumo's evidence alongside the fitted discovery report. The
+  default is `"none"`. When a model is used, only selection rows
+  enter the Kumo context. A precomputed specification should come from
+  the training rows. The comparison records both shortlists.
+- `graph` (mapping, CausalGraph, KumoModel or "kumo", optional): Compare specifications from a candidate causal graph on the selection
+  rows. Each comparison holds out its own assessment fold, and a Kumo
+  graph is learned inside the fold's training rows. The graph report
+  keeps both the proposed links and the predictive comparisons.
+- `graph_options` (mapping, optional): Options for `graph_search`, such as an exposure, temporal order,
+  or required and forbidden edges.
 - `data` (polars or pandas DataFrame, or a mapping of column to values): The analysis rows. `response` names the column to explain; every
   other column is a candidate predictor. With `newdata` and no explicit
   `calibration`, a Rust two-fold assignment reserves half before any
@@ -183,4 +196,4 @@ names the family; every prediction is then the mean of the response.
 [['x']]
 ```
 
-Source: [`python/mboostrs/discover.py` lines 553-814](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L553-L814)
+Source: [`python/mboostrs/discover.py` lines 577-863](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L577-L863)

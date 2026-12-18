@@ -29,7 +29,9 @@ def test_workflow_capabilities_give_a_status_and_evidence_for_each_cell():
     # A refusal is backed by the test that shows it.
     assert by_name["staged"]["lss_status"] == "unsupported"
     assert "workflow.python.staged.lss_refused" in by_name["staged"]["validation_ids"]
-    assert by_name["autofit"]["lss_status"] == "unverified"
+    assert by_name["autofit"]["lss_status"] == "smoke"
+    assert {"workflow.python.autofit.lss", "workflow.python.autofit.lss_gamma"} <= set(
+        by_name["autofit"]["validation_ids"].split("; "))
 
 
 def test_validation_ledger_is_explicit_and_json_serializable():

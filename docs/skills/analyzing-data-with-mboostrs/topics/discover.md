@@ -2,11 +2,9 @@
 
 `mboostrs.discover(data, response)` runs one fixed sequence of fits and
 comparisons, makes each keep-or-drop decision by a stated rule, and returns a
-`DiscoveryResult`. The result holds the final model, the adopted terms with
-their evidence, the interactions and log-scale drivers it adopted, the
-prediction intervals for `newdata`, every warning the run raised, and a log
-with one entry per decision. Use it when the question is which columns matter
-and how, and the analysis has to run unattended on new data. For a hand-built
+`DiscoveryResult`. It records the adopted terms and their evidence, spread drivers,
+prediction intervals, warnings and a decision log. Use it to screen
+a new dataset with a known response. For a hand-built
 analysis, use the steps in the main workflow.
 
 ```python
@@ -32,6 +30,14 @@ print(result.spread_drivers and result.spread_drivers[0]["direction"])
 print(result.predictions)
 print(result.contrast("z", 0.0, 1.0).estimate)
 ```
+
+Before calling `discover`, [review column roles](before-the-first-fit.md).
+Give it the chosen outcome and eligible predictors on development rows.
+Check the returned terms against those roles. Without a target, start with
+the column review and open-ended exploration.
+
+With Kumo installed, pass `surrogate='kumo'` to see its findings and
+disagreements in `surrogate_evidence`.
 
 ## The response's meaning
 

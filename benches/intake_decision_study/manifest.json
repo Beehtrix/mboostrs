@@ -1,0 +1,49 @@
+{
+  "development": {
+    "intake": 34215,
+    "eligible": 34150,
+    "days": [
+      "2026-08-18",
+      "2026-08-23",
+      "2026-09-01",
+      "2026-09-05",
+      "2026-09-12",
+      "2026-09-18",
+      "2026-09-24"
+    ]
+  },
+  "assessment": {
+    "intake": 16439,
+    "eligible": 16418,
+    "days": [
+      "2026-11-01",
+      "2026-11-05",
+      "2026-11-09"
+    ]
+  },
+  "raw_sha256": {
+    "2026-08-18.csv": "56fd4f5ce7cb5833ada061ae4b8e3cb2ba3e5367df061827dd8d583a9f9f5092",
+    "2026-08-23.csv": "47ee0690b851276fbe8f17db93c53a892b5cbc0ae7520bdbc227f06f7fed93f5",
+    "2026-09-01.csv": "93848264607dce9f2d865310ea42b1710ddd03e2a81cfed2a89ca7584f5ea323",
+    "2026-09-05.csv": "3ad9b845f1a4bdef4204c02782038b7aaef9521e3a2c1a2b88c1e2955be64dbf",
+    "2026-09-12.csv": "0081350a0cb185a3f4f5a5c67dab7fee761d8644871bbded575a50508ea32afc",
+    "2026-09-18.csv": "bf265bdb8900450f8fb95798633b8592bbf495252690f7f540325f2457ead104",
+    "2026-09-24.csv": "6f73925ebb601a6a89e096166598e14ee90ed643702513ee87b502b51a6f2bc0",
+    "2026-11-01.csv": "4420689e194cfb8462107584ef313f6941ae45675f18435f714a9226ecc127e3",
+    "2026-11-05.csv": "0657d746055f48739ebc188c6e660d3ea4c67fc7fe03b2a25a381ddd1113f5b2",
+    "2026-11-09.csv": "1cd709567db67b016cbefe826e8ad84fb529e09873b8ba387968326ef54e644d"
+  },
+  "dependencies": {
+    "pandas": "2.3.3",
+    "polars": "1.41.0",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "statsmodels": "0.15.0",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "mboostrs": "0.3.0",
+    "onceover": "0.1.14"
+  },
+  "snapshot_date": "2026-12-16",
+  "analysis_budget_per_arm": 10
+}

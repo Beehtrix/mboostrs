@@ -46,12 +46,13 @@ import time as _time
 import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import polars as pl
 
 from mboostrs._control import BoostControl
+from mboostrs.double_model import DoubleModel, lss_family_name
 from mboostrs.families import (
     SURVIVAL_FAMILIES,
     Binomial,
@@ -958,6 +959,7 @@ class StagedBoostModel:
     #: ``surrogate=`` is not listed, because autofit cannot tell which rows it
     #: was fitted on.
     selection_choices: tuple[str, ...] = ()
+    search_constraints: dict[str, Any] | None = None
 
     def __init__(
         self,
@@ -1100,12 +1102,36 @@ class StagedBoostModel:
         """Copy the notes that describe these rows to a model fitted on them."""
         m.surrogate_note = self.surrogate_note
         m.selection_choices = self.selection_choices
+        m.search_constraints = self.search_constraints
         return m
 
     @property
     def recipe(self) -> list[StageSpec]:
         """Pure declarative stage specs reusable across datasets or CV splits."""
         return [s.spec for s in self.stages]
+
+    def refit_recipe(self):
+        """Export the fitted stages, preprocessing, weights and fold design.
+
+        Call ``recipe.build(data=train)`` with the original rows in order.
+        The stage formulas and their fitted step counts are editable.
+        """
+        from dataclasses import replace
+
+        from mboostrs._refit import RefitSpec
+
+        if self._raw_data is None:
+            raise ValueError("Export a refit recipe before freezing or slicing the model.")
+        specs = tuple(replace(s.spec, mstop=s.mstop, gate=None) for s in self.active_stages)
+        arguments = dict(target=self.target, family=self.family, seed=self.seed,
+                         folds=self.fold_scheme if self.folds_supplied else self.folds,
+                         groups=self.groups or None, time=self.time, weights=self._weights,
+                         na_action=self.na_action, extrapolation=self.extrapolation,
+                         unseen_levels=self.unseen_levels, transform=self.transform,
+                         copula=self.copula, retain_fold_models=self.retain_fold_models)
+        return RefitSpec("staged", specs, None, arguments,
+                         metadata={"positive_label": self.positive_label, "constraints": self.search_constraints,
+                                   "surrogate": self.surrogate_used})
 
     def __len__(self) -> int:
         return len(self.stages)
@@ -1329,6 +1355,16 @@ class StagedBoostModel:
                     "rows. Pass weights= for new_data, or weights=None to refit unweighted."
                 )
             weights = None
+        return self._refit_stages(new_data, self.recipe, weights=weights, folds=folds)
+
+    def _refit_stages(
+        self,
+        new_data: Any,
+        specs: Sequence[StageSpec],
+        *,
+        weights: np.ndarray | None,
+        folds: int | FoldScheme,
+    ) -> StagedBoostModel:
         m = staged(
             new_data,
             self.target,
@@ -1350,8 +1386,7 @@ class StagedBoostModel:
         m.surrogate_note = self.surrogate_note
         m.surrogate_spec = self.surrogate_spec
         m.family_evidence = self.family_evidence
-        for s in self.stages:
-            sp = s.spec
+        for sp in specs:
             m = m.boost(
                 sp.rhs,
                 name=sp.name,
@@ -1981,7 +2016,7 @@ class StagedBoostModel:
         return y - eta
 
     def stage_shares(self, newdata: Any | None = None) -> dict[str, float]:
-        """Fraction of total link-predictor variance contributed by each stage."""
+        """Each stage's share of the sum of the stage-wise link variances."""
         df = self._raw_data if newdata is None else newdata
         if df is None:
             return {s.spec.name: 0.0 for s in self.stages}
@@ -1991,6 +2026,21 @@ class StagedBoostModel:
         if total <= 1e-15:
             return {k: 0.0 for k in vars_map}
         return {k: v / total for k, v in vars_map.items()}
+
+    def fidelity(self) -> dict[str, Any]:
+        """Kumo's specification fidelity or the staged search's fitted and CV gains."""
+        if self.surrogate_spec is not None:
+            return {"source": "kumo", **dict(getattr(self.surrogate_spec, "fidelity", {}) or {})}
+        additive = self.null_cv_risk
+        flexible = {}
+        for stage in self.active_stages:
+            if stage.spec.name in ("surface", "tree"):
+                flexible[stage.spec.name] = stage.prev_cv_risk - stage.cv_risk
+            elif stage.spec.name in ("main", "pairs"):
+                additive = stage.cv_risk
+        return {"source": "staged", "main_and_pairs_cv_risk": additive, "full_cv_risk": self.cv_risk,
+                "flexible_stage_cv_gain": flexible, "link_variance_share": self.stage_shares(),
+                "cv_note": self.cv_risk_note}
 
     def summary_frame(self) -> pl.DataFrame:
         shares = self.stage_shares() if self._raw_data is not None else {}
@@ -2213,12 +2263,19 @@ class _StagedEntryPoint:
         final model uses the warp fitted on all rows; each cross-validation
         fold uses a warp fitted on its own training rows, so held-out labels
         never shape the scale their own predictions are made on. ``refit`` and
-        ``drop`` fit fresh warps on their training rows.
+        ``drop`` fit fresh warps on their training rows. This option is deprecated.
+        Use ``autofit(data, target, family="auto_lss")`` to search for a
+        distributional fit with its own spread formula.
         """
         raw_df = _to_polars(data)
         df_t = transform(raw_df) if transform is not None else raw_df
         if copula:
             _check_copula_inputs(df_t, target, family)
+            warnings.warn(
+                "copula=True is deprecated in staged() and autofit(). Use "
+                "autofit(data, target, family='auto_lss') for predictive distributions.",
+                FutureWarning, stacklevel=2,
+            )
             family = Gaussian()
         fam, pos_label, target_fn = _infer_family_and_target(df_t, target, family)
         norm_groups = _normalize_groups(groups, df_t.columns, target)
@@ -2344,6 +2401,8 @@ class _StagedEntryPoint:
         retain_fold_models: bool = False,
         copula: bool = False,
         weights: np.ndarray | None = None,
+        _search_rules: dict[str, Any] | None = None,
+        _max_pairs: int | None = None,
     ) -> StagedBoostModel:
         """Build and fit a CV-gated multi-stage model from a DGP specification.
 
@@ -2387,6 +2446,11 @@ class _StagedEntryPoint:
         )
         if norm_groups:
             stage_defs = _enforce_group_terms_in_stages(stage_defs, norm_groups)
+        if _search_rules is not None:
+            stage_defs = _constrained_spec_stages(m, spec, stage_defs, _search_rules, _max_pairs)
+        elif _max_pairs is not None:
+            stage_defs = [(name, " + ".join(_split_top_level_terms(rhs)[:_max_pairs]) if name == "pairs" else rhs, env)
+                          for name, rhs, env in stage_defs if name != "pairs" or _max_pairs > 0]
         m.surrogate_used = surrogate_used
         m.surrogate_spec = spec
         m.family_evidence = family_evidence
@@ -2417,7 +2481,7 @@ class _StagedEntryPoint:
                 name=st_name,
                 max_mstop=st_max,
                 nu=st_nu,
-                gate=gate,
+                gate=None if st_name == "main" and _search_rules and _search_rules["mandatory_terms"] else gate,
                 env=st_env,
                 optional=st_name != "main",
             )
@@ -2425,6 +2489,40 @@ class _StagedEntryPoint:
 
 
 staged = _StagedEntryPoint()
+
+
+def _constrained_spec_stages(model, spec, stage_defs, rules, max_pairs):
+    from mboostrs._constraints import autofit_term_allowed, main_columns
+
+    frame = model._data
+    raw_columns = set(getattr(spec, "all_features", ()) or ())
+    raw_columns |= set(model.transform.pre(model._raw_data).columns)
+    lineage = {f"log_{column}": (column,) for column in raw_columns if f"log_{column}" in frame.columns}
+    if rules["candidates"] is None:
+        rules = {**rules, "candidates": raw_columns}
+    _, draft, _, _ = _build_pure_main_terms(frame, model.target, n_folds=model.folds, group_cols=model.groups)
+    mains = set()
+    output = []
+    for name, rhs, env in stage_defs:
+        terms = [term for term in _split_top_level_terms(rhs)
+                 if autofit_term_allowed(term, mains, rules, lineage)]
+        if name == "main":
+            mains = {source for col in main_columns(terms) for source in lineage.get(col, (col,))}
+            for column in sorted(set(rules["mandatory_terms"]) - mains):
+                if column not in draft:
+                    raise ValueError(f"mandatory_terms column {column!r} has no usable main-effect term")
+                terms.append(draft[column])
+                mains.add(column)
+            if not terms:
+                terms = [term for col, term in draft.items() if col in rules["candidates"]]
+                mains = main_columns(terms)
+        elif name == "pairs" and max_pairs is not None:
+            terms = terms[:max_pairs]
+        if terms:
+            output.append((name, " + ".join(terms), env))
+    if not output:
+        raise ValueError("No usable terms remain under the requested autofit constraints.")
+    return output
 
 
 # ---------------------------------------------------------------------------
@@ -2979,6 +3077,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
     copula: bool = False,
     screen_df: pl.DataFrame | None = None,
     weights: np.ndarray | None = None,
+    search_rules: dict[str, Any] | None = None,
 ) -> StagedBoostModel:
     """4-stage pure-mboostrs pipeline (zero GPU/Kumo dependency, works for any p).
 
@@ -2990,6 +3089,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
     """
     from types import SimpleNamespace
 
+    from mboostrs._constraints import autofit_term_allowed, missing_mains
     from mboostrs._fast_screen import fast_radar
 
     san_raw = pre_transform(screen_df if screen_df is not None else raw_df)
@@ -3004,6 +3104,13 @@ def _pure_mboostrs_autofit(  # noqa: C901
     cast_to_str, term_by_col, col_kinds, col_nunique = _build_pure_main_terms(
         df_pre, s_target, n_folds=n_folds_int, group_cols=groups
     )
+    if search_rules is not None:
+        allowed = search_rules["candidates"]
+        if allowed is not None:
+            term_by_col = {col: term for col, term in term_by_col.items() if col in allowed}
+            col_kinds = {col: kind for col, kind in col_kinds.items() if col in allowed}
+        if absent := missing_mains(term_by_col.values(), search_rules["mandatory_terms"]):
+            raise ValueError(f"mandatory_terms columns have no usable main-effect term: {absent}")
 
     if not term_by_col:
         raise ValueError(f"No non-constant predictor columns found for target {s_target!r}.")
@@ -3043,6 +3150,9 @@ def _pure_mboostrs_autofit(  # noqa: C901
 
     main_terms = list(term_by_col.values())
     main_rhs = " + ".join(main_terms)
+
+    def admits(term: str) -> bool:
+        return search_rules is None or autofit_term_allowed(term, set(term_by_col), search_rules)
 
     _pure_tf = _ThenAsLevels(pre_transform, tuple(cast_to_str))
 
@@ -3250,6 +3360,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 break
             if term not in chosen_pairs:
                 chosen_pairs.append(term)
+        chosen_pairs = [term for term in chosen_pairs if admits(term)]
         if chosen_pairs:
             m = m.boost(" + ".join(chosen_pairs), name="pairs", max_mstop=eff_max, nu=base_nu,
                         gate=gate, optional=True)
@@ -3283,15 +3394,11 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 rad_nu = min(0.15, base_nu * 1.5) if is_binary else min(0.25, base_nu * 2.5)
                 rad_base = min(eff_max, 1600) if is_binary else eff_max
                 rad_max = max(200, int(round(rad_base * (base_nu / rad_nu))))
-            m = m.boost(
-                rad_rhs,
-                name="surface",
-                max_mstop=rad_max,
-                nu=rad_nu,
-                gate=gate,
-                env={"ard": ard_dict},
-                optional=True,
-            )
+            if admits(rad_rhs):
+                m = m.boost(
+                    rad_rhs, name="surface", max_mstop=rad_max, nu=rad_nu,
+                    gate=gate, env={"ard": ard_dict}, optional=True,
+                )
 
     # Stage 4: Residual btree combining radar-detected interaction columns + top
     # Stage-1 non-group predictors with seeded subsampling.
@@ -3305,9 +3412,10 @@ def _pure_mboostrs_autofit(  # noqa: C901
             if col_kinds[c] != "group" and c not in tree_cols:
                 tree_cols.append(c)
         tree_cols = tree_cols[:16]
-        if len(tree_cols) >= 2:
+        tree_rhs = f"btree({', '.join(tree_cols)}, maxdepth={tree_maxdepth}, random_seed={int(seed)})"
+        if len(tree_cols) >= 2 and admits(tree_rhs):
             m = m.boost(
-                f"btree({', '.join(tree_cols)}, maxdepth={tree_maxdepth}, random_seed={int(seed)})",
+                tree_rhs,
                 name="tree",
                 max_mstop=tree_max,
                 nu=base_nu,
@@ -3337,7 +3445,50 @@ def _autofit_selection_choices(family_evidence: Any, later: Sequence[str], *,
     return tuple(choices)
 
 
-def autofit(
+def _autofit_weights(weights: Any, n: int, copula: bool) -> np.ndarray | None:
+    """autofit's row weights, checked; refused with ``copula=True``."""
+    if weights is None:
+        return None
+    from mboostrs._weights import normalize_weights
+
+    if copula:
+        raise ValueError(
+            "autofit(copula=True) does not take weights: the copula warp ranks the "
+            "rows without them. Pass weights without copula=True, or copula=True "
+            "without weights.")
+    return normalize_weights(weights, n, policy="raw").given
+
+
+def _joint_refit_method(joint_refit: str | None, lss_name: str | None) -> str:
+    if joint_refit not in (None, "none", "reml", "boosting"):
+        raise ValueError(f"joint_refit must be 'none', 'reml', or 'boosting', got {joint_refit!r}")
+    if lss_name is None and joint_refit not in (None, "none"):
+        raise ValueError("A joint refit requires a distributional family, such as GaussianLSS().")
+    return joint_refit or ("reml" if lss_name is not None else "none")
+
+
+def _autofit_rules_by_parameter(data, target, lss_name, **controls):
+    from collections.abc import Mapping
+
+    from mboostrs._constraints import autofit_rules
+
+    defaults = dict(candidates=None, mandatory_terms=(), heredity="none", forbidden_pairs=())
+    out = {parameter: defaults.copy() for parameter in (("mu", "sigma") if lss_name else ("mu",))}
+    for key, value in controls.items():
+        if isinstance(value, Mapping):
+            if unknown := set(value) - set(out):
+                raise ValueError(f"{key} has unknown model parameters: {sorted(unknown)}")
+            for parameter, rule in value.items():
+                out[parameter][key] = rule
+        else:
+            out["mu"][key] = value
+    validated = {parameter: autofit_rules(data.columns, target, **options) for parameter, options in out.items()}
+    return {parameter: rules for parameter, rules in validated.items()
+            if rules["candidates"] is not None or rules["mandatory_terms"]
+            or rules["forbidden_pairs"] or rules["heredity"] != "none"}
+
+
+def autofit(  # noqa: C901
     data: Any,
     target: str,
     *,
@@ -3358,8 +3509,13 @@ def autofit(
     retain_fold_models: bool = False,
     copula: bool = False,
     weights: Any = None,
-) -> StagedBoostModel:
-    """Automatically discover structure, select family, and fit a CV-gated :class:`StagedBoostModel`.
+    joint_refit: Literal["none", "reml", "boosting"] | None = None,
+    candidates=None,
+    mandatory_terms=(),
+    heredity="none",
+    forbidden_pairs=(),
+) -> StagedBoostModel | DoubleModel:
+    """Discover and fit a CV-gated staged model or a distributional double model.
 
     Integrates grouped cross-validation (``groups=`` with ``brandom`` random
     intercepts), rolling-origin temporal validation (``time=``), statistical
@@ -3367,8 +3523,8 @@ def autofit(
     ``Poisson``, ``NBinomial``, and ``GammaReg`` on held-out OOF log-likelihood),
     optional retained fold models (``retain_fold_models=True`` for jackknife
     epistemic uncertainty on full staged fits including residual trees), and
-    optional rank-Gaussian target warping (``copula=True`` for asymmetric,
-    support-respecting predictive uncertainty on skewed continuous targets).
+    optional rank-Gaussian target warping (``copula=True``, deprecated in
+    favor of the distributional search below).
 
     Supports both surrogate-guided specification discovery (e.g. ``onceover_kumo``)
     and a pure-``mboostrs`` CPU fallback:
@@ -3386,6 +3542,36 @@ def autofit(
     - ``surrogate=<KumoModel or DgpSpec>``: reuses an already-loaded Kumo model
       or pre-computed DGP specification directly.
 
+    ``family=GaussianLSS()`` or ``GammaLSS()`` (or ``"gaussianlss"``,
+    ``"gammalss"``) fits the mean and the spread and returns a
+    :class:`~mboostrs.double_model.DoubleModel`. The mean is an ``autofit``
+    with ``Gaussian`` or ``GammaReg``. The spread is an ``autofit`` with
+    ``GammaReg`` on the mean's out-of-fold squared residuals (Gaussian) or
+    unit deviances (Gamma). Each weighted mean refit replays the stages
+    kept by the initial mean search. The spread search runs again until
+    both select the same terms twice in a row or three spread searches
+    have run. The spread search uses the same stage controls and learns
+    from rows with out-of-fold predictions. The surrogate guides the mean
+    search. A Kumo predictor can also supply the spread targets. It predicts
+    quantiles in five folds, with each assessment fold excluded from the
+    context. If the bands pass the coverage check, a Gamma regression fits
+    their squared widths on the relevant scale.
+
+    For positive responses, ``family="lognormallss"`` fits both models on
+    the log scale. ``StudentTLSS()`` profiles a constant degrees of freedom
+    and ``NBinomialLSS()`` models the spread of counts. ``family="auto_lss"``
+    compares candidates by held-out log-likelihood on the original response
+    scale. When the shortlist mixes count and continuous distributions, it
+    compares them by CRPS. Heavy tails in calibrated Kumo quantiles or
+    standardized residuals add the Student-t candidate.
+
+    A distributional fit defaults to ``joint_refit="reml"``. If a term
+    cannot be fitted by REML, the joint fit uses boosting. Select boosting
+    directly with ``joint_refit="boosting"``. Cross-validation fits both
+    procedures within each training fold and keeps the joint fit only if
+    its held-out negative log-likelihood is lower. Set ``joint_refit="none"``
+    to use the double model directly.
+
     ``weights=`` takes one non-negative weight per row of ``data``. Every fit
     uses them: the family probes, every stage, and each fold's fit, as
     ``staged(weights=...)`` does. Held-out scores (the family comparison and
@@ -3397,27 +3583,43 @@ def autofit(
     weights for those rows (or ``weights=None``). ``copula=True`` is refused
     with weights, because its warp ranks the rows without them.
 
+    ``candidates`` limits the predictor columns and ``mandatory_terms`` retains
+    specified main effects. ``forbidden_pairs`` excludes joint terms over named
+    pairs. ``heredity="strong"`` requires main effects for all columns in an
+    interaction, and ``"weak"`` requires one. Give each rule as a mapping
+    keyed by ``"mu"`` and ``"sigma"`` to constrain distributional searches.
+
     Each stage picks its number of steps by predicting its held-out folds at a
     grid of steps, all in one pass. Setting the environment variable
     ``MBOOSTRS_SLOW_STAGE_SCORING=1`` predicts them one step at a time instead,
     which is slower and gives the same result up to rounding; it is there to
     check that.
     """
+    from mboostrs._constraints import map_autofit_rules
+
     raw_df = _to_polars(data)
     _refuse_survival_target(target, raw_df.columns)
     _check_stage_options(radial_kernel=radial_kernel, tree_maxdepth=tree_maxdepth,
                          max_pairs=max_pairs, max_mstop=max_mstop, nu=nu)
+    lss_name = lss_family_name(family)
+    method = _joint_refit_method(joint_refit, lss_name)
     if target not in raw_df.columns:
         raise KeyError(f"Target column {target!r} not found in data.")
-    if weights is not None:
-        from mboostrs._weights import normalize_weights
+    weights = _autofit_weights(weights, raw_df.height, copula)
+    constraints = _autofit_rules_by_parameter(
+        raw_df, target, lss_name, candidates=candidates, mandatory_terms=mandatory_terms,
+        heredity=heredity, forbidden_pairs=forbidden_pairs)
 
-        if copula:
-            raise ValueError(
-                "autofit(copula=True) does not take weights: the copula warp ranks the "
-                "rows without them. Pass weights without copula=True, or copula=True "
-                "without weights.")
-        weights = normalize_weights(weights, raw_df.height, policy="raw").given
+    if lss_name is not None:
+        from mboostrs._double_search import search_double_model
+
+        return search_double_model(
+            raw_df, target, family=family, name=lss_name, weights=weights, folds=folds, groups=groups,
+            time=time, seed=seed, surrogate=surrogate, copula=copula, method=method, constraints=constraints,
+            options=dict(radial_kernel=radial_kernel, include_radial=include_radial,
+                         include_tree=include_tree, tree_maxdepth=tree_maxdepth,
+                         max_pairs=max_pairs, max_mstop=max_mstop, nu=nu, gate=gate,
+                         retain_fold_models=retain_fold_models))
 
     # Screening before the folds (term typing, interaction radar, surrogate
     # specification) sees the target warped on all rows; the fitted stages warp
@@ -3436,6 +3638,8 @@ def autofit(
 
     # Sanitize column names transparently inside transform so raw test frames work directly
     col_map = _build_col_sanitizer(raw_df.columns)
+    mean_rules = constraints.get("mu")
+    mapped_rules = map_autofit_rules(mean_rules, col_map) if mean_rules else None
     needs_rename = any(k != v for k, v in col_map.items())
     s_target = col_map[target]
     s_groups = tuple(col_map[g] for g in raw_groups)
@@ -3469,7 +3673,10 @@ def autofit(
             retain_fold_models=retain_fold_models,
             copula=copula,
             weights=weights,
+            _search_rules=mapped_rules,
+            _max_pairs=max_pairs if max_pairs != 6 or mapped_rules is not None else None,
         )
+        m_spec.search_constraints = mean_rules
         return m_spec
 
     # Check if we should run Kumo surrogate discovery
@@ -3532,6 +3739,8 @@ def autofit(
                         c_str, t_map, _, _ = _build_pure_main_terms(
                             df_probe, s_target, n_folds=n_folds_int, group_cols=s_groups
                         )
+                        if mapped_rules and mapped_rules["candidates"] is not None:
+                            t_map = {col: term for col, term in t_map.items() if col in mapped_rules["candidates"]}
                         if t_map:
                             _probe_tf = _ThenAsLevels(_sanitize_tf, tuple(c_str))
 
@@ -3556,6 +3765,9 @@ def autofit(
                     if s_groups:
                         spec_df = spec_df.drop([g for g in s_groups if g in spec_df.columns])
                     spec_df = _prepare_clean_frame(spec_df, s_target)
+                    if mapped_rules and mapped_rules["candidates"] is not None:
+                        spec_df = spec_df.select(
+                            [col for col in spec_df.columns if col == s_target or col in mapped_rules["candidates"]])
                     fam_name = type(fam).__name__
                     if fam_name in ("Poisson", "NBinomial"):
                         spec_df = spec_df.with_columns(
@@ -3589,7 +3801,10 @@ def autofit(
                         retain_fold_models=retain_fold_models,
                         copula=copula,
                         weights=weights,
+                        _search_rules=mapped_rules,
+                        _max_pairs=max_pairs if max_pairs != 6 or mapped_rules is not None else None,
                     )
+                    m_kumo.search_constraints = mean_rules
                     # discover_dgp_spec read every row, the response included.
                     m_kumo.selection_choices = _autofit_selection_choices(fam_ev, (), kumo=True)
                     return m_kumo
@@ -3623,7 +3838,9 @@ def autofit(
         copula=copula,
         screen_df=screen_df,
         weights=weights,
+        search_rules=mapped_rules,
     )
+    m_pure.search_constraints = mean_rules
     m_pure.surrogate_note = (
         f"Kumo not used: {fallback}; the mboostrs route was fitted" if fallback else None)
     return m_pure

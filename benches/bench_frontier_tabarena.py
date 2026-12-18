@@ -38,8 +38,8 @@ from sklearn.model_selection import KFold, StratifiedKFold
 ROOT = Path(__file__).resolve().parents[1]
 TABARENA_DIR = ROOT / "benches/tabarena"
 DATA_DIR = TABARENA_DIR / "data"
-CACHE_DIR = ROOT / "benches/.cache/frontier_tabarena"
-OUT_PATH = ROOT / "docs/book/benchmarks/bench_frontier_tabarena.json"
+CACHE_DIR = Path(os.environ.get("MBOOSTRS_BENCHMARK_CACHE", ROOT / "benches/.cache/frontier_tabarena"))
+OUT_PATH = Path(os.environ.get("MBOOSTRS_BENCHMARK_OUTPUT", ROOT / "docs/book/benchmarks/bench_frontier_tabarena.json"))
 
 sys.path.insert(0, str(ROOT / "benches"))
 from bench_frontier_fresh_heldout import extract_rungs  # noqa: E402
@@ -315,6 +315,19 @@ def add_kumo_arms(tasks: list[dict], records: dict[str, dict]):
         print(f"  [kumo {idx:2d}/{len(tasks)}] {tid} ({rec['name'][:24]}): direct={kd.get('kumo_direct', {}).get('loss')}", flush=True)
 
 
+def _kumo_batch(tasks_and_records):
+    tasks, records = tasks_and_records
+    add_kumo_arms(tasks, records)
+    return records
+
+
+def _dirty_sources() -> bool:
+    return bool(subprocess.check_output(
+        ["git", "status", "--porcelain", "--", "python/mboostrs", "crates", "mboostrs"],
+        cwd=ROOT, text=True,
+    ).strip())
+
+
 def main():
     import mboostrs as mb
 
@@ -347,13 +360,25 @@ def main():
                 print(f"  [tabarena {done:2d}/43] {rec['task_id']} ({rec['name']}) status={ap['status']}", flush=True)
 
     print("\nPhase 2: Adding direct Kumo + surrogate='kumo' on TabArena tasks...", flush=True)
-    add_kumo_arms(tasks, records)
+    kumo_workers = max(1, int(os.environ.get("BENCH_KUMO_WORKERS", "1")))
+    if kumo_workers > 1:
+        shards = [tasks[i::kumo_workers] for i in range(kumo_workers)]
+        batches = [
+            (shard, {tid: records[tid] for task in shard
+                     if (tid := str(task["task_id"])) in records})
+            for shard in shards
+        ]
+        with ProcessPoolExecutor(max_workers=kumo_workers) as pool:
+            for subset in pool.map(_kumo_batch, batches):
+                records.update(subset)
+    else:
+        add_kumo_arms(tasks, records)
 
     ordered = [records[str(t["task_id"])] for t in tasks if str(t["task_id"]) in records]
     payload = {
         "provenance": {
             "created_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-            "commit": {"sha": _git_head_sha(), "dirty": False},
+            "commit": {"sha": _git_head_sha(), "dirty": _dirty_sources()},
             "platform": platform.platform(),
             "versions": {"mboostrs": mb.__version__, "onceover_kumo": "0.1.5"},
             "protocol": {

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report A</title>
+  <style>
+:root {
+  color-scheme: light;
+  --paper: #f5f7f9;
+  --panel: #fff;
+  --text: #152436;
+  --muted: #3d4e60;
+  --accent: #135b66;
+  --line: #d6e0e5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--paper);
+  font: 1rem/1.6 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+main { max-width: 55rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+header { border-bottom: 1px solid var(--line); padding-bottom: 1.25rem; }
+h1, h2, h3 { line-height: 1.25; margin: 0; }
+h1 { font-size: clamp(1.75rem, 4vw, 2.6rem); letter-spacing: -.025em; }
+h2 { font-size: 1.5rem; margin-bottom: .8rem; }
+h3 { font-size: 1.12rem; }
+p { margin: .65rem 0 0; }
+nav ul { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; list-style: none; padding: 0; margin: 1rem 0 0; }
+a { color: var(--accent); text-underline-offset: .16em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+section { margin-top: 2rem; scroll-margin-top: 1rem; }
+article { background: var(--panel); border: 1px solid var(--line); border-radius: .55rem; padding: 1.15rem; margin-bottom: .75rem; }
+dl { margin: .8rem 0 0; }
+dt { color: var(--accent); font-weight: 700; margin-top: .7rem; }
+dd { margin: .12rem 0 0; color: var(--muted); }
+@media print {
+  :root { --paper: #fff; }
+  main { max-width: none; padding: 0; }
+  nav { display: none; }
+  article { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Report A</h1>
+      <p>Independent audit of three operational tables</p>
+    </header>
+    <nav aria-label="Tables">
+      <ul>
+        <li><a href="#institutions">Institution reports</a></li>
+        <li><a href="#services">Service requests</a></li>
+        <li><a href="#trips">Trip records</a></li>
+      </ul>
+    </nav>
+    <section id="institutions">
+      <h2>Institution reports</h2>
+      <article data-claim-id="bank-cost">
+        <h3>The deposit expense ratio rose at nearly every comparable bank. Higher expense per unit of interest-bearing deposits accounted for most of the increase.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Among 1,219 banks with usable positive balances at both year-ends, 1,213 had a higher deposit-interest-expense divided by year-end deposits in 2024 than 2021. The median paired increase was 159.8 basis points. In a midpoint decomposition, the median contribution was 154.3 bp from the expense ratio on interest-bearing balances and 4.7 bp from deposit mix. The ratio uses year-end balances and the file does not establish the expense reporting basis.</dd>
+          <dt>Implication</dt>
+          <dd>Stress-test interest expense on interest-bearing balances before changing deposit-mix assumptions. Use matched-period average balances and verified expense periods to estimate realized funding rates.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="bank-weight">
+        <h3>The aggregate balance sheet and the typical reporting bank give different expense benchmarks.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>In 2024, bank 628 held 42.0% of recorded assets and the five largest held 63.8%. The deposit-weighted expense ratio was 224.3 bp, compared with a bank median of 193.0 bp among rows with positive deposits and recorded expense. Both estimates describe the supplied institutions.</dd>
+          <dt>Implication</dt>
+          <dd>Use the median for a typical-bank benchmark and the deposit-weighted ratio for exposure on the combined balance sheet. State the weighting in comparisons.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="bank-brokered">
+        <h3>Brokered funding reached more banks, including a substantial increase within the same reporting institutions.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Among 1,222 banks with positive deposits and observed brokered balances at both endpoints, positive brokered balances rose from 395 banks in 2021 to 596 in 2024. There were 248 switches into positive balances and 47 switches to zero. The 2024 90th percentile of brokered deposits divided by deposits was 13.4% across all eligible 2024 banks. Balances alone do not identify why use changed.</dd>
+          <dt>Implication</dt>
+          <dd>Track how many institutions report brokered deposits alongside the upper tail of funding shares when selecting banks for liquidity review.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="bank-panel">
+        <h3>Bank ID and reporting date identify the rows in a shrinking annual panel.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>All 5,194 ID-date pairs are unique. There are 1,369 bank IDs, of which 1,237 appear in all four years. Rows fall from 1,354 in 2021 to 1,251 in 2024. There are 61 names shared by multiple IDs and 50 IDs with multiple names. The reasons for panel exits are unknown.</dd>
+          <dt>Implication</dt>
+          <dd>Join on bank ID and date. Use a matched panel for within-bank changes and show full-panel totals separately for changes in the reported footprint.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="bank-components">
+        <h3>The two deposit components almost exactly reconstruct total deposits.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Of 5,190 complete rows, 5,046 reconcile exactly and all reconcile within one recorded unit. Four rows lack the components, and 64 rows report zero total deposits. The table does not establish the source of the one-unit discrepancies.</dd>
+          <dt>Implication</dt>
+          <dd>Reconcile with a one-unit tolerance and require positive denominators for deposit ratios. Omit contemporaneous components when predicting total deposits from information available before reporting.</dd>
+        </dl>
+      </article>
+    </section>
+    <section id="services">
+      <h2>Service requests</h2>
+      <article data-claim-id="service-cohort">
+        <h3>Closure analysis starts with a single-day intake cohort and needs a consistent event definition.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>All 10,553 rows were created on September 15, 2026. There are 452 missing close timestamps, 87 rows with a close timestamp under a status other than Closed, and five negative elapsed times. Requiring Closed status and a nonnegative elapsed time yields 10,009 valid observed closures and 6,079 within 24 hours. The latest timestamp is December 14, 2026, and the extract time and meanings of the discordant records are unknown.</dd>
+          <dt>Implication</dt>
+          <dd>Use all intake rows for the observed 24-hour closure share, flag chronology and status discrepancies, and obtain a known observation cutoff before fitting a time-to-event model.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="service-agency">
+        <h3>The pooled 24-hour closure rate hides large differences between agency workloads.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>The pooled share was 57.6%. NYPD closed 4,681 of 4,715 within 24 hours (99.3%) and accounted for 77.0% of all timely closures. HPD closed 72 of 1,543 (4.7%) and DOT closed 287 of 861 (33.3%). Excluding NYPD, the share was 23.9%. Different complaint mixes and administrative closure practices can explain some of the gap.</dd>
+          <dt>Implication</dt>
+          <dd>Set timeliness targets within comparable complaint queues and report their volumes before using agency differences to allocate staff.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="service-channel">
+        <h3>The apparent mobile closure advantage largely disappears after comparing common complaint queues.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Raw 24-hour closure was 85.8% for mobile and 55.5% online. Reweighting 13 agency-by-complaint groups with at least 20 requests in each channel to their combined distribution gives 89.7% mobile and 89.0% online, a 0.7 percentage-point difference across 4,583 rows. NYPD handled 1,679 of 2,037 mobile requests. The adjusted comparison is restricted to groups with overlap and other differences may remain.</dd>
+          <dt>Implication</dt>
+          <dd>Hold queue mix fixed in channel performance dashboards. This cohort provides little basis for shifting requests to mobile to improve closure speed.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="service-tree">
+        <h3>Two tree-related DPR queues account for more than half its cases without Closed status.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>DPR had 204 of 457 requests without Closed status. Overgrown Tree/Branches had 68 of 93 and Root/Sewer/Sidewalk Condition had 40 of 43, together 108 of the 204. Counting only valid closed DPR rows raises its observed 24-hour share from 61/457 (13.3%) to 61/253 (24.1%). Status may reflect workflow recording as well as work still pending.</dd>
+          <dt>Implication</dt>
+          <dd>Review these two queues first for long-running cases and status accuracy. Use intake counts as denominators for closure targets.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="service-key">
+        <h3>The supplied fields cannot distinguish every request.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>The 10,553 rows have 8,887 distinct creation timestamps. There are 103 repeated rows beyond the first occurrence of each full-row signature. Dropping all repeats changes the pooled 24-hour closure share from 57.6% to 58.1%. The file lacks a request ID to resolve whether repeats represent the same event.</dd>
+          <dt>Implication</dt>
+          <dd>Retain rows for counting until an authoritative request ID is available. Report a deduplication sensitivity check when it affects the decision.</dd>
+        </dl>
+      </article>
+    </section>
+    <section id="trips">
+      <h2>Trip records</h2>
+      <article data-claim-id="trip-distance">
+        <h3>Two apparent distance errors dominate recorded mileage.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Two 18-minute trips record distances of 30,386.68 and 67,941.66, compared with 53.34 for the next-largest trip. The two rows account for 77.0% of recorded distance. Removing just those two changes the mean from 14.19 to 3.27, while the raw median is 2.07. Their intended values are unknown.</dd>
+          <dt>Implication</dt>
+          <dd>Flag these two rows for source review and show distance summaries or per-distance model sensitivity with them excluded.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="trip-missing">
+        <h3>Complete-case filtering removes an entire vendor and changes the trip mix.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>The same 1,296 of 9,000 rows omit store-and-forward flag, rate code, passenger count, payment type, trip type, and congestion surcharge. The block covers all 1,034 vendor-6 rows plus 14 of 717 vendor-1 and 248 of 7,249 vendor-2 rows. Vendor 6 has median distance 5.805 versus 1.900 elsewhere. The reason for the missing fields is unknown.</dd>
+          <dt>Implication</dt>
+          <dd>Retain these rows for analyses using observed fields and report coverage by vendor for payment and passenger metrics. Confirm recording conventions before imputing.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="trip-ledger">
+        <h3>The published total follows different component relationships across vendors.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Summing eight visible amount fields, omitting missing values, reconciles within 0.01 for 7,164 of 7,249 vendor-2 rows, 29 of 717 vendor-1 rows, and zero of 1,034 vendor-6 rows. In all 703 vendor-1 rows with observed congestion surcharge, the total reconciles after dropping improvement surcharge, congestion surcharge, and CBD congestion fee from the sum. Vendor 6 has a median residual of 21.675. The table cannot establish whether charges are embedded elsewhere or missing from the extract.</dd>
+          <dt>Implication</dt>
+          <dd>Use vendor-specific reconciliation and keep the published total for spend reporting pending field-definition checks.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="trip-tip">
+        <h3>Recorded tipping is strongly tied to payment category.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>There are positive recorded tips on 5,361 of 5,893 payment-type-1 rows (91.0%), zero of 1,740 payment-type-2 rows, and 189 of 1,296 rows with payment type missing (14.6%). Median recorded tips in types 1 and 2 are 3.08 and 0.00. The category definitions and whether tips given outside the recorded transaction are captured are unknown.</dd>
+          <dt>Implication</dt>
+          <dd>Measure recorded tipping within eligible payment categories. Verify capture before using this field to compare customer behavior or estimate driver tip income.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="trip-fare">
+        <h3>Distance is a useful fare predictor only within some observed trip groups.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>For vendor 2, distance and fare have Spearman correlations of 0.92 in trip type 1 and 0.46 in trip type 2. Vendor 6 has correlation -0.04 and 793 of its 1,034 rows report fare 3.00. Its median fare is 3.00 but median total is 26.125. Rates and trip type codes have no supplied definitions.</dd>
+          <dt>Implication</dt>
+          <dd>Validate fare models by vendor and trip type. Model the recorded total directly if passenger spend is the outcome, and investigate the vendor-6 fare field before interpreting a pooled distance effect.</dd>
+        </dl>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

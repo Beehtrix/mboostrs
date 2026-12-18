@@ -30,7 +30,11 @@ DiscoveryResult(
     _dropped_refit: Any = None,
     _dropped_variables: frozenset = frozenset(),
     interval: Any = None,
-    stage_seconds: dict = <factory>
+    stage_seconds: dict = <factory>,
+    surrogate_used: str = 'none',
+    surrogate_note: str | None = None,
+    surrogate_evidence: dict = <factory>,
+    graph_evidence: dict | None = None
 ) -> None
 ```
 
@@ -90,14 +94,28 @@ What `discover` found, with the decisions that produced it.
   model), and `mandatory_terms` and `candidates` keyed by parameter.
   A `None` candidate list means every predictor was allowed.
 
-Source: [`python/mboostrs/discover.py` lines 318-550](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L318-L550)
+Source: [`python/mboostrs/discover.py` lines 318-574](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L318-L574)
 
 ## Members
 
 | Member | Kind | Summary |
 |---|---|---|
+| `recipe` | Method | Export the final predictive fit and its selection and calibration rows. |
 | `contrast` | Method | The average change in the prediction when ``variable`` moves. |
 | `to_dict` | Method | The result as JSON-ready data (``json.dumps`` accepts it). |
+
+(discoveryresult-recipe)=
+## `DiscoveryResult.recipe`
+
+*Method* of `DiscoveryResult`
+
+```python
+DiscoveryResult.recipe()
+```
+
+Export the final predictive fit and its selection and calibration rows.
+
+Source: [`python/mboostrs/discover.py` lines 421-435](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L421-L435)
 
 (discoveryresult-contrast)=
 ## `DiscoveryResult.contrast`
@@ -141,7 +159,7 @@ is distributional, or the variable had no draft term, the contrast is
 exactly 0 with a note that it was not selected. The scale is `"link"`
 for a GAM refit and `"response"` for a distributional one.
 
-Source: [`python/mboostrs/discover.py` lines 426-486](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L426-L486)
+Source: [`python/mboostrs/discover.py` lines 446-506](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L446-L506)
 
 (discoveryresult-to_dict)=
 ## `DiscoveryResult.to_dict`
@@ -160,4 +178,4 @@ Models and refits are not included; the fitted objects stay on
 the training rows that have every predictor present, on the response
 scale.
 
-Source: [`python/mboostrs/discover.py` lines 510-543](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L510-L543)
+Source: [`python/mboostrs/discover.py` lines 530-567](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/discover.py#L530-L567)

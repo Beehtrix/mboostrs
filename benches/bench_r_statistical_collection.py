@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -36,7 +37,7 @@ from sklearn.metrics import log_loss, roc_auc_score
 from sklearn.model_selection import KFold, StratifiedKFold
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT_PATH = ROOT / "docs/book/benchmarks/bench_r_statistical_collection.json"
+OUT_PATH = Path(os.environ.get("MBOOSTRS_BENCHMARK_OUTPUT", ROOT / "docs/book/benchmarks/bench_r_statistical_collection.json"))
 EPICL_HEAD = str(
     Path.home()
     / ".cache/huggingface/hub/models--PotoSacho--epicl/snapshots/"
@@ -211,6 +212,13 @@ def _fit_catboost(train: pl.DataFrame, test: pl.DataFrame, preds: list[str], cat
     cb = CatBoostRegressor(verbose=0, random_seed=0, thread_count=2)
     cb.fit(Xtr, ytr.astype(float), cat_features=cats)
     return cb.predict(Xte)
+
+
+def _dirty_sources() -> bool:
+    return bool(subprocess.check_output(
+        ["git", "status", "--porcelain", "--", "python/mboostrs", "crates", "mboostrs"],
+        cwd=ROOT, text=True,
+    ).strip())
 
 
 def main():
@@ -534,7 +542,7 @@ def main():
     payload = {
         "provenance": {
             "created_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-            "commit": {"sha": _git_head_sha(), "dirty": False},
+            "commit": {"sha": _git_head_sha(), "dirty": _dirty_sources()},
             "platform": platform.platform(),
             "versions": {"mboostrs": mb.__version__, "onceover_kumo": "0.1.5", "R": "4.5.1"},
             "protocol": {

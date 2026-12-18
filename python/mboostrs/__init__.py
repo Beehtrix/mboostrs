@@ -65,6 +65,7 @@ from mboostrs.discover import discover
 from mboostrs.distribution_evaluation import (
     evaluate_distribution,
 )
+from mboostrs.double_model import DoubleModel
 from mboostrs.effects import (
     accumulated_local_effect,
     average_elasticity,
@@ -165,6 +166,7 @@ from mboostrs.gamlss import (
     stabsel_glmboostLSS,
 )
 from mboostrs.glmboost import GLMBoostModel, glmboost
+from mboostrs.graph_search import graph_search
 
 # `insights` is bound to the function, not the submodule of the same name: the
 # from-import runs after the submodule is bound on the package and replaces it.
@@ -223,6 +225,7 @@ from mboostrs.staged import (
 )
 from mboostrs.summary import compare_summaries
 from mboostrs.survival_evaluation import evaluate_survival
+from mboostrs.table_exploration import explore_table
 from mboostrs.terms import (
     classify_columns,
     column_screen,
@@ -375,6 +378,8 @@ __all__ = [
     "digest",
     "insights",
     "discover",
+    "explore_table",
+    "graph_search",
     "reference_gap",
     "collect_warnings",
     "check_declarations",
@@ -557,6 +562,7 @@ __all__ = [
     "autofit",
     "stages_from_spec",
     "StagedBoostModel",
+    "DoubleModel",
     "StageSpec",
     "EmpiricalCopulaWarp",
     "validate",

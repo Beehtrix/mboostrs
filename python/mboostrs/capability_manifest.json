@@ -6269,6 +6269,177 @@
       "settings": {}
     },
     {
+      "id": "workflow.python.autofit.lss",
+      "node_id": "tests/test_autofit_double_model.py::test_gaussian_double_model_recovers_the_standard_deviation_and_covers",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "sigma against the simulated standard deviation",
+        "held-out 90% interval coverage"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "autofit(family=GaussianLSS()) fits the double model on a simulation whose standard deviation depends on one covariate: the fitted sigma correlates above 0.95 with the true standard deviation, and the central 90% interval covers 0.9 +/- 0.05 of held-out rows.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "lss"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.lss_gamma",
+      "node_id": "tests/test_autofit_double_model.py::test_gamma_double_model_recovers_the_shape_and_covers",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "sigma against the simulated Gamma shape",
+        "held-out 90% interval coverage"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "autofit(family=GammaLSS()) fits positive means and shapes. The fitted log shape correlates above 0.9 with the simulated log shape, and the central 90% interval covers 0.9 +/- 0.05 of held-out rows.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "lss"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.lss_joint",
+      "node_id": "tests/test_autofit_distributional_search.py::test_joint_comparison_refits_both_candidates_without_the_scored_rows[reml]",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "paired held-out scores",
+        "accepted joint model"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "The joint and double fits exclude the same assessment rows in each training fold. The returned REML fit wins on held-out negative log-likelihood.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "lss"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.lss_family_search",
+      "node_id": "tests/test_autofit_distributional_search.py::test_distributional_family_search_uses_comparable_held_out_scores",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "selected family",
+        "negative log-likelihood",
+        "CRPS"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "The returned family minimizes the training-fold score. The continuous candidates share a response-scale likelihood, and mixed count and continuous candidates share CRPS.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "lss"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.kumo_spread",
+      "node_id": "tests/test_autofit_distributional_search.py::test_kumo_cross_fits_five_folds_and_falls_back_when_miscalibrated",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "cross-fitted Kumo bands",
+        "spread source"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "A Kumo predictor is called with disjoint context and query rows in five folds. A failed coverage check falls back to the residual target.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "kumo_route"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.autofit.recipe",
+      "node_id": "tests/test_autofit_distributional_search.py::test_exported_joint_recipe_replays_in_a_clean_process",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "mean and spread predictions",
+        "row order",
+        "formula edits"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "A clean process rebuilds the accepted joint fit from its recipe and training data. Editing only the staged mean preserves staged spread predictions.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:autofit",
+          "operations": [
+            "recipe_export"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
+      "id": "workflow.python.discover.recipe",
+      "node_id": "tests/test_discover_sigma_589.py::test_discover_recipe_reproduces_the_adopted_distributional_fit",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "selection and calibration rows",
+        "mu",
+        "sigma"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "The exported discovery recipe identifies the partition and reproduces both parameters of the adopted fit.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:discover",
+          "operations": [
+            "recipe_export"
+          ]
+        }
+      ],
+      "settings": {}
+    },
+    {
       "id": "workflow.python.staged.one_parameter",
       "node_id": "tests/test_staged.py::test_staged_offset_matches_the_explicit_fit_and_ignores_zero_weight_labels",
       "oracle": "mboostrs workflow contract",
@@ -6698,6 +6869,35 @@
         }
       ],
       "settings": {}
+    },
+    {
+      "id": "workflow.python.discover.kumo_evidence",
+      "node_id": "tests/test_roadmap_discovery.py::test_discover_reports_kumo_evidence_on_selection_rows_only",
+      "oracle": "mboostrs workflow contract",
+      "compared_outputs": [
+        "Kumo selection rows",
+        "reported fidelity",
+        "paired interaction evidence"
+      ],
+      "atol": 0.0,
+      "rtol": 0.0,
+      "reference": "mboostrs workflow contract",
+      "rationale": "Kumo receives selection rows only and the discovery report exposes its findings next to the fitted search.",
+      "kind": "contract",
+      "covers": [
+        {
+          "frontend": "python",
+          "subject": "workflow:discover",
+          "operations": [
+            "kumo_route"
+          ]
+        }
+      ],
+      "settings": {
+        "btree": [
+          "preset=classic"
+        ]
+      }
     }
   ],
   "tables": {
@@ -13500,28 +13700,34 @@
         },
         "cell_notes": {
           "python": {
-            "lss": "Direct call: family=GaussianLSS() raises ValueError ('staged() supports scalar-link families only'). No test calls autofit with a distributional family.",
-            "recipe_export": "recipe() returns the list of stage specifications. No test shows that they reproduce the fit, and they omit the family, folds and controls.",
-            "kumo_route": "Tested with a mock specification and with onceover_kumo itself; the second test is skipped when the add-on is not installed."
+            "lss": "Distributional autofit learns separate location and spread models and selects a joint refit on paired training-fold log scores.",
+            "recipe_export": "DoubleModel.recipe() exports the staged and accepted joint calls, including the final alternation inputs. A scalar staged result exports its fit with refit_recipe().",
+            "kumo_route": "The mean specification uses Kumo. The distributional spread uses five cross-fitted quantile bands after checking their coverage."
           }
         },
         "support": {
           "python": {
             "operations": {
               "one_parameter": "smoke",
-              "lss": "unverified",
+              "lss": "smoke",
               "binary": "smoke",
               "counts": "smoke",
               "survival": "unsupported",
               "refit": "smoke",
               "uncertainty": "smoke",
-              "recipe_export": "unverified",
+              "recipe_export": "smoke",
               "kumo_route": "smoke"
             },
             "validation_ids": [
               "workflow.python.autofit.families",
               "workflow.python.autofit.kumo_mock",
               "workflow.python.autofit.kumo_real",
+              "workflow.python.autofit.kumo_spread",
+              "workflow.python.autofit.lss",
+              "workflow.python.autofit.lss_family_search",
+              "workflow.python.autofit.lss_gamma",
+              "workflow.python.autofit.lss_joint",
+              "workflow.python.autofit.recipe",
               "workflow.python.autofit.refit_new_rows",
               "workflow.python.autofit.refit_same_rows",
               "workflow.python.autofit.uncertainty",
@@ -13552,7 +13758,7 @@
         },
         "cell_notes": {
           "python": {
-            "recipe_export": "recipe() returns the list of stage specifications. No test shows that they reproduce the fit, and they omit the family, folds and controls."
+            "recipe_export": "recipe lists the stage specifications. refit_recipe() records the fitted steps, family, preprocessing, folds and weights."
           }
         },
         "support": {
@@ -13589,14 +13795,6 @@
               "kind": "absent",
               "reason": "DiscoveryResult has no method that reruns the discovered specification on new rows. Its refit attribute is a REML refit of the same rows."
             },
-            "recipe_export": {
-              "kind": "absent",
-              "reason": "formula and spread_formula are right-hand sides only; no call that reproduces the fit is exported."
-            },
-            "kumo_route": {
-              "kind": "absent",
-              "reason": "discover has no surrogate argument."
-            },
             "survival": {
               "kind": "refused",
               "reason": "the response is one column; a survival family or a Surv(time, event) response raises ValueError naming the gamboost and gamboostLSS calls that fit it."
@@ -13605,7 +13803,9 @@
         },
         "cell_notes": {
           "python": {
-            "lss": "Gaussian responses only, with at most one log-scale term. For other families the spread stage does not run. Passing family=GaussianLSS() raises TypeError (no test)."
+            "lss": "Gaussian responses only, with at most one log-scale term. For other families the spread stage does not run. Passing family=GaussianLSS() raises TypeError (no test).",
+            "recipe_export": "DiscoveryResult.recipe() exports the adopted predictive fit and its partition.",
+            "kumo_route": "The optional Kumo specification uses selection rows and appears beside mboostrs findings."
           }
         },
         "support": {
@@ -13618,14 +13818,16 @@
               "survival": "unsupported",
               "refit": "unsupported",
               "uncertainty": "smoke",
-              "recipe_export": "unsupported",
-              "kumo_route": "unsupported"
+              "recipe_export": "smoke",
+              "kumo_route": "smoke"
             },
             "validation_ids": [
               "workflow.python.discover.binary",
               "workflow.python.discover.counts",
               "workflow.python.discover.gaussian",
               "workflow.python.discover.intervals",
+              "workflow.python.discover.kumo_evidence",
+              "workflow.python.discover.recipe",
               "workflow.python.discover.spread",
               "workflow.python.survival_refused"
             ]
@@ -13820,6 +14022,7 @@
       "ConformalReliabilityWarning",
       "CoxPH",
       "DirichletLSS",
+      "DoubleModel",
       "EmpiricalCopulaWarp",
       "Expectile",
       "FAMILY_SETS",
@@ -13954,6 +14157,7 @@
       "expand_formula",
       "expand_interactions",
       "expand_pairs",
+      "explore_table",
       "family_capabilities",
       "family_set",
       "gaic_table",
@@ -13965,6 +14169,7 @@
       "gamlss_refit",
       "glmboost",
       "glmboostLSS",
+      "graph_search",
       "grouped_folds",
       "heteroscedasticity",
       "holdout",
@@ -14140,11 +14345,13 @@
       "ZIPoLSS",
       "ZeroAdjustedGammaLSS",
       "ZeroAdjustedPoissonLSS",
+      "accumulated_local_effect",
       "adaptive_conformal_stream",
       "aic_path",
       "boost_control",
       "centile_fan_data",
       "centiles",
+      "check_declarations",
       "coefAll",
       "coef_path",
       "concurvity",
@@ -14158,7 +14365,9 @@
       "deviance_increment",
       "deviance_profile",
       "digest",
+      "double_model",
       "execution_report",
+      "explore_table",
       "extract",
       "family_capabilities",
       "gam_refit",
@@ -14168,6 +14377,7 @@
       "gamlss_refit",
       "glmboost",
       "glmboostLSS",
+      "graph_search",
       "learner_capabilities",
       "llm_describe",
       "llm_explain_prompt",
