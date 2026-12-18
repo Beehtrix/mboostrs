@@ -60,15 +60,18 @@ Supported marginals: ``bbs``, ``bols``, ``brandom``. Each side may be either.
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import re
 import warnings
 from dataclasses import dataclass
+from types import FrameType
 
 import numpy as np
 
 from mboostrs._errors import MboostrsValueError
 from mboostrs._names import NAME_SRC as N
-from mboostrs._names import partition_tilde, quote_name, unquote_name
+from mboostrs._names import partition_tilde, quote_name, split_top_level, unquote_name
 
 __all__ = [
     "expand_interactions",
@@ -844,6 +847,138 @@ def reject_factor_by(formula: str, data, frontend: str) -> None:
         f"the design per level of the factor. Use gamboost(), which builds "
         f"that, or pass a numeric by=."
     )
+
+
+_BY_ARGUMENT = re.compile(rf",\s*by\s*=\s*({N})")
+
+
+def _caller_stacklevel() -> int:
+    """The `stacklevel` that attributes a warning to the first frame outside
+    the package, for a warning raised at a depth that differs by entry point.
+    Counted from the function that calls `warnings.warn`, which is this
+    function's caller."""
+    import os
+    import sys
+
+    package = os.path.dirname(os.path.abspath(__file__))
+    frame: FrameType | None = sys._getframe(1)
+    level = 1
+    while frame is not None and os.path.abspath(frame.f_code.co_filename).startswith(package):
+        frame, level = frame.f_back, level + 1
+    return level
+
+
+#: Set while a caller that runs the check itself fits its own formulas, so the
+#: fits underneath it do not repeat the check on part of the model.
+_HEREDITY_CHECKED_BY_CALLER = contextvars.ContextVar(
+    "mboostrs_factor_by_heredity_checked_by_caller", default=False)
+
+
+@contextlib.contextmanager
+def factor_by_heredity_checked_by_caller():
+    """Skip :func:`warn_factor_by_without_main` in the fits run inside the block.
+
+    A staged fit boosts each stage on the earlier stages' fit, so a stage's
+    formula alone does not show whether a main term was fitted: the stage
+    checks its terms against the earlier stages and fits inside this block.
+    `autofit` fits inside it as well, because the formulas there are chosen by
+    the library and the warning would point at nothing the caller wrote.
+    """
+    token = _HEREDITY_CHECKED_BY_CALLER.set(True)
+    try:
+        yield
+    finally:
+        _HEREDITY_CHECKED_BY_CALLER.reset(token)
+
+
+def warn_factor_by_without_main(terms, data, factors=(), earlier=()) -> list[str]:
+    """Warn for each factor ``by=`` term that has no main term over its covariates.
+
+    A factor ``by=`` is coded with treatment contrasts (:func:`expand_by_factors`
+    for the boosted fits, the same tensor in the REML refits): each level after
+    the first gets the term as a difference from the first level, and the first
+    level gets nothing. Without a main term over the same covariates, the first
+    level's effect is therefore fixed at zero, and its curve is flat whatever
+    the data say. Nothing in the fitted output marks that, so a reader takes the
+    flat curve for evidence of no effect (#81).
+
+    The check runs on the formula's terms before they are lowered, because once
+    a ``by=`` term is a ``buser`` tensor, whether a main term was written next to
+    it can no longer be read. `terms` are the formula's terms as written (or the
+    formula itself, whose right-hand side is split into its terms), `data`
+    still holds the factor labels (so the warning can name the reference level),
+    and `factors` names columns that are factors besides those `data` marks as
+    categorical. `earlier` are terms already in the model from an earlier
+    stage of a staged fit: they count as main terms, and are not checked.
+
+    A main term is a term without ``by=`` that reads every covariate of the
+    ``by=`` term: ``bbs(x)`` for ``bbs(x, by=f)``, but also ``bols(x)``, which
+    gives the first level a linear effect rather than none. Terms whose
+    covariate is itself a factor (``bols(g, by=f)``, ``brandom(id, by=f)``) are
+    not checked, because they lower to the full cell design rather than to
+    differences from a reference level, and neither are tensor (``%X%``) terms.
+
+    Returns the terms warned about, in formula order.
+    """
+    from mboostrs.formula import term_variables
+    from mboostrs.transforms import _has_column, _is_categorical
+
+    if _HEREDITY_CHECKED_BY_CALLER.get():
+        return []
+
+    def split(formula):
+        if not isinstance(formula, str):
+            return list(formula)
+        lhs, tilde, rhs = partition_tilde(formula)
+        rhs = rhs if tilde else lhs     # a stage's right-hand side alone
+        return [piece.strip() for _, piece in split_top_level(rhs, "+") if piece.strip()]
+
+    terms = split(terms)
+    earlier = split(earlier)
+
+    def is_factor(column):
+        return column in factors or (_has_column(data, column)
+                                     and _is_categorical(data, column))
+
+    def parse(term):
+        if "%" in term:
+            return term, None, None
+        match = _BY_ARGUMENT.search(term)
+        by = unquote_name(match.group(1)) if match else None
+        main = _BY_ARGUMENT.sub("", term) if match else term
+        return term, by, term_variables(main)
+
+    parsed = [parse(term) for term in terms]
+    context = parsed + [parse(term) for term in earlier]
+
+    warned = []
+    for term, by, covariates in parsed:
+        if by is None or not covariates or not is_factor(by):
+            continue
+        if any(is_factor(column) for column in covariates):
+            continue
+        if any(other_by is None and other is not None and set(covariates) <= set(other)
+               for _, other_by, other in context):
+            continue
+        try:
+            reference = _by_factor_marginal(by, data).params["levels"][0]
+        except (KeyError, ValueError, TypeError):
+            continue   # a single level, or no such column: lowering reports it
+        covariate = ", ".join(covariates)
+        suggestion = _BY_ARGUMENT.sub("", term)
+        warnings.warn(
+            f"{term} fits each level of {by} after the first as a difference "
+            f"from the first level, {reference!r}, and the model has no main "
+            f"term over {covariate}, so the effect of {covariate} for "
+            f"{by} == {reference!r} is fixed at zero. A flat curve for that "
+            f"level comes from this coding, not from the data. Add {suggestion} "
+            f"to fit that level's own effect, or keep the formula if that level "
+            f"is meant to have none.",
+            UserWarning,
+            stacklevel=_caller_stacklevel(),
+        )
+        warned.append(term)
+    return warned
 
 
 def _by_factor_marginal(column: str, data) -> _Marginal:

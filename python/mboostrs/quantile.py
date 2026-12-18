@@ -413,6 +413,9 @@ def quantile_boost(  # noqa: C901
 
     offset_only = _intercept_only(formula, data)
     formula = expand_formula(formula, data)
+    from mboostrs.interactions import warn_factor_by_without_main
+
+    warn_factor_by_without_main(formula, data)
     if residual_tree and not offset_only and "btree(" not in formula:
         from mboostrs.formula import parse_response, quote_name, term_variables
 

@@ -38,6 +38,7 @@ One-line automatic staged fitting (with optional surrogate such as Kumo)::
 """
 from __future__ import annotations
 
+import functools
 import importlib
 import math
 import os
@@ -68,6 +69,10 @@ from mboostrs.families import (
 )
 from mboostrs.folds import FoldScheme, grouped_folds, rolling_folds
 from mboostrs.gamboost import gamboost
+from mboostrs.interactions import (
+    factor_by_heredity_checked_by_caller,
+    warn_factor_by_without_main,
+)
 from mboostrs.learners import Buser
 
 _gm = importlib.import_module("mboostrs.gamboost")
@@ -1467,8 +1472,14 @@ class StagedBoostModel:
             env=dict(env) if env is not None else None,
             optional=bool(optional),
         )
+        # The stage is boosted on the earlier stages' fit, so a main term for a
+        # factor `by=` term here may sit in an earlier stage: check against
+        # those, then fit without the per-formula check in `gamboost`.
+        warn_factor_by_without_main(
+            rhs, self._data, earlier=" + ".join(s.spec.rhs for s in self.active_stages))
         try:
-            return self._fit_stage(spec, t0)
+            with factor_by_heredity_checked_by_caller():
+                return self._fit_stage(spec, t0)
         except Exception as exc:
             if optional and isinstance(exc, _RECOVERABLE_STAGE_ERRORS):
                 failed = FittedStage(
@@ -3496,6 +3507,20 @@ def _autofit_rules_by_parameter(data, target, lss_name, **controls):
             or rules["forbidden_pairs"] or rules["heredity"] != "none"}
 
 
+def _formulas_chosen_here(function):
+    """Run `function` with the factor ``by=`` check off in the fits it makes.
+
+    `autofit` writes its stages' formulas itself, so a warning about one of
+    them would point at a formula the caller never wrote.
+    """
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        with factor_by_heredity_checked_by_caller():
+            return function(*args, **kwargs)
+    return wrapper
+
+
+@_formulas_chosen_here
 def autofit(  # noqa: C901
     data: Any,
     target: str,

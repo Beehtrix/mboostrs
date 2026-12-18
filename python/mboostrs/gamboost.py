@@ -5233,6 +5233,11 @@ def gamboost(  # noqa: C901
     # `y ~ 1` is offset-only: no base learner is fitted (see below).
     offset_only = _intercept_only(formula, data)
     formula = expand_formula(formula, data)
+    # Whether a factor by= term has its main term is only readable here, before
+    # the terms are lowered; without one the first level's curve is flat (#81).
+    from mboostrs.interactions import warn_factor_by_without_main
+
+    warn_factor_by_without_main(formula, data)
     # Imputation is planned on the formula before its transforms are
     # extracted, so a transform such as log(x) names x and its imputation
     # steps run before the transform reads x (a log of a missing value is

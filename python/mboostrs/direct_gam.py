@@ -21,6 +21,7 @@ from mboostrs._names import IDENT_SRC as IDENT
 from mboostrs._names import partition_tilde, quote_name, quote_response, unquote_name
 from mboostrs._workflow import call_fit, fit_checkpoint
 from mboostrs.formula import refuse_intercept_control
+from mboostrs.interactions import warn_factor_by_without_main
 from mboostrs.selection import (
     _LSS_BARE,
     _REFIT_BMRF,
@@ -291,6 +292,7 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
         raise ValueError(
             f"gam has no term to fit: {formula!r} has only an intercept. Add a term, for "
             "example a bbs(x) smooth or a bols(x) linear term")
+    warn_factor_by_without_main(terms, data)
     n = _frame_rows(data)
     surv = re.fullmatch(rf"\s*Surv\(\s*({IDENT})\s*,\s*({IDENT})\s*\)\s*", lhs)
     if family_name == "CoxPH":
@@ -339,7 +341,7 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
     return GamRefit(
         terms=tuple(terms), edf=edf, smoothing=smoothing,
         sigma=float(np.sqrt(core.scale)), conditional_on_selection=False,
-        link=core.link, reml_score=float(core.reml_score),
+        link=core.link, family=family_name, reml_score=float(core.reml_score),
         convergence=dict(core.convergence()), theta=core.theta, held=(),
         _blocks=tuple(blocks), _core=core, _held_model=None, _held_learners=(),
         _held_scale=1.0, _impute=recipe, _training_data=data, _weights=w,
@@ -432,6 +434,7 @@ def gamlss(formulas, data, *, family=None, weights=None, na_action="error",
     chosen, parts = {}, {}
     for p, formula in zip(params, prepared, strict=True):
         _, chosen[p] = _formula_terms(formula, data)
+        warn_factor_by_without_main(chosen[p], data)
         parts[p] = _refit_parts(chosen[p], data, factor_ridge=bool(factor_ridge), env=env)
     core = call_fit(
         _rust.gamlss_refit_core, family._rust_name, list(params),
