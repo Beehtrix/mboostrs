@@ -42,8 +42,8 @@ DATA_DIR = Path(
 )
 RESULTS_V211 = ROOT / "docs/benchmarks/fresh_heldout/results_v0.2.11.jsonl"
 RESULTS_KUMO = ROOT / "docs/benchmarks/fresh_heldout/results_kumo.jsonl"
-OUT_PATH = ROOT / "docs/book/benchmarks/bench_frontier_fresh_heldout.json"
-CACHE_DIR = ROOT / "benches/.cache/frontier_fresh_heldout"
+OUT_PATH = Path(os.environ.get("MBOOSTRS_BENCHMARK_OUTPUT", ROOT / "docs/book/benchmarks/bench_frontier_fresh_heldout.json"))
+CACHE_DIR = Path(os.environ.get("MBOOSTRS_BENCHMARK_CACHE", ROOT / "benches/.cache/frontier_fresh_heldout"))
 SEED = 7000
 
 
@@ -233,6 +233,13 @@ def run_kumo_surrogate(tasks: list[dict]) -> dict[str, dict]:
     return out
 
 
+def _dirty_sources() -> bool:
+    return bool(subprocess.check_output(
+        ["git", "status", "--porcelain", "--", "python/mboostrs", "crates", "mboostrs"],
+        cwd=ROOT, text=True,
+    ).strip())
+
+
 def main():
     import mboostrs as mb
 
@@ -279,7 +286,15 @@ def main():
             else:
                 print(f"  [pure {done:2d}/{len(tasks)}] {rec['id']} ERROR: {ap['error']}", flush=True)
 
-    kumo_by_id = run_kumo_surrogate(tasks)
+    kumo_workers = max(1, int(os.environ.get("BENCH_KUMO_WORKERS", "1")))
+    reg_tasks = [task for task in tasks if task["kind"] == "regression"]
+    if kumo_workers > 1:
+        shards = [reg_tasks[i::kumo_workers] for i in range(kumo_workers)]
+        with ProcessPoolExecutor(max_workers=kumo_workers) as pool:
+            kumo_by_id = {key: result for partial in pool.map(run_kumo_surrogate, shards)
+                          for key, result in partial.items()}
+    else:
+        kumo_by_id = run_kumo_surrogate(reg_tasks)
 
     rows = []
     for t in tasks:
@@ -293,7 +308,7 @@ def main():
     payload = {
         "provenance": {
             "created_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-            "commit": {"sha": _git_head_sha(), "dirty": False},
+            "commit": {"sha": _git_head_sha(), "dirty": _dirty_sources()},
             "platform": platform.platform(),
             "versions": {"mboostrs": mb.__version__, "onceover_kumo": "0.1.5"},
             "protocol": {

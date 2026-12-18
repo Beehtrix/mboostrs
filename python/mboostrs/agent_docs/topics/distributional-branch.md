@@ -38,8 +38,11 @@ two-parameter ones (measured on zero-inflated Poisson data: GAIC promotes
 `GeometricLSS` over the correctly-identifying `ZeroAdjustedPoissonLSS`).
 `support=` picks the candidate set — `"realline"`, `"realplus"`,
 `"real0to1"`, `"counts"`, `"zeroplus"` — from the response's support.
-`"realplus"` includes `LogNormalLSS`, `WeibullLSS` and `LogLogLSS`, which take
-a plain positive response as well as `Surv(time, status)`. Cross-family comparison rests on every family's risk being the exact
+`"realplus"` includes `LogNormalLSS`, `WeibullLSS` and `LogLogLSS`. Each
+fits a plain positive response, such as a duration or a cost, as well as
+`Surv(time, status)`; `LogNormalLSS` is the log-normal distribution with
+additive models for the mean and standard deviation of `log(y)`. `mb.Lognormal`
+is for censored survival times only. Cross-family comparison rests on every family's risk being the exact
 negative log-likelihood of the same data, which the test suite pins. A
 mapping specification is matched to each family's parameter count by
 position. Failed fits are recorded with `status="error"`, not silently

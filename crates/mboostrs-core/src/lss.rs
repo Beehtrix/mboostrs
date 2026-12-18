@@ -1177,6 +1177,40 @@ fn validate_lss_inputs(
 /// part of the public behaviour of `check_lss_cycle_risk`.
 pub const LSS_DIVERGENCE_FACTOR: f64 = 1e6;
 
+/// What to change when an LSS fit's risk overflows or diverges, for the
+/// stabilization the fit used.
+fn lss_overshoot_advice(stabilization: Stabilization) -> &'static str {
+    match stabilization {
+        Stabilization::None => {
+            "Without stabilization a step is proportional to the gradient, \
+             and some families make it large on some rows: GaussianLSS \
+             updates `mu` along `(y - mu)/sigma^2`, so rows whose spread is \
+             far below the response's overall spread take far larger steps \
+             than the others. Set `stabilization=\"L2\"` on the family, which \
+             divides each parameter's gradient by its root mean square, lower \
+             `nu`, or use a family for the response's shape (GammaLSS or \
+             LogNormalLSS for a positive, right-skewed response). Without \
+             `response_scale=\"auto\"` (the default), also express the \
+             response in units where its standard deviation is of order 1."
+        }
+        Stabilization::Mad => {
+            "`stabilization=\"MAD\"` divides each parameter's gradient by its \
+             median absolute deviation, floored at 1e-4, so when more than \
+             half of the rows have nearly the same gradient the others are \
+             multiplied by up to 10,000. Set `stabilization=\"L2\"` on the \
+             family, which divides by the root mean square instead, or lower \
+             `nu`."
+        }
+        Stabilization::L2 => {
+            "With `stabilization=\"L2\"` the gradient each learner fits \
+             already has unit root mean square, so the step size and the \
+             family are what remain to change: lower `nu`, or use a family \
+             for the response's shape (GammaLSS or LogNormalLSS for a \
+             positive, right-skewed response)."
+        }
+    }
+}
+
 /// Reject an LSS fit whose joint risk exploded relative to the best seen.
 ///
 /// Component-wise boosting fits each base learner by least squares on the
@@ -1202,39 +1236,25 @@ fn check_lss_cycle_risk(
     best_risk: &mut f64,
     cycle: usize,
     method: &str,
+    stabilization: Stabilization,
 ) -> Result<(), MboostrsError> {
     if !step_risk.is_finite() {
         return Err(MboostrsError::Solver(format!(
             "{method} LSS risk became non-finite after cycle {}. An update \
-             pushed a predictor far enough that the risk overflowed. Without \
-             stabilization a step is proportional to the gradient, which \
-             GaussianLSS divides by sigma^2, so rows with a spread far below \
-             the response's overall spread take steps far larger than the \
-             others; set `stabilization=\"MAD\"` on the family, lower `nu`, or \
-             use a family for the response's shape (GammaLSS or LogNormalLSS \
-             for a positive, right-skewed response). Without \
-             `response_scale=\"auto\"` (the default), also express the \
-             response in units where its standard deviation is of order 1.",
-            cycle + 1
+             pushed a predictor far enough that the risk overflowed. {}",
+            cycle + 1,
+            lss_overshoot_advice(stabilization)
         )));
     }
     let divergence_increment = LSS_DIVERGENCE_FACTOR * (best_risk.abs() + 1.0);
     if best_risk.is_finite() && step_risk - *best_risk > divergence_increment {
         return Err(MboostrsError::Solver(format!(
             "{method} LSS risk diverged after cycle {}: {:.6e} against a \
-             running minimum of {:.6e}. Component-wise steps are proportional \
-             to the gradient and overshoot: GaussianLSS, for example, updates \
-             `mu` along `(y - mu)/sigma^2`, so rows whose spread is far below \
-             the response's overall spread take steps far larger than the \
-             others. Set `stabilization=\"MAD\"` on the family, lower `nu`, or \
-             use a family for the response's shape (GammaLSS or LogNormalLSS \
-             for a positive, right-skewed response). Without \
-             `response_scale=\"auto\"` (the default), also express the \
-             response in units where its standard deviation is of order 1 \
-             (per cent rather than decimal fractions for returns).",
+             running minimum of {:.6e}. The steps overshoot. {}",
             cycle + 1,
             step_risk,
-            *best_risk
+            *best_risk,
+            lss_overshoot_advice(stabilization)
         )));
     }
     if step_risk < *best_risk {
@@ -1645,7 +1665,13 @@ fn try_fit_lss_raw(
             step_risk = family.risk(ys, &etas, ws);
             param_risk[p].push(step_risk);
         }
-        check_lss_cycle_risk(step_risk, &mut best_cycle_risk, m, "cyclic")?;
+        check_lss_cycle_risk(
+            step_risk,
+            &mut best_cycle_risk,
+            m,
+            "cyclic",
+            control.stabilization,
+        )?;
         risk_path.push(step_risk);
     }
 
@@ -2905,7 +2931,7 @@ impl LssNoncyclicPath {
             );
         }
         let step_risk = family.risk(ys, etas, ws);
-        check_lss_cycle_risk(step_risk, best_cycle_risk, m, "non-cyclic")?;
+        check_lss_cycle_risk(step_risk, best_cycle_risk, m, "non-cyclic", *stabilization)?;
         *steps += 1;
         Ok(NoncyclicStep {
             param: best_p,
@@ -3738,7 +3764,31 @@ impl LssFamily for GammaLSS {
                 // (a response more skewed than an exponential) is out of reach,
                 // and so is any shape when max(y) is small. Opened only when
                 // R's interval ends at the optimum's side of a boundary.
-                let (lower, upper) = (0.0, y_max);
+                let (lower, mut upper) = (0.0, y_max);
+                // The risk overflows from a log shape of about 700, so on a
+                // response whose maximum is that large the search ran on a
+                // plateau of infinities and returned a log shape near the
+                // upper end (2864 on a response with maximum 7500), from
+                // which every later likelihood is infinite. There the upper
+                // end is the method-of-moments log shape plus 10, a shape
+                // e^10 times larger.
+                if !risk(upper).is_finite() {
+                    let wvar = if sw > 1.0 {
+                        y.iter()
+                            .zip(w)
+                            .map(|(yi, wi)| wi * (yi - wmean) * (yi - wmean))
+                            .sum::<f64>()
+                            / (sw - 1.0)
+                    } else {
+                        0.0
+                    };
+                    let log_shape_mom = if wvar > 0.0 {
+                        (wmean * wmean / wvar).ln()
+                    } else {
+                        0.0
+                    };
+                    upper = log_shape_mom.max(lower) + 10.0;
+                }
                 let slope_at = |x: f64| risk(x + 1e-6) - risk(x - 1e-6);
                 let lower = if slope_at(lower) > 0.0 { -10.0 } else { lower };
                 let upper = if upper <= lower || slope_at(upper) < 0.0 {

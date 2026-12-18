@@ -24,7 +24,7 @@ for (seed in c(5, 11)) {
     our_fit <- if (kind == "glm") mboostrs::glmboostLSS else mboostrs::gamboostLSS
     up <- up_fit(f, data = d, families = gamboostLSS::GaussianLSS(),
                  control = mboost::boost_control(mstop = 150), method = method)
-    ours <- our_fit(f, data = d, families = mboostrs::GaussianLSS(),
+    ours <- our_fit(f, data = d, families = mboostrs::GaussianLSS(stabilization = "none"),
                     control = mboostrs::boost_control(mstop = 150), method = method)
     a <- risk(ours); b <- risk(up)
     d1 <- max(abs(unlist(a) - unlist(b)))

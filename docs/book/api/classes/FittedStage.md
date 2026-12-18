@@ -21,6 +21,6 @@ FittedStage(
 ) -> None
 ```
 
-Immutable record of one completed (kept or skipped) boosting stage.
+Immutable record of one completed boosting stage.
 
-Source: [`python/mboostrs/staged.py` lines 841-855](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L841-L855)
+Source: [`python/mboostrs/staged.py` lines 933-949](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L933-L949)

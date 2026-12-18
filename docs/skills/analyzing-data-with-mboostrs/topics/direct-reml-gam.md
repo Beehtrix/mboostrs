@@ -19,7 +19,7 @@ conditional on the choice.
 | Prediction with interval | `fit.predict(rows, interval=True, level=0.9)` | `estimate`, `se`, `lower`, `upper`, `outside_range` per row |
 | Each term's effect at rows | `fit.effects(rows, level=0.9)` | `{term: (estimate, lower, upper)}` |
 | Coefficients, covariance, term tests | `fit.coef()`, `fit.vcov()`, `fit.summary()` | table, matrix, table |
-| Two or more distribution parameters | `mb.gamlss({"mu": "y ~ bbs(x)", "sigma": "y ~ bbs(z)"}, data, family=mb.GaussianLSS())` | `GamlssRefit`, with `predict(parameter=...)`, `contrast(..., parameter=...)`, `draws` |
+| Two or more distribution parameters | `mb.gamlss({"mu": "y ~ bbs(x)", "sigma": "y ~ bbs(z)"}, data, family=mb.GaussianLSS())` | `GamlssRefit`, with `predict(parameter=...)`, `contrast(..., parameter=...)`, `coef(parameter=...)`, `draws` |
 
 ```python
 import mboostrs as mb
@@ -119,7 +119,7 @@ distributional fit `mb.gamlss` took about 160 seconds at 500,000 rows.
 
 ## Checks
 
-Read `fit.summary()` for the edf of each term. An edf at the number of
+On a `GamlssRefit`, `predict` without `type=` returns each parameter on its link scale (log-sigma for `GaussianLSS`) and warns once naming that scale; pass `type="response"` for the natural scale or `type="link"` explicitly to silence the warning. Read `fit.summary()` for the edf of each term. An edf at the number of
 columns of the basis means REML left the term unsmoothed; an edf near 1 for
 a smooth means it is almost linear. `fit.convergence` reports whether REML
 converged; a warning from the fit says when it did not.

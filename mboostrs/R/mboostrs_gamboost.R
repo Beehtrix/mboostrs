@@ -1092,6 +1092,26 @@ gamboost <- function(formula, data, family = Gaussian(), control = boost_control
 .parse_bbs <- function(args_str, data) {
   # Parse: x, df=4, degree=3, differences=2, center=TRUE, lambda=NULL, deriv=0
   args <- .parse_bl_args(args_str)
+  # bbs(a, b) is the tensor-product P-spline surface, the learner bspatial(a, b)
+  # builds, with bspatial's 6-df default. mboost defaults bbs(a, b) to 4 df,
+  # which leaves every coefficient unpenalized and fits only 1, a, b, a*b.
+  # This parser read the first column only, so the second was dropped silently.
+  if (length(args$positional) == 2L) {
+    one_column_only <- intersect(names(args$named),
+                                 c("cyclic", "constraint", "deriv", "boundary.knots"))
+    if (length(one_column_only)) {
+      stop("bbs() with two columns is a tensor-product surface (the bspatial ",
+           "learner); ", one_column_only[1], "= applies to one-column bbs only",
+           call. = FALSE)
+    }
+    return(.parse_bspatial(args_str, data))
+  }
+  if (length(args$positional) > 2L) {
+    stop("bbs(", paste(args$positional, collapse = ", "), ") names ",
+         length(args$positional), " columns. bbs takes one column, or two for a ",
+         "tensor-product surface. Use btree() or brad() for more columns together.",
+         call. = FALSE)
+  }
   var_name <- args$positional[1]
   x <- as.double(data[[var_name]])
   if (is.null(x) || length(x) == 0) stop(.missing_column_message(var_name, data))

@@ -1340,13 +1340,14 @@ def staged_predict_uncertainty(  # noqa: C901
 
     # OOF link residuals on judged training rows (in z-space if copula_warp is active)
     y_train = None if model._y is None else np.asarray(model._y, dtype=np.float64).ravel()
-    oof_link = None
     oof_resid = None
     judged = None
     if not model._frozen and model._data is not None and y_train is not None:
-        oof_link = np.asarray(model.oof_predictions(type="link"), dtype=np.float64).ravel()
-        judged = np.isfinite(oof_link) & np.isfinite(y_train)
-        oof_resid = np.where(judged, y_train - oof_link, np.nan)
+        # Each held-out residual is measured against its own fold's target (a
+        # copula model warps each fold's target on that fold's training rows).
+        fold_resid = np.asarray(model._oof_link_residuals(), dtype=np.float64).ravel()
+        judged = np.isfinite(fold_resid)
+        oof_resid = np.where(judged, fold_resid, np.nan)
 
     extra_cols: dict[str, np.ndarray] = {}
     outside = np.zeros(n_new, dtype=bool)

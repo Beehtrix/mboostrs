@@ -13,6 +13,7 @@
 
 use extendr_api::prelude::*;
 
+mod discovery_bindings;
 mod gam_refit;
 mod selection_stats;
 mod transform_bindings;
@@ -360,16 +361,11 @@ fn extract_family_params(family_params: &List) -> HashMap<String, f64> {
 }
 
 fn parse_mono_constraint(s: &str) -> MonoConstraint {
-    match s {
-        "increasing" => MonoConstraint::Increasing,
-        "decreasing" => MonoConstraint::Decreasing,
-        "convex" => MonoConstraint::Convex,
-        "concave" => MonoConstraint::Concave,
-        "positive" => MonoConstraint::Positive,
-        "negative" => MonoConstraint::Negative,
-        "constrained" => MonoConstraint::Constrained,
-        other => throw_r_error(format!("Unknown mono constraint: {other}")),
+    if s == "constrained" {
+        return MonoConstraint::Constrained;
     }
+    MonoConstraint::from_name(s)
+        .unwrap_or_else(|| throw_r_error(format!("Unknown mono constraint: {s}")))
 }
 
 fn parse_bmono_solver(s: &str) -> BmonoSolver {
@@ -5722,6 +5718,7 @@ extendr_module! {
     fn r_centered_group_effects;
     fn r_lss_distribution;
     fn r_percentile_interval;
+    use discovery_bindings;
     use gam_refit;
     use selection_stats;
     use transform_bindings;

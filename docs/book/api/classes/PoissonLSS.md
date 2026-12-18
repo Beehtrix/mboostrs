@@ -6,14 +6,14 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.PoissonLSS`.
 *Class*
 
 ```python
-PoissonLSS(stabilization: str = 'none')
+PoissonLSS(stabilization: str = 'L2')
 ```
 
 :math:`P(\mu)` Poisson location family: `mu` (log link, mean).
 Matches R `gamboostLSS::PoissonLSS()` (wrapping gamlss.dist `PO`).
 Requires non-negative integer counts.
 
-Source: [`python/mboostrs/gamlss.py` lines 1696-1760](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1696-L1760)
+Source: [`python/mboostrs/gamlss.py` lines 1708-1772](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1708-L1772)
 
 ## Members
 
@@ -39,7 +39,7 @@ PoissonLSS.response(k: int, eta: numpy.ndarray) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1709-1710](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1709-L1710)
+Source: [`python/mboostrs/gamlss.py` lines 1721-1722](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1721-L1722)
 
 (poissonlss-mean)=
 ## `PoissonLSS.mean`
@@ -52,7 +52,7 @@ PoissonLSS.mean(params) -> ndarray
 
 Conditional count mean `mu`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1712-1714](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1712-L1714)
+Source: [`python/mboostrs/gamlss.py` lines 1724-1726](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1724-L1726)
 
 (poissonlss-pmf)=
 ## `PoissonLSS.pmf`
@@ -71,7 +71,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1716-1724](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1716-L1724)
+Source: [`python/mboostrs/gamlss.py` lines 1728-1736](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1728-L1736)
 
 (poissonlss-cdf)=
 ## `PoissonLSS.cdf`
@@ -90,7 +90,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1726-1732](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1726-L1732)
+Source: [`python/mboostrs/gamlss.py` lines 1738-1744](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1738-L1744)
 
 (poissonlss-quantile)=
 ## `PoissonLSS.quantile`
@@ -103,7 +103,7 @@ PoissonLSS.quantile(p, params) -> ndarray
 
 Poisson quantile for probabilities `p`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1734-1736](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1734-L1736)
+Source: [`python/mboostrs/gamlss.py` lines 1746-1748](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1746-L1748)
 
 (poissonlss-simulate)=
 ## `PoissonLSS.simulate`
@@ -122,7 +122,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1738-1744](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1738-L1744)
+Source: [`python/mboostrs/gamlss.py` lines 1750-1756](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1750-L1756)
 
 (poissonlss-deviance_increment)=
 ## `PoissonLSS.deviance_increment`
@@ -135,7 +135,7 @@ PoissonLSS.deviance_increment(y, params) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1746-1748](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1746-L1748)
+Source: [`python/mboostrs/gamlss.py` lines 1758-1760](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1758-L1760)
 
 (poissonlss-pdf)=
 ## `PoissonLSS.pdf`
@@ -154,4 +154,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1750-1760](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1750-L1760)
+Source: [`python/mboostrs/gamlss.py` lines 1762-1772](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1762-L1772)

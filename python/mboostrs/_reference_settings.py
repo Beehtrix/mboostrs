@@ -4,7 +4,8 @@ mboostrs takes its defaults from R ``mboost`` and ``gamboostLSS``, so a model
 written for R gives the same fit here. It departs from them only where a
 different default measured clearly better across many data sets:
 distributional fits run on a rescaled response, so they no longer depend on
-the units of the response; ``Quantile`` starts from the ``tau`` quantile with
+the units of the response, and scale each parameter's gradient to unit root
+mean square; ``Quantile`` starts from the ``tau`` quantile with
 a longer step; and ``btree`` grows a randomised symmetric tree. The R value of
 each setting remains available, and passing it reproduces the R fit. A
 comparison with R made at the R value is evidence for that value, not for the
@@ -47,6 +48,13 @@ REFERENCE_SETTINGS: tuple[ReferenceSetting, ...] = (
         default='response_scale="auto" (the fit runs on the response divided by a robust scale)',
         reference_value='response_scale="none" for LSS families; response_scale=None for Quantile and Laplace',
         reference="gamboostLSS and mboost, which boost on the response as given",
+    ),
+    ReferenceSetting(
+        name="stabilization",
+        applies_to="distributional (LSS) families",
+        default='stabilization="L2" (each parameter\'s gradient is divided by its root mean square)',
+        reference_value='stabilization="none"',
+        reference="gamboostLSS, which uses the gradient as the family computes it",
     ),
     ReferenceSetting(
         name="qoffset",

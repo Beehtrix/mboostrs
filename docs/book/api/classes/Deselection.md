@@ -18,7 +18,7 @@ Deselection(
 
 The terms `deselect` kept and dropped, and the refitted model.
 
-Source: [`python/mboostrs/selection.py` lines 47-87](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L47-L87)
+Source: [`python/mboostrs/selection.py` lines 48-88](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L48-L88)
 
 ## Members
 
@@ -39,7 +39,7 @@ Deselection.variables
 The data columns the kept terms read, in formula order; for a
 distributional model, `{parameter: columns}`.
 
-Source: [`python/mboostrs/selection.py` lines 67-76](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L67-L76)
+Source: [`python/mboostrs/selection.py` lines 68-77](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L68-L77)
 
 (deselection-to_dict)=
 ## `Deselection.to_dict`
@@ -52,4 +52,4 @@ Deselection.to_dict(*, include_arrays=False)
 
 A JSON-safe record (the model itself is not exported).
 
-Source: [`python/mboostrs/selection.py` lines 78-87](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L78-L87)
+Source: [`python/mboostrs/selection.py` lines 79-88](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L79-L88)

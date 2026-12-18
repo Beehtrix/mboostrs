@@ -56,7 +56,7 @@ def main() -> int:
         result = golden_cases.run_case(key, cases[key])
         path = snapshot_path(key)
         if args.check:
-            diff = golden_cases.compare(by_file[path].get(key), result)
+            diff = golden_cases.compare_case(key, by_file[path].get(key), result)
             if diff:
                 changed.append(f"{key}: {diff}")
         else:

@@ -21,7 +21,7 @@ ref <- gamboostLSS::glmboostLSS(y ~ ., data = d, families = gamboostLSS::Gaussia
 set.seed(7); folds <- (cv(model.weights(ref), type = "subsampling", B = 20) > 0) * 1
 s <- stabsel(ref, folds = folds, q = 4, PFER = 2, sampling.type = "MB", B = 20)
 mine <- mboostrs::stabsel_glmboostLSS(
-  y ~ ., data = d, families = mboostrs::GaussianLSS(),
+  y ~ ., data = d, families = mboostrs::GaussianLSS(stabilization = "none"),
   control = mboostrs::boost_control(mstop = 50, nu = 0.1),
   folds = folds, q = 4, PFER = 2, sampling_type = "MB")
 

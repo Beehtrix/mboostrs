@@ -6,7 +6,7 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.LogisticLSS`.
 *Class*
 
 ```python
-LogisticLSS(stabilization: str = 'none')
+LogisticLSS(stabilization: str = 'L2')
 ```
 
 Logistic family: `mu` (identity link, location), `sigma` (log link,
@@ -16,7 +16,7 @@ Heavier-tailed than Gaussian at the same scale, so it is the usual drop-in
 when residuals are symmetric but mildly outlier-prone. Note `sigma` is the
 logistic scale, not the standard deviation: `sd = sigma * pi / sqrt(3)`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2162-2210](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2162-L2210)
+Source: [`python/mboostrs/gamlss.py` lines 2174-2222](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2174-L2222)
 
 ## Members
 
@@ -45,7 +45,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2175-2181](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2175-L2181)
+Source: [`python/mboostrs/gamlss.py` lines 2187-2193](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2187-L2193)
 
 (logisticlss-mean)=
 ## `LogisticLSS.mean`
@@ -58,7 +58,7 @@ LogisticLSS.mean(params) -> ndarray
 
 Conditional response mean.
 
-Source: [`python/mboostrs/gamlss.py` lines 2183-2185](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2183-L2185)
+Source: [`python/mboostrs/gamlss.py` lines 2195-2197](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2195-L2197)
 
 (logisticlss-pdf)=
 ## `LogisticLSS.pdf`
@@ -77,7 +77,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2187-2194](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2187-L2194)
+Source: [`python/mboostrs/gamlss.py` lines 2199-2206](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2199-L2206)
 
 (logisticlss-cdf)=
 ## `LogisticLSS.cdf`
@@ -96,7 +96,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2196-2206](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2196-L2206)
+Source: [`python/mboostrs/gamlss.py` lines 2208-2218](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2208-L2218)
 
 (logisticlss-quantile)=
 ## `LogisticLSS.quantile`
@@ -109,4 +109,4 @@ LogisticLSS.quantile(p, params) -> ndarray
 
 Logistic quantile, `mu + sigma * log(p / (1 - p))`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2208-2210](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2208-L2210)
+Source: [`python/mboostrs/gamlss.py` lines 2220-2222](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2220-L2222)

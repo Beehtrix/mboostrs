@@ -175,3 +175,26 @@ def test_too_few_rows_raises():
 ])
 def test_shape_labels_read_the_curve(curve, expected):
     assert _label_curve(np.asarray(curve, dtype=float)) == expected
+
+
+@pytest.mark.parametrize(
+    "case, expected",
+    [("poisson", "Poisson"), ("overdispersed", "NBinomial"), ("gamma", "GammaReg"),
+     ("real line", "Gaussian")],
+)
+def test_family_recommendation_for_counts_positive_and_real_responses(case, expected):
+    rng = np.random.default_rng(0)
+    n = 400
+    x = rng.uniform(-1.0, 1.0, n)
+    z = rng.uniform(-1.0, 1.0, n)
+    mu = np.exp(1.0 + 0.6 * x)
+    y = {"poisson": lambda: rng.poisson(mu),
+         "overdispersed": lambda: rng.negative_binomial(1.2, 1.2 / (1.2 + mu)),
+         "gamma": lambda: rng.gamma(2.0, mu / 2.0),
+         "real line": lambda: 1.0 + x + rng.normal(0.0, 1.0, n)}[case]()
+    result = mb.discover(pl.DataFrame({"x": x, "z": z, "y": y}), "y", seed=0, folds=3,
+                         interactions=False, spread=False)
+    assert result.family == expected
+    note = [e for e in result.log if e.get("stage") == "family"][-1]
+    if case == "real line":
+        assert "takes negative values" in str(note)

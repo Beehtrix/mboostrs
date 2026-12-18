@@ -6,7 +6,7 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.GumbelLSS`.
 *Class*
 
 ```python
-GumbelLSS(stabilization: str = 'none')
+GumbelLSS(stabilization: str = 'L2')
 ```
 
 Gumbel location-scale family for maxima — the standard extreme-value
@@ -19,7 +19,7 @@ for *minima*, and its `RG` is the right-skewed form usually meant by
 `mu = 0.5, sigma = 2`, the risk is 9.042800226406863, matching
 `-sum(dRG(..., log = TRUE))`; `dGU` gives 9.161943.
 
-Source: [`python/mboostrs/gamlss.py` lines 2213-2264](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2213-L2264)
+Source: [`python/mboostrs/gamlss.py` lines 2225-2276](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2225-L2276)
 
 ## Members
 
@@ -48,7 +48,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2229-2235](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2229-L2235)
+Source: [`python/mboostrs/gamlss.py` lines 2241-2247](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2241-L2247)
 
 (gumbellss-mean)=
 ## `GumbelLSS.mean`
@@ -61,7 +61,7 @@ GumbelLSS.mean(params) -> ndarray
 
 Conditional response mean, `mu + EulerGamma * sigma`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2237-2239](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2237-L2239)
+Source: [`python/mboostrs/gamlss.py` lines 2249-2251](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2249-L2251)
 
 (gumbellss-cdf)=
 ## `GumbelLSS.cdf`
@@ -81,7 +81,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2241-2249](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2241-L2249)
+Source: [`python/mboostrs/gamlss.py` lines 2253-2261](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2253-L2261)
 
 (gumbellss-quantile)=
 ## `GumbelLSS.quantile`
@@ -94,7 +94,7 @@ GumbelLSS.quantile(p, params) -> ndarray
 
 Gumbel (maxima) quantile, `mu - sigma * log(-log(p))`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2251-2253](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2251-L2253)
+Source: [`python/mboostrs/gamlss.py` lines 2263-2265](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2263-L2265)
 
 (gumbellss-pdf)=
 ## `GumbelLSS.pdf`
@@ -114,4 +114,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2255-2264](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2255-L2264)
+Source: [`python/mboostrs/gamlss.py` lines 2267-2276](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2267-L2276)

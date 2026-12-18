@@ -49,11 +49,11 @@ whole blocks when you put an interval on the gap.
   comparison step scores like any other candidate; a screen that does not
   flag means no screened evidence for a jump in these columns, and the gap belongs to a smooth
   or interaction term.
-- **Interactions.** `screen_interactions` on the out-of-fold residuals
-  ranks pairs. A numeric pair becomes `bbs(a) %X% bbs(b)` at df at least
-  6.25 (the tensor df floor is 4, see `pitfalls`). A numeric covariate whose
-  effect changes with a factor becomes `bbs(x, by=f, df=6)`; a factor `by=`
-  needs df at least 6.
+- **Interactions.** `screen_interactions` ranks pairs on out-of-fold
+  residuals. A numeric pair becomes `bbs(a) %X% bbs(b)`, df at least 6.25
+  (tensor df floor 4; see `pitfalls`). A covariate whose effect changes
+  with a factor becomes `bbs(x) + bbs(x, by=f, df=6)`: `by=` alone fits
+  only non-reference levels against the first, which stays flat in `x`.
 - **Lags.** On time-ordered rows, the current value of a covariate misses
   its recent history: a front passing through, a storm building. Add the
   covariate at 1, 3 and 24 steps back and a 24-step rolling mean. Never add

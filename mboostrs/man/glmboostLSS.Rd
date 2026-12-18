@@ -76,7 +76,7 @@ Fit a linear GAMLSS by cyclic component-wise boosting (glmboostLSS).
 \details{
 Gradient stabilization and per-parameter step lengths follow
 upstream \code{gamboostLSS} 2.2-0. Stabilization is a family argument,
-\code{GaussianLSS(stabilization = c("none", "MAD", "L2"))}, which scales each
+\code{GaussianLSS(stabilization = c("L2", "none", "MAD"))}, which scales each
 negative gradient before its step. Per-parameter step lengths come from
 \code{boost_control(nu = c(mu = 0.1, sigma = 0.05))}: a named vector is
 reordered to the family's parameters, an unnamed one taken in family

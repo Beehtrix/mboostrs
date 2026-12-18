@@ -1403,6 +1403,19 @@ def distributional_contrast(model, data, variable, reference, alternative, *,
     )
 
 
+def _ale_design(values, weights, bins):
+    from mboostrs._rust import ale_design
+
+    return tuple(np.asarray(array) for array in ale_design(values.tolist(), weights.tolist(), bins))
+
+
+def _ale_integrate(edges, index, weights, lower, upper):
+    from mboostrs._rust import ale_integrate
+
+    return tuple(np.asarray(array) for array in ale_integrate(
+        edges.tolist(), index.tolist(), weights.tolist(), lower.tolist(), upper.tolist()))
+
+
 def accumulated_local_effect(model, data, variable, *, bins=10, type="response",
                              parameter=None, weights=None, observation_ids=None,
                              population="supplied rows", extrapolation="error",
@@ -1465,52 +1478,14 @@ def accumulated_local_effect(model, data, variable, *, bins=10, type="response",
             RuntimeWarning, stacklevel=2,
         )
     effective = np.clip(values, low, high) if extrapolation == "clip" else values
-    edges = _weighted_quantiles(
-        effective, normalized, np.linspace(0, 1, bins + 1)
-    )
-    edges = np.unique(edges)
-    if edges.size < 3:
-        raise ValueError(
-            "weighted quantile boundaries collapsed to fewer than two intervals; "
-            "lower bins or use prediction_contrast"
-        )
-    n_bins = edges.size - 1
-    bin_index = np.searchsorted(edges, effective, side="right") - 1
-    bin_index = np.clip(bin_index, 0, n_bins - 1)
-    local_change = np.empty(n_bins, dtype=np.float64)
-    counts = np.empty(n_bins, dtype=np.int64)
-    weight_totals = np.empty(n_bins, dtype=np.float64)
-    resident, frames = [], []
-    for index in range(n_bins):
-        rows = bin_index == index
-        positive = rows & (normalized > 0)
-        if not np.any(positive):
-            raise ValueError(
-                f"ALE interval {index} [{edges[index]:g}, {edges[index + 1]:g}] "
-                "has no positive-weight observations"
-            )
-        subset = {name: column[positive] for name, column in mapping.items()}
-        m = int(positive.sum())
-        frames.append({**subset, variable: np.full(m, edges[index])})
-        frames.append({**subset, variable: np.full(m, edges[index + 1])})
-        resident.append(positive)
-        counts[index] = int(rows.sum())
-        weight_totals[index] = float(normalized[rows].sum())
-    # Every interval's rows at both of its boundaries, predicted together.
-    predictions = _predict_stacked(
-        model, frames, scale=type, parameter=parameter, mstop=mstop,
-        extrapolation=extrapolation,
-    )
-    for index, positive in enumerate(resident):
-        lower_prediction, upper_prediction = predictions[2 * index:2 * index + 2]
-        local_change[index] = np.average(
-            upper_prediction - lower_prediction, weights=normalized[positive]
-        )
-    midpoint_effect = np.cumsum(local_change) - .5 * local_change
-    raw_observation_effect = midpoint_effect[bin_index]
-    center = float(np.average(raw_observation_effect, weights=normalized))
-    effect = midpoint_effect - center
+    edges, bin_index, rows, lower, upper = _ale_design(effective, normalized, bins)
+    population_rows = {name: column[rows] for name, column in mapping.items()}
+    frames = [{**population_rows, variable: lower}, {**population_rows, variable: upper}]
+    predictions = _predict_stacked(model, frames, scale=type, parameter=parameter, mstop=mstop,
+                                   extrapolation=extrapolation)
+    local_change, effect, counts, weight_totals = _ale_integrate(edges, bin_index, normalized, *predictions)
     observation_effect = effect[bin_index]
+    n_bins = len(edges) - 1
     return ALE1DResult(
         variable=variable, edges=edges, grid=(edges[:-1] + edges[1:]) / 2,
         effect=effect, local_change=local_change, counts=counts,

@@ -151,7 +151,14 @@ from mboostrs.explore import (
     pair_term_for,
     tune_mstop,
 )
-from mboostrs.families import Gaussian, NBinomial, Poisson, _family_rust_name
+from mboostrs.families import (
+    SURVIVAL_FAMILIES,
+    Gaussian,
+    NBinomial,
+    Poisson,
+    _family_rust_name,
+    survival_refusal,
+)
 from mboostrs.formula import term_variables
 from mboostrs.gamboost import gamboost
 from mboostrs.gamlss import GaussianLSS, LSSModel, gamboostLSS
@@ -406,6 +413,26 @@ class DiscoveryResult:
     _dropped_variables: frozenset = field(repr=False, default=frozenset())
     interval: Any = field(repr=False, default=None)
     stage_seconds: dict = field(default_factory=dict)
+    surrogate_used: str = "none"
+    surrogate_note: str | None = None
+    surrogate_evidence: dict = field(default_factory=dict)
+    graph_evidence: dict | None = None
+
+    def recipe(self):
+        """Export the final predictive fit and its selection and calibration rows."""
+        from dataclasses import replace
+
+        from mboostrs._refit import refit_spec
+
+        spec = refit_spec(self.model)
+        if spec.raw_formula is not None and spec.raw_data is not None:
+            spec = replace(spec, formula=spec.raw_formula, data=spec.raw_data,
+                           arguments=spec.raw_arguments, transform_recipe=None,
+                           response_transform=None, interactions=None, refits_preprocessing=True)
+        return replace(spec, metadata=dict(partition=self.provenance["partition"], seed=self.seed,
+                                           folds=self.folds, constraints=self.constraints,
+                                           surrogate=self.surrogate_used, surrogate_evidence=self.surrogate_evidence,
+                                           graph=self.graph_evidence))
 
     def __repr__(self) -> str:
         return (f"DiscoveryResult(formula={self.formula!r}, "
@@ -528,6 +555,10 @@ class DiscoveryResult:
             "log": self.log,
             "provenance": self.provenance,
             "constraints": self.constraints,
+            "surrogate_used": self.surrogate_used,
+            "surrogate_note": self.surrogate_note,
+            "surrogate_evidence": self.surrogate_evidence,
+            "graph_evidence": self.graph_evidence,
             "interval": None if self.interval is None else self.interval.to_dict(),
             "stage_seconds": dict(self.stage_seconds),
         }
@@ -550,7 +581,9 @@ def discover(data, response: str, *, newdata=None, calibration=None, family=None
              interactions: bool = True, heredity: str | Mapping = "none",
              forbidden_pairs=(), mandatory_terms=(),
              candidates: Mapping | None = None, max_mstop: int | None = None,
-             extrapolation: str = "warn", unseen_levels: str = "error") -> DiscoveryResult:
+             extrapolation: str = "warn", unseen_levels: str = "error",
+             surrogate: str | Any = "none", graph: Any = None,
+             graph_options: Mapping | None = None) -> DiscoveryResult:
     """Run the rule-driven analysis of ``response`` on ``data``.
 
     Workflow, pitfalls and worked analyses: ``mboostrs.agent.agent_guide()``, or
@@ -559,6 +592,19 @@ def discover(data, response: str, *, newdata=None, calibration=None, family=None
 
     Parameters
     ----------
+    surrogate : {"none", "auto", "kumo"}, KumoModel or DgpSpec
+        Add Kumo's evidence alongside the fitted discovery report. The
+        default is ``"none"``. When a model is used, only selection rows
+        enter the Kumo context. A precomputed specification should come from
+        the training rows. The comparison records both shortlists.
+    graph : mapping, CausalGraph, KumoModel or "kumo", optional
+        Compare specifications from a candidate causal graph on the selection
+        rows. Each comparison holds out its own assessment fold, and a Kumo
+        graph is learned inside the fold's training rows. The graph report
+        keeps both the proposed links and the predictive comparisons.
+    graph_options : mapping, optional
+        Options for ``graph_search``, such as an exposure, temporal order,
+        or required and forbidden edges.
     data : polars or pandas DataFrame, or a mapping of column to values
         The analysis rows. ``response`` names the column to explain; every
         other column is a candidate predictor. With ``newdata`` and no explicit
@@ -727,6 +773,11 @@ def discover(data, response: str, *, newdata=None, calibration=None, family=None
     if calibration is data and calibration is not None:
         raise ValueError("calibration must be held-out data, not the same object used for discovery")
     frame = _as_frame(data)
+    survival = family() if isinstance(family, type) else family
+    if isinstance(survival, SURVIVAL_FAMILIES) or getattr(survival, "_survival", False):
+        raise ValueError(survival_refusal("discover()", type(survival).__name__))
+    if response not in frame.columns and response.replace(" ", "").startswith("Surv("):
+        raise ValueError(survival_refusal("discover()"))
     if response not in frame.columns:
         raise ValueError(
             f"response {response!r} is not a column of data; pass the name of "
@@ -797,9 +848,30 @@ def discover(data, response: str, *, newdata=None, calibration=None, family=None
             if new_frame is not None:
                 analysis.stage_seconds["predict"] = time.perf_counter() - predict_start
         result = analysis.result([])
+        _attach_surrogate_evidence(result, surrogate, analysis.frame, response, seed, rules["candidates"]["mu"])
+        if graph is not None:
+            from mboostrs.graph_search import graph_search
+
+            options = {"folds": analysis.folds, "seed": seed, **(graph_options or {})}
+            predictors = list(analysis.predictors)
+            if analysis.mu_columns is not None:
+                predictors = [name for name in predictors if name in analysis.mu_columns]
+            result.graph_evidence = graph_search(
+                analysis.frame.select(response, *predictors), response, graph=graph, **options)
         result.warnings = _unique([*analysis.extra_warnings,
                                    *(str(w.message) for w in caught)])
     return result
+
+
+def _attach_surrogate_evidence(result, surrogate, frame, response, seed, features):
+    from mboostrs._surrogate_evidence import describe_surrogate, find_surrogate_spec
+
+    allowed = None if features is None else [feature for feature in features if feature in frame.columns]
+    spec, used, note = find_surrogate_spec(surrogate, frame, response, seed, features=allowed)
+    result.surrogate_used, result.surrogate_note = used, note
+    if spec is not None:
+        result.surrogate_evidence = describe_surrogate(
+            spec, result.mean_effects, result.interactions, family=result.family, spread_drivers=result.spread_drivers)
 
 
 def plan_discover_cost(args, kwargs, bound):
@@ -1048,7 +1120,8 @@ class _Analysis:
         offered here. The stages that follow fit one mean model, and the
         spread stage is this analysis's own answer to the scale question.
         The probe returns ``None`` when the response leaves nothing to
-        compare (a binary or a categorical response); the dtype candidate
+        compare (a binary or categorical response, or one with negative
+        values); the dtype candidate
         then stands, as it does when the probe itself fails.
         """
         inferred = _infer_family(self.frame, self.response)
@@ -1079,8 +1152,10 @@ class _Analysis:
             return inferred
         if evidence is None:
             self._note("family", type(inferred).__name__,
-                       "the probe has no comparison to make on this response (a binary "
-                       "or a categorical response), so the dtype-inferred family stands")
+                       "the probe compares families only for counts and positive "
+                       "responses, and this response is neither (it is binary, "
+                       "categorical, or takes negative values), so the dtype-inferred "
+                       "family stands")
             return inferred
         family = evidence.recommended
         if getattr(family, "param_names", None) is not None:
@@ -1180,8 +1255,8 @@ class _Analysis:
         if self.do_spread and isinstance(self.family, Gaussian):
             self._guard("spread", self._spread)
         elif self.do_spread:
-            self._note("spread", None, f"not run: {self.family_name} has no distributional "
-                       "counterpart in mboostrs; spread drivers are tested for Gaussian only")
+            self._note("spread", None, "discover searches spread drivers for Gaussian responses. "
+                       "Use a distributional autofit family for other supported responses.")
         else:
             self._note("spread", None, "not run: spread=False")
         self._guard("tune", self._tune_and_fit)

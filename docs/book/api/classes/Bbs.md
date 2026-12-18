@@ -81,4 +81,4 @@ Args:
         linearity in the penalty null space). The curvature penalty has
         no order, so `"quantile"` requires `differences=2`.
 
-Source: [`python/mboostrs/learners.py` lines 382-537](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L382-L537)
+Source: [`python/mboostrs/learners.py` lines 383-538](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L383-L538)

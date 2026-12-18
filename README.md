@@ -6,6 +6,10 @@ selection and refitting, effect estimation, prediction intervals, and causal
 analysis. Models can be specified directly with formulas, layered interactively with
 `mb.staged(...)`, or built automatically with `mb.autofit(...)`.
 
+> **Warning**
+>
+> The public API is still evolving. Releases before v1.0.0 may include breaking changes.
+
 Its methods and interfaces build on the work of the authors of
 [`mboost`](https://cran.r-project.org/package=mboost),
 [`gamboostLSS`](https://cran.r-project.org/package=gamboostLSS), and
@@ -75,7 +79,7 @@ auto.decompose(data)  # per-row additive breakdown across stages
 ```
 
 <!-- capability-summary:start -->
-The capability contract records **53 family/helper rows**, **15 learner rows** and **155 validation records**, and derives every status from the records. For model fitting, 21 Python and 8 R family entries are validated against an external reference using mboostrs defaults. Another 8 Python and 5 R entries are validated using R-matching settings where mboostrs defaults differ. See the [capability and validation matrix](docs/book/appendix/capabilities.ipynb).
+The capability contract records **53 family/helper rows**, **15 learner rows** and **186 validation records**, and derives every status from the records. For model fitting, 17 Python and 3 R family entries are validated against an external reference using mboostrs defaults. Another 12 Python and 10 R entries are validated using R-matching settings where mboostrs defaults differ. See the [capability and validation matrix](docs/book/appendix/capabilities.ipynb).
 <!-- capability-summary:end -->
 
 ## Install

@@ -1,0 +1,7 @@
+{"script": "inspect_tables.py", "status": "ok", "seconds": 1.0999817090341821, "loaded": ["mboostrs", "onceover"]}
+{"script": "diagnostics.py", "status": "ok", "seconds": 0.12315420806407928, "loaded": ["mboostrs", "onceover"]}
+{"script": "profile_tables.py", "status": "ok", "seconds": 1.781765083083883, "loaded": ["onceover"]}
+{"script": "profile_tables.py", "status": "ok", "seconds": 1.7604184160009027, "loaded": ["onceover"]}
+{"script": "sharpen.py", "status": "ok", "seconds": 0.6836532918969169, "loaded": []}
+{"script": "decisions.py", "status": "ok", "seconds": 0.2431657079141587, "loaded": []}
+{"script": "replay.py", "status": "ok", "seconds": 0.871446167002432, "loaded": []}

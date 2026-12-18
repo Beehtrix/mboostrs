@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "benches" / "kumo_distill"))
 import mboostrs as mb  # noqa: E402
 from common import LEVELS, P, RESULTS, TASKS, crps_quantiles, split  # noqa: E402
 
-OUT_PATH = ROOT / "docs" / "book" / "benchmarks" / "bench_auto_and_surrogates.json"
+OUT_PATH = Path(os.environ.get("MBOOSTRS_BENCHMARK_OUTPUT", ROOT / "docs" / "book" / "benchmarks" / "bench_auto_and_surrogates.json"))
 TASK_ORDER = ["44957", "44980", "44977", "44971", "44973", "44976"]
 EPICL_HEAD_CACHE = os.environ.get(
     "EPICL_HEAD_PATH",
@@ -112,6 +112,13 @@ def score_staged(model, test, elapsed_s: float) -> dict:
             out["kumo_r2_additive"] = r4(fid.get("r2_additive", 0.0))
             out["kumo_r2_ga2m"] = r4(fid.get("r2_ga2m", 0.0))
     return out
+
+
+def _dirty_sources() -> bool:
+    return bool(subprocess.check_output(
+        ["git", "status", "--porcelain", "--", "python/mboostrs", "crates", "mboostrs"],
+        cwd=ROOT, text=True,
+    ).strip())
 
 
 def main():
@@ -254,7 +261,7 @@ def main():
         payload = {
             "provenance": {
                 "created_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-                "commit": {"sha": sha, "dirty": False},
+                "commit": {"sha": sha, "dirty": _dirty_sources()},
                 "platform": platform.platform(),
                 "versions": {
                     "mboostrs": mb.__version__,

@@ -26,10 +26,10 @@ from mboostrs.formula import parse_gamboost_formula
 
 import mboostrs as mb
 
-#: One learner per shape the parsers take: a single variable, two variables,
-#: a variable list, and one whose arguments resolve from `env`.
+#: Learners that take exactly one column. `bbs` takes one or two (two build
+#: a tensor-product surface), so its three-column refusal is tested apart.
 SINGLE_VARIABLE_LEARNERS = [
-    "bbs", "bols", "bmono", "brandom", "bns", "bkernel",
+    "bols", "bmono", "brandom", "bns", "bkernel",
 ]
 
 
@@ -58,7 +58,7 @@ def test_extra_positional_variables_are_rejected(learner):
 def test_a_dropped_variable_would_have_changed_the_fit():
     """What the silent drop cost, made concrete.
 
-    `bbs(x, z)` used to fit `bbs(x)` alone. The two are different models, so
+    `bns(x, z)` used to fit `bns(x)` alone. The two are different models, so
     the caller was not getting an approximation of what they asked for.
     """
     rng = np.random.default_rng(4)
@@ -67,7 +67,7 @@ def test_a_dropped_variable_would_have_changed_the_fit():
     data["y"] = 2 * data["x"] - data["z"] + rng.normal(size=n)
 
     with pytest.raises(ValueError, match="did not understand"):
-        mb.gamboost("y ~ bbs(x, z)", data=data,
+        mb.gamboost("y ~ bns(x, z)", data=data,
                     control=mb.boost_control(20, 0.1))
 
     one_column = mb.gamboost("y ~ bbs(x, df=3)", data=data,
@@ -83,11 +83,56 @@ def test_trailing_text_inside_the_parentheses_is_rejected():
 
 
 def test_the_refusal_points_at_the_alternatives():
+    """The refusal names the spellings that fit two columns together."""
     with pytest.raises(ValueError) as excinfo:
-        _parse("y ~ bbs(x, z)")
+        _parse("y ~ bns(x, z)")
     message = str(excinfo.value)
-    assert "one term per column" in message
-    assert "buser()" in message
+    for spelling in ("bbs(a, b)", "bspatial(a, b)", "%X%", "btree(a, b)",
+                     "brad(a, b)", "buser()"):
+        assert spelling in message
+
+
+# ─── bbs over two columns ──────────────────────────────────────────
+
+
+def _surface_data(seed=5, n=200):
+    rng = np.random.default_rng(seed)
+    data = {"x": rng.uniform(size=n), "z": rng.uniform(size=n)}
+    data["y"] = np.sin(3 * data["x"]) * data["z"] + rng.normal(scale=0.1, size=n)
+    return data
+
+
+def test_two_column_bbs_is_the_bspatial_surface():
+    """R's `bbs(a, b)` is the tensor-product P-spline `bspatial` wraps.
+
+    An analyst wrote `bbs(fleet_utilization, curb_occupancy, df=6)` and was
+    refused. It now builds the same learner as `bspatial(a, b)`, with
+    bspatial's 6-df default, and fits identically.
+    """
+    (_, [learner]) = _parse("y ~ bbs(x, z)")
+    assert type(learner).__name__ == "Bspatial"
+    assert learner.df == 6
+    data = _surface_data()
+    control = mb.boost_control(40, 0.1)
+    via_bbs = mb.gamboost("y ~ bbs(x, z, df=8, knots=10)", data=data, control=control)
+    via_bspatial = mb.gamboost("y ~ bspatial(x, z, df=8, knots=10)", data=data, control=control)
+    np.testing.assert_array_equal(via_bbs.fitted(), via_bspatial.fitted())
+
+
+def test_two_column_bbs_refuses_one_column_arguments():
+    with pytest.raises(ValueError) as excinfo:
+        _parse("y ~ bbs(x, z, cyclic=TRUE)")
+    message = str(excinfo.value)
+    assert "cyclic=" in message
+    assert "one-column bbs only" in message
+
+
+def test_three_column_bbs_is_refused():
+    with pytest.raises(ValueError) as excinfo:
+        _parse("y ~ bbs(x, z, w)")
+    message = str(excinfo.value)
+    assert "names 3 columns" in message
+    assert "btree()" in message
 
 
 @pytest.mark.parametrize(

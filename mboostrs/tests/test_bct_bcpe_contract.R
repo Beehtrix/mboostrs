@@ -107,7 +107,7 @@ for (family_name in c("BCT", "BCPE")) {
     gamlss.dist::qBCPE(u, mu, 0.18, nu, tau)
   }
   dat <- data.frame(y = y, x1 = x1, x2 = x2)
-  local_family <- if (family_name == "BCT") BCTLSS() else BCPELSS()
+  local_family <- if (family_name == "BCT") BCTLSS(stabilization = "none") else BCPELSS(stabilization = "none")
   ours <- mboostrs::glmboostLSS(
     y ~ x1 + x2, data = dat, families = local_family,
     control = mboostrs::boost_control(mstop = 20, nu = 0.05)

@@ -2898,6 +2898,39 @@ def _interaction_reason(left, right, candidate, index):
             "for a bilinear interaction")
 
 
+def _spread_verdict(spread: dict) -> dict | None:
+    """Whether a :func:`heteroscedasticity` result shows a spread worth modelling.
+
+    The rule: a column whose ``t`` exceeds 3.5 in absolute value with a spread
+    ratio above 1.3 (either way) is a candidate driver, and the fitted-value
+    slope counts when its ``t`` exceeds 3.0 with a spread ratio above 1.3.
+    When both pass, the larger ``|t|`` wins.
+
+    Returns None when nothing passes. Otherwise a dict with ``driver`` (the
+    column, or None when the fitted value is the stronger signal),
+    ``spread_ratio`` (the residual standard deviation at the 90th percentile
+    of the driver or the fitted value against the 10th, at least 1) and
+    ``t``. :func:`suggest_specifications` and :func:`mboostrs.insights` both
+    decide with this rule.
+    """
+    column_hits = {
+        name: row for name, row in spread.get("by_column", {}).items()
+        if abs(row["t"]) > 3.5
+        and max(row["spread_ratio"], 1 / row["spread_ratio"]) > 1.3}
+    driver = (max(column_hits, key=lambda name: abs(column_hits[name]["t"]))
+              if column_hits else None)
+    fitted_hit = abs(spread["t"]) > 3.0 and spread["spread_ratio"] > 1.3
+    if not fitted_hit and driver is None:
+        return None
+    if driver is not None and (
+            not fitted_hit or abs(column_hits[driver]["t"]) > abs(spread["t"])):
+        ratio = column_hits[driver]["spread_ratio"]
+        return {"driver": driver, "spread_ratio": float(max(ratio, 1 / ratio)),
+                "t": float(column_hits[driver]["t"])}
+    return {"driver": None, "spread_ratio": float(spread["spread_ratio"]),
+            "t": float(spread["t"])}
+
+
 def suggest_specifications(report, screened=None, drop_below=0.0, top=None,
                            model=None, noise=2.0):
     """Rank candidate changes by their expected held-out gain.
@@ -3031,24 +3064,11 @@ def suggest_specifications(report, screened=None, drop_below=0.0, top=None,
         family = getattr(model, "_family", None)
         if family is not None and _is_gaussian_contract(family):
             spread = heteroscedasticity(model)
-            driver = None
-            column_hits = {
-                name: row for name, row in spread.get("by_column", {}).items()
-                if abs(row["t"]) > 3.5
-                and max(row["spread_ratio"], 1 / row["spread_ratio"]) > 1.3}
-            if column_hits:
-                driver = max(column_hits, key=lambda name: abs(column_hits[name]["t"]))
-            fitted_hit = abs(spread["t"]) > 3.0 and spread["spread_ratio"] > 1.3
-            if fitted_hit or driver is not None:
-                if driver is not None and (
-                        not fitted_hit
-                        or abs(column_hits[driver]["t"]) > abs(spread["t"])):
-                    ratio = column_hits[driver]["spread_ratio"]
-                    ratio = max(ratio, 1 / ratio)
-                    where = f"across the range of `{driver}`"
-                else:
-                    ratio = spread["spread_ratio"]
-                    where = "across the fitted range"
+            verdict = _spread_verdict(spread)
+            if verdict is not None:
+                driver, ratio = verdict["driver"], verdict["spread_ratio"]
+                where = (f"across the range of `{driver}`" if driver is not None
+                         else "across the fitted range")
                 out.append(Suggestion(
                     action="model", term="distributional response",
                     expected_gain=0.0,

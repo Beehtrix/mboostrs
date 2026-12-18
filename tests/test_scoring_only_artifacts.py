@@ -173,3 +173,17 @@ def test_the_r_reader_loads_distributional_parameter_blocks():
         out = result.stdout
         assert "GaussianLSS | mu sigma | 60 | TRUE" in out
         assert "refused" in out
+
+
+def test_save_model_warns_when_it_cannot_store_the_refit_record(tmp_path):
+    class Opaque:
+        pass
+
+    rng = np.random.default_rng(0)
+    data = {"x": rng.normal(size=50), "y": rng.normal(size=50)}
+    fit = mb.gamboost("y ~ bbs(x)", data, env={"thing": Opaque()}, control=mb.boost_control(10))
+    path = tmp_path / "fit.json"
+    with pytest.warns(UserWarning, match="without the fit's refit record"):
+        mb.save_model(fit, path)
+    with pytest.raises(ValueError, match="did not retain the inputs"):
+        mb.load_model(path).continue_to(20)
