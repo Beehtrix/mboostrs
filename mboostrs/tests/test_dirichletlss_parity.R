@@ -21,7 +21,7 @@ chk <- function(a, b, what, tol = 1e-6) {
 }
 
 ours <- mboostrs::glmboostLSS(cbind(y1, y2, y3) ~ x, data = d,
-                             families = mboostrs::DirichletLSS(K = 3),
+                             families = mboostrs::DirichletLSS(K = 3, stabilization = "none"),
                              control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 ref <- gamboostLSS::glmboostLSS(cbind(y1, y2, y3) ~ x, data = d,
                                families = gamboostLSS::DirichletLSS(K = 3),
@@ -35,7 +35,7 @@ a1g <- exp(0.5 + sin(2 * xg)); a2g <- exp(0.2); a3g <- exp(0.4 - 0.3 * xg)
 Yg <- t(apply(cbind(a1g, a2g, a3g), 1, rdir)); colnames(Yg) <- c("y1", "y2", "y3")
 dg <- data.frame(Yg, x = xg)
 oursg <- mboostrs::gamboostLSS(cbind(y1, y2, y3) ~ bbs(x, knots = 20, df = 4), data = dg,
-                              families = mboostrs::DirichletLSS(K = 3),
+                              families = mboostrs::DirichletLSS(K = 3, stabilization = "none"),
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 refg <- gamboostLSS::gamboostLSS(cbind(y1, y2, y3) ~ bbs(x, knots = 20, df = 4), data = dg,
                                 families = gamboostLSS::DirichletLSS(K = 3),

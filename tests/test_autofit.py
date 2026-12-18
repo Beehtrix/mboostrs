@@ -170,6 +170,103 @@ def test_autofit_copula_predictions_stay_in_the_target_support():
     assert np.all(pred >= 0.0)
 
 
+# One main stage with a fixed small horizon, no family, pair, radial or tree
+# search: isolates the copula warp from every other source of variation.
+COPULA_ONE_STAGE = {
+    "surrogate": "none", "family": "gaussian", "folds": 3, "seed": 0,
+    "include_tree": False, "include_radial": False, "max_pairs": 0,
+}
+
+
+def _skewed_frame(seed: int = 1, n: int = 120) -> pl.DataFrame:
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    return pl.DataFrame({"x": x, "y": np.exp(2 + 0.5 * x + rng.normal(size=n) * 0.2)})
+
+
+@pytest.mark.parametrize("copula", [False, True])
+def test_autofit_refit_on_the_same_rows_reproduces_the_model(copula):
+    # Gaussian control and copula case: refit replays the recipe on the same
+    # rows, so offset, step count and predictions must all match.
+    data = _skewed_frame()
+    model = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=40, copula=copula)
+    replay = model.refit(data)
+    assert replay.null_offset == pytest.approx(model.null_offset, abs=1e-12)
+    assert [s.mstop for s in replay.stages] == [s.mstop for s in model.stages]
+    np.testing.assert_allclose(replay.predict(data), model.predict(data), rtol=0, atol=1e-9)
+
+
+def test_copula_refit_on_new_rows_matches_a_fresh_fit():
+    # Refit fits a new warp on the new training responses: the same as
+    # running the recipe from scratch on those rows.
+    data = _skewed_frame()
+    shifted = data.with_columns(pl.col("y") * 3.0 + 5.0)
+    model = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=40, copula=True)
+    fresh = mb.staged(shifted, "y", copula=True, folds=3, seed=0)
+    for s in model.stages:
+        fresh = fresh.boost(s.spec.rhs, name=s.spec.name, max_mstop=s.spec.max_mstop,
+                            start_mstop=s.spec.start_mstop, nu=s.spec.nu, gate=s.spec.gate,
+                            env=s.spec.env)
+    np.testing.assert_allclose(
+        model.refit(shifted).predict(shifted), fresh.predict(shifted), rtol=0, atol=1e-9
+    )
+
+
+@pytest.mark.parametrize("copula", [False, True])
+def test_autofit_response_residuals_are_observed_minus_predicted(copula):
+    data = _skewed_frame()
+    y = data["y"].to_numpy()
+    model = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=40, copula=copula)
+    np.testing.assert_allclose(model.residuals(), y - model.predict(data), atol=1e-9)
+    np.testing.assert_allclose(
+        model.residuals(oof=True), y - model.oof_predictions(), atol=1e-9
+    )
+    np.testing.assert_allclose(model.residuals(data), y - model.predict(data), atol=1e-9)
+
+
+@pytest.mark.parametrize("copula", [False, True])
+def test_held_out_predictions_do_not_depend_on_their_own_labels(copula):
+    # Shift only one fold's held-out labels. With the same split and one
+    # boosting step, that fold's held-out predictions must not move: the warp
+    # of each fold is fitted on its training rows only.
+    data = _skewed_frame()
+    y = data["y"].to_numpy()
+    base = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=1, copula=copula)
+    train, valid = base._fold_splits[0]
+    shifted = y.copy()
+    shifted[valid] += 100.0
+    other = mb.autofit(data.with_columns(pl.Series("y", shifted)), "y",
+                       **COPULA_ONE_STAGE, max_mstop=1, copula=copula)
+    for i, j in zip((train, valid), other._fold_splits[0], strict=True):
+        np.testing.assert_array_equal(i, j)
+    assert base.stages[0].mstop == other.stages[0].mstop == 1
+    np.testing.assert_allclose(
+        base.oof_predictions()[valid], other.oof_predictions()[valid], rtol=0, atol=1e-9
+    )
+
+
+def test_copula_drop_of_an_interior_stage_refits_the_warp():
+    data = _skewed_frame()
+    m = mb.staged(data, "y", "bols(x)", copula=True, folds=3, max_mstop=40)
+    m = m.boost("bbs(x, df=3)", name="smooth", max_mstop=40, gate=None)
+    m = m.boost("btree(x)", name="tree", max_mstop=20, gate=None)
+    dropped = m.drop("smooth")
+    assert dropped.copula and dropped.copula_warp is not None
+    pred = dropped.predict(data)
+    y = data["y"].to_numpy()
+    # Predictions stay on the target's scale, not the latent normal scale.
+    assert abs(np.median(pred) - np.median(y)) < 0.5 * np.std(y)
+    np.testing.assert_allclose(dropped.residuals(), y - pred, atol=1e-9)
+
+
+def test_copula_survives_pickle_and_freeze():
+    data = _skewed_frame()
+    model = mb.autofit(data, "y", **COPULA_ONE_STAGE, max_mstop=40, copula=True)
+    for other in (pickle.loads(pickle.dumps(model)), model.freeze()):
+        np.testing.assert_allclose(other.predict(data), model.predict(data), atol=1e-12)
+    assert model.freeze().refit(data).copula
+
+
 def test_autofit_refit_drop_and_freeze_keep_predictions_consistent():
     data = _family_frames()["Gaussian"].drop("eta")
     model = mb.autofit(data, "y", **FAST)
@@ -333,3 +430,66 @@ def test_staged_extrapolation_clip_holds_the_edge_value():
     edge = model.predict(pl.DataFrame({"x1": [x_max], "x2": [0.0]}))
     beyond = model.predict(pl.DataFrame({"x1": [x_max + 5.0], "x2": [0.0]}))
     np.testing.assert_allclose(beyond, edge, rtol=0, atol=1e-10)
+
+
+@pytest.mark.parametrize("family", ["Poisson", "NBinomial"])
+def test_count_family_is_ranked_against_gaussian_by_crps_not_by_likelihood(family):
+    # A count mass and a Gaussian density are on different reference measures,
+    # so the selection compares their held-out CRPS and says so.
+    data = _family_frames()[family].drop("eta")
+    model = mb.autofit(data, "y", family="auto", **FAST)
+    evidence = model.family_evidence
+    assert evidence.chosen == family
+    assert evidence.metric_name == "oof_crps"
+    assert evidence.chosen_score < evidence.baseline_score
+    assert "CRPS" in evidence.sentence and "NLL" not in evidence.sentence
+
+
+@pytest.mark.parametrize("family", ["Gaussian", "Poisson", "NBinomial", "GammaReg"])
+def test_autofit_weights_reach_every_fit_and_zero_weight_rows_do_not_count(family):
+    # Changing the response on rows with weight zero leaves the family choice,
+    # the stage decisions and the predictions unchanged: the family probes,
+    # every stage fit, the held-out scores and the residual screens all use
+    # the weights.
+    data = _family_frames()[family].drop("eta")
+    n = data.height
+    weights = np.where(np.arange(n) % 4 == 0, 0.0, 1.0 + np.arange(n) % 3)
+    zero = weights == 0.0
+    y = data["y"].to_numpy()
+    changed = y.copy()
+    changed[zero] = y[zero] + 100 if family == "Gaussian" else y[zero] * 7 + 50
+    other = data.with_columns(pl.Series("y", changed))
+    first = mb.autofit(data, "y", family="auto", weights=weights, **FAST)
+    second = mb.autofit(other, "y", family="auto", weights=weights, **FAST)
+    assert first.weighted and second.weighted
+    assert first.family_evidence.chosen == second.family_evidence.chosen == family
+    assert [s.status for s in first.stages] == [s.status for s in second.stages]
+    # GammaReg's starting value is R's optimize over (0, max(y^2)) of all rows,
+    # accurate to its tolerance, so it moves by about 1e-5 with the interval.
+    atol = 1e-4 if family == "GammaReg" else 1e-10
+    np.testing.assert_allclose(second.predict(data), first.predict(data), rtol=0, atol=atol)
+
+
+def test_autofit_weights_change_the_fit_and_are_checked():
+    rng = np.random.default_rng(1)
+    n = 800
+    x1, x2, x3 = rng.uniform(-2, 2, (3, n))
+    sigma = np.exp(0.6 * x2)
+    truth = np.sin(2 * x1) + x3
+    data = pl.DataFrame({"x1": x1, "x2": x2, "x3": x3, "y": truth + sigma * rng.normal(size=n)})
+    plain = mb.autofit(data, "y", **FAST)
+    weighted = mb.autofit(data, "y", weights=1.0 / sigma**2, **FAST)
+    # Inverse-variance weights recover the mean better than equal weights.
+    error = {name: float(np.sqrt(np.mean((m.predict(data) - truth) ** 2)))
+             for name, m in (("plain", plain), ("weighted", weighted))}
+    assert error["weighted"] < 0.8 * error["plain"]
+    np.testing.assert_allclose(mb.autofit(data, "y", weights=np.ones(n), **FAST).predict(data),
+                               plain.predict(data), rtol=0, atol=1e-12)
+    with pytest.raises(ValueError, match="weights length"):
+        mb.autofit(data, "y", weights=np.ones(n - 1), **FAST)
+    with pytest.raises(ValueError, match="non-negative"):
+        mb.autofit(data, "y", weights=-np.ones(n), **FAST)
+    with pytest.raises(ValueError, match="copula warp ranks the rows without them"):
+        mb.autofit(data, "y", weights=np.ones(n), copula=True, **FAST)
+    with pytest.raises(ValueError, match="weights=None"):
+        weighted.refit(data)

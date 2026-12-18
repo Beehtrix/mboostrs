@@ -399,6 +399,12 @@ def gamlss(formulas, data, *, family=None, weights=None, na_action="error",
         raise ValueError(
             "formulas must be a dict such as {'mu': 'y ~ bbs(x)', 'sigma': 'y ~ bols(z)'}; "
             f"got {type(formulas).__name__}")
+    name = type(family).__name__
+    if getattr(family, "param_names", None) is None:
+        raise TypeError(
+            f"{name} is a one-parameter family. gamlss() fits a distributional family with a "
+            f"formula for each parameter, such as GaussianLSS. Fit {name} by REML with "
+            f"mb.gam(\"y ~ bbs(x)\", data, family=mb.{name}()).")
     params = tuple(family.param_names)
     unknown = [k for k in formulas if k not in params]
     if unknown:
@@ -411,6 +417,10 @@ def gamlss(formulas, data, *, family=None, weights=None, na_action="error",
     if len(set(responses.values())) > 1:
         raise ValueError(f"every formula must name the same response; got {responses}")
     response = next(iter(responses.values()))
+    if response.replace(" ", "").startswith("Surv("):
+        raise ValueError(
+            f"gamlss() cannot fit a censored survival response such as {response}. Fit it by "
+            f"boosting with mb.gamboostLSS(\"{response} ~ bbs(x)\", data, families=mb.{name}()).")
     text = [given.get(k, f"{quote_response(response)} ~ 1") for k in params]
     data, weights, _, prepared, recipe = _prepare_rows(text, data, weights, None, na_action)
     n = _frame_rows(data)

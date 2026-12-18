@@ -538,6 +538,118 @@ pub fn preexplore(
         "training_r2":1.0-base/variance(&ys)}))
 }
 
+/// Held-out row count, prediction error, and skill against the training-only null.
+pub type TableColumnScore = Option<(usize, f64, f64)>;
+
+/// Predict each column from the rest on its held-out rows.
+pub fn table_predictability(
+    values: &Array2<f64>,
+    categorical: &[usize],
+    assignment: &[usize],
+    seed: u64,
+) -> Result<Vec<TableColumnScore>, MboostrsError> {
+    if assignment.len() != values.nrows()
+        || assignment.is_empty()
+        || categorical.len() != values.ncols()
+    {
+        return Err(MboostrsError::Control(
+            "invalid table predictability inputs".into(),
+        ));
+    }
+    let folds = 1 + assignment.iter().copied().max().unwrap();
+    if folds < 2 || folds > values.nrows() {
+        return Err(MboostrsError::Control(
+            "table predictability needs at least two populated folds".into(),
+        ));
+    }
+    let mut out = Vec::with_capacity(values.ncols());
+    for target in 0..values.ncols() {
+        let classify = categorical[target] == 1;
+        let cols: Vec<_> = (0..values.ncols()).filter(|&j| j != target).collect();
+        let cats: Vec<_> = cols.iter().map(|&j| categorical[j]).collect();
+        let mut count = 0;
+        let (mut squared, mut reference) = (0., 0.);
+        for fold in 0..folds {
+            let observed = (0..values.nrows()).filter(|&i| values[[i, target]].is_finite());
+            let train: Vec<_> = observed
+                .clone()
+                .filter(|&i| assignment[i] != fold)
+                .collect();
+            let test: Vec<_> = observed.filter(|&i| assignment[i] == fold).collect();
+            if train.len() < 20 || test.is_empty() {
+                continue;
+            }
+            let x = Array2::from_shape_fn((train.len(), cols.len()), |(i, j)| {
+                values[[train[i], cols[j]]]
+            });
+            let test_x = Array2::from_shape_fn((test.len(), cols.len()), |(i, j)| {
+                values[[test[i], cols[j]]]
+            });
+            let y: Vec<_> = train.iter().map(|&i| values[[i, target]]).collect();
+            if classify {
+                let (predicted, majority) =
+                    classify_column(&x, &y, &test_x, &cats, seed + fold as u64)?;
+                for (i, pred) in test.into_iter().zip(predicted) {
+                    squared += f64::from(values[[i, target]] != pred);
+                    reference += f64::from(values[[i, target]] != majority);
+                    count += 1;
+                }
+            } else {
+                let avg = y.iter().sum::<f64>() / y.len() as f64;
+                let model = fit(&x, &y, &cats, "native", seed + fold as u64, 35)?;
+                let pred = model.predict(test_x.view())?;
+                for (i, pred) in test.into_iter().zip(pred) {
+                    squared += (values[[i, target]] - pred).powi(2);
+                    reference += (values[[i, target]] - avg).powi(2);
+                    count += 1;
+                }
+            }
+        }
+        out.push((count > 0 && reference > 0.).then(|| {
+            (
+                count,
+                if classify {
+                    squared / count as f64
+                } else {
+                    (squared / count as f64).sqrt()
+                },
+                1. - squared / reference,
+            )
+        }));
+    }
+    Ok(out)
+}
+
+fn classify_column(
+    train: &Array2<f64>,
+    y: &[f64],
+    held: &Array2<f64>,
+    categorical: &[usize],
+    seed: u64,
+) -> Result<(Vec<f64>, f64), MboostrsError> {
+    use std::collections::BTreeMap;
+
+    let mut counts = BTreeMap::new();
+    for label in y {
+        *counts.entry(label.to_bits()).or_insert(0) += 1;
+    }
+    let majority = f64::from_bits(*counts.iter().max_by_key(|(_, n)| *n).unwrap().0);
+    let mut predicted = vec![majority; held.nrows()];
+    let mut best = vec![f64::NEG_INFINITY; held.nrows()];
+    for key in counts.keys() {
+        let label = f64::from_bits(*key);
+        let indicator = y.iter().map(|&v| f64::from(v == label)).collect::<Vec<_>>();
+        let path = fit(train, &indicator, categorical, "native", seed, 25)?;
+        for (i, score) in path.predict(held.view())?.into_iter().enumerate() {
+            if score > best[i] {
+                best[i] = score;
+                predicted[i] = label;
+            }
+        }
+    }
+    Ok((predicted, majority))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -94,7 +94,7 @@ def test_refit_holds_a_tree_under_the_policy(data):
                                      "y ~ btree(g, x, maxdepth=3) + bbs(x)"])
 def test_lss(formula, data):
     fit = mb.gamboostLSS({"mu": formula, "sigma": "y ~ bols(x)"}, data=data,
-                         families=mb.GaussianLSS(), control=mb.boost_control(100))
+                         families=mb.GaussianLSS(stabilization='none'), control=mb.boost_control(100))
     _check(lambda nd, policy: fit.predict(newdata=nd, parameter="mu",
                                           unseen_levels=policy))
 
@@ -124,9 +124,9 @@ def test_r_gamboostlss_trees_split_factor_levels_as_python_does(data):
     upstream = np.asarray(ro.r(
         "d$g <- factor(d$g); m <- mboostrs::gamboostLSS(list(mu = y ~ btree(g, x, maxdepth = 3, "
         "selection = 'ctree') + bbs(x), sigma = y ~ bols(x)), data = d, "
-        "families = mboostrs::GaussianLSS(), "
+        "families = mboostrs::GaussianLSS(stabilization='none'), "
         "control = mboostrs::boost_control(mstop = 60)); predict(m, parameter = 'mu')"))
     fit = mb.gamboostLSS({"mu": "y ~ btree(g, x, maxdepth=3, selection=ctree) + bbs(x)",
                           "sigma": "y ~ bols(x)"},
-                         data=frame, families=mb.GaussianLSS(), control=mb.boost_control(60))
+                         data=frame, families=mb.GaussianLSS(stabilization='none'), control=mb.boost_control(60))
     np.testing.assert_allclose(np.asarray(fit.predict(parameter="mu")), upstream, atol=1e-12)

@@ -6,20 +6,33 @@ Defined in `mboostrs.declarations`; exported as `mboostrs.check_declarations`.
 *Function*
 
 ```python
-check_declarations(model, data, *, folds=5, seed=0)
+check_declarations(
+    model,
+    data,
+    folds=5,
+    seed=0,
+    surrogate='none',
+    contrast=None,
+    bins=10
+)
 ```
 
 Test each declaration of a specification against the data.
 
 **Parameters**
 
-- `model` (GAMBoostModel): A fitted `gamboost` model. Its declarations are the `bmono` terms of
-  its formula.
+- `model` (GAMBoostModel or LSSModel): The fitted model's `bmono` terms supply the declarations.
 - `data` (dict, Polars frame or pandas frame): The rows the specification was built on. Rows with a missing response
   or a missing formula column are left out.
 - `folds` (int, default 5): Held-out folds for the out-of-fold measurements. Rows are assigned to
   folds at random.
 - `seed` (int, default 0): Seed for the fold assignment.
+- `surrogate` ({"none", "kumo"} or a Kumo predictor): Use the same accumulated local effect design for the fitted model
+  and Kumo. Kumo predicts the counterfactual rows from the supplied
+  context. Its comparison is descriptive.
+- `contrast` (tuple of float, optional): Endpoints inside the observed range. Defaults to the 10th and
+  90th percentiles for the accumulated local effect comparison.
+- `bins` (int, default 10): Number of quantile bins in the accumulated local effect design.
 
 **Returns**
 
@@ -65,4 +78,4 @@ fold are clipped to that range, as `predict(extrapolation="clip")` does.
 The measurements are associations in the data. They do not estimate what
 would happen under an intervention on the variable.
 
-Source: [`python/mboostrs/declarations.py` lines 156-214](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/declarations.py#L156-L214)
+Source: [`python/mboostrs/declarations.py` lines 156-234](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/declarations.py#L156-L234)

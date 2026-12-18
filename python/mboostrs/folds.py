@@ -326,7 +326,7 @@ class FoldScheme:
         ndarray of int, shape (B,)
             Count of held-out rows per fold.
         """
-        return self.held_out.sum(axis=0)
+        return np.asarray(self.held_out.sum(axis=0))
 
     def take(self, rows: npt.ArrayLike) -> FoldScheme:
         """The same scheme restricted to `rows` (positions or boolean mask).

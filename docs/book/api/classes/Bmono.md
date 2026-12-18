@@ -46,8 +46,9 @@ for every iteration count, which is why it is the default. Choose
 
 Args:
     name: predictor name in the data frame.
-    constraint: one of "increasing", "decreasing", "convex", "concave",
-        "positive", "negative".
+    constraint: "increasing", "decreasing", "convex", "concave",
+        "positive", "negative", or a slope and curvature together,
+        such as "increasing_concave".
     knots, degree, differences, df: same as `Bbs`.
     type: "quad.prog" (default) or "iterative". Aliases for quad.prog:
         "quadprog".
@@ -56,4 +57,4 @@ Args:
     niter: iterative-only; max inner fixed-point iterations (default 10).
         Ignored when type="quad.prog".
 
-Source: [`python/mboostrs/learners.py` lines 540-612](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L540-L612)
+Source: [`python/mboostrs/learners.py` lines 541-614](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L541-L614)

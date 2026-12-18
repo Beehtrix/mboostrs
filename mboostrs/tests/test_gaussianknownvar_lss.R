@@ -26,12 +26,12 @@ y <- rnorm(n, 1 + x, sqrt(s2 + 0.25))
 d <- data.frame(y = y, s2 = s2, x = x)
 
 fit <- glmboostLSS(cbind(y, s2) ~ x, data = d,
-                   families = GaussianKnownVarLSS(),
+                   families = GaussianKnownVarLSS(stabilization = "none"),
                    control = boost_control(mstop = 40, nu = 0.1))
 
 # Values from the Python frontend on this fixture:
 #   mb.glmboostLSS("cbind(y, s2) ~ x", data=d,
-#                  families=mb.GaussianKnownVarLSS(),
+#                  families=mb.GaussianKnownVarLSS(stabilization="none"),
 #                  control=mb.boost_control(40, 0.1))
 PYTHON_SLOPE <- 1.011145
 PYTHON_RISK <- 242.572815

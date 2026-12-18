@@ -53,6 +53,20 @@ def test_install_skill_copies_the_examples(tmp_path):
         assert (target / "examples" / filename).is_file()
 
 
+def test_rent_example_separates_predictors_from_split_keys_and_leakage():
+    example = mb.agent.agent_guide("example:rent-analysis")
+    code = example.split("```python\n", 1)[1].split("```", 1)[0]
+    scope = {}
+    exec(compile(code, "example:rent-analysis", "exec"), scope)
+    train, test = scope["train"], scope["test"]
+    assert set(train["district"]).isdisjoint(test["district"])
+    for held in scope["folds"].held_out.T:
+        district = train["district"].to_numpy()
+        assert set(district[held]).isdisjoint(district[~held])
+    assert {"district", "rentsqm"}.isdisjoint(scope["development"].columns)
+    assert np.isfinite(scope["prediction"]).all()
+
+
 def test_wheel_includes_the_examples():
     text = (REPO / "pyproject.toml").read_text()
     assert 'python/mboostrs/agent_docs/examples/*.md' in text

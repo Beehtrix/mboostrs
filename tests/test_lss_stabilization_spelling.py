@@ -47,7 +47,7 @@ def test_fit_level_overrides_the_family(data, control):
     plain = mb.glmboostLSS("y ~ bols(x)", data, control=control)
     overridden = mb.glmboostLSS(
         "y ~ bols(x)", data, families=mb.GaussianLSS(stabilization="MAD"),
-        control=control, stabilization="none")
+        control=control, stabilization="L2")
     assert np.allclose(plain.risk, overridden.risk)
 
 
@@ -64,7 +64,8 @@ def test_casing_is_normalized():
     # parser has always accepted them, so the Python surface does too.
     assert mb.GaussianLSS(stabilization="mad").stabilization == "MAD"
     assert mb.GaussianLSS(stabilization="l2").stabilization == "L2"
-    assert mb.GaussianLSS().stabilization == "none"
+    assert mb.GaussianLSS().stabilization == "L2"
+    assert mb.GaussianLSS(stabilization="NONE").stabilization == "none"
 
 
 def test_every_lss_family_accepts_the_argument():
@@ -157,3 +158,25 @@ def test_fit_level_stabilization_survives_slicing(data, control):
             not np.allclose(model.fitted()[name], plain.fitted()[name])
             for name in direct.param_names
         ), "the refit matches the unstabilized fit, so the setting was dropped"
+
+
+def test_an_unstable_fit_names_the_stabilization_it_used():
+    """The polio fit can diverge or overflow under MAD within 2000 cycles.
+
+    Both diagnostics should describe MAD and point to L2.
+    """
+    from mboostrs import MboostrsRuntimeError
+
+    data = mb.datasets.polio()
+    rhs = "bbs(year, df=4) + bbs(month, df=4)"
+    formula = {"mu": f"cases ~ {rhs}", "sigma": f"cases ~ {rhs}"}
+    with pytest.raises(MboostrsRuntimeError, match="risk (?:diverged|became non-finite)") as caught:
+        mb.gamboostLSS(formula, data, families=mb.NBinomialLSS(stabilization="MAD"),
+                       control=mb.boost_control(2000, 0.1))
+    message = str(caught.value)
+    assert 'stabilization="MAD"` divides each parameter' in message
+    assert 'Set `stabilization="L2"`' in message
+    assert "GaussianLSS" not in message
+    fit = mb.gamboostLSS(formula, data, families=mb.NBinomialLSS(stabilization="L2"),
+                         control=mb.boost_control(2000, 0.1))
+    assert np.isfinite(fit.risk()).all()

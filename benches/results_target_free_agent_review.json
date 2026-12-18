@@ -1,0 +1,132 @@
+[
+  {
+    "case": "statsmodels-1",
+    "design": "mixed",
+    "arm": "statsmodels",
+    "truth": [
+      "derived_field",
+      "group_interaction",
+      "group_reversal",
+      "varying_spread"
+    ],
+    "true_findings": [
+      "derived_field",
+      "group_interaction",
+      "group_reversal",
+      "varying_spread"
+    ],
+    "contradicted": [],
+    "checklist_score": 4,
+    "formula": "y ~ f5 + C(f7) + f3 + f10 + f3:f10:C(f7)",
+    "notes": "The pooled first-measurement slope is +0.478 and the within-code slope is -0.802. Adding code-dependent cross-products improves training-fold RMSE from 1.603 to 1.443. Squared cross-fitted residuals increase with the magnitude of f3. Rate times exposure reproduces y. The audit reading needs independent confirmation before inclusion.",
+    "held_out_rmse": 1.240029875688995,
+    "replayed": true
+  },
+  {
+    "case": "statsmodels-2",
+    "design": "mediation",
+    "arm": "statsmodels",
+    "truth": [
+      "derived_field",
+      "mediator",
+      "time_trend"
+    ],
+    "true_findings": [
+      "derived_field",
+      "mediator",
+      "time_trend"
+    ],
+    "contradicted": [],
+    "checklist_score": 3,
+    "formula": "y ~ f9 + f1",
+    "notes": "The first measurement predicts the second. Its pooled outcome slope drops from +0.650 to -0.159 after conditioning on the second, consistent with mediation subject to ordering and confounding. Acquisition sequence retains a +1.697 slope in the adjusted fit. Rate times exposure reproduces y.",
+    "held_out_rmse": 0.6457352411167616,
+    "replayed": true
+  },
+  {
+    "case": "statsmodels-3",
+    "design": "threshold",
+    "arm": "statsmodels",
+    "truth": [
+      "derived_field",
+      "threshold",
+      "varying_spread"
+    ],
+    "true_findings": [
+      "derived_field",
+      "threshold",
+      "varying_spread"
+    ],
+    "contradicted": [],
+    "checklist_score": 3,
+    "formula": "y ~ bs(f2, df=4)",
+    "notes": "The mean increases sharply in the top first-measurement quintile, and a spline gains 1.5% in training-fold RMSE. Squared cross-fitted residuals increase with absolute f5. Rate times exposure reproduces y.",
+    "held_out_rmse": 1.1904654410219857,
+    "replayed": true
+  },
+  {
+    "case": "mboostrs-1",
+    "design": "mixed",
+    "arm": "mboostrs",
+    "truth": [
+      "derived_field",
+      "group_interaction",
+      "group_reversal",
+      "varying_spread"
+    ],
+    "true_findings": [
+      "derived_field",
+      "group_interaction",
+      "group_reversal",
+      "varying_spread"
+    ],
+    "contradicted": [],
+    "checklist_score": 4,
+    "formula": "y ~ bols(f6) + bols(f9_factor) + bols(f7) + bols(f4) + bols(f7_f4_product, by=f9_factor)",
+    "notes": "The first-measurement contrast changed from +0.516 pooled to -0.162 within codes. The within-code product lowered fold RSS from 2.9704 to 2.5725. Discover selected a U-shaped spread effect on f7. Target-free prediction flagged the rate and exposure, and their product reproduces the revealed response.",
+    "held_out_rmse": 1.308469445345291,
+    "replayed": true
+  },
+  {
+    "case": "mboostrs-2",
+    "design": "mediation",
+    "arm": "mboostrs",
+    "truth": [
+      "derived_field",
+      "mediator",
+      "time_trend"
+    ],
+    "true_findings": [
+      "derived_field",
+      "mediator",
+      "time_trend"
+    ],
+    "contradicted": [],
+    "checklist_score": 3,
+    "formula": "y ~ bols(f1) + bols(f9)",
+    "notes": "The first measurement predicts f1 strongly. Its positive pooled response contrast largely disappears after adding f1, which is consistent with mediation given the stated direction. Discover retained acquisition sequence and its adjusted contrast was +2.105. Rate times exposure reproduces the response.",
+    "held_out_rmse": 0.6801866272786302,
+    "replayed": true
+  },
+  {
+    "case": "mboostrs-3",
+    "design": "threshold",
+    "arm": "mboostrs",
+    "truth": [
+      "derived_field",
+      "threshold",
+      "varying_spread"
+    ],
+    "true_findings": [
+      "derived_field",
+      "threshold",
+      "varying_spread"
+    ],
+    "contradicted": [],
+    "checklist_score": 3,
+    "formula": "y ~ bbs(f11, df=4)",
+    "notes": "The fold RSS falls from 1.8493 to 1.6806 with a spline. The centered ALE is nearly flat across the middle bins and rises into the right tail. Discover selected f6 as a spread driver. The targeted residual fit supports greater spread with distance from zero on f6. Rate times exposure reconstructs the response.",
+    "held_out_rmse": 1.1697796834178609,
+    "replayed": true
+  }
+]

@@ -6,7 +6,7 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.GaussianKnownVarLSS`.
 *Class*
 
 ```python
-GaussianKnownVarLSS(stabilization: str = 'none')
+GaussianKnownVarLSS(stabilization: str = 'L2')
 ```
 
 Normal location-scale family for outcomes that carry a known sampling
@@ -36,7 +36,7 @@ This family is available in both the Python and R frontends as
 counterpart: it is an mboostrs addition, so there is no upstream
 implementation to match or to check results against.
 
-Source: [`python/mboostrs/gamlss.py` lines 1169-1236](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1169-L1236)
+Source: [`python/mboostrs/gamlss.py` lines 1181-1248](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1181-L1248)
 
 ## Members
 
@@ -67,7 +67,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1203-1211](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1203-L1211)
+Source: [`python/mboostrs/gamlss.py` lines 1215-1223](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1215-L1223)
 
 (gaussianknownvarlss-mean)=
 ## `GaussianKnownVarLSS.mean`
@@ -80,7 +80,7 @@ GaussianKnownVarLSS.mean(params) -> ndarray
 
 Conditional response mean; known and excess variance do not shift it.
 
-Source: [`python/mboostrs/gamlss.py` lines 1213-1215](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1213-L1215)
+Source: [`python/mboostrs/gamlss.py` lines 1225-1227](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1225-L1227)
 
 (gaussianknownvarlss-total_sd)=
 ## `GaussianKnownVarLSS.total_sd`
@@ -93,7 +93,7 @@ GaussianKnownVarLSS.total_sd(params, s2) -> ndarray
 
 Total standard deviation `sqrt(s2 + excess variance)`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1217-1221](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1217-L1221)
+Source: [`python/mboostrs/gamlss.py` lines 1229-1233](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1229-L1233)
 
 (gaussianknownvarlss-pdf)=
 ## `GaussianKnownVarLSS.pdf`
@@ -106,7 +106,7 @@ GaussianKnownVarLSS.pdf(y, params, s2) -> ndarray
 
 Normal density at `y` under the total variance.
 
-Source: [`python/mboostrs/gamlss.py` lines 1223-1228](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1223-L1228)
+Source: [`python/mboostrs/gamlss.py` lines 1235-1240](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1235-L1240)
 
 (gaussianknownvarlss-cdf)=
 ## `GaussianKnownVarLSS.cdf`
@@ -119,7 +119,7 @@ GaussianKnownVarLSS.cdf(y, params, s2) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1230-1233](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1230-L1233)
+Source: [`python/mboostrs/gamlss.py` lines 1242-1245](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1242-L1245)
 
 (gaussianknownvarlss-quantile)=
 ## `GaussianKnownVarLSS.quantile`
@@ -132,4 +132,4 @@ GaussianKnownVarLSS.quantile(p, params, s2) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1235-1236](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1235-L1236)
+Source: [`python/mboostrs/gamlss.py` lines 1247-1248](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1247-L1248)

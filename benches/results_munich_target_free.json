@@ -1,0 +1,344 @@
+{
+  "columns": [
+    {
+      "categorical": false,
+      "column": "rent",
+      "distinct": 822,
+      "missing": 0,
+      "observed": 850
+    },
+    {
+      "categorical": false,
+      "column": "rentsqm",
+      "distinct": 847,
+      "missing": 0,
+      "observed": 850
+    },
+    {
+      "categorical": false,
+      "column": "area",
+      "distinct": 112,
+      "missing": 0,
+      "observed": 850
+    },
+    {
+      "categorical": false,
+      "column": "yearc",
+      "distinct": 65,
+      "missing": 0,
+      "observed": 850
+    },
+    {
+      "categorical": false,
+      "column": "location",
+      "distinct": 3,
+      "missing": 0,
+      "observed": 850
+    },
+    {
+      "categorical": false,
+      "column": "bath",
+      "distinct": 2,
+      "missing": 0,
+      "observed": 850
+    },
+    {
+      "categorical": false,
+      "column": "kitchen",
+      "distinct": 2,
+      "missing": 0,
+      "observed": 850
+    },
+    {
+      "categorical": false,
+      "column": "cheating",
+      "distinct": 2,
+      "missing": 0,
+      "observed": 850
+    },
+    {
+      "categorical": false,
+      "column": "district",
+      "distinct": 255,
+      "missing": 0,
+      "observed": 850
+    }
+  ],
+  "one_column_keys": [],
+  "two_column_keys": [
+    [
+      "rent",
+      "rentsqm"
+    ],
+    [
+      "rent",
+      "area"
+    ],
+    [
+      "rent",
+      "yearc"
+    ],
+    [
+      "rent",
+      "district"
+    ],
+    [
+      "rentsqm",
+      "area"
+    ],
+    [
+      "rentsqm",
+      "yearc"
+    ],
+    [
+      "rentsqm",
+      "district"
+    ]
+  ],
+  "group_codes": [
+    "area",
+    "location",
+    "bath",
+    "kitchen",
+    "cheating"
+  ],
+  "time_indexes": [
+    "yearc"
+  ],
+  "replicated_associations": [
+    {
+      "alternative_explanations": [],
+      "columns": [
+        "rent",
+        "rentsqm"
+      ],
+      "correlation": 0.48946504866650137,
+      "split_correlations": [
+        0.5364335811710761,
+        0.44176297919868845
+      ]
+    },
+    {
+      "alternative_explanations": [],
+      "columns": [
+        "rent",
+        "area"
+      ],
+      "correlation": 0.5803623151163646,
+      "split_correlations": [
+        0.5931119578700529,
+        0.5696129484142856
+      ]
+    },
+    {
+      "alternative_explanations": [],
+      "columns": [
+        "rentsqm",
+        "area"
+      ],
+      "correlation": -0.36023892548084624,
+      "split_correlations": [
+        -0.301655954060816,
+        -0.4149132327373917
+      ]
+    },
+    {
+      "alternative_explanations": [],
+      "columns": [
+        "rentsqm",
+        "yearc"
+      ],
+      "correlation": 0.3779985898058137,
+      "split_correlations": [
+        0.32044704299392174,
+        0.4353225570419503
+      ]
+    },
+    {
+      "alternative_explanations": [
+        {
+          "adjusted": [
+            0.21599959092374937,
+            0.2584098947879782
+          ],
+          "column": "yearc",
+          "kind": "time",
+          "reversal": false
+        }
+      ],
+      "columns": [
+        "rentsqm",
+        "cheating"
+      ],
+      "correlation": 0.34933804552786135,
+      "split_correlations": [
+        0.3125177157661348,
+        0.38605056016540995
+      ]
+    },
+    {
+      "alternative_explanations": [],
+      "columns": [
+        "yearc",
+        "cheating"
+      ],
+      "correlation": 0.3911601148458504,
+      "split_correlations": [
+        0.3863128514247712,
+        0.39612288654193434
+      ]
+    }
+  ],
+  "predictability": [
+    {
+      "column": "rent",
+      "held_out_rows": 850,
+      "error": 28.679451370631526,
+      "skill": 0.9759689622732903,
+      "metric": "rmse"
+    },
+    {
+      "column": "rentsqm",
+      "held_out_rows": 850,
+      "error": 0.41753551309277226,
+      "skill": 0.969806340153833,
+      "metric": "rmse"
+    },
+    {
+      "column": "area",
+      "held_out_rows": 850,
+      "error": 4.867117938457937,
+      "skill": 0.9557858336384691,
+      "metric": "rmse"
+    },
+    {
+      "column": "yearc",
+      "held_out_rows": 850,
+      "error": 18.05277064933305,
+      "skill": 0.3556359216262388,
+      "metric": "rmse"
+    },
+    {
+      "column": "location",
+      "held_out_rows": 850,
+      "error": 0.4232663550085706,
+      "skill": 0.39619207677606694,
+      "metric": "rmse"
+    },
+    {
+      "column": "bath",
+      "held_out_rows": 850,
+      "error": 0.26006429908178735,
+      "skill": -0.09781594882444011,
+      "metric": "rmse"
+    },
+    {
+      "column": "kitchen",
+      "held_out_rows": 850,
+      "error": 0.21881926585892175,
+      "skill": -0.06404158024526962,
+      "metric": "rmse"
+    },
+    {
+      "column": "cheating",
+      "held_out_rows": 850,
+      "error": 0.28410808345282934,
+      "skill": 0.1292523519575891,
+      "metric": "rmse"
+    },
+    {
+      "column": "district",
+      "held_out_rows": 850,
+      "error": 661.0252518523735,
+      "skill": 0.10795002902183859,
+      "metric": "rmse"
+    }
+  ],
+  "predictability_seconds": 0.846,
+  "kumo_predictability": [
+    {
+      "column": "rent",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 1.7944324971846255,
+      "skill": 0.9999475726419956,
+      "seconds": 11.651,
+      "note": null
+    },
+    {
+      "column": "rentsqm",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 0.004845612541625007,
+      "skill": 0.9991607765647286,
+      "seconds": 7.584,
+      "note": null
+    },
+    {
+      "column": "area",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 0.308788899702683,
+      "skill": 0.9994236591789386,
+      "seconds": 8.541,
+      "note": null
+    },
+    {
+      "column": "yearc",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 296.9246282933261,
+      "skill": 0.41293010041405154,
+      "seconds": 9.208,
+      "note": null
+    },
+    {
+      "column": "location",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 0.12683752652668023,
+      "skill": 0.5725167767808115,
+      "seconds": 9.244,
+      "note": null
+    },
+    {
+      "column": "bath",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 0.0594828734995053,
+      "skill": 0.034482830668817854,
+      "seconds": 7.897,
+      "note": null
+    },
+    {
+      "column": "kitchen",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 0.043970165710888964,
+      "skill": 0.022885206424689608,
+      "seconds": 8.555,
+      "note": null
+    },
+    {
+      "column": "cheating",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 0.061015873161741466,
+      "skill": 0.3417847202783396,
+      "seconds": 7.889,
+      "note": null
+    },
+    {
+      "column": "district",
+      "held_out_rows": 850,
+      "metric": "mse",
+      "error": 376776.2828845682,
+      "skill": 0.23080466786092346,
+      "seconds": 10.368,
+      "note": null
+    }
+  ],
+  "total_seconds": 82.045,
+  "n_rows": 850,
+  "seed": 8
+}

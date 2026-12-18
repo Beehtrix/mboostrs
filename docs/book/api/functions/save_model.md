@@ -29,7 +29,8 @@ fit arguments), so a loaded model can `continue_to`, `update`, `cvrisk`
 and run the other refits. That record sits in a top-level
 `refit_bundle` key, which the Rust and R readers do not read. When it
 holds a value the format cannot encode (an object in `env`), the
-artifact is written without it and the loaded model refuses refits.
+artifact is written without it, `save_model` warns, and the loaded
+model refuses refits.
 
 `scoring_only=True` keeps what prediction needs and drops the rest of
 the training state: the response column leaves every stored column set,
@@ -51,4 +52,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `TypeError`
 
-Source: [`python/mboostrs/serialize.py` lines 409-505](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/serialize.py#L409-L505)
+Source: [`python/mboostrs/serialize.py` lines 428-534](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/serialize.py#L428-L534)

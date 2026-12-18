@@ -28,15 +28,14 @@ quantile_boost <- function(
     stop("quantiles must be finite values strictly in (0, 1)", call. = FALSE)
   }
   ctrl <- boost_control(mstop = as.integer(max_mstop), nu = as.double(nu))
-  set.seed(as.integer(seed))
   n <- nrow(data)
-  fold_mat <- cv(rep(1.0, n), type = "kfold", B = as.integer(folds))
+  fold_mat <- cv_weights(n, fold_type = "kfold", b = as.integer(folds), seed = as.integer(seed))
   models <- vector("list", length(qs))
   names(models) <- formatC(qs, format = "g")
   optimal_mstop <- integer(length(qs))
   names(optimal_mstop) <- names(models)
   for (i in seq_along(qs)) {
-    fam <- QuantReg(tau = qs[[i]], qoffset = qs[[i]])
+    fam <- Quantile(tau = qs[[i]], qoffset = qs[[i]])
     fit <- gamboost(formula, data = data, family = fam, control = ctrl, bins = bins)
     cvr <- cvrisk(fit, folds = fold_mat)
     m_opt <- max(1L, as.integer(mstop(cvr)))

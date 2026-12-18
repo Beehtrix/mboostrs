@@ -1,0 +1,14 @@
+{"script": "audit.py", "status": "ok", "seconds": 6.529665041947737, "loaded": ["mboostrs", "onceover"]}
+{"script": "explore.py", "status": "ok", "seconds": 0.8891583749791607, "loaded": ["mboostrs", "onceover"]}
+{"script": "shape.py", "status": "ok", "seconds": 2.3589864999521524, "loaded": ["mboostrs", "onceover"]}
+{"script": "dist.py", "status": "ok", "seconds": 2.3724592499202117, "loaded": ["mboostrs", "onceover"]}
+{"script": "residuals.py", "status": "ok", "seconds": 3.5659121250500903, "loaded": ["mboostrs", "onceover"]}
+{"script": "check.py", "status": "error", "seconds": 1.5170982079580426, "loaded": ["mboostrs"]}
+{"script": "check.py", "status": "ok", "seconds": 2.2772410840261728, "loaded": ["mboostrs"]}
+{"script": "inspectfit.py", "status": "ok", "seconds": 3.51804233295843, "loaded": ["mboostrs"]}
+{"script": "valid.py", "status": "ok", "seconds": 4.262468707980588, "loaded": ["mboostrs"]}
+{"script": "more.py", "status": "error", "seconds": 0.005497583071701229, "loaded": []}
+{"script": "more.py", "status": "ok", "seconds": 4.213879958027974, "loaded": ["mboostrs"]}
+{"script": "replay.py", "status": "ok", "seconds": 5.753283999976702, "loaded": ["mboostrs"]}
+{"script": "robustness.py", "status": "ok", "seconds": 3.4557875419268385, "loaded": ["mboostrs", "onceover"]}
+{"script": "replay.py", "status": "ok", "seconds": 5.543893792084418, "loaded": ["mboostrs"]}

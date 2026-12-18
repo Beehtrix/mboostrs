@@ -18,7 +18,7 @@ chk <- function(a, b, what, tol = 1e-6) {
 }
 
 ours <- mboostrs::glmboostLSS(Surv(t, st) ~ x1 + x2, data = d,
-                             families = mboostrs::LogNormalLSS(),
+                             families = mboostrs::LogNormalLSS(stabilization = "none"),
                              control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 ref <- gamboostLSS::glmboostLSS(Surv(t, st) ~ x1 + x2, data = d,
                                families = gamboostLSS::LogNormalLSS(),
@@ -31,7 +31,7 @@ xg <- runif(n, -1, 1)
 tg <- exp(1 + sin(2 * xg) + exp(0.2 * xg) * rnorm(n)); stg <- rbinom(n, 1, 0.7)
 dg <- data.frame(t = tg, st = stg, x = xg)
 oursg <- mboostrs::gamboostLSS(Surv(t, st) ~ bbs(x, knots = 20, df = 4), data = dg,
-                              families = mboostrs::LogNormalLSS(),
+                              families = mboostrs::LogNormalLSS(stabilization = "none"),
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1))
 refg <- gamboostLSS::gamboostLSS(Surv(t, st) ~ bbs(x, knots = 20, df = 4), data = dg,
                                 families = gamboostLSS::LogNormalLSS(),

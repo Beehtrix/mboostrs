@@ -35,8 +35,8 @@ TOPICS = {
                  "insights(): an optional screen, fit, diagnose and propose pass whose "
                  "findings are hypotheses to confirm"),
     "before-the-first-fit": ("before-the-first-fit.md",
-                             "prediction target, evaluation rows, variable roles and the "
-                             "missing-data policy, settled before any fit"),
+                             "review each column, explore without a target, and choose "
+                             "predictors, evaluation units and a missing-data policy"),
     "screen-and-draft": ("screen-and-draft.md",
                          "steps 1 and 2: column_screen, classify_columns and "
                          "suggest_terms, with the df rule for comparing terms"),
@@ -153,8 +153,8 @@ TOPICS = {
 #: the evidence corrected them.
 EXAMPLES = {
     "rent-analysis": ("rent-analysis.md",
-                      "apartment rents: the whole workflow, with a wrong turn the "
-                      "screen corrected"),
+                      "Munich rents: check leakage and reserve districts for "
+                      "evaluation before tuning a rent model"),
     "claims-distributional": ("claims-distributional.md",
                               "insurance claims: when the spread depends on covariates "
                               "and the distributional model pays"),

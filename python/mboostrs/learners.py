@@ -282,7 +282,8 @@ def _df_against_null_space(df, null_rank, center, *, supports_center=True):
 #: enforces it through the constrained solver. Defined once so the two cannot
 #: drift apart.
 _SHAPE_CONSTRAINTS = ("increasing", "decreasing", "convex", "concave",
-                      "positive", "negative")
+                      "positive", "negative", "increasing_convex", "increasing_concave",
+                      "decreasing_convex", "decreasing_concave")
 
 
 def _single_column_name(learner: str, name):
@@ -563,8 +564,9 @@ class Bmono:
 
     Args:
         name: predictor name in the data frame.
-        constraint: one of "increasing", "decreasing", "convex", "concave",
-            "positive", "negative".
+        constraint: "increasing", "decreasing", "convex", "concave",
+            "positive", "negative", or a slope and curvature together,
+            such as "increasing_concave".
         knots, degree, differences, df: same as `Bbs`.
         type: "quad.prog" (default) or "iterative". Aliases for quad.prog:
             "quadprog".

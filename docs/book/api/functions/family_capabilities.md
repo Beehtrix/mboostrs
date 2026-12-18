@@ -19,4 +19,4 @@ values of the settings in `mboostrs._reference_settings`),
 `intentional-deviation`, `smoke` (tested without an outside
 reference), `unsupported` or `unverified` (no record).
 
-Source: [`python/mboostrs/capabilities.py` lines 99-111](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/capabilities.py#L99-L111)
+Source: [`python/mboostrs/capabilities.py` lines 111-123](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/capabilities.py#L111-L123)

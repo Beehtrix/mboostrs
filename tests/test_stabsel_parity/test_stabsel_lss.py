@@ -33,7 +33,7 @@ def test_stabsel_glmboostlss_gaussian():
         X <- matrix(rnorm(n * p), n, p); colnames(X) <- paste0("x", 1:p)
         y <- rnorm(n, 1 + 0.8 * X[, 1], exp(0.3 * X[, 2]))
         d <- data.frame(y = y, X)
-        m <- glmboostLSS(y ~ ., data = d, families = GaussianLSS(),
+        m <- glmboostLSS(y ~ ., data = d, families = GaussianLSS(stabilization='none'),
                          control = boost_control(mstop = 50, nu = 0.1),
                          method = "noncyclic")
         set.seed(7); folds <- (cv(model.weights(m), type = "subsampling", B = 20) > 0) * 1
@@ -62,7 +62,7 @@ def test_stabsel_glmboostlss_gaussian():
         data[f"x{j+1}"] = X[:, j]
     formula = "y ~ " + " + ".join(f"x{j+1}" for j in range(p))
 
-    out = stabsel_glmboostLSS(formula, data=data, families=GaussianLSS(),
+    out = stabsel_glmboostLSS(formula, data=data, families=GaussianLSS(stabilization='none'),
                               control=mboost.boost_control(50, 0.1),
                               q=4, PFER=2, folds=folds, sampling_type="MB",
                               response_scale=None)

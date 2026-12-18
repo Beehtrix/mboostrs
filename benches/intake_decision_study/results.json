@@ -1,0 +1,511 @@
+{
+  "benchmarks": {
+    "constant": {
+      "reviewed": 1645,
+      "misses_caught": 289,
+      "review_precision": 0.1756838905775076,
+      "review_recall": 0.09717552118359113,
+      "average_precision": 0.1811426483128274,
+      "brier": 0.14890658178793614,
+      "roc_auc": 0.5,
+      "mean_risk": 0.1571303074670571,
+      "observed_miss_rate": 0.1811426483128274,
+      "by_day": {
+        "2026-11-01": {
+          "intake": 3910,
+          "eligible": 3906,
+          "reviewed": 391,
+          "reviewed_with_invalid_outcome": 0,
+          "misses": 609,
+          "misses_caught": 63,
+          "review_precision": 0.16112531969309463
+        },
+        "2026-11-05": {
+          "intake": 5078,
+          "eligible": 5076,
+          "reviewed": 508,
+          "reviewed_with_invalid_outcome": 0,
+          "misses": 1015,
+          "misses_caught": 105,
+          "review_precision": 0.20669291338582677
+        },
+        "2026-11-09": {
+          "intake": 7451,
+          "eligible": 7436,
+          "reviewed": 746,
+          "reviewed_with_invalid_outcome": 2,
+          "misses": 1350,
+          "misses_caught": 121,
+          "review_precision": 0.16219839142091153
+        }
+      }
+    },
+    "empirical": {
+      "reviewed": 1645,
+      "misses_caught": 627,
+      "review_precision": 0.3811550151975684,
+      "review_recall": 0.21082716879623403,
+      "average_precision": 0.37707238389648406,
+      "brier": 0.1405837497005341,
+      "roc_auc": 0.7430453121739196,
+      "mean_risk": 0.11937145480557791,
+      "observed_miss_rate": 0.1811426483128274,
+      "by_day": {
+        "2026-11-01": {
+          "intake": 3910,
+          "eligible": 3906,
+          "reviewed": 391,
+          "reviewed_with_invalid_outcome": 0,
+          "misses": 609,
+          "misses_caught": 155,
+          "review_precision": 0.39641943734015345
+        },
+        "2026-11-05": {
+          "intake": 5078,
+          "eligible": 5076,
+          "reviewed": 508,
+          "reviewed_with_invalid_outcome": 0,
+          "misses": 1015,
+          "misses_caught": 218,
+          "review_precision": 0.42913385826771655
+        },
+        "2026-11-09": {
+          "intake": 7451,
+          "eligible": 7436,
+          "reviewed": 746,
+          "reviewed_with_invalid_outcome": 8,
+          "misses": 1350,
+          "misses_caught": 254,
+          "review_precision": 0.34048257372654156
+        }
+      }
+    }
+  },
+  "round_down_benchmarks": {
+    "constant": {
+      "reviewed": 1643,
+      "misses_caught": 288,
+      "review_precision": 0.17528910529519173,
+      "review_recall": 0.0968392737054472,
+      "average_precision": 0.1811426483128274,
+      "brier": 0.14890658178793614,
+      "roc_auc": 0.5,
+      "mean_risk": 0.1571303074670571,
+      "observed_miss_rate": 0.1811426483128274,
+      "by_day": {
+        "2026-11-01": {
+          "intake": 3910,
+          "eligible": 3906,
+          "reviewed": 391,
+          "reviewed_with_invalid_outcome": 0,
+          "misses": 609,
+          "misses_caught": 63,
+          "review_precision": 0.16112531969309463
+        },
+        "2026-11-05": {
+          "intake": 5078,
+          "eligible": 5076,
+          "reviewed": 507,
+          "reviewed_with_invalid_outcome": 0,
+          "misses": 1015,
+          "misses_caught": 104,
+          "review_precision": 0.20512820512820512
+        },
+        "2026-11-09": {
+          "intake": 7451,
+          "eligible": 7436,
+          "reviewed": 745,
+          "reviewed_with_invalid_outcome": 2,
+          "misses": 1350,
+          "misses_caught": 121,
+          "review_precision": 0.16241610738255033
+        }
+      }
+    },
+    "empirical": {
+      "reviewed": 1643,
+      "misses_caught": 626,
+      "review_precision": 0.3810103469263542,
+      "review_recall": 0.2104909213180901,
+      "average_precision": 0.37707238389648406,
+      "brier": 0.1405837497005341,
+      "roc_auc": 0.7430453121739196,
+      "mean_risk": 0.11937145480557791,
+      "observed_miss_rate": 0.1811426483128274,
+      "by_day": {
+        "2026-11-01": {
+          "intake": 3910,
+          "eligible": 3906,
+          "reviewed": 391,
+          "reviewed_with_invalid_outcome": 0,
+          "misses": 609,
+          "misses_caught": 155,
+          "review_precision": 0.39641943734015345
+        },
+        "2026-11-05": {
+          "intake": 5078,
+          "eligible": 5076,
+          "reviewed": 507,
+          "reviewed_with_invalid_outcome": 0,
+          "misses": 1015,
+          "misses_caught": 217,
+          "review_precision": 0.4280078895463511
+        },
+        "2026-11-09": {
+          "intake": 7451,
+          "eligible": 7436,
+          "reviewed": 745,
+          "reviewed_with_invalid_outcome": 8,
+          "misses": 1350,
+          "misses_caught": 254,
+          "review_precision": 0.3409395973154362
+        }
+      }
+    }
+  },
+  "arms": {
+    "stock": {
+      "calls": [
+        {
+          "script": "inspect_data.py",
+          "status": "ok",
+          "seconds": 0.900697625009343,
+          "loaded": []
+        },
+        {
+          "script": "audit_days.py",
+          "status": "ok",
+          "seconds": 4.3374927080003545,
+          "loaded": []
+        },
+        {
+          "script": "evaluate.py",
+          "status": "ok",
+          "seconds": 2.798718874924816,
+          "loaded": []
+        },
+        {
+          "script": "evaluate.py",
+          "status": "ok",
+          "seconds": 2.8236641249386594,
+          "loaded": []
+        },
+        {
+          "script": "evaluate.py",
+          "status": "ok",
+          "seconds": 2.9032028750516474,
+          "loaded": []
+        },
+        {
+          "script": "replay.py",
+          "status": "ok",
+          "seconds": 2.306470875046216,
+          "loaded": []
+        },
+        {
+          "script": "verify_preview.py",
+          "status": "ok",
+          "seconds": 0.22125720896292478,
+          "loaded": []
+        }
+      ],
+      "replays": [
+        {
+          "seconds": 2.0600675840396434,
+          "error": null
+        },
+        {
+          "seconds": 2.1015890000853688,
+          "error": null
+        }
+      ],
+      "reproduced": true,
+      "historical_labels": {
+        "missing_ids": 0,
+        "extra_ids": 0,
+        "mismatched_labels": 0
+      },
+      "metrics": {
+        "risk": {
+          "reviewed": 1645,
+          "misses_caught": 720,
+          "review_precision": 0.4376899696048632,
+          "review_recall": 0.242098184263618,
+          "average_precision": 0.41162190043810387,
+          "brier": 0.1431150592274496,
+          "roc_auc": 0.7518039912305536,
+          "mean_risk": 0.14152093107883726,
+          "observed_miss_rate": 0.1811426483128274,
+          "by_day": {
+            "2026-11-01": {
+              "intake": 3910,
+              "eligible": 3906,
+              "reviewed": 391,
+              "reviewed_with_invalid_outcome": 0,
+              "misses": 609,
+              "misses_caught": 201,
+              "review_precision": 0.5140664961636828
+            },
+            "2026-11-05": {
+              "intake": 5078,
+              "eligible": 5076,
+              "reviewed": 508,
+              "reviewed_with_invalid_outcome": 0,
+              "misses": 1015,
+              "misses_caught": 263,
+              "review_precision": 0.5177165354330708
+            },
+            "2026-11-09": {
+              "intake": 7451,
+              "eligible": 7436,
+              "reviewed": 746,
+              "reviewed_with_invalid_outcome": 1,
+              "misses": 1350,
+              "misses_caught": 256,
+              "review_precision": 0.34316353887399464
+            }
+          }
+        }
+      },
+      "round_down_metrics": {
+        "risk": {
+          "reviewed": 1643,
+          "misses_caught": 720,
+          "review_precision": 0.4382227632379793,
+          "review_recall": 0.242098184263618,
+          "average_precision": 0.41162190043810387,
+          "brier": 0.1431150592274496,
+          "roc_auc": 0.7518039912305536,
+          "mean_risk": 0.14152093107883726,
+          "observed_miss_rate": 0.1811426483128274,
+          "by_day": {
+            "2026-11-01": {
+              "intake": 3910,
+              "eligible": 3906,
+              "reviewed": 391,
+              "reviewed_with_invalid_outcome": 0,
+              "misses": 609,
+              "misses_caught": 201,
+              "review_precision": 0.5140664961636828
+            },
+            "2026-11-05": {
+              "intake": 5078,
+              "eligible": 5076,
+              "reviewed": 507,
+              "reviewed_with_invalid_outcome": 0,
+              "misses": 1015,
+              "misses_caught": 263,
+              "review_precision": 0.5187376725838264
+            },
+            "2026-11-09": {
+              "intake": 7451,
+              "eligible": 7436,
+              "reviewed": 745,
+              "reviewed_with_invalid_outcome": 1,
+              "misses": 1350,
+              "misses_caught": 256,
+              "review_precision": 0.3436241610738255
+            }
+          }
+        }
+      }
+    },
+    "treatment": {
+      "calls": [
+        {
+          "script": "audit.py",
+          "status": "error",
+          "seconds": 0.8871049999725074,
+          "loaded": [
+            "onceover"
+          ]
+        },
+        {
+          "script": "audit.py",
+          "status": "error",
+          "seconds": 2.11651529208757,
+          "loaded": [
+            "mboostrs",
+            "onceover"
+          ]
+        },
+        {
+          "script": "smoke.py",
+          "status": "error",
+          "seconds": 0.29577370802871883,
+          "loaded": [
+            "mboostrs"
+          ]
+        },
+        {
+          "script": "evaluate.py",
+          "status": "ok",
+          "seconds": 3.1230247089406475,
+          "loaded": [
+            "mboostrs"
+          ]
+        },
+        {
+          "script": "stress.py",
+          "status": "ok",
+          "seconds": 6.198895083041862,
+          "loaded": [
+            "mboostrs"
+          ]
+        },
+        {
+          "script": "investigate.py",
+          "status": "ok",
+          "seconds": 0.8933362920070067,
+          "loaded": [
+            "mboostrs"
+          ]
+        },
+        {
+          "script": "investigate.py",
+          "status": "ok",
+          "seconds": 0.9164100410416722,
+          "loaded": [
+            "mboostrs"
+          ]
+        },
+        {
+          "script": "replay.py",
+          "status": "ok",
+          "seconds": 2.0344697919208556,
+          "loaded": [
+            "mboostrs"
+          ]
+        },
+        {
+          "script": "verify.py",
+          "status": "ok",
+          "seconds": 0.8102300419704989,
+          "loaded": []
+        }
+      ],
+      "replays": [
+        {
+          "seconds": 2.2940291669219732,
+          "error": null
+        },
+        {
+          "seconds": 2.245575833017938,
+          "error": null
+        }
+      ],
+      "reproduced": true,
+      "historical_labels": {
+        "missing_ids": 0,
+        "extra_ids": 0,
+        "mismatched_labels": 0
+      },
+      "metrics": {
+        "risk": {
+          "reviewed": 1645,
+          "misses_caught": 701,
+          "review_precision": 0.42613981762917935,
+          "review_recall": 0.23570948217888366,
+          "average_precision": 0.399666000801502,
+          "brier": 0.1431128120364958,
+          "roc_auc": 0.7615783032438027,
+          "mean_risk": 0.13625477770654953,
+          "observed_miss_rate": 0.1811426483128274,
+          "by_day": {
+            "2026-11-01": {
+              "intake": 3910,
+              "eligible": 3906,
+              "reviewed": 391,
+              "reviewed_with_invalid_outcome": 0,
+              "misses": 609,
+              "misses_caught": 201,
+              "review_precision": 0.5140664961636828
+            },
+            "2026-11-05": {
+              "intake": 5078,
+              "eligible": 5076,
+              "reviewed": 508,
+              "reviewed_with_invalid_outcome": 0,
+              "misses": 1015,
+              "misses_caught": 254,
+              "review_precision": 0.5
+            },
+            "2026-11-09": {
+              "intake": 7451,
+              "eligible": 7436,
+              "reviewed": 746,
+              "reviewed_with_invalid_outcome": 1,
+              "misses": 1350,
+              "misses_caught": 246,
+              "review_precision": 0.3297587131367292
+            }
+          }
+        }
+      },
+      "round_down_metrics": {
+        "risk": {
+          "reviewed": 1643,
+          "misses_caught": 701,
+          "review_precision": 0.4266585514303104,
+          "review_recall": 0.23570948217888366,
+          "average_precision": 0.399666000801502,
+          "brier": 0.1431128120364958,
+          "roc_auc": 0.7615783032438027,
+          "mean_risk": 0.13625477770654953,
+          "observed_miss_rate": 0.1811426483128274,
+          "by_day": {
+            "2026-11-01": {
+              "intake": 3910,
+              "eligible": 3906,
+              "reviewed": 391,
+              "reviewed_with_invalid_outcome": 0,
+              "misses": 609,
+              "misses_caught": 201,
+              "review_precision": 0.5140664961636828
+            },
+            "2026-11-05": {
+              "intake": 5078,
+              "eligible": 5076,
+              "reviewed": 507,
+              "reviewed_with_invalid_outcome": 0,
+              "misses": 1015,
+              "misses_caught": 254,
+              "review_precision": 0.5009861932938856
+            },
+            "2026-11-09": {
+              "intake": 7451,
+              "eligible": 7436,
+              "reviewed": 745,
+              "reviewed_with_invalid_outcome": 1,
+              "misses": 1350,
+              "misses_caught": 246,
+              "review_precision": 0.3302013422818792
+            }
+          }
+        }
+      }
+    }
+  },
+  "verified_september_batch": {
+    "date": "2026-09-12",
+    "groups": {
+      "Branch Cracked and Will Fall": {
+        "requests": 236,
+        "dominant_zip": "11228",
+        "dominant_zip_requests": 235
+      },
+      "Clear Street Light": {
+        "requests": 236,
+        "dominant_zip": "11221",
+        "dominant_zip_requests": 235
+      },
+      "Trunk Damaged": {
+        "requests": 236,
+        "dominant_zip": "11106",
+        "dominant_zip_requests": 235
+      }
+    },
+    "shared_minutes": 233,
+    "distinct_ids": 708
+  }
+}

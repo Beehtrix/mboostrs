@@ -31,7 +31,7 @@ ref <- gamboostLSS::glmboostLSS(y ~ x1 + x2, data = d,
 # book's parity chapter). The boosting path is compared from R's offsets.
 r_offsets <- c(ref$mu$offset, ref$sigma$offset)
 ours <- mboostrs::glmboostLSS(y ~ x1 + x2, data = d,
-                             families = mboostrs::GammaLSS(),
+                             families = mboostrs::GammaLSS(stabilization = "none"),
                              control = mboostrs::boost_control(mstop = 100, nu = 0.1),
                              offset = r_offsets)
 chk(predict(ours, parameter = "mu", type = "link"),
@@ -50,7 +50,7 @@ refg <- gamboostLSS::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = dg,
                                 families = gamboostLSS::GammaLSS(),
                                 control = mboost::boost_control(mstop = 100, nu = 0.1))
 oursg <- mboostrs::gamboostLSS(y ~ bbs(x, knots = 20, df = 4), data = dg,
-                              families = mboostrs::GammaLSS(),
+                              families = mboostrs::GammaLSS(stabilization = "none"),
                               control = mboostrs::boost_control(mstop = 100, nu = 0.1),
                               offset = c(refg$mu$offset, refg$sigma$offset))
 chk(predict(oursg, parameter = "mu", type = "link"),

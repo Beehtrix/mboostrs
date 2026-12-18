@@ -481,6 +481,34 @@ LSS_RESPONSE_SCALE_NOTE = ParityNote(
 )
 
 
+#: Attached to a distributional fit whose gradients were rescaled each step.
+LSS_STABILIZATION_NOTE = ParityNote(
+    name="distributional gradients are rescaled every step",
+    mechanism=(
+        "with stabilization='L2' (the default) each parameter's negative "
+        "gradient is divided by its weighted root mean square before the base "
+        "learners are fitted, so every update has the same size whatever the "
+        "parameter's units or the fitted spread; with 'MAD' it is divided by "
+        "its weighted median absolute deviation. gamboostLSS's default, "
+        "'none', fits the gradient as the family computes it, and a Gaussian "
+        "location gradient (y - mu)/sigma^2 then grows without bound where the "
+        "fitted spread is small"
+    ),
+    consequence=(
+        "the boosting path, and so the coefficients at a given mstop, differ "
+        "from gamboostLSS's: a stabilized fit usually needs more steps to reach "
+        "its best held-out score. stabilization='none' on the family or the "
+        "fit reproduces gamboostLSS's path"
+    ),
+    shared_with_upstream=False,
+    evidence="tests/test_gamlss_parity/test_stabilization.py::test_l2_is_the_default",
+    effect=(
+        "each parameter's gradient was rescaled every step, so the path and the "
+        "mstop differ from gamboostLSS's; stabilization='none' gives its path"
+    ),
+)
+
+
 def notes_for(model, *, include_global: bool = False) -> list[ParityNote]:
     """Every documented deviation that applies to this fit.
 
@@ -509,6 +537,9 @@ def notes_for(model, *, include_global: bool = False) -> list[ParityNote]:
     if scale is not None and scale != "none" and \
             getattr(model, "_response_scale_used", None) is not None:
         collected.append(LSS_RESPONSE_SCALE_NOTE)
+
+    if getattr(model, "_stabilization", None) in ("L2", "MAD"):
+        collected.append(LSS_STABILIZATION_NOTE)
 
     if include_global:
         collected.extend(GLOBAL_NOTES)

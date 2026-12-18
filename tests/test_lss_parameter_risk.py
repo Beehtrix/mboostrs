@@ -28,10 +28,10 @@ def test_parameter_risk_matches_gamboostlss(kind, method):
         data = ro.conversion.rpy2py(ro.r("d"))
     rhs = "x + z" if kind == "glm" else "bbs(x) + bols(z)"
     fit = "glmboostLSS" if kind == "glm" else "gamboostLSS"
-    ro.r(f"m <- {fit}(y ~ {rhs}, data = d, families = GaussianLSS(), "
+    ro.r(f"m <- {fit}(y ~ {rhs}, data = d, families = GaussianLSS(stabilization='none'), "
          f"control = boost_control(mstop = 150), method = '{method}')")
     # R gamboostLSS boosts on the response as given.
-    model = getattr(mb, fit)(f"y ~ {rhs}", data=data, families=mb.GaussianLSS(),
+    model = getattr(mb, fit)(f"y ~ {rhs}", data=data, families=mb.GaussianLSS(stabilization='none'),
                              control=mb.boost_control(150), method=method,
                              response_scale=None)
     paths = model.parameter_risk()
@@ -50,7 +50,7 @@ def test_the_last_parameter_path_of_a_cyclic_fit_is_the_cycle_risk():
     rng = np.random.default_rng(0)
     x = rng.uniform(-1, 1, 200)
     data = {"x": x, "y": rng.normal(np.sin(2 * x), np.exp(0.3 * x))}
-    model = mb.glmboostLSS("y ~ x", data=data, families=mb.GaussianLSS(),
+    model = mb.glmboostLSS("y ~ x", data=data, families=mb.GaussianLSS(stabilization='none'),
                            control=mb.boost_control(40))
     paths = model.parameter_risk()
     np.testing.assert_allclose(paths["sigma"], model.risk)

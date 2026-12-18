@@ -1,0 +1,7 @@
+{"script": "inspect_data.py", "status": "ok", "seconds": 0.900697625009343, "loaded": []}
+{"script": "audit_days.py", "status": "ok", "seconds": 4.3374927080003545, "loaded": []}
+{"script": "evaluate.py", "status": "ok", "seconds": 2.798718874924816, "loaded": []}
+{"script": "evaluate.py", "status": "ok", "seconds": 2.8236641249386594, "loaded": []}
+{"script": "evaluate.py", "status": "ok", "seconds": 2.9032028750516474, "loaded": []}
+{"script": "replay.py", "status": "ok", "seconds": 2.306470875046216, "loaded": []}
+{"script": "verify_preview.py", "status": "ok", "seconds": 0.22125720896292478, "loaded": []}

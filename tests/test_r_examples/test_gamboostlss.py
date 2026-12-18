@@ -43,7 +43,7 @@ def _run_r_nbinomiallss(mstop, seed=1907):
         for(i in 1:1000)
             y[i] <- rnbinom(1, size = sigma[i], mu = mu[i])
         dat <- data.frame(x1, x2, x3, x4, x5, x6, y)
-        model <- glmboostLSS(y ~ ., families = NBinomialLSS(), data = dat,
+        model <- glmboostLSS(y ~ ., families = NBinomialLSS(stabilization='none'), data = dat,
                              control = boost_control(mstop = mstop), center = TRUE)
         list(
             x1 = as.numeric(x1), x2 = as.numeric(x2),
@@ -65,7 +65,7 @@ def _run_r_nbinomiallss(mstop, seed=1907):
 
 @pytest.mark.r_parity
 class TestNBinomialLSSEample:
-    """``glmboostLSS(y ~ ., families = NBinomialLSS())`` — the canonical example."""
+    """``glmboostLSS(y ~ ., families = NBinomialLSS(stabilization='none'))`` — the canonical example."""
 
     @pytest.fixture(autouse=True)
     def _setup(self):
@@ -74,7 +74,7 @@ class TestNBinomialLSSEample:
 
     def test_mu_parity(self):
         m = glmboostLSS("y ~ x1 + x2 + x3 + x4 + x5 + x6",
-                        data=self.data, families=NBinomialLSS(),
+                        data=self.data, families=NBinomialLSS(stabilization='none'),
                         control=mboost.boost_control(200, 0.1))
         np.testing.assert_allclose(
             m.predict(parameter="mu", type="link"), self.r["mu"],
@@ -84,7 +84,7 @@ class TestNBinomialLSSEample:
 
     def test_sigma_parity(self):
         m = glmboostLSS("y ~ x1 + x2 + x3 + x4 + x5 + x6",
-                        data=self.data, families=NBinomialLSS(),
+                        data=self.data, families=NBinomialLSS(stabilization='none'),
                         control=mboost.boost_control(200, 0.1))
         np.testing.assert_allclose(
             m.predict(parameter="sigma", type="link"), self.r["sigma"],
@@ -114,7 +114,7 @@ def _run_r_gaussianlss_toy(mstop, seed=1907):
         toydata$y <- rnorm(n, mean = 1 + 2 * x1 - x2,
                                  sd = exp(0.5 - 0.25 * x1 + 0.5 * x3))
         model <- glmboostLSS(y ~ x1 + x2 + x3, data = toydata,
-                             families = GaussianLSS(),
+                             families = GaussianLSS(stabilization='none'),
                              control = boost_control(mstop = mstop))
         list(
             x1 = as.numeric(x1), x2 = as.numeric(x2), x3 = as.numeric(x3),
@@ -134,7 +134,7 @@ def _run_r_gaussianlss_toy(mstop, seed=1907):
 
 @pytest.mark.r_parity
 class TestGaussianLSSTutorial:
-    """``glmboostLSS(y ~ x1 + x2 + x3, families = GaussianLSS())`` — Tutorial toy data."""
+    """``glmboostLSS(y ~ x1 + x2 + x3, families = GaussianLSS(stabilization='none'))`` — Tutorial toy data."""
 
     @pytest.fixture(autouse=True)
     def _setup(self):
@@ -143,7 +143,7 @@ class TestGaussianLSSTutorial:
 
     def test_mu_parity(self):
         m = glmboostLSS("y ~ x1 + x2 + x3", data=self.data,
-                        families=GaussianLSS(),
+                        families=GaussianLSS(stabilization='none'),
                         control=mboost.boost_control(100, 0.1),
                         response_scale=None)
         np.testing.assert_allclose(
@@ -154,7 +154,7 @@ class TestGaussianLSSTutorial:
 
     def test_sigma_parity(self):
         m = glmboostLSS("y ~ x1 + x2 + x3", data=self.data,
-                        families=GaussianLSS(),
+                        families=GaussianLSS(stabilization='none'),
                         control=mboost.boost_control(100, 0.1),
                         response_scale=None)
         np.testing.assert_allclose(
@@ -187,7 +187,7 @@ def _run_r_nbinomiallss_per_param(mstop_mu, mstop_sigma, seed=1907):
         dat <- data.frame(x1, x2, x3, x4, x5, x6, y)
         model <- glmboostLSS(formula = list(mu = y ~ x1 + x2 + x3 + x4,
                                             sigma = y ~ x3 + x4 + x5 + x6),
-                             families = NBinomialLSS(), data = dat,
+                             families = NBinomialLSS(stabilization='none'), data = dat,
                              control = boost_control(mstop = mstop_mu),
                              center = TRUE)
         mstop(model) <- c(mu = mstop_mu, sigma = mstop_sigma)
@@ -218,7 +218,7 @@ def test_nbinomiallss_per_param_formulas():
     m = glmboostLSS(
         {"mu": "y ~ x1 + x2 + x3 + x4",
          "sigma": "y ~ x3 + x4 + x5 + x6"},
-        data=data, families=NBinomialLSS(),
+        data=data, families=NBinomialLSS(stabilization='none'),
         control=mboost.boost_control(200, 0.1),
         mstop={"mu": 200, "sigma": 150},
     )

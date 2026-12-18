@@ -6,7 +6,7 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.WeibullLSS`.
 *Class*
 
 ```python
-WeibullLSS(stabilization: str = 'none')
+WeibullLSS(stabilization: str = 'L2')
 ```
 
 Weibull AFT family. Takes a right-censored `Surv(time, status)`
@@ -18,7 +18,7 @@ identity-link location minimizing the Weibull negative log-likelihood;
 its value can differ from the log-location initialization used by R's
 `gamboostLSS`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2984-3013](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2984-L3013)
+Source: [`python/mboostrs/gamlss.py` lines 2996-3025](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2996-L3025)
 
 ## Members
 
@@ -43,4 +43,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2997-3003](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2997-L3003)
+Source: [`python/mboostrs/gamlss.py` lines 3009-3015](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3009-L3015)

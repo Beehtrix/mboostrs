@@ -468,6 +468,19 @@ class Cindex:
 SURVIVAL_FAMILIES = (CoxPH, Weibull, Loglog, Lognormal, Gehan, Cindex)
 
 
+def survival_refusal(function: str, family_name: str | None = None) -> str:
+    """The message for a workflow that takes one response column and is asked
+    to fit a censored survival response, with the call that does fit it."""
+    family = family_name or "CoxPH"
+    return (
+        f"{function} cannot fit a censored survival response, which needs two "
+        f"columns (time and event). Fit {family} with "
+        f"mb.gamboost(\"Surv(time, event) ~ bbs(x)\", data, family=mb.{family}()), "
+        f"or give each distribution parameter a formula with "
+        f"mb.gamboostLSS(\"Surv(time, event) ~ bbs(x)\", data, families=mb.WeibullLSS())."
+    )
+
+
 __all__ = [
     "Gaussian", "Binomial", "Poisson", "Laplace", "GammaReg", "GaussReg",
     "AdaExp", "Quantile", "Expectile", "Huber", "NBinomial", "Hurdle", "PropOdds",

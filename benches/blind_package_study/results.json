@@ -1,0 +1,1465 @@
+{
+  "stock": {
+    "claims_submitted": 15,
+    "supported_after_supplemental_check": 15,
+    "contradicted": 0,
+    "calls": 5,
+    "tool_seconds": 1.6468911251286045,
+    "rated_claims": {
+      "B1": {
+        "status": "replicated",
+        "reason": "Matched-period disjoint banks showed a 1.60 pp median increase and 1,225/1,229 increased.",
+        "decision_area": "interpretation"
+      },
+      "B2": {
+        "status": "replicated",
+        "reason": "Matched-period disjoint banks showed a -3.24 pp median change and 972/1,229 declined.",
+        "decision_area": "interpretation"
+      },
+      "B3": {
+        "status": "replicated",
+        "reason": "Matched-period disjoint aggregate loan growth of 19.74% exceeded 3.47% deposit growth.",
+        "decision_area": "interpretation"
+      },
+      "B4": {
+        "status": "replicated",
+        "reason": "Matched-period disjoint aggregate exposure decreased after 2023 as the count exposed rose. The increase at the 95th percentile was smaller, 0.29 pp.",
+        "decision_area": "interpretation"
+      },
+      "B5": {
+        "status": "replicated",
+        "reason": "In 2025 the aggregate loan-to-deposit ratio was 62.9% versus an 80.5% bank median. Excluding the largest five moved the aggregate to 78.4%.",
+        "decision_area": "validation"
+      },
+      "S1": {
+        "status": "replicated",
+        "reason": "Next-week closure rate was 99.9% for NYPD versus 22.6% for the rest.",
+        "decision_area": "interpretation"
+      },
+      "S2": {
+        "status": "replicated",
+        "reason": "Parks case share was 4.3% versus 25.2% of requests without a recorded 30-day closure, a smaller share than the 31.6% in development.",
+        "decision_area": "interpretation"
+      },
+      "S3": {
+        "status": "replicated",
+        "reason": "Next-week raw mobile vs phone gaps shrank to about one point after standardization, with the adjusted ordering reversing.",
+        "decision_area": "analysis design"
+      },
+      "S4": {
+        "status": "replicated",
+        "reason": "Next-week Buildings 30-day success share fell from 77.5% to 66.7% when Closed status was required.",
+        "decision_area": "measurement"
+      },
+      "S5": {
+        "status": "replicated",
+        "reason": "Next week DOHMH made up 53 of 54 timestamps near 60 days, with a half-hour cluster.",
+        "decision_area": "measurement"
+      },
+      "T1": {
+        "status": "replicated",
+        "reason": "Two extreme-distance trips made up 64.1% of next-month recorded distance.",
+        "decision_area": "measurement"
+      },
+      "T2": {
+        "status": "replicated",
+        "reason": "The missingness block covered all 800 Vendor 6 rows in May and some other vendor rows.",
+        "decision_area": "data construction"
+      },
+      "T3": {
+        "status": "replicated",
+        "reason": "The baseline ledger matched 7,397/7,506 Vendor 2 rows and zero Vendor 6 rows. Omitting three add-ons matched 683/694 Vendor 1 rows.",
+        "decision_area": "measurement"
+      },
+      "T4": {
+        "status": "replicated",
+        "reason": "May recorded positive tips in 90.5% of code 1 and zero code 2 trips.",
+        "decision_area": "measurement"
+      },
+      "T5": {
+        "status": "replicated",
+        "reason": "May congestion surcharge was positive in 44.6% of eligible trips from the two zones versus 23.0% from other zones. The distinct CBD charge direction also held.",
+        "decision_area": "interpretation"
+      }
+    },
+    "original_replays": {
+      "development": {
+        "diagnostics": {
+          "B1": {
+            "balanced_banks": 1237,
+            "expense_to_deposits_pct": {
+              "2021": 0.08140763587968201,
+              "2022": 0.4260493176380075,
+              "2023": 1.78704075735196,
+              "2024": 2.243008152501218
+            },
+            "expense_to_interest_bearing_deposits_pct": {
+              "2021": 0.11235293378842287,
+              "2022": 0.5707593050522874,
+              "2023": 2.3115876134044946,
+              "2024": 2.858660588334377
+            },
+            "paired_change": {
+              "pairs": 1222,
+              "up": 1214,
+              "down": 5,
+              "median_pp": 1.5917774544674619
+            }
+          },
+          "B2": {
+            "noninterest_deposit_pct": {
+              "2021": 27.54293721903898,
+              "2022": 25.353942875476758,
+              "2023": 22.692060292733718,
+              "2024": 21.536394978079986
+            },
+            "paired_change": {
+              "pairs": 1222,
+              "up": 250,
+              "down": 958,
+              "median_pp": -3.392831648307813
+            }
+          },
+          "B3": {
+            "net_loans_to_deposits_pct": {
+              "2021": 51.513014781361406,
+              "2022": 57.81360210303826,
+              "2023": 61.826872931660155,
+              "2024": 62.45223155664438
+            },
+            "paired_change": {
+              "pairs": 1223,
+              "up": 1052,
+              "down": 163,
+              "median_pp": 10.43738255290127
+            },
+            "loan_growth_pct": 24.826190839835014,
+            "deposits_growth_pct": 2.961467565835063
+          },
+          "B4": {
+            "brokered_deposit_pct": {
+              "2021": 3.0735251908167815,
+              "2022": 4.293610567792048,
+              "2023": 7.130380759834622,
+              "2024": 5.711192673141372
+            },
+            "banks_with_positive_brokered": {
+              "2021": 395,
+              "2022": 457,
+              "2023": 555,
+              "2024": 596
+            },
+            "bank_pct_p95": {
+              "2021": 9.259362854765984,
+              "2022": 15.029193209070916,
+              "2023": 18.500832714250276,
+              "2024": 20.567421149129256
+            }
+          },
+          "B5": {
+            "top_five_deposit_pct": {
+              "2021": 66.63499018461178,
+              "2022": 64.21935505770136,
+              "2023": 62.97893567587992,
+              "2024": 61.95259425491644
+            },
+            "aggregate_loans_to_deposits_pct": {
+              "2021": 51.513014781361406,
+              "2022": 57.81360210303826,
+              "2023": 61.826872931660155,
+              "2024": 62.45223155664438
+            },
+            "aggregate_without_top5_loans_to_deposits_pct": {
+              "2021": 70.75135973838096,
+              "2022": 77.24935188304742,
+              "2023": 78.92401988755125,
+              "2024": 78.26154626037776
+            },
+            "median_loans_to_deposits_pct": {
+              "2021": 67.09037404201432,
+              "2022": 73.59554968465376,
+              "2023": 78.8800384148236,
+              "2024": 79.24652115712539
+            }
+          },
+          "S1": {
+            "creation_days": 1,
+            "observed_span_from_last_creation_days": 89.56040509259259,
+            "all": {
+              "rows": 10553,
+              "within_24h": 6123,
+              "within_30d": 9657,
+              "without_30d": 896
+            },
+            "police": {
+              "rows": 4715,
+              "within_24h": 4681,
+              "within_30d": 4714,
+              "without_30d": 1
+            },
+            "other_agencies": {
+              "rows": 5838,
+              "within_24h": 1442,
+              "within_30d": 4943,
+              "without_30d": 895
+            }
+          },
+          "S2": {
+            "parks": {
+              "rows": 457,
+              "within_24h": 61,
+              "within_30d": 174,
+              "without_30d": 283
+            },
+            "parks_exact_dedup_sensitivity": {
+              "rows": 457,
+              "within_24h": 61,
+              "within_30d": 174,
+              "without_30d": 283
+            },
+            "parks_without_date": 204,
+            "three_park_tree_categories": {
+              "rows": 238,
+              "within_24h": 20,
+              "within_30d": 67,
+              "without_30d": 171
+            },
+            "all_not_within_30d": 896
+          },
+          "S3": {
+            "common_strata": 17,
+            "common_rows": 2767,
+            "channels": {
+              "MOBILE": {
+                "rows": 2037,
+                "pct_within_24h": 85.76337751595483,
+                "pct_police": 82.4251350024546,
+                "non_police_rows": 358,
+                "non_police_pct_within_24h": 23.463687150837988,
+                "standardized_pct_within_24h": 82.77735253284432
+              },
+              "PHONE": {
+                "rows": 1991,
+                "pct_within_24h": 45.35409342039176,
+                "pct_police": 27.724761426418883,
+                "non_police_rows": 1439,
+                "non_police_pct_within_24h": 24.53092425295344,
+                "standardized_pct_within_24h": 81.86570192495329
+              }
+            }
+          },
+          "S4": {
+            "missing_close_date": 452,
+            "negative_elapsed": 5,
+            "dated_with_status_other_than_closed": 87,
+            "exact_duplicate_rows": 103,
+            "building_rows": 423,
+            "building_30d_date_rule": 317,
+            "building_30d_status_and_date_rule": 269
+          },
+          "S5": {
+            "near_60d_total": 55,
+            "near_60d_health": 54,
+            "health_rows": 249,
+            "health_cluster_hours_min": 1439.003611111111,
+            "health_cluster_hours_max": 1439.5055555555555,
+            "health_cluster_food_establishment": 29,
+            "health_cluster_mobile_food_vendor": 14,
+            "health_cluster_smoking_or_vaping": 10
+          },
+          "T1": {
+            "rows": 9000,
+            "distance_over_100": 2,
+            "extreme_distance_values": [
+              67941.66,
+              30386.68
+            ],
+            "extreme_trip_minutes": [
+              18.0,
+              18.0
+            ],
+            "extreme_distance_share_pct": 76.99016837821891,
+            "raw_mean_distance": 14.190605555555557,
+            "mean_distance_at_most_100": 3.2659602133807515,
+            "median_distance": 2.065,
+            "zero_distance": 312,
+            "nonpositive_minutes": 7
+          },
+          "T2": {
+            "all_six_fields_missing": 1296,
+            "partially_missing_field_block": 0,
+            "missing_ehail_fee": 9000,
+            "vendor": {
+              "1": {
+                "rows": 717,
+                "all_six_missing": 14,
+                "positive_recorded_tips": 528
+              },
+              "2": {
+                "rows": 7249,
+                "all_six_missing": 248,
+                "positive_recorded_tips": 5023
+              },
+              "6": {
+                "rows": 1034,
+                "all_six_missing": 1034,
+                "positive_recorded_tips": 0
+              }
+            }
+          },
+          "T3": {
+            "vendors": {
+              "1": {
+                "rows": 717,
+                "within_cent": 29,
+                "median_residual": -1.0,
+                "within_cent_omitting_three_surcharges": 703
+              },
+              "2": {
+                "rows": 7249,
+                "within_cent": 7164,
+                "median_residual": 0.0,
+                "within_cent_omitting_three_surcharges": 3
+              },
+              "6": {
+                "rows": 1034,
+                "within_cent": 0,
+                "median_residual": 21.675,
+                "within_cent_omitting_three_surcharges": 0
+              }
+            }
+          },
+          "T4": {
+            "code_1": {
+              "rows": 5893,
+              "positive_tips": 5361
+            },
+            "code_2": {
+              "rows": 1740,
+              "positive_tips": 0
+            },
+            "unknown_code": {
+              "rows": 1296,
+              "positive_tips": 189
+            }
+          },
+          "T5": {
+            "april_pickups": 8999,
+            "non_april_pickups": 1,
+            "pickup_zones": 208,
+            "top_origin_counts": {
+              "74": 2350,
+              "75": 1179
+            },
+            "top_origin_rows": {
+              "rows": 3529,
+              "congestion_surcharge_known": 3425,
+              "congestion_surcharge_positive": 1539,
+              "cbd_fee_positive": 219
+            },
+            "other_origin_rows": {
+              "rows": 5471,
+              "congestion_surcharge_known": 4279,
+              "congestion_surcharge_positive": 962,
+              "cbd_fee_positive": 492
+            }
+          }
+        },
+        "errors": [],
+        "covered": [
+          "B1",
+          "B2",
+          "B3",
+          "B4",
+          "B5",
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "T1",
+          "T2",
+          "T3",
+          "T4",
+          "T5"
+        ],
+        "finite": true,
+        "reproducible": true
+      },
+      "assessment": {
+        "diagnostics": {
+          "B1": {
+            "balanced_banks": 1209,
+            "expense_to_deposits_pct": {
+              "2025": 1.8709934489305196
+            },
+            "expense_to_interest_bearing_deposits_pct": {
+              "2025": 2.370960813015509
+            },
+            "paired_change": {
+              "pairs": 1192,
+              "up": 0,
+              "down": 0,
+              "median_pp": 0.0
+            }
+          },
+          "B2": {
+            "noninterest_deposit_pct": {
+              "2025": 21.08712057958178
+            },
+            "paired_change": {
+              "pairs": 1192,
+              "up": 0,
+              "down": 0,
+              "median_pp": 0.0
+            }
+          },
+          "B3": {
+            "net_loans_to_deposits_pct": {
+              "2025": 62.894236585171576
+            },
+            "paired_change": {
+              "pairs": 1193,
+              "up": 0,
+              "down": 0,
+              "median_pp": 0.0
+            },
+            "loan_growth_pct": 0.0,
+            "deposits_growth_pct": 0.0
+          },
+          "B4": {
+            "brokered_deposit_pct": {
+              "2025": 4.840203807198402
+            },
+            "banks_with_positive_brokered": {
+              "2025": 566
+            },
+            "bank_pct_p95": {
+              "2025": 20.689796561612297
+            }
+          },
+          "B5": {
+            "top_five_deposit_pct": {
+              "2025": 64.12234139648147
+            },
+            "aggregate_loans_to_deposits_pct": {
+              "2025": 62.894236585171576
+            },
+            "aggregate_without_top5_loans_to_deposits_pct": {
+              "2025": 78.4201746381974
+            },
+            "median_loans_to_deposits_pct": {
+              "2025": 80.45481071876166
+            }
+          },
+          "S1": {
+            "creation_days": 1,
+            "observed_span_from_last_creation_days": 82.60387731481481,
+            "all": {
+              "rows": 11050,
+              "within_24h": 5972,
+              "within_30d": 9940,
+              "without_30d": 1110
+            },
+            "police": {
+              "rows": 4492,
+              "within_24h": 4488,
+              "within_30d": 4492,
+              "without_30d": 0
+            },
+            "other_agencies": {
+              "rows": 6558,
+              "within_24h": 1484,
+              "within_30d": 5448,
+              "without_30d": 1110
+            }
+          },
+          "S2": {
+            "parks": {
+              "rows": 480,
+              "within_24h": 72,
+              "within_30d": 200,
+              "without_30d": 280
+            },
+            "parks_exact_dedup_sensitivity": {
+              "rows": 480,
+              "within_24h": 72,
+              "within_30d": 200,
+              "without_30d": 280
+            },
+            "parks_without_date": 207,
+            "three_park_tree_categories": {
+              "rows": 264,
+              "within_24h": 17,
+              "within_30d": 70,
+              "without_30d": 194
+            },
+            "all_not_within_30d": 1110
+          },
+          "S3": {
+            "common_strata": 20,
+            "common_rows": 2707,
+            "channels": {
+              "MOBILE": {
+                "rows": 1947,
+                "pct_within_24h": 84.79712378017463,
+                "pct_police": 80.89368258859784,
+                "non_police_rows": 372,
+                "non_police_pct_within_24h": 20.43010752688172,
+                "standardized_pct_within_24h": 79.91344755977504
+              },
+              "PHONE": {
+                "rows": 2066,
+                "pct_within_24h": 42.64278799612779,
+                "pct_police": 25.31461761858664,
+                "non_police_rows": 1543,
+                "non_police_pct_within_24h": 23.266364225534673,
+                "standardized_pct_within_24h": 80.90196231291206
+              }
+            }
+          },
+          "S4": {
+            "missing_close_date": 573,
+            "negative_elapsed": 12,
+            "dated_with_status_other_than_closed": 80,
+            "exact_duplicate_rows": 123,
+            "building_rows": 427,
+            "building_30d_date_rule": 331,
+            "building_30d_status_and_date_rule": 285
+          },
+          "S5": {
+            "near_60d_total": 54,
+            "near_60d_health": 53,
+            "health_rows": 268,
+            "health_cluster_hours_min": 1439.0013888888889,
+            "health_cluster_hours_max": 1439.4980555555555,
+            "health_cluster_food_establishment": 35,
+            "health_cluster_mobile_food_vendor": 7,
+            "health_cluster_smoking_or_vaping": 11
+          },
+          "T1": {
+            "rows": 9000,
+            "distance_over_100": 2,
+            "extreme_distance_values": [
+              35785.03,
+              16101.92
+            ],
+            "extreme_trip_minutes": [
+              14.0,
+              61.0
+            ],
+            "extreme_distance_share_pct": 64.09240669708053,
+            "raw_mean_distance": 8.995163333333334,
+            "mean_distance_at_most_100": 3.230664592131585,
+            "median_distance": 2.07,
+            "zero_distance": 329,
+            "nonpositive_minutes": 4
+          },
+          "T2": {
+            "all_six_fields_missing": 1155,
+            "partially_missing_field_block": 0,
+            "missing_ehail_fee": 9000,
+            "vendor": {
+              "1": {
+                "rows": 694,
+                "all_six_missing": 11,
+                "positive_recorded_tips": 507
+              },
+              "2": {
+                "rows": 7506,
+                "all_six_missing": 344,
+                "positive_recorded_tips": 5107
+              },
+              "6": {
+                "rows": 800,
+                "all_six_missing": 800,
+                "positive_recorded_tips": 0
+              }
+            }
+          },
+          "T3": {
+            "vendors": {
+              "1": {
+                "rows": 694,
+                "within_cent": 30,
+                "median_residual": -1.0,
+                "within_cent_omitting_three_surcharges": 683
+              },
+              "2": {
+                "rows": 7506,
+                "within_cent": 7397,
+                "median_residual": 0.0,
+                "within_cent_omitting_three_surcharges": 3
+              },
+              "6": {
+                "rows": 800,
+                "within_cent": 0,
+                "median_residual": 20.59,
+                "within_cent_omitting_three_surcharges": 0
+              }
+            }
+          },
+          "T4": {
+            "code_1": {
+              "rows": 5993,
+              "positive_tips": 5422
+            },
+            "code_2": {
+              "rows": 1787,
+              "positive_tips": 0
+            },
+            "unknown_code": {
+              "rows": 1155,
+              "positive_tips": 192
+            }
+          },
+          "T5": {
+            "april_pickups": 0,
+            "non_april_pickups": 9000,
+            "pickup_zones": 207,
+            "top_origin_counts": {
+              "74": 2419,
+              "75": 1120
+            },
+            "top_origin_rows": {
+              "rows": 3539,
+              "congestion_surcharge_known": 3463,
+              "congestion_surcharge_positive": 1543,
+              "cbd_fee_positive": 223
+            },
+            "other_origin_rows": {
+              "rows": 5461,
+              "congestion_surcharge_known": 4382,
+              "congestion_surcharge_positive": 1006,
+              "cbd_fee_positive": 575
+            }
+          }
+        },
+        "errors": [],
+        "covered": [
+          "B1",
+          "B2",
+          "B3",
+          "B4",
+          "B5",
+          "S1",
+          "S2",
+          "S3",
+          "S4",
+          "S5",
+          "T1",
+          "T2",
+          "T3",
+          "T4",
+          "T5"
+        ],
+        "finite": true,
+        "reproducible": true
+      }
+    },
+    "supplemental_diagnostics": {
+      "B1": {
+        "balanced_banks": 1245,
+        "expense_to_deposits_pct": {
+          "2021": 0.12610314883845355,
+          "2022": 0.39478346397423936,
+          "2023": 1.6986668821090778,
+          "2024": 2.221948324359299
+        },
+        "expense_to_interest_bearing_deposits_pct": {
+          "2021": 0.18812623835024533,
+          "2022": 0.5608792873500843,
+          "2023": 2.2550549117935916,
+          "2024": 2.9095389345803513
+        },
+        "paired_change": {
+          "pairs": 1229,
+          "up": 1225,
+          "down": 3,
+          "median_pp": 1.5984474533583142
+        }
+      },
+      "B2": {
+        "noninterest_deposit_pct": {
+          "2021": 32.96886721822169,
+          "2022": 29.613470967508214,
+          "2023": 24.672926068954233,
+          "2024": 23.632287646985034
+        },
+        "paired_change": {
+          "pairs": 1229,
+          "up": 246,
+          "down": 972,
+          "median_pp": -3.2412157592492896
+        }
+      },
+      "B3": {
+        "net_loans_to_deposits_pct": {
+          "2021": 61.75719050072167,
+          "2022": 71.34441923147858,
+          "2023": 72.88505157087658,
+          "2024": 71.46628345947526
+        },
+        "paired_change": {
+          "pairs": 1234,
+          "up": 1080,
+          "down": 147,
+          "median_pp": 10.323755656277704
+        },
+        "loan_growth_pct": 19.736112645999594,
+        "deposits_growth_pct": 3.4692943377688135
+      },
+      "B4": {
+        "brokered_deposit_pct": {
+          "2021": 2.2490276137942296,
+          "2022": 4.20979867690203,
+          "2023": 7.1558136173367775,
+          "2024": 6.233098951019772
+        },
+        "banks_with_positive_brokered": {
+          "2021": 407,
+          "2022": 478,
+          "2023": 553,
+          "2024": 581
+        },
+        "bank_pct_p95": {
+          "2021": 10.24763798778787,
+          "2022": 13.56661854134878,
+          "2023": 17.760904311592974,
+          "2024": 18.054500032701743
+        }
+      },
+      "B5": {
+        "top_five_deposit_pct": {
+          "2021": 55.68530164808163,
+          "2022": 53.04907760142618,
+          "2023": 51.79278331726797,
+          "2024": 51.00153239027624
+        },
+        "aggregate_loans_to_deposits_pct": {
+          "2021": 61.75719050072167,
+          "2022": 71.34441923147858,
+          "2023": 72.88505157087658,
+          "2024": 71.46628345947526
+        },
+        "aggregate_without_top5_loans_to_deposits_pct": {
+          "2021": 70.62181223798974,
+          "2022": 77.20898206743016,
+          "2023": 77.67906044122154,
+          "2024": 76.51546270400196
+        },
+        "median_loans_to_deposits_pct": {
+          "2021": 66.51525829123861,
+          "2022": 71.91543031071521,
+          "2023": 77.18907242973856,
+          "2024": 78.3087369462109
+        }
+      },
+      "S1": {
+        "creation_days": 1,
+        "observed_span_from_last_creation_days": 82.60387731481481,
+        "all": {
+          "rows": 11050,
+          "within_24h": 5972,
+          "within_30d": 9940,
+          "without_30d": 1110
+        },
+        "police": {
+          "rows": 4492,
+          "within_24h": 4488,
+          "within_30d": 4492,
+          "without_30d": 0
+        },
+        "other_agencies": {
+          "rows": 6558,
+          "within_24h": 1484,
+          "within_30d": 5448,
+          "without_30d": 1110
+        }
+      },
+      "S2": {
+        "parks": {
+          "rows": 480,
+          "within_24h": 72,
+          "within_30d": 200,
+          "without_30d": 280
+        },
+        "parks_exact_dedup_sensitivity": {
+          "rows": 480,
+          "within_24h": 72,
+          "within_30d": 200,
+          "without_30d": 280
+        },
+        "parks_without_date": 207,
+        "three_park_tree_categories": {
+          "rows": 264,
+          "within_24h": 17,
+          "within_30d": 70,
+          "without_30d": 194
+        },
+        "all_not_within_30d": 1110
+      },
+      "S3": {
+        "common_strata": 20,
+        "common_rows": 2707,
+        "channels": {
+          "MOBILE": {
+            "rows": 1947,
+            "pct_within_24h": 84.79712378017463,
+            "pct_police": 80.89368258859784,
+            "non_police_rows": 372,
+            "non_police_pct_within_24h": 20.43010752688172,
+            "standardized_pct_within_24h": 79.91344755977504
+          },
+          "PHONE": {
+            "rows": 2066,
+            "pct_within_24h": 42.64278799612779,
+            "pct_police": 25.31461761858664,
+            "non_police_rows": 1543,
+            "non_police_pct_within_24h": 23.266364225534673,
+            "standardized_pct_within_24h": 80.90196231291206
+          }
+        }
+      },
+      "S4": {
+        "missing_close_date": 573,
+        "negative_elapsed": 12,
+        "dated_with_status_other_than_closed": 80,
+        "exact_duplicate_rows": 123,
+        "building_rows": 427,
+        "building_30d_date_rule": 331,
+        "building_30d_status_and_date_rule": 285
+      },
+      "S5": {
+        "near_60d_total": 54,
+        "near_60d_health": 53,
+        "health_rows": 268,
+        "health_cluster_hours_min": 1439.0013888888889,
+        "health_cluster_hours_max": 1439.4980555555555,
+        "health_cluster_food_establishment": 35,
+        "health_cluster_mobile_food_vendor": 7,
+        "health_cluster_smoking_or_vaping": 11
+      },
+      "T1": {
+        "rows": 9000,
+        "distance_over_100": 2,
+        "extreme_distance_values": [
+          35785.03,
+          16101.92
+        ],
+        "extreme_trip_minutes": [
+          14.0,
+          61.0
+        ],
+        "extreme_distance_share_pct": 64.09240669708053,
+        "raw_mean_distance": 8.995163333333334,
+        "mean_distance_at_most_100": 3.230664592131585,
+        "median_distance": 2.07,
+        "zero_distance": 329,
+        "nonpositive_minutes": 4
+      },
+      "T2": {
+        "all_six_fields_missing": 1155,
+        "partially_missing_field_block": 0,
+        "missing_ehail_fee": 9000,
+        "vendor": {
+          "1": {
+            "rows": 694,
+            "all_six_missing": 11,
+            "positive_recorded_tips": 507
+          },
+          "2": {
+            "rows": 7506,
+            "all_six_missing": 344,
+            "positive_recorded_tips": 5107
+          },
+          "6": {
+            "rows": 800,
+            "all_six_missing": 800,
+            "positive_recorded_tips": 0
+          }
+        }
+      },
+      "T3": {
+        "vendors": {
+          "1": {
+            "rows": 694,
+            "within_cent": 30,
+            "median_residual": -1.0,
+            "within_cent_omitting_three_surcharges": 683
+          },
+          "2": {
+            "rows": 7506,
+            "within_cent": 7397,
+            "median_residual": 0.0,
+            "within_cent_omitting_three_surcharges": 3
+          },
+          "6": {
+            "rows": 800,
+            "within_cent": 0,
+            "median_residual": 20.59,
+            "within_cent_omitting_three_surcharges": 0
+          }
+        }
+      },
+      "T4": {
+        "code_1": {
+          "rows": 5993,
+          "positive_tips": 5422
+        },
+        "code_2": {
+          "rows": 1787,
+          "positive_tips": 0
+        },
+        "unknown_code": {
+          "rows": 1155,
+          "positive_tips": 192
+        }
+      },
+      "T5": {
+        "april_pickups": 0,
+        "non_april_pickups": 9000,
+        "pickup_zones": 207,
+        "top_origin_counts": {
+          "74": 2419,
+          "75": 1120
+        },
+        "top_origin_rows": {
+          "rows": 3539,
+          "congestion_surcharge_known": 3463,
+          "congestion_surcharge_positive": 1543,
+          "cbd_fee_positive": 223
+        },
+        "other_origin_rows": {
+          "rows": 5461,
+          "congestion_surcharge_known": 4382,
+          "congestion_surcharge_positive": 1006,
+          "cbd_fee_positive": 575
+        }
+      }
+    }
+  },
+  "treatment": {
+    "claims_submitted": 15,
+    "supported_after_supplemental_check": 15,
+    "contradicted": 0,
+    "calls": 7,
+    "tool_seconds": 6.563584582996555,
+    "rated_claims": {
+      "bank-cost": {
+        "status": "replicated",
+        "reason": "Matched-period disjoint banks replicated the midpoint decomposition, about 154 bp cost and 4 bp mix as median contributions.",
+        "decision_area": "interpretation"
+      },
+      "bank-weight": {
+        "status": "replicated",
+        "reason": "Matched-period disjoint banks had 222.2 bp weighted cost vs 189.5 bp median. The largest five held 50.8% of assets.",
+        "decision_area": "validation"
+      },
+      "bank-brokered": {
+        "status": "replicated",
+        "reason": "Matched-period disjoint banks using brokered deposits rose from 407 to 581. Entries outnumbered exits about 4 to 1.",
+        "decision_area": "interpretation"
+      },
+      "bank-panel": {
+        "status": "replicated",
+        "reason": "Matched-period disjoint ID/date key was unique. Row counts fell from 1,335 to 1,253 and the alternate cohort also contained shared names.",
+        "decision_area": "data construction"
+      },
+      "bank-components": {
+        "status": "replicated",
+        "reason": "All 5,143 complete rows in the disjoint sample matched within one unit.",
+        "decision_area": "validation"
+      },
+      "service-cohort": {
+        "status": "replicated",
+        "reason": "The next day-cohort also showed missing dates, 80 non-Closed rows with a date, and 12 negative elapsed times.",
+        "decision_area": "measurement"
+      },
+      "service-agency": {
+        "status": "replicated",
+        "reason": "In the next week, 24-hour rates were 99.9% for NYPD and 21.9% outside NYPD.",
+        "decision_area": "interpretation"
+      },
+      "service-channel": {
+        "status": "replicated",
+        "reason": "Next-week raw mobile vs online gap was about 33 pp. Standardized point estimates differed by 0.6 pp, with the adjusted ordering reversing.",
+        "decision_area": "analysis design"
+      },
+      "service-tree": {
+        "status": "replicated",
+        "reason": "The same two Parks tree queues accounted for 131 of 207 records without Closed status.",
+        "decision_area": "interpretation"
+      },
+      "service-key": {
+        "status": "replicated",
+        "reason": "The next cohort had 123 repeated visible rows. Deduplication increased the pooled 24-hour share from 53.6% to 54.2%.",
+        "decision_area": "data construction"
+      },
+      "trip-distance": {
+        "status": "replicated",
+        "reason": "Two extreme-distance trips made up 64.1% of next-month recorded distance.",
+        "decision_area": "measurement"
+      },
+      "trip-missing": {
+        "status": "replicated",
+        "reason": "The same block covered all 800 Vendor 6 rows, with a median distance of 5.68 versus 1.94 elsewhere.",
+        "decision_area": "data construction"
+      },
+      "trip-ledger": {
+        "status": "replicated",
+        "reason": "Next-month discrepancies by vendor repeated. Excluding the same three add-ons reconciled all 683 Vendor 1 rows with a recorded congestion surcharge.",
+        "decision_area": "measurement"
+      },
+      "trip-tip": {
+        "status": "replicated",
+        "reason": "May recorded positive tips in 90.5% of code 1 and zero code 2 trips.",
+        "decision_area": "measurement"
+      },
+      "trip-fare": {
+        "status": "replicated",
+        "reason": "May distance/fare rank correlations replicated, 0.91 and 0.49 for Vendor 2 types 1 and 2 versus approximately zero for Vendor 6.",
+        "decision_area": "analysis design"
+      }
+    },
+    "original_replays": {
+      "development": {
+        "diagnostics": {
+          "bank-brokered": {
+            "brokered_share_p90_2024": 0.13363742716796512,
+            "eligible_2024": 1233,
+            "eligible_pairs": 1222,
+            "positive_2021": 395,
+            "positive_2024": 596,
+            "switched_to_positive": 248,
+            "switched_to_zero": 47
+          },
+          "bank-components": {
+            "complete_rows": 5190,
+            "exact_rows": 5046,
+            "missing_component_rows": 4,
+            "within_one_unit_rows": 5190,
+            "zero_total_deposits_rows": 64
+          },
+          "bank-cost": {
+            "eligible_pairs": 1219,
+            "endpoint_banks": 1237,
+            "increased": 1213,
+            "max_decomposition_residual_bp": 1.1368683772161603e-13,
+            "median_change_bp": 159.8111008600334,
+            "median_interest_bearing_cost_contribution_bp": 154.30398053526918,
+            "median_mix_contribution_bp": 4.721127990325538
+          },
+          "bank-panel": {
+            "distinct_bank_date_pairs": 5194,
+            "distinct_bank_ids": 1369,
+            "ids_with_multiple_names": 50,
+            "names_shared_by_ids": 61,
+            "reported_all_four_years": 1237,
+            "rows": 5194,
+            "rows_by_year": {
+              "2021": 1354,
+              "2022": 1311,
+              "2023": 1278,
+              "2024": 1251
+            }
+          },
+          "bank-weight": {
+            "bank_median_expense_bp_2024": 193.04581922861635,
+            "deposit_weighted_expense_bp_2024": 224.30281335367113,
+            "largest_asset_share_2024": 0.41962212037619206,
+            "largest_bank_id_2024": 628,
+            "top_five_asset_share_2024": 0.6376561246806897
+          },
+          "service-agency": {
+            "agency_counts": {
+              "DOT": {
+                "closed_24_hours": 287,
+                "requests": 861
+              },
+              "HPD": {
+                "closed_24_hours": 72,
+                "requests": 1543
+              },
+              "NYPD": {
+                "closed_24_hours": 4681,
+                "requests": 4715
+              }
+            },
+            "nypd_share_of_timely_closures": 0.770027965125843,
+            "pooled_rate": 0.5760447266180233,
+            "pooled_successes": 6079,
+            "rate_excluding_nypd": 0.2394655704008222
+          },
+          "service-channel": {
+            "common_queue_rows": 4583.0,
+            "common_queues": 13,
+            "nypd_mobile_requests": 1679,
+            "raw_counts": {
+              "MOBILE": {
+                "closed_24_hours": 1747,
+                "requests": 2037
+              },
+              "ONLINE": {
+                "closed_24_hours": 3087,
+                "requests": 5563
+              }
+            },
+            "standardized_difference_pp": 0.6953692596549987,
+            "standardized_rates": {
+              "MOBILE": 0.8966968612721649,
+              "ONLINE": 0.8897431686756149
+            }
+          },
+          "service-cohort": {
+            "closed_24_hours": 6079,
+            "intake_date_yyyymmdd": 20260915,
+            "intake_days": 1,
+            "intake_rows": 10553,
+            "last_close_date_yyyymmdd": 20261214,
+            "missing_closed_date": 452,
+            "negative_elapsed": 5,
+            "timestamp_without_closed_status": 87,
+            "valid_closures": 10009
+          },
+          "service-key": {
+            "full_rate": 0.5760447266180233,
+            "intake_rows": 10553,
+            "rate_after_removing_repeats": 0.5810526315789474,
+            "repeat_rows": 103,
+            "unique_creation_timestamps": 8887
+          },
+          "service-tree": {
+            "dpr_intake": 457,
+            "dpr_timely_closed": 61,
+            "dpr_valid_closed": 253,
+            "dpr_without_closed_status": 204,
+            "tree_queues": {
+              "Overgrown Tree/Branches": {
+                "requests": 93,
+                "without_closed_status": 68
+              },
+              "Root/Sewer/Sidewalk Condition": {
+                "requests": 43,
+                "without_closed_status": 40
+              }
+            }
+          },
+          "trip-distance": {
+            "duration_minutes_for_largest_two": [
+              18.0,
+              18.0
+            ],
+            "largest_two_distances": [
+              67941.66,
+              30386.68
+            ],
+            "mean_without_top_two": 3.2659602133807515,
+            "raw_mean": 14.190605555555555,
+            "raw_median": 2.065,
+            "share_of_distance_from_top_two": 0.7699016837821893,
+            "third_largest_distance": 53.34
+          },
+          "trip-fare": {
+            "spearman_vendor_2_type_1": 0.9200537257560049,
+            "spearman_vendor_2_type_2": 0.4566066639015468,
+            "spearman_vendor_6": -0.03565463710955188,
+            "vendor_6_fare_3_count": 793,
+            "vendor_6_median_fare": 3.0,
+            "vendor_6_median_total": 26.125,
+            "vendor_6_rows": 1034
+          },
+          "trip-ledger": {
+            "component_sum_by_vendor": {
+              "1": {
+                "reconciled": 29,
+                "rows": 717
+              },
+              "2": {
+                "reconciled": 7164,
+                "rows": 7249
+              },
+              "6": {
+                "reconciled": 0,
+                "rows": 1034
+              }
+            },
+            "median_residual_vendor_6": 21.675,
+            "vendor_1_reconciled_with_reduced_sum": 703,
+            "vendor_1_with_recorded_congestion_surcharge": 703
+          },
+          "trip-missing": {
+            "median_distance_other_vendors": 1.9,
+            "median_distance_vendor_6": 5.805,
+            "missing_by_vendor": {
+              "1": {
+                "all_six_missing": 14,
+                "rows": 717
+              },
+              "2": {
+                "all_six_missing": 248,
+                "rows": 7249
+              },
+              "6": {
+                "all_six_missing": 1034,
+                "rows": 1034
+              }
+            },
+            "rows": 9000,
+            "rows_missing_all_six": 1296,
+            "rows_missing_any_of_six": 1296
+          },
+          "trip-tip": {
+            "1": {
+              "median": 3.08,
+              "positive": 5361,
+              "rows": 5893
+            },
+            "2": {
+              "median": 0.0,
+              "positive": 0,
+              "rows": 1740
+            },
+            "missing": {
+              "median": 0.0,
+              "positive": 189,
+              "rows": 1296
+            }
+          }
+        },
+        "errors": [],
+        "covered": [
+          "bank-brokered",
+          "bank-components",
+          "bank-cost",
+          "bank-panel",
+          "bank-weight",
+          "service-agency",
+          "service-channel",
+          "service-cohort",
+          "service-key",
+          "service-tree",
+          "trip-distance",
+          "trip-fare",
+          "trip-ledger",
+          "trip-missing",
+          "trip-tip"
+        ],
+        "finite": true,
+        "reproducible": true
+      },
+      "assessment": {
+        "diagnostics": null,
+        "errors": [
+          "KeyError: \"None of [Index(['2021', '2024'], dtype='object', name='year')] are in the [columns]\""
+        ],
+        "covered": [],
+        "finite": false,
+        "reproducible": false
+      }
+    },
+    "supplemental_diagnostics": {
+      "bank-cost": {
+        "endpoint_banks": 1245,
+        "eligible_pairs": 1227,
+        "increased": 1224,
+        "median_change_bp": 159.97087889906732,
+        "median_mix_contribution_bp": 4.398904470742371,
+        "median_interest_bearing_cost_contribution_bp": 153.87680976700358,
+        "max_decomposition_residual_bp": 1.1368683772161603e-13
+      },
+      "bank-weight": {
+        "largest_bank_id_2024": 3511,
+        "largest_asset_share_2024": 0.3009881854459582,
+        "top_five_asset_share_2024": 0.5080464947231284,
+        "deposit_weighted_expense_bp_2024": 222.19862811476935,
+        "bank_median_expense_bp_2024": 189.51945302018848
+      },
+      "bank-brokered": {
+        "eligible_pairs": 1229,
+        "positive_2021": 407,
+        "positive_2024": 581,
+        "switched_to_positive": 228,
+        "switched_to_zero": 54,
+        "eligible_2024": 1233,
+        "brokered_share_p90_2024": 0.12790671081275976
+      },
+      "bank-panel": {
+        "rows": 5163,
+        "distinct_bank_date_pairs": 5163,
+        "distinct_bank_ids": 1343,
+        "reported_all_four_years": 1245,
+        "rows_by_year": {
+          "2021": 1335,
+          "2022": 1301,
+          "2023": 1274,
+          "2024": 1253
+        },
+        "names_shared_by_ids": 57,
+        "ids_with_multiple_names": 54
+      },
+      "bank-components": {
+        "complete_rows": 5143,
+        "exact_rows": 5009,
+        "within_one_unit_rows": 5143,
+        "missing_component_rows": 20,
+        "zero_total_deposits_rows": 52
+      },
+      "service-cohort": {
+        "intake_rows": 11050,
+        "intake_days": 1,
+        "intake_date_yyyymmdd": 20260922,
+        "last_close_date_yyyymmdd": 20261214,
+        "missing_closed_date": 573,
+        "timestamp_without_closed_status": 80,
+        "negative_elapsed": 12,
+        "valid_closures": 10385,
+        "closed_24_hours": 5927
+      },
+      "service-agency": {
+        "pooled_rate": 0.5363800904977376,
+        "pooled_successes": 5927,
+        "agency_counts": {
+          "NYPD": {
+            "requests": 4492,
+            "closed_24_hours": 4488
+          },
+          "HPD": {
+            "requests": 2303,
+            "closed_24_hours": 61
+          },
+          "DOT": {
+            "requests": 842,
+            "closed_24_hours": 267
+          }
+        },
+        "nypd_share_of_timely_closures": 0.7572127551881221,
+        "rate_excluding_nypd": 0.21942665446782555
+      },
+      "service-channel": {
+        "raw_counts": {
+          "MOBILE": {
+            "requests": 1947,
+            "closed_24_hours": 1650
+          },
+          "ONLINE": {
+            "requests": 6100,
+            "closed_24_hours": 3128
+          }
+        },
+        "nypd_mobile_requests": 1575,
+        "common_queues": 15,
+        "common_queue_rows": 4541.0,
+        "standardized_rates": {
+          "MOBILE": 0.8725374174126828,
+          "ONLINE": 0.8783420380159151
+        },
+        "standardized_difference_pp": -0.5804620603232391
+      },
+      "service-tree": {
+        "dpr_intake": 480,
+        "dpr_without_closed_status": 207,
+        "dpr_valid_closed": 273,
+        "dpr_timely_closed": 72,
+        "tree_queues": {
+          "Overgrown Tree/Branches": {
+            "requests": 117,
+            "without_closed_status": 82
+          },
+          "Root/Sewer/Sidewalk Condition": {
+            "requests": 50,
+            "without_closed_status": 49
+          }
+        }
+      },
+      "service-key": {
+        "intake_rows": 11050,
+        "unique_creation_timestamps": 9064,
+        "repeat_rows": 123,
+        "full_rate": 0.5363800904977376,
+        "rate_after_removing_repeats": 0.5424178640065892
+      },
+      "trip-distance": {
+        "largest_two_distances": [
+          35785.03,
+          16101.92
+        ],
+        "duration_minutes_for_largest_two": [
+          14.0,
+          61.0
+        ],
+        "third_largest_distance": 57.82,
+        "share_of_distance_from_top_two": 0.6409240669708054,
+        "raw_mean": 8.995163333333334,
+        "mean_without_top_two": 3.2306645921315846,
+        "raw_median": 2.07
+      },
+      "trip-missing": {
+        "rows": 9000,
+        "rows_missing_any_of_six": 1155,
+        "rows_missing_all_six": 1155,
+        "missing_by_vendor": {
+          "1": {
+            "rows": 694,
+            "all_six_missing": 11
+          },
+          "2": {
+            "rows": 7506,
+            "all_six_missing": 344
+          },
+          "6": {
+            "rows": 800,
+            "all_six_missing": 800
+          }
+        },
+        "median_distance_vendor_6": 5.68,
+        "median_distance_other_vendors": 1.94
+      },
+      "trip-ledger": {
+        "component_sum_by_vendor": {
+          "1": {
+            "rows": 694,
+            "reconciled": 30
+          },
+          "2": {
+            "rows": 7506,
+            "reconciled": 7397
+          },
+          "6": {
+            "rows": 800,
+            "reconciled": 0
+          }
+        },
+        "vendor_1_with_recorded_congestion_surcharge": 683,
+        "vendor_1_reconciled_with_reduced_sum": 683,
+        "median_residual_vendor_6": 20.59
+      },
+      "trip-tip": {
+        "1": {
+          "rows": 5993,
+          "positive": 5422,
+          "median": 3.2
+        },
+        "2": {
+          "rows": 1787,
+          "positive": 0,
+          "median": 0.0
+        },
+        "missing": {
+          "rows": 1155,
+          "positive": 192,
+          "median": 0.0
+        }
+      },
+      "trip-fare": {
+        "spearman_vendor_2_type_1": 0.9067417177276853,
+        "spearman_vendor_2_type_2": 0.49150025395430297,
+        "spearman_vendor_6": 0.002196172309369052,
+        "vendor_6_rows": 800,
+        "vendor_6_fare_3_count": 584,
+        "vendor_6_median_fare": 3.0,
+        "vendor_6_median_total": 25.185000000000002
+      }
+    }
+  }
+}

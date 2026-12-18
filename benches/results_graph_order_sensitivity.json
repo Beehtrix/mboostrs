@@ -1,0 +1,211 @@
+[
+  {
+    "fold": 1,
+    "graph": {
+      "adjustment_sets": [
+        [
+          "g"
+        ]
+      ],
+      "directed": [
+        [
+          "g",
+          "x"
+        ],
+        [
+          "g",
+          "y"
+        ],
+        [
+          "x",
+          "mediator"
+        ],
+        [
+          "x",
+          "y"
+        ],
+        [
+          "mediator",
+          "y"
+        ],
+        [
+          "y",
+          "child"
+        ]
+      ],
+      "forbidden_edges": [],
+      "orientation_states": 1,
+      "required_edges": [],
+      "temporal_order": [
+        "g",
+        "x",
+        "mediator",
+        "y",
+        "child"
+      ],
+      "undirected": [],
+      "variables": [
+        {
+          "column": "g",
+          "roles": [
+            "parent"
+          ]
+        },
+        {
+          "column": "x",
+          "roles": [
+            "parent"
+          ]
+        },
+        {
+          "column": "mediator",
+          "roles": [
+            "parent",
+            "mediator"
+          ]
+        },
+        {
+          "column": "child",
+          "roles": [
+            "child"
+          ]
+        }
+      ]
+    },
+    "graph_seconds": 3.906520750024356
+  },
+  {
+    "fold": 2,
+    "graph": {
+      "adjustment_sets": [
+        [
+          "g"
+        ]
+      ],
+      "directed": [
+        [
+          "g",
+          "x"
+        ],
+        [
+          "g",
+          "y"
+        ],
+        [
+          "x",
+          "mediator"
+        ],
+        [
+          "x",
+          "y"
+        ],
+        [
+          "mediator",
+          "y"
+        ],
+        [
+          "y",
+          "child"
+        ]
+      ],
+      "forbidden_edges": [],
+      "orientation_states": 1,
+      "required_edges": [],
+      "temporal_order": [
+        "g",
+        "x",
+        "mediator",
+        "y",
+        "child"
+      ],
+      "undirected": [],
+      "variables": [
+        {
+          "column": "g",
+          "roles": [
+            "parent"
+          ]
+        },
+        {
+          "column": "x",
+          "roles": [
+            "parent"
+          ]
+        },
+        {
+          "column": "mediator",
+          "roles": [
+            "parent",
+            "mediator"
+          ]
+        },
+        {
+          "column": "child",
+          "roles": [
+            "child"
+          ]
+        }
+      ]
+    },
+    "graph_seconds": 3.8516826250124723
+  },
+  {
+    "fold": 3,
+    "graph": {
+      "adjustment_sets": [
+        []
+      ],
+      "directed": [
+        [
+          "x",
+          "mediator"
+        ],
+        [
+          "x",
+          "y"
+        ],
+        [
+          "mediator",
+          "y"
+        ],
+        [
+          "y",
+          "child"
+        ]
+      ],
+      "forbidden_edges": [],
+      "orientation_states": 1,
+      "required_edges": [],
+      "temporal_order": [
+        "g",
+        "x",
+        "mediator",
+        "y",
+        "child"
+      ],
+      "undirected": [],
+      "variables": [
+        {
+          "column": "x",
+          "roles": [
+            "parent"
+          ]
+        },
+        {
+          "column": "mediator",
+          "roles": [
+            "parent",
+            "mediator"
+          ]
+        },
+        {
+          "column": "child",
+          "roles": [
+            "child"
+          ]
+        }
+      ]
+    },
+    "graph_seconds": 2.818536583101377
+  }
+]

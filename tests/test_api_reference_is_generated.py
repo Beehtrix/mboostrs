@@ -122,21 +122,17 @@ def test_model_surface_uses_each_class_own_description(page_text):
     assert "mapping" in offset.lower()
 
 
-def test_the_check_fails_when_the_page_is_stale(tmp_path):
+def test_the_check_fails_when_the_page_is_stale(tmp_path, monkeypatch, capsys):
     """A generator whose `--check` cannot fail is not a check."""
     stale = json.loads(PAGE.read_text())
     stale["cells"][0]["source"] = ["# API reference\n", "\n", "stale\n"]
-    backup = PAGE.read_text()
-    try:
-        PAGE.write_text(json.dumps(stale, indent=1) + "\n")
-        result = subprocess.run(
-            [sys.executable, str(GENERATOR), "--check"],
-            capture_output=True, text=True, cwd=ROOT, check=False,
-        )
-        assert result.returncode == 1
-        assert "out of date" in result.stderr
-    finally:
-        PAGE.write_text(backup)
+    scratch = tmp_path / PAGE.name
+    scratch.write_text(json.dumps(stale, indent=1) + "\n")
+    generator = _generator()
+    monkeypatch.setattr(generator, "OUTPUT", scratch)
+    monkeypatch.setattr(sys, "argv", [str(GENERATOR), "--check"])
+    assert generator.main() == 1
+    assert "out of date" in capsys.readouterr().err
 
 
 def test_ci_runs_the_check():

@@ -25,7 +25,7 @@ def _r_glm(mstop, nu, n=200, seed=7):
         x1 <- rnorm(n); x2 <- rnorm(n)
         y <- rnbinom(n, mu = exp(1 + 0.3 * x1), size = exp(0.5 + 0.2 * x2))
         m <- glmboostLSS(y ~ x1 + x2, data = data.frame(y = y, x1 = x1, x2 = x2),
-                         families = NBinomialLSS(),
+                         families = NBinomialLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(x1 = as.numeric(x1), x2 = as.numeric(x2), y = as.numeric(y),
              mu = as.numeric(predict(m, parameter = "mu", type = "link")),
@@ -47,7 +47,7 @@ def _r_gam(mstop, nu, n=200, seed=7):
         x <- runif(n, -1, 1)
         y <- rnbinom(n, mu = exp(1 + sin(2 * x)), size = exp(0.5 + 0.3 * x))
         m <- gamboostLSS(y ~ bbs(x, knots = 20, df = 4),
-                         data = data.frame(y = y, x = x), families = NBinomialLSS(),
+                         data = data.frame(y = y, x = x), families = NBinomialLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(x = as.numeric(x), y = as.numeric(y),
              mu = as.numeric(predict(m, parameter = "mu", type = "link")),
@@ -63,7 +63,7 @@ def test_nbinomiallss_glmboostlss_parity():
     mstop, nu = 100, 0.1
     r = _r_glm(mstop, nu)
     m = glmboostLSS("y ~ x1 + x2", data={"y": r["y"], "x1": r["x1"], "x2": r["x2"]},
-                    families=NBinomialLSS(), control=mboost.boost_control(mstop, nu))
+                    families=NBinomialLSS(stabilization='none'), control=mboost.boost_control(mstop, nu))
     for p in PARAMS:
         np.testing.assert_allclose(
             m.predict(parameter=p, type="link"), r[p], rtol=RTOL, atol=ATOL,
@@ -75,7 +75,7 @@ def test_nbinomiallss_gamboostlss_bbs_parity():
     mstop, nu = 100, 0.1
     r = _r_gam(mstop, nu)
     m = gamboostLSS("y ~ bbs(x, knots=20, df=4)", data={"y": r["y"], "x": r["x"]},
-                    families=NBinomialLSS(), control=mboost.boost_control(mstop, nu))
+                    families=NBinomialLSS(stabilization='none'), control=mboost.boost_control(mstop, nu))
     for p in PARAMS:
         np.testing.assert_allclose(
             m.predict(parameter=p, type="link"), r[p], rtol=RTOL, atol=ATOL,
