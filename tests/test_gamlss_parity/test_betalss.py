@@ -29,7 +29,7 @@ def _r_glm(mstop, nu, n=200, seed=5):
         mu <- plogis(0.3 + 0.5 * x1); phi <- exp(2 + 0.3 * x2)
         y <- rbeta(n, mu * phi, (1 - mu) * phi)
         m <- glmboostLSS(y ~ x1 + x2, data = data.frame(y = y, x1 = x1, x2 = x2),
-                         families = BetaLSS(),
+                         families = BetaLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(x1 = as.numeric(x1), x2 = as.numeric(x2), y = as.numeric(y),
              mu = as.numeric(predict(m, parameter = "mu", type = "link")),
@@ -52,7 +52,7 @@ def _r_gam(mstop, nu, n=200, seed=5):
         mu <- plogis(0.3 + sin(2 * x)); phi <- exp(2 + 0.3 * x)
         y <- rbeta(n, mu * phi, (1 - mu) * phi)
         m <- gamboostLSS(y ~ bbs(x, knots = 20, df = 4),
-                         data = data.frame(y = y, x = x), families = BetaLSS(),
+                         data = data.frame(y = y, x = x), families = BetaLSS(stabilization='none'),
                          control = boost_control(mstop = mstop, nu = nu))
         list(x = as.numeric(x), y = as.numeric(y),
              mu = as.numeric(predict(m, parameter = "mu", type = "link")),
@@ -68,7 +68,7 @@ def test_betalss_glmboostlss_parity():
     mstop, nu = 100, 0.1
     r = _r_glm(mstop, nu)
     m = glmboostLSS("y ~ x1 + x2", data={"y": r["y"], "x1": r["x1"], "x2": r["x2"]},
-                    families=BetaLSS(), control=mboost.boost_control(mstop, nu))
+                    families=BetaLSS(stabilization='none'), control=mboost.boost_control(mstop, nu))
     for p in PARAMS:
         np.testing.assert_allclose(
             m.predict(parameter=p, type="link"), r[p], rtol=RTOL, atol=ATOL,
@@ -80,7 +80,7 @@ def test_betalss_gamboostlss_bbs_parity():
     mstop, nu = 100, 0.1
     r = _r_gam(mstop, nu)
     m = gamboostLSS("y ~ bbs(x, knots=20, df=4)", data={"y": r["y"], "x": r["x"]},
-                    families=BetaLSS(), control=mboost.boost_control(mstop, nu))
+                    families=BetaLSS(stabilization='none'), control=mboost.boost_control(mstop, nu))
     for p in PARAMS:
         np.testing.assert_allclose(
             m.predict(parameter=p, type="link"), r[p], rtol=RTOL, atol=ATOL,

@@ -6,14 +6,14 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.ZIPoLSS`.
 *Class*
 
 ```python
-ZIPoLSS(stabilization: str = 'none')
+ZIPoLSS(stabilization: str = 'L2')
 ```
 
 Zero-inflated Poisson family: `mu` (log link, Poisson mean), `sigma`
 (logit link, zero-inflation probability). Matches R `gamboostLSS::ZIPoLSS()`
 (wrapping gamlss.dist `ZIP`). Requires non-negative integer counts.
 
-Source: [`python/mboostrs/gamlss.py` lines 1513-1596](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1513-L1596)
+Source: [`python/mboostrs/gamlss.py` lines 1525-1608](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1525-L1608)
 
 ## Members
 
@@ -45,7 +45,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1527-1534](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1527-L1534)
+Source: [`python/mboostrs/gamlss.py` lines 1539-1546](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1539-L1546)
 
 (zipolss-mean)=
 ## `ZIPoLSS.mean`
@@ -58,7 +58,7 @@ ZIPoLSS.mean(params) -> ndarray
 
 Mixture mean `(1 - sigma) * mu`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1536-1538](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1536-L1538)
+Source: [`python/mboostrs/gamlss.py` lines 1548-1550](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1548-L1550)
 
 (zipolss-pmf)=
 ## `ZIPoLSS.pmf`
@@ -78,7 +78,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1540-1552](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1540-L1552)
+Source: [`python/mboostrs/gamlss.py` lines 1552-1564](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1552-L1564)
 
 (zipolss-cdf)=
 ## `ZIPoLSS.cdf`
@@ -97,7 +97,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1554-1563](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1554-L1563)
+Source: [`python/mboostrs/gamlss.py` lines 1566-1575](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1566-L1575)
 
 (zipolss-quantile)=
 ## `ZIPoLSS.quantile`
@@ -110,7 +110,7 @@ ZIPoLSS.quantile(p, params) -> ndarray
 
 ZIP quantile: smallest k with CDF(k) >= p.
 
-Source: [`python/mboostrs/gamlss.py` lines 1565-1567](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1565-L1567)
+Source: [`python/mboostrs/gamlss.py` lines 1577-1579](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1577-L1579)
 
 (zipolss-simulate)=
 ## `ZIPoLSS.simulate`
@@ -129,7 +129,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1569-1578](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1569-L1578)
+Source: [`python/mboostrs/gamlss.py` lines 1581-1590](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1581-L1590)
 
 (zipolss-deviance_increment)=
 ## `ZIPoLSS.deviance_increment`
@@ -142,7 +142,7 @@ ZIPoLSS.deviance_increment(y, params) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1580-1582](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1580-L1582)
+Source: [`python/mboostrs/gamlss.py` lines 1592-1594](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1592-L1594)
 
 (zipolss-pdf)=
 ## `ZIPoLSS.pdf`
@@ -162,4 +162,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1584-1596](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1584-L1596)
+Source: [`python/mboostrs/gamlss.py` lines 1596-1608](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1596-L1608)

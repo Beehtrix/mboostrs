@@ -14,14 +14,14 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`agent.agent_guide`](functions/agent_guide.md) | Return the agent skill text, a topic section, or a file path. |
 | [`causal.aipw`](functions/aipw.md) | Cross-fitted augmented inverse-probability estimate for binary treatment. |
 | [`agent.api_card`](functions/api_card.md) | A bounded card for one function, method or class. |
-| [`autofit`](functions/autofit.md) | Automatically discover structure, select family, and fit a CV-gated :class:`StagedBoostModel`. |
+| [`autofit`](functions/autofit.md) | Discover and fit a CV-gated staged model or a distributional double model. |
 | [`average_elasticity`](functions/average_elasticity.md) | Average a finite elasticity or semi-elasticity of response prediction. |
 | [`average_marginal_effect`](functions/average_marginal_effect.md) | Average row-specific finite derivatives of the full fitted prediction. |
 | [`blocked_folds`](functions/blocked_folds.md) | Split rows into contiguous held-out blocks. |
 | [`boost_control`](functions/boost_control.md) | The control record a fitting function takes. |
 | [`build_info`](functions/build_info.md) | Return immutable compile-time identity for the loaded Rust extension. |
 | [`calibration_frame`](functions/calibration_frame.md) | Compare observed and fitted means within bins. |
-| [`capabilities`](functions/capabilities.md) | Return family, learner, and Python-method capability tables. |
+| [`capabilities`](functions/capabilities.md) | Return family, learner, Python-method and workflow capability tables. |
 | [`causal.causal_trap_report`](functions/causal_trap_report.md) | Check a declared causal design against the data before estimating it. |
 | [`centile_fan_data`](functions/centile_fan_data.md) | Observed responses and fitted centiles ordered by one numeric covariate. |
 | [`check_declarations`](functions/check_declarations.md) | Test each declaration of a specification against the data. |
@@ -63,6 +63,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`expand_formula`](functions/expand_formula.md) | Resolve ``.`` and ``- term`` against the data, returning a plain formula. |
 | [`expand_interactions`](functions/expand_interactions.md) | Rewrite ``a %X% b`` terms into buser references. |
 | [`expand_pairs`](functions/expand_pairs.md) | Interaction terms for ``pairs``, or for every pair when none are given. |
+| [`explore_table`](functions/explore_table.md) | Audit keys, ordering, redundancy and replicated associations before choosing a target. |
 | [`family_capabilities`](functions/family_capabilities.md) | Return family support and evidence rows for both frontends. |
 | [`family_set`](functions/family_set.md) | Return the candidate LSS family names for one response support. |
 | [`gaic_table`](functions/gaic_table.md) | Compare same-sample fits using an explicitly named stopping criterion. |
@@ -74,6 +75,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`gamlss_refit`](functions/gamlss_refit.md) | Refit a distributional model's terms as one penalized likelihood with |
 | [`glmboost`](functions/glmboost.md) | Fit a component-wise boosted linear model. |
 | [`glmboostLSS`](functions/glmboostLSS.md) | Fit a linear GAMLSS by component-wise boosting. |
+| [`graph_search`](functions/graph_search.md) | Fit and test graph-based specifications on common outer folds. |
 | [`grouped_folds`](functions/grouped_folds.md) | K-fold splits that keep each group entirely on one side. |
 | [`heteroscedasticity`](functions/heteroscedasticity.md) | Measure how residual spread changes across fitted values. |
 | [`holdout`](functions/holdout.md) | Split a frame into a search part and a test part. |
@@ -199,6 +201,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.DiscontinuityHit`](classes/DiscontinuityHit.md) | One evaluated boundary from :func:`screen_discontinuities`. |
 | [`results.DiscoveryResult`](classes/DiscoveryResult.md) | What :func:`discover` found, with the decisions that produced it. |
 | [`results.DistributionEvaluationResult`](classes/DistributionEvaluationResult.md) | Row-level distribution scores and aggregate predictive diagnostics. |
+| [`DoubleModel`](classes/DoubleModel.md) | A distributional fit from two staged models and an optional joint refit. |
 | [`results.EffectContrast`](classes/EffectContrast.md) | The average change in a linear predictor when covariates move, with its interval. |
 | [`causal.EffectModel`](classes/EffectModel.md) | A conditional average treatment effect ``tau(x)``, fitted by the |
 | [`causal.EffectModifiers`](classes/EffectModifiers.md) | Per-covariate tests of effect modification, with a joint projection. |
@@ -210,7 +213,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`Expectile`](classes/Expectile.md) | Asymmetric squared error loss for expectile regression. |
 | [`results.FamilySelectionEvidence`](classes/FamilySelectionEvidence.md) | Audit record of automatic family selection inside :func:`autofit`. |
 | [`results.Finding`](classes/Finding.md) | One thing the discovery pipeline found, and what to do about it. |
-| [`results.FittedStage`](classes/FittedStage.md) | Immutable record of one completed (kept or skipped) boosting stage. |
+| [`results.FittedStage`](classes/FittedStage.md) | Immutable record of one completed boosting stage. |
 | [`FoldScheme`](classes/FoldScheme.md) | An ``(n, B)`` in-bag weight matrix, and what it means. |
 | [`GAMBoostModel`](classes/GAMBoostModel.md) | Fitted generalized additive boosting model. |
 | [`GLMBoostModel`](classes/GLMBoostModel.md) | Fitted gradient boosting model with one linear learner per design column. |
@@ -239,7 +242,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`Laplace`](classes/Laplace.md) | Absolute error loss, ``\|y - f\|``, with an identity link. |
 | [`results.LearnerDesign`](classes/LearnerDesign.md) | A fitted design/penalty recipe for ``buser`` and inspection. |
 | [`LogLogLSS`](classes/LogLogLSS.md) | Log-logistic AFT family. Takes a right-censored ``Surv(time, status)`` |
-| [`LogNormalLSS`](classes/LogNormalLSS.md) | Log-normal AFT family. Matches R ``gamboostLSS::LogNormalLSS()`` for a |
+| [`LogNormalLSS`](classes/LogNormalLSS.md) | Log-normal distribution for a positive, right-skewed response. |
 | [`LogisticLSS`](classes/LogisticLSS.md) | Logistic family: ``mu`` (identity link, location), ``sigma`` (log link, |
 | [`Loglog`](classes/Loglog.md) | Log-logistic accelerated-failure-time model for right-censored data. |
 | [`Lognormal`](classes/Lognormal.md) | Log-normal accelerated-failure-time model for right-censored data. |

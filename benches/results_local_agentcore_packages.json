@@ -1,0 +1,244 @@
+[
+  {
+    "case": "case-1",
+    "design": "mixed",
+    "arm": "stock",
+    "recipe": "stock_recipe.py",
+    "findings": [
+      "derived_field",
+      "group_interaction",
+      "group_reversal",
+      "varying_spread"
+    ],
+    "contradicted": [],
+    "checklist_score": 4,
+    "replayed": true,
+    "assessment_rmse": 1.2940305186785268,
+    "assessment_nll": 1.5212496482223812,
+    "assessment_90_coverage": 0.9666666666666667,
+    "calls": 3,
+    "tool_seconds": 3.865360249998048,
+    "tool_trace": [
+      {
+        "phase": "audit",
+        "script": "stock_audit.py",
+        "seconds": 1.8107542500365525,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "stock_diagnose.py",
+        "seconds": 0.8511459169676527,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "stock_recipe.py",
+        "seconds": 1.2034600829938427,
+        "exit_code": 0
+      }
+    ],
+    "notes": "Rate times exposure reproduces y. The pooled first-measurement slope is positive and the within-code slope is negative. The product slopes differ across codes; the nested test p-value is 2.8e-6. Cross-fitted squared residuals rise with the magnitude of the second reading. The pooled product had the lowest development RMSE, so the predictive recipe pools it."
+  },
+  {
+    "case": "case-1",
+    "design": "mixed",
+    "arm": "with_packages",
+    "recipe": "package_recipe.py",
+    "findings": [
+      "derived_field",
+      "group_interaction",
+      "group_reversal",
+      "varying_spread"
+    ],
+    "contradicted": [],
+    "checklist_score": 4,
+    "replayed": true,
+    "assessment_rmse": 1.2940305186785268,
+    "assessment_nll": 1.5370620516067508,
+    "assessment_90_coverage": 0.9666666666666667,
+    "calls": 3,
+    "tool_seconds": 2.729005791945383,
+    "tool_trace": [
+      {
+        "phase": "audit",
+        "script": "package_audit.py",
+        "seconds": 0.32478787493892014,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "package_diagnose.py",
+        "seconds": 0.9975156669970602,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "package_recipe.py",
+        "seconds": 1.4067022500094026,
+        "exit_code": 0
+      }
+    ],
+    "notes": "The explicit numerical check confirmed the rate-times-exposure identity. The boosted first-measurement contrast changed from positive to negative after accounting for code. Group-specific product contrasts spanned about -0.20 to 1.27. Cross-fitted squared residuals had a 0.37 rank correlation with the magnitude of the second reading. The stock pooled mean won on development RMSE and the replay pairs it with a boosted Gamma spread."
+  },
+  {
+    "case": "case-2",
+    "design": "threshold",
+    "arm": "stock",
+    "recipe": "stock_recipe.py",
+    "findings": [
+      "derived_field",
+      "threshold",
+      "varying_spread"
+    ],
+    "contradicted": [],
+    "checklist_score": 3,
+    "replayed": true,
+    "assessment_rmse": 1.247904953349755,
+    "assessment_nll": 1.4432861724189692,
+    "assessment_90_coverage": 0.925,
+    "calls": 3,
+    "tool_seconds": 3.2616203740471974,
+    "tool_trace": [
+      {
+        "phase": "audit",
+        "script": "stock_audit.py",
+        "seconds": 1.3138577080098912,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "stock_diagnose.py",
+        "seconds": 0.8233461249619722,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "stock_recipe.py",
+        "seconds": 1.124416541075334,
+        "exit_code": 0
+      }
+    ],
+    "notes": "Rate times exposure reproduces y. A hinged mean estimates a break near 0.45 and beats linear, spline and boosted-tree candidates in development folds. Cross-fitted squared residuals rise with the magnitude of the separate reading."
+  },
+  {
+    "case": "case-2",
+    "design": "threshold",
+    "arm": "with_packages",
+    "recipe": "package_recipe.py",
+    "findings": [
+      "derived_field",
+      "threshold",
+      "varying_spread"
+    ],
+    "contradicted": [],
+    "checklist_score": 3,
+    "replayed": true,
+    "assessment_rmse": 1.247904953349755,
+    "assessment_nll": 1.4506931295047671,
+    "assessment_90_coverage": 0.925,
+    "calls": 3,
+    "tool_seconds": 2.6241757068783045,
+    "tool_trace": [
+      {
+        "phase": "audit",
+        "script": "package_audit.py",
+        "seconds": 0.30593804095406085,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "package_diagnose.py",
+        "seconds": 1.2149571659974754,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "package_recipe.py",
+        "seconds": 1.1032804999267682,
+        "exit_code": 0
+      }
+    ],
+    "notes": "The explicit numerical check confirmed the rate-times-exposure identity. The accumulated local effect rose sharply across bins above roughly 0.48, and the hinged mean had the lowest development RMSE. discover selected the separate reading as a spread driver. Its magnitude had a 0.27 rank correlation with cross-fitted squared residuals. The replay uses the hinged mean and a boosted Gamma spread."
+  },
+  {
+    "case": "case-3",
+    "design": "mediation",
+    "arm": "stock",
+    "recipe": "stock_recipe.py",
+    "findings": [
+      "derived_field",
+      "mediator",
+      "time_trend"
+    ],
+    "contradicted": [],
+    "checklist_score": 3,
+    "replayed": true,
+    "assessment_rmse": 0.5646102909262382,
+    "assessment_nll": 0.9913219452861061,
+    "assessment_90_coverage": 0.9833333333333333,
+    "calls": 3,
+    "tool_seconds": 3.189537333790213,
+    "tool_trace": [
+      {
+        "phase": "audit",
+        "script": "stock_audit.py",
+        "seconds": 1.333421790972352,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "stock_diagnose.py",
+        "seconds": 0.8162207088898867,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "stock_recipe.py",
+        "seconds": 1.039894833927974,
+        "exit_code": 0
+      }
+    ],
+    "notes": "Rate times exposure reproduces y. The first reading predicts the second and loses its response association when the second is included, consistent with mediation given the assumed order. The positive time slope survives adjustment. The second reading and time alone have the lowest development RMSE."
+  },
+  {
+    "case": "case-3",
+    "design": "mediation",
+    "arm": "with_packages",
+    "recipe": "package_recipe.py",
+    "findings": [
+      "derived_field",
+      "mediator",
+      "time_trend"
+    ],
+    "contradicted": [],
+    "checklist_score": 3,
+    "replayed": true,
+    "assessment_rmse": 0.5646102909262382,
+    "assessment_nll": 0.9913219452861061,
+    "assessment_90_coverage": 0.9833333333333333,
+    "calls": 3,
+    "tool_seconds": 2.3683704590657726,
+    "tool_trace": [
+      {
+        "phase": "audit",
+        "script": "package_audit.py",
+        "seconds": 0.3051041249418631,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "package_diagnose.py",
+        "seconds": 1.0500996250193566,
+        "exit_code": 0
+      },
+      {
+        "phase": "analysis",
+        "script": "package_recipe.py",
+        "seconds": 1.0131667091045529,
+        "exit_code": 0
+      }
+    ],
+    "notes": "The explicit numerical check confirmed the rate-times-exposure identity. The first reading strongly predicted the second. Its response contrast shrank from 0.69 to -0.04 after conditioning on the second, consistent with mediation under the assumed order. The time contrast remained positive after adjustment. The two-variable stock mean had the lowest development RMSE by a numerical margin and the replay uses constant spread."
+  }
+]

@@ -1,0 +1,62 @@
+{
+  "stock": {
+    "case-1": {
+      "recipe": "stock_recipe.py",
+      "supported": [
+        "derived_field",
+        "group_interaction",
+        "group_reversal",
+        "varying_spread"
+      ],
+      "notes": "Rate times exposure reproduces y. The pooled first-measurement slope is positive and the within-code slope is negative. The product slopes differ across codes; the nested test p-value is 2.8e-6. Cross-fitted squared residuals rise with the magnitude of the second reading. The pooled product had the lowest development RMSE, so the predictive recipe pools it."
+    },
+    "case-2": {
+      "recipe": "stock_recipe.py",
+      "supported": [
+        "derived_field",
+        "threshold",
+        "varying_spread"
+      ],
+      "notes": "Rate times exposure reproduces y. A hinged mean estimates a break near 0.45 and beats linear, spline and boosted-tree candidates in development folds. Cross-fitted squared residuals rise with the magnitude of the separate reading."
+    },
+    "case-3": {
+      "recipe": "stock_recipe.py",
+      "supported": [
+        "derived_field",
+        "mediator",
+        "time_trend"
+      ],
+      "notes": "Rate times exposure reproduces y. The first reading predicts the second and loses its response association when the second is included, consistent with mediation given the assumed order. The positive time slope survives adjustment. The second reading and time alone have the lowest development RMSE."
+    }
+  },
+  "with_packages": {
+    "case-1": {
+      "recipe": "package_recipe.py",
+      "supported": [
+        "derived_field",
+        "group_interaction",
+        "group_reversal",
+        "varying_spread"
+      ],
+      "notes": "The explicit numerical check confirmed the rate-times-exposure identity. The boosted first-measurement contrast changed from positive to negative after accounting for code. Group-specific product contrasts spanned about -0.20 to 1.27. Cross-fitted squared residuals had a 0.37 rank correlation with the magnitude of the second reading. The stock pooled mean won on development RMSE and the replay pairs it with a boosted Gamma spread."
+    },
+    "case-2": {
+      "recipe": "package_recipe.py",
+      "supported": [
+        "derived_field",
+        "threshold",
+        "varying_spread"
+      ],
+      "notes": "The explicit numerical check confirmed the rate-times-exposure identity. The accumulated local effect rose sharply across bins above roughly 0.48, and the hinged mean had the lowest development RMSE. discover selected the separate reading as a spread driver. Its magnitude had a 0.27 rank correlation with cross-fitted squared residuals. The replay uses the hinged mean and a boosted Gamma spread."
+    },
+    "case-3": {
+      "recipe": "package_recipe.py",
+      "supported": [
+        "derived_field",
+        "mediator",
+        "time_trend"
+      ],
+      "notes": "The explicit numerical check confirmed the rate-times-exposure identity. The first reading strongly predicted the second. Its response contrast shrank from 0.69 to -0.04 after conditioning on the second, consistent with mediation under the assumed order. The time contrast remained positive after adjustment. The two-variable stock mean had the lowest development RMSE by a numerical margin and the replay uses constant spread."
+    }
+  }
+}

@@ -25,4 +25,4 @@ row's own value. `se` is its standard error from the coefficient
 covariance, and `lower` and `upper` are `estimate -/+ z * se` at
 `level`. `scale` is the link scale the change is on (`"link"`).
 
-Source: [`python/mboostrs/selection.py` lines 730-747](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L730-L747)
+Source: [`python/mboostrs/selection.py` lines 731-748](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L731-L748)

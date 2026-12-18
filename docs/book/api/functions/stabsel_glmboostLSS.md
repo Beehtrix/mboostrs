@@ -75,4 +75,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 7340-7504](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L7340-L7504)
+Source: [`python/mboostrs/gamlss.py` lines 7371-7535](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L7371-L7535)

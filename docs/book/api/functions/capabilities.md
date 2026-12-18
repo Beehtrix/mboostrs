@@ -9,6 +9,6 @@ Defined in `mboostrs.capabilities`; exported as `mboostrs.capabilities`.
 capabilities(*, as_frame: bool = True, output: str | None = None) -> dict[str, Any]
 ```
 
-Return family, learner, and Python-method capability tables.
+Return family, learner, Python-method and workflow capability tables.
 
-Source: [`python/mboostrs/capabilities.py` lines 143-149](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/capabilities.py#L143-L149)
+Source: [`python/mboostrs/capabilities.py` lines 188-195](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/capabilities.py#L188-L195)

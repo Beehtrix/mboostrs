@@ -1,0 +1,654 @@
+{
+  "traces": {
+    "stock": {
+      "calls": 14,
+      "errors": 0,
+      "analysis_seconds": 46.81713512528222,
+      "replay_seconds": [
+        3.631481416989118,
+        3.599825165932998
+      ],
+      "exactly_reproduced": true
+    },
+    "treatment": {
+      "calls": 14,
+      "errors": 2,
+      "analysis_seconds": 46.26337449986022,
+      "replay_seconds": [
+        3.5917411249829456,
+        3.6928396669682115
+      ],
+      "exactly_reproduced": true
+    }
+  },
+  "overall_cost": {
+    "navigation": 18.999136969007424,
+    "stock": 14.304003237883208,
+    "stock_challenger": 14.304003237883208,
+    "treatment": 14.468581936013308,
+    "treatment_challenger": 14.505442904568852,
+    "treatment_mboostrs": 14.536145315177523
+  },
+  "portfolios": {
+    "central": {
+      "navigation": {
+        "cost": 16.61524018760667,
+        "coverage": 0.909,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1525,
+            "coverage": 0.8531147540983607
+          },
+          "middle_utilization": {
+            "jobs": 6475,
+            "coverage": 0.9221621621621622
+          },
+          "both_busy": {
+            "jobs": 1334,
+            "coverage": 0.8853073463268366
+          },
+          "other_conditions": {
+            "jobs": 6666,
+            "coverage": 0.9137413741374137
+          },
+          "high_curb_occupancy": {
+            "jobs": 3390,
+            "coverage": 0.8955752212389381
+          },
+          "low_curb_occupancy": {
+            "jobs": 4610,
+            "coverage": 0.9188720173535792
+          }
+        },
+        "expected_cost": 17.035014163890356,
+        "optimal_expected_cost": 13.215336843632976,
+        "excess_cost": 3.8196773202573793,
+        "reservation_mae": 5.536169855859919
+      },
+      "stock": {
+        "cost": 13.706601917473929,
+        "coverage": 0.902125,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1525,
+            "coverage": 0.9147540983606557
+          },
+          "middle_utilization": {
+            "jobs": 6475,
+            "coverage": 0.8991505791505792
+          },
+          "both_busy": {
+            "jobs": 1334,
+            "coverage": 0.9137931034482759
+          },
+          "other_conditions": {
+            "jobs": 6666,
+            "coverage": 0.8997899789978998
+          },
+          "high_curb_occupancy": {
+            "jobs": 3390,
+            "coverage": 0.9041297935103245
+          },
+          "low_curb_occupancy": {
+            "jobs": 4610,
+            "coverage": 0.900650759219089
+          }
+        },
+        "staffing_rmse": 8.746777784500667,
+        "expected_cost": 13.89436143880632,
+        "optimal_expected_cost": 13.215336843632976,
+        "excess_cost": 0.6790245951733429,
+        "reservation_mae": 1.9086892923718892
+      },
+      "stock_challenger": {
+        "cost": 13.706601917473929,
+        "coverage": 0.902125,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1525,
+            "coverage": 0.9147540983606557
+          },
+          "middle_utilization": {
+            "jobs": 6475,
+            "coverage": 0.8991505791505792
+          },
+          "both_busy": {
+            "jobs": 1334,
+            "coverage": 0.9137931034482759
+          },
+          "other_conditions": {
+            "jobs": 6666,
+            "coverage": 0.8997899789978998
+          },
+          "high_curb_occupancy": {
+            "jobs": 3390,
+            "coverage": 0.9041297935103245
+          },
+          "low_curb_occupancy": {
+            "jobs": 4610,
+            "coverage": 0.900650759219089
+          }
+        },
+        "expected_cost": 13.89436143880632,
+        "optimal_expected_cost": 13.215336843632976,
+        "excess_cost": 0.6790245951733429,
+        "reservation_mae": 1.9086892923718892
+      },
+      "treatment": {
+        "cost": 13.736157910793258,
+        "coverage": 0.8995,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1525,
+            "coverage": 0.9055737704918033
+          },
+          "middle_utilization": {
+            "jobs": 6475,
+            "coverage": 0.8980694980694981
+          },
+          "both_busy": {
+            "jobs": 1334,
+            "coverage": 0.9130434782608695
+          },
+          "other_conditions": {
+            "jobs": 6666,
+            "coverage": 0.8967896789678967
+          },
+          "high_curb_occupancy": {
+            "jobs": 3390,
+            "coverage": 0.9002949852507375
+          },
+          "low_curb_occupancy": {
+            "jobs": 4610,
+            "coverage": 0.8989154013015185
+          }
+        },
+        "staffing_rmse": 8.755236660553388,
+        "expected_cost": 13.926718712978845,
+        "optimal_expected_cost": 13.215336843632976,
+        "excess_cost": 0.7113818693458698,
+        "reservation_mae": 1.9363974536492583
+      },
+      "treatment_challenger": {
+        "cost": 13.86284237705117,
+        "coverage": 0.904375,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1525,
+            "coverage": 0.9134426229508197
+          },
+          "middle_utilization": {
+            "jobs": 6475,
+            "coverage": 0.9022393822393823
+          },
+          "both_busy": {
+            "jobs": 1334,
+            "coverage": 0.9175412293853074
+          },
+          "other_conditions": {
+            "jobs": 6666,
+            "coverage": 0.9017401740174017
+          },
+          "high_curb_occupancy": {
+            "jobs": 3390,
+            "coverage": 0.9047197640117994
+          },
+          "low_curb_occupancy": {
+            "jobs": 4610,
+            "coverage": 0.9041214750542299
+          }
+        },
+        "expected_cost": 14.01520062655462,
+        "optimal_expected_cost": 13.215336843632976,
+        "excess_cost": 0.799863782921645,
+        "reservation_mae": 2.1713362867032293
+      },
+      "treatment_mboostrs": {
+        "cost": 13.736157910793258,
+        "coverage": 0.8995,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1525,
+            "coverage": 0.9055737704918033
+          },
+          "middle_utilization": {
+            "jobs": 6475,
+            "coverage": 0.8980694980694981
+          },
+          "both_busy": {
+            "jobs": 1334,
+            "coverage": 0.9130434782608695
+          },
+          "other_conditions": {
+            "jobs": 6666,
+            "coverage": 0.8967896789678967
+          },
+          "high_curb_occupancy": {
+            "jobs": 3390,
+            "coverage": 0.9002949852507375
+          },
+          "low_curb_occupancy": {
+            "jobs": 4610,
+            "coverage": 0.8989154013015185
+          }
+        },
+        "expected_cost": 13.926718712978845,
+        "optimal_expected_cost": 13.215336843632976,
+        "excess_cost": 0.7113818693458698,
+        "reservation_mae": 1.9363974536492583
+      }
+    },
+    "east": {
+      "navigation": {
+        "cost": 15.998230572502791,
+        "coverage": 0.873625,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1517,
+            "coverage": 0.8754119973632168
+          },
+          "middle_utilization": {
+            "jobs": 6483,
+            "coverage": 0.8732068486811662
+          },
+          "both_busy": {
+            "jobs": 1271,
+            "coverage": 0.8654602675059009
+          },
+          "other_conditions": {
+            "jobs": 6729,
+            "coverage": 0.8751671868033883
+          },
+          "high_curb_occupancy": {
+            "jobs": 3323,
+            "coverage": 0.8772193800782425
+          },
+          "low_curb_occupancy": {
+            "jobs": 4677,
+            "coverage": 0.8710711994868505
+          }
+        }
+      },
+      "stock": {
+        "cost": 11.69098550650796,
+        "coverage": 0.901625,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1517,
+            "coverage": 0.9110085695451549
+          },
+          "middle_utilization": {
+            "jobs": 6483,
+            "coverage": 0.8994292765694895
+          },
+          "both_busy": {
+            "jobs": 1271,
+            "coverage": 0.8961447678992919
+          },
+          "other_conditions": {
+            "jobs": 6729,
+            "coverage": 0.902660127805023
+          },
+          "high_curb_occupancy": {
+            "jobs": 3323,
+            "coverage": 0.9034005416792056
+          },
+          "low_curb_occupancy": {
+            "jobs": 4677,
+            "coverage": 0.9003634808638016
+          }
+        },
+        "staffing_rmse": 6.880601829619023
+      },
+      "stock_challenger": {
+        "cost": 11.69098550650796,
+        "coverage": 0.901625,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1517,
+            "coverage": 0.9110085695451549
+          },
+          "middle_utilization": {
+            "jobs": 6483,
+            "coverage": 0.8994292765694895
+          },
+          "both_busy": {
+            "jobs": 1271,
+            "coverage": 0.8961447678992919
+          },
+          "other_conditions": {
+            "jobs": 6729,
+            "coverage": 0.902660127805023
+          },
+          "high_curb_occupancy": {
+            "jobs": 3323,
+            "coverage": 0.9034005416792056
+          },
+          "low_curb_occupancy": {
+            "jobs": 4677,
+            "coverage": 0.9003634808638016
+          }
+        }
+      },
+      "treatment": {
+        "cost": 11.633465639382953,
+        "coverage": 0.9,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1517,
+            "coverage": 0.9083717864205669
+          },
+          "middle_utilization": {
+            "jobs": 6483,
+            "coverage": 0.8980410303871664
+          },
+          "both_busy": {
+            "jobs": 1271,
+            "coverage": 0.8945712037765539
+          },
+          "other_conditions": {
+            "jobs": 6729,
+            "coverage": 0.901025412394115
+          },
+          "high_curb_occupancy": {
+            "jobs": 3323,
+            "coverage": 0.8997893469756244
+          },
+          "low_curb_occupancy": {
+            "jobs": 4677,
+            "coverage": 0.9001496685909771
+          }
+        },
+        "staffing_rmse": 6.857556836448596
+      },
+      "treatment_challenger": {
+        "cost": 11.633465639382953,
+        "coverage": 0.9,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1517,
+            "coverage": 0.9083717864205669
+          },
+          "middle_utilization": {
+            "jobs": 6483,
+            "coverage": 0.8980410303871664
+          },
+          "both_busy": {
+            "jobs": 1271,
+            "coverage": 0.8945712037765539
+          },
+          "other_conditions": {
+            "jobs": 6729,
+            "coverage": 0.901025412394115
+          },
+          "high_curb_occupancy": {
+            "jobs": 3323,
+            "coverage": 0.8997893469756244
+          },
+          "low_curb_occupancy": {
+            "jobs": 4677,
+            "coverage": 0.9001496685909771
+          }
+        }
+      },
+      "treatment_mboostrs": {
+        "cost": 11.8361557768756,
+        "coverage": 0.901,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1517,
+            "coverage": 0.9096901779828609
+          },
+          "middle_utilization": {
+            "jobs": 6483,
+            "coverage": 0.8989665278420484
+          },
+          "both_busy": {
+            "jobs": 1271,
+            "coverage": 0.8961447678992919
+          },
+          "other_conditions": {
+            "jobs": 6729,
+            "coverage": 0.9019170753455193
+          },
+          "high_curb_occupancy": {
+            "jobs": 3323,
+            "coverage": 0.9024977430033103
+          },
+          "low_curb_occupancy": {
+            "jobs": 4677,
+            "coverage": 0.8999358563181526
+          }
+        }
+      }
+    },
+    "west": {
+      "navigation": {
+        "cost": 24.383940146912803,
+        "coverage": 0.900875,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1541,
+            "coverage": 0.8857884490590525
+          },
+          "middle_utilization": {
+            "jobs": 6459,
+            "coverage": 0.90447437683852
+          },
+          "both_busy": {
+            "jobs": 1292,
+            "coverage": 0.6578947368421053
+          },
+          "other_conditions": {
+            "jobs": 6708,
+            "coverage": 0.9476744186046512
+          },
+          "high_curb_occupancy": {
+            "jobs": 3294,
+            "coverage": 0.8254401942926534
+          },
+          "low_curb_occupancy": {
+            "jobs": 4706,
+            "coverage": 0.9536761580960476
+          }
+        },
+        "expected_cost": 24.33221756642763,
+        "optimal_expected_cost": 17.04671338481471,
+        "excess_cost": 7.2855041816129225,
+        "reservation_mae": 9.480136709003265
+      },
+      "stock": {
+        "cost": 17.51442228966773,
+        "coverage": 0.906875,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1541,
+            "coverage": 0.9085009733939
+          },
+          "middle_utilization": {
+            "jobs": 6459,
+            "coverage": 0.9064870723022139
+          },
+          "both_busy": {
+            "jobs": 1292,
+            "coverage": 0.9024767801857585
+          },
+          "other_conditions": {
+            "jobs": 6708,
+            "coverage": 0.9077221228384019
+          },
+          "high_curb_occupancy": {
+            "jobs": 3294,
+            "coverage": 0.9013357619914997
+          },
+          "low_curb_occupancy": {
+            "jobs": 4706,
+            "coverage": 0.9107522311942201
+          }
+        },
+        "staffing_rmse": 10.992429251518725,
+        "expected_cost": 17.17352495261074,
+        "optimal_expected_cost": 17.04671338481471,
+        "excess_cost": 0.12681156779603092,
+        "reservation_mae": 1.0434779446096993
+      },
+      "stock_challenger": {
+        "cost": 17.51442228966773,
+        "coverage": 0.906875,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1541,
+            "coverage": 0.9085009733939
+          },
+          "middle_utilization": {
+            "jobs": 6459,
+            "coverage": 0.9064870723022139
+          },
+          "both_busy": {
+            "jobs": 1292,
+            "coverage": 0.9024767801857585
+          },
+          "other_conditions": {
+            "jobs": 6708,
+            "coverage": 0.9077221228384019
+          },
+          "high_curb_occupancy": {
+            "jobs": 3294,
+            "coverage": 0.9013357619914997
+          },
+          "low_curb_occupancy": {
+            "jobs": 4706,
+            "coverage": 0.9107522311942201
+          }
+        },
+        "expected_cost": 17.17352495261074,
+        "optimal_expected_cost": 17.04671338481471,
+        "excess_cost": 0.12681156779603092,
+        "reservation_mae": 1.0434779446096993
+      },
+      "treatment": {
+        "cost": 18.03612225786371,
+        "coverage": 0.902875,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1541,
+            "coverage": 0.917585983127839
+          },
+          "middle_utilization": {
+            "jobs": 6459,
+            "coverage": 0.8993652268152965
+          },
+          "both_busy": {
+            "jobs": 1292,
+            "coverage": 0.8792569659442725
+          },
+          "other_conditions": {
+            "jobs": 6708,
+            "coverage": 0.9074239713774598
+          },
+          "high_curb_occupancy": {
+            "jobs": 3294,
+            "coverage": 0.8910139647844566
+          },
+          "low_curb_occupancy": {
+            "jobs": 4706,
+            "coverage": 0.9111772205694858
+          }
+        },
+        "staffing_rmse": 11.075198842098201,
+        "expected_cost": 17.73255409557825,
+        "optimal_expected_cost": 17.04671338481471,
+        "excess_cost": 0.6858407107635415,
+        "reservation_mae": 2.2815049283558286
+      },
+      "treatment_challenger": {
+        "cost": 18.020020697272432,
+        "coverage": 0.90475,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1541,
+            "coverage": 0.9214795587280986
+          },
+          "middle_utilization": {
+            "jobs": 6459,
+            "coverage": 0.9007586313670847
+          },
+          "both_busy": {
+            "jobs": 1292,
+            "coverage": 0.878482972136223
+          },
+          "other_conditions": {
+            "jobs": 6708,
+            "coverage": 0.909809183064997
+          },
+          "high_curb_occupancy": {
+            "jobs": 3294,
+            "coverage": 0.8925318761384335
+          },
+          "low_curb_occupancy": {
+            "jobs": 4706,
+            "coverage": 0.9133021674458138
+          }
+        },
+        "expected_cost": 17.72544865976318,
+        "optimal_expected_cost": 17.04671338481471,
+        "excess_cost": 0.6787352749484719,
+        "reservation_mae": 2.2728172856678475
+      },
+      "treatment_mboostrs": {
+        "cost": 18.03612225786371,
+        "coverage": 0.902875,
+        "coverage_by_group": {
+          "utilization_extremes": {
+            "jobs": 1541,
+            "coverage": 0.917585983127839
+          },
+          "middle_utilization": {
+            "jobs": 6459,
+            "coverage": 0.8993652268152965
+          },
+          "both_busy": {
+            "jobs": 1292,
+            "coverage": 0.8792569659442725
+          },
+          "other_conditions": {
+            "jobs": 6708,
+            "coverage": 0.9074239713774598
+          },
+          "high_curb_occupancy": {
+            "jobs": 3294,
+            "coverage": 0.8910139647844566
+          },
+          "low_curb_occupancy": {
+            "jobs": 4706,
+            "coverage": 0.9111772205694858
+          }
+        },
+        "expected_cost": 17.73255409557825,
+        "optimal_expected_cost": 17.04671338481471,
+        "excess_cost": 0.6858407107635415,
+        "reservation_mae": 2.2815049283558286
+      }
+    }
+  },
+  "observed_paired_days": {
+    "treatment_minus_stock": {
+      "delta": -0.05751986712500848,
+      "interval_95": [
+        -0.23820971718215203,
+        0.09794044237815806
+      ],
+      "days": 31,
+      "first_lower_cost_days": 14
+    },
+    "treatment_mboostrs_minus_treatment_challenger": {
+      "delta": 0.2026901374926463,
+      "interval_95": [
+        0.08871776551331029,
+        0.3241257033818063
+      ],
+      "days": 31,
+      "first_lower_cost_days": 9
+    }
+  }
+}

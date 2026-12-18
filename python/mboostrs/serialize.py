@@ -406,6 +406,25 @@ def _scoring_only_state(state, model):
     return stripped
 
 
+def _scoring_only_copy(model):
+    """A copy of `model` holding what a scoring-only artifact holds.
+
+    The same state `save_model(..., scoring_only=True)` writes, restored in
+    memory: the copy predicts as the original does, its stored columns leave
+    out the response, and its refits raise the retention error.
+    """
+    state = model.__getstate__()
+    state.pop("refit_bundle", None)
+    state = _scoring_only_state(state, model)
+    state["refit_bundle"] = None
+    copy = type(model).__new__(type(model))
+    copy.__setstate__(state)
+    recipe = getattr(model, "_transform_recipe", None)
+    if recipe is not None:
+        copy._transform_recipe = recipe
+    return copy
+
+
 def save_model(model, path, *, scoring_only=False,
                indent: int | None = None) -> Path:
     """Write `model` to `path` as a schema-versioned JSON artifact.
@@ -426,7 +445,8 @@ def save_model(model, path, *, scoring_only=False,
     and run the other refits. That record sits in a top-level
     ``refit_bundle`` key, which the Rust and R readers do not read. When it
     holds a value the format cannot encode (an object in ``env``), the
-    artifact is written without it and the loaded model refuses refits.
+    artifact is written without it, ``save_model`` warns, and the loaded
+    model refuses refits.
 
     ``scoring_only=True`` keeps what prediction needs and drops the rest of
     the training state: the response column leaves every stored column set,
@@ -478,11 +498,20 @@ def save_model(model, path, *, scoring_only=False,
     if refit_bundle is not None:
         try:
             document["refit_bundle"] = _encode(refit_bundle)
-        except TypeError:
+        except TypeError as exc:
             # An `env` entry or a learner argument of a type the format does
             # not encode. The artifact then predicts but does not refit, which
             # is what every artifact did before the bundle was stored.
-            pass
+            import warnings
+
+            warnings.warn(
+                f"save_model wrote {path} without the fit's refit record, which "
+                f"holds a value the artifact format cannot encode ({exc}). The "
+                f"loaded model predicts but refuses update, continue_to, cvrisk "
+                f"and the other refits.",
+                UserWarning,
+                stacklevel=2,
+            )
 
     document["content_sha256"] = _content_digest(document)
     path = Path(path)

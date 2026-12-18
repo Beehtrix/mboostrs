@@ -119,7 +119,7 @@ def check_heredity(value, name="heredity"):
 def check_forbidden_pairs(pairs, columns, response, name="forbidden_pairs"):
     """Validated pairs as a list of frozensets, in the order given, without repeats."""
     out = []
-    for item in pairs or ():
+    for item in (() if pairs is None else pairs):
         try:
             left, right = item
         except (TypeError, ValueError):
@@ -148,7 +148,7 @@ def check_mandatory(names, columns, response, name="mandatory_terms"):
     if isinstance(names, str):
         names = (names,)
     out = set()
-    for column in names or ():
+    for column in (() if names is None else names):
         column = str(column)
         if column == response:
             raise ValueError(f"{name} names the response {response!r}; "
@@ -175,3 +175,42 @@ def missing_mains(terms, mandatory_terms):
 def rhs_terms(rhs):
     """The top-level terms of a right-hand side string."""
     return split_terms(rhs or "")
+
+
+def autofit_rules(columns, target, *, candidates=None, mandatory_terms=(), heredity="none", forbidden_pairs=()):
+    """Validate one parameter's search rules before sanitizing column names."""
+    allowed = None if candidates is None else check_mandatory(candidates, columns, target, "candidates")
+    mandatory = check_mandatory(mandatory_terms, columns, target)
+    if allowed is not None:
+        if not allowed:
+            raise ValueError("candidates must name at least one predictor")
+        allowed = tuple(sorted(set(allowed) | set(mandatory)))
+    return {"candidates": allowed, "mandatory_terms": mandatory,
+            "heredity": check_heredity(heredity),
+            "forbidden_pairs": check_forbidden_pairs(forbidden_pairs, columns, target)}
+
+
+def map_autofit_rules(rules, names):
+    """Translate raw column names to the formula frame's identifiers."""
+    columns = rules["candidates"]
+    return {"candidates": None if columns is None else {names[c] for c in columns},
+            "mandatory_terms": tuple(names[c] for c in rules["mandatory_terms"]),
+            "heredity": rules["heredity"],
+            "forbidden_pairs": [frozenset(names[c] for c in pair) for pair in rules["forbidden_pairs"]]}
+
+
+def autofit_term_allowed(term, mains, rules, lineage=None):
+    """Apply the same admission rules to splines, tensors, trees and surfaces."""
+    names = set(term_variables(term))
+    lineage = lineage or {}
+    sources = {source for name in names for source in lineage.get(name, (name,))}
+    allowed = rules["candidates"]
+    if allowed is not None and not sources <= allowed:
+        return False
+    if any(pair <= sources for pair in rules["forbidden_pairs"]):
+        return False
+    joint = joint_columns(term) is not None or len(sources) > 1 and (
+        term.lstrip().startswith("brad(") or any(name in lineage for name in names))
+    if joint:
+        return admits(sources, mains, rules["heredity"])
+    return True

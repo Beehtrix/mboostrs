@@ -988,7 +988,7 @@ def test_buser_matches_r_gamboostlss():
     model = gamboostLSS(
         "y ~ buser(custom, X=X_custom, K=K_custom, df=2.5) + bols(z)",
         data,
-        families=GaussianLSS(),
+        families=GaussianLSS(stabilization="none"),
         # R gamboostLSS boosts on the response as given.
         response_scale=None,
         control=mb.boost_control(9, 0.1),
@@ -1045,7 +1045,7 @@ def test_mixed_bols_bbs_matches_r_gamboostlss():
     model = gamboostLSS(
         "y ~ bbs(x, df=4) + bols(z)",
         data,
-        families=GaussianLSS(),
+        families=GaussianLSS(stabilization="none"),
         # R gamboostLSS boosts on the response as given.
         response_scale=None,
         control=mb.boost_control(40, 0.1),
@@ -1103,7 +1103,7 @@ def test_brandom_matches_r_gamboostlss():
     model = gamboostLSS(
         "y ~ brandom(group, df=3) + bols(z)",
         data,
-        families=GaussianLSS(),
+        families=GaussianLSS(stabilization="none"),
         # R gamboostLSS boosts on the response as given.
         response_scale=None,
         control=mb.boost_control(12, 0.1),
@@ -1170,7 +1170,7 @@ def test_bmrf_matches_r_gamboostlss():
     model = gamboostLSS(
         "y ~ bmrf(group, K=K_regions, df=3) + bols(z)",
         data,
-        families=GaussianLSS(),
+        families=GaussianLSS(stabilization="none"),
         # R gamboostLSS boosts on the response as given.
         response_scale=None,
         control=mb.boost_control(12, 0.1),
@@ -1230,7 +1230,7 @@ def test_bspatial_matches_r_gamboostlss():
         "y ~ bspatial(x1, x2, knots=3, degree=2, differences=1, "
         "df=5, center=True) + bols(z)",
         data,
-        families=GaussianLSS(),
+        families=GaussianLSS(stabilization="none"),
         # R gamboostLSS boosts on the response as given.
         response_scale=None,
         control=mb.boost_control(10, 0.1),
@@ -1288,7 +1288,7 @@ def test_bmono_matches_r_gamboostlss():
         'y ~ bmono(x, constraint="increasing", knots=8, degree=3, '
         "differences=2, df=4) + bols(z)",
         data,
-        families=GaussianLSS(),
+        families=GaussianLSS(stabilization="none"),
         # R gamboostLSS boosts on the response as given.
         response_scale=None,
         control=mb.boost_control(10, 0.1),
@@ -1343,7 +1343,7 @@ def test_btree_matches_r_gamboostlss():
     model = gamboostLSS(
         "y ~ btree(x, preset='mboost') + bols(z)",
         data,
-        families=GaussianLSS(),
+        families=GaussianLSS(stabilization="none"),
         # R gamboostLSS boosts on the response as given.
         response_scale=None,
         control=mb.boost_control(10, 0.1),
@@ -1365,8 +1365,9 @@ def test_btree_matches_r_gamboostlss():
 def test_tiny_scale_response_stops_with_guided_error():
     # Decimal-fraction returns (sd ~ 0.02) make GaussianLSS's mu gradient
     # (y - mu)/sigma^2 overshoot by ~1/sigma^2 per boosting cycle, so the
-    # joint risk grows geometrically. The engine must stop the path with a
-    # typed error naming the remedy instead of returning a meaningless fit.
+    # joint risk grows geometrically without stabilization (gamboostLSS's
+    # default). The engine must stop the path with a typed error naming the
+    # remedy instead of returning a meaningless fit.
     rng = np.random.default_rng(7)
     n = 600
     x = rng.uniform(-2.0, 2.0, n)
@@ -1376,7 +1377,7 @@ def test_tiny_scale_response_stops_with_guided_error():
         gamboostLSS(
             formulas,
             {"x": x, "y": y},
-            family=GaussianLSS(),
+            family=GaussianLSS(stabilization="none"),
             control=mb.boost_control(100, 0.1),
             response_scale=None,
         )

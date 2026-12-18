@@ -1,7 +1,7 @@
 """R-parity tests for gamboostLSS with smooth (bbs) base-learners.
 
 Verifies the cyclic LSS fit with bbs learners against R's
-``gamboostLSS::gamboostLSS(y ~ bbs(x), families = GaussianLSS())`` value-for-
+``gamboostLSS::gamboostLSS(y ~ bbs(x), families = GaussianLSS(stabilization='none'))`` value-for-
 value on the link and response scales (in-sample predictions).
 
 Requires R packages mboost + gamboostLSS; skipped otherwise.
@@ -33,7 +33,7 @@ def _run_r(mstop, nu, n=200, seed=1):
         m <- gamboostLSS(
             y ~ bbs(x, knots = 20, df = 4),
             data = data.frame(y = y, x = x),
-            families = GaussianLSS(),
+            families = GaussianLSS(stabilization='none'),
             control = boost_control(mstop = mstop, nu = nu))
         list(
             x = as.numeric(x), y = as.numeric(y),
@@ -55,7 +55,7 @@ def test_gamboostlss_bbs_parity():
     data = {"y": r["y"], "x": r["x"]}
 
     m = gamboostLSS(
-        "y ~ bbs(x, knots=20, df=4)", data=data, families=GaussianLSS(),
+        "y ~ bbs(x, knots=20, df=4)", data=data, families=GaussianLSS(stabilization='none'),
         control=mboost.boost_control(mstop, nu), response_scale=None,
     )
 
@@ -88,7 +88,7 @@ def test_gamboostlss_bbs_per_param_mstop():
         m <- gamboostLSS(
             y ~ bbs(x, knots = 20, df = 4),
             data = data.frame(y = y, x = x),
-            families = GaussianLSS(),
+            families = GaussianLSS(stabilization='none'),
             control = boost_control(mstop = mstop, nu = nu))
         mstop(m) <- c(mu = m_mu, sigma = m_sigma)
         list(
@@ -101,7 +101,7 @@ def test_gamboostlss_bbs_per_param_mstop():
     r_sigma = np.asarray(res.rx2("sigma_link"), dtype=np.float64)
 
     m = gamboostLSS(
-        "y ~ bbs(x, knots=20, df=4)", data=data, families=GaussianLSS(),
+        "y ~ bbs(x, knots=20, df=4)", data=data, families=GaussianLSS(stabilization='none'),
         control=mboost.boost_control(mstop, nu), mstop={"mu": 60, "sigma": 30},
         response_scale=None,
     )

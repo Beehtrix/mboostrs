@@ -35,4 +35,4 @@ Args:
     bins: optional quantile-bin count for compact training storage.
         Currently requires `intercept=False` and no `by=` term.
 
-Source: [`python/mboostrs/learners.py` lines 314-357](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L314-L357)
+Source: [`python/mboostrs/learners.py` lines 315-358](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/learners.py#L315-L358)

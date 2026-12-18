@@ -54,6 +54,7 @@ fn attach_frontend_timings(
     });
 }
 
+mod discovery_bindings;
 /// Convert a `MboostrsError` into a Python exception.
 ///
 /// Constructs the matching `mboostrs._errors` class so the error carries the
@@ -406,6 +407,30 @@ fn family_class(
             family.name()
         ))
     })
+}
+
+/// The family's starting value of the linear predictor (`Family::offset`) for
+/// responses `y` and weights `w`: the rule an explicit fit uses, so a staged
+/// fit's intercept agrees with it (weighted, and honouring `qoffset`).
+#[pyfunction]
+fn family_offset(
+    family_name: &str,
+    family_params: HashMap<String, f64>,
+    y: PyReadonlyArray1<f64>,
+    w: PyReadonlyArray1<f64>,
+) -> PyResult<f64> {
+    let family = family_config(family_name, &family_params)
+        .map(|config| config.build())
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
+    let (y, w) = (y.as_array(), w.as_array());
+    if y.len() != w.len() {
+        return Err(pyo3::exceptions::PyValueError::new_err(format!(
+            "family_offset: y has {} values but w has {}",
+            y.len(),
+            w.len()
+        )));
+    }
+    Ok(family.offset(y, w))
 }
 
 /// The centered linear design retained by glmboost, with its intercept.
@@ -1091,19 +1116,11 @@ fn parse_learner_blueprint_list(
                     refuse_spec_option(spec, "bmono", &name, "knot_positions")?;
                     let constraint_name = optional_spec_value::<String>(spec, "constraint")?
                         .unwrap_or_else(|| "increasing".to_string());
-                    let constraint = match constraint_name.as_str() {
-                        "increasing" => MonoConstraint::Increasing,
-                        "decreasing" => MonoConstraint::Decreasing,
-                        "convex" => MonoConstraint::Convex,
-                        "concave" => MonoConstraint::Concave,
-                        "positive" => MonoConstraint::Positive,
-                        "negative" => MonoConstraint::Negative,
-                        other => {
-                            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                                "unknown bmono constraint {other:?}"
-                            )))
-                        }
-                    };
+                    let constraint = MonoConstraint::from_name(&constraint_name).ok_or_else(|| {
+                        pyo3::exceptions::PyValueError::new_err(format!(
+                            "unknown bmono constraint {constraint_name:?}"
+                        ))
+                    })?;
                     let solver_name = optional_spec_value::<String>(spec, "type")?
                         .unwrap_or_else(|| "quad.prog".to_string());
                     LearnerBlueprint::bmono(
@@ -8907,6 +8924,7 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     mboostrs_core::linalg::configure_faer();
     m.add_function(wrap_pyfunction!(student_t_pdf, m)?)?;
     m.add_function(wrap_pyfunction!(centered_group_effects, m)?)?;
+    discovery_bindings::register(m)?;
     selection_bindings::register(m)?;
     selection_stats::register(m)?;
     m.add_function(wrap_pyfunction!(gam_refit::gam_refit_core, m)?)?;
@@ -8940,6 +8958,7 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(quantile_inner_knots, m)?)?;
     m.add_function(wrap_pyfunction!(family_diagnostics, m)?)?;
     m.add_function(wrap_pyfunction!(family_class, m)?)?;
+    m.add_function(wrap_pyfunction!(family_offset, m)?)?;
     m.add_function(wrap_pyfunction!(check_family, m)?)?;
     m.add_function(wrap_pyfunction!(glmboost_design, m)?)?;
     m.add_function(wrap_pyfunction!(same_family_glm_fit, m)?)?;

@@ -26,7 +26,7 @@ m <- gamboostLSS::glmboostLSS(y ~ x1 + x2, data = d, families = gamboostLSS::Gau
                              control = mboost::boost_control(mstop = 30, nu = 0.1))
 folds <- cv(model.weights(m), type = "kfold", B = 5)
 cvr <- cvrisk(m, folds = folds, trace = FALSE)
-mine <- mboostrs::cvrisk_glmboostLSS(y ~ x1 + x2, data = d, families = mboostrs::GaussianLSS(),
+mine <- mboostrs::cvrisk_glmboostLSS(y ~ x1 + x2, data = d, families = mboostrs::GaussianLSS(stabilization = "none"),
                                     control = mboostrs::boost_control(mstop = 30, nu = 0.1),
                                     folds = as.matrix(folds), grid = grid_of(cvr))
 cmp(cvr, mine, "GaussianLSS")
@@ -40,7 +40,7 @@ m <- gamboostLSS::glmboostLSS(y ~ x1 + x2, data = d, families = gamboostLSS::Gam
                              control = mboost::boost_control(mstop = 30, nu = 0.1))
 folds <- cv(model.weights(m), type = "kfold", B = 5)
 cvr <- cvrisk(m, folds = folds, trace = FALSE)
-mine <- mboostrs::cvrisk_glmboostLSS(y ~ x1 + x2, data = d, families = mboostrs::GammaLSS(),
+mine <- mboostrs::cvrisk_glmboostLSS(y ~ x1 + x2, data = d, families = mboostrs::GammaLSS(stabilization = "none"),
                                     control = mboostrs::boost_control(mstop = 30, nu = 0.1),
                                     folds = as.matrix(folds), grid = grid_of(cvr))
 cmp(cvr, mine, "GammaLSS")

@@ -24,6 +24,11 @@ share: `tests/test_model_protocols.py` asserts each class satisfies the ones
 it claims, so a member deleted from one class and not the other is a test
 failure rather than an `AttributeError` in a helper months later.
 
+`RefitModel` does the same for the two REML refits, `GamRefit` and
+`GamlssRefit`, which `gam` and `gamlss` return. They are not boosted models
+and share none of the boosting path, but an agent reaches them first, so the
+members they have in common are written down here too.
+
 `runtime_checkable` is applied so those tests can use ``isinstance``. Do not
 use that for dispatch: a runtime protocol check is `hasattr` for every
 member, which is the mechanism this module exists to get out of the branching
@@ -36,7 +41,7 @@ from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 
-__all__ = ["BoostModel", "LSSBoostModel", "StandardBoostModel"]
+__all__ = ["BoostModel", "LSSBoostModel", "RefitModel", "StandardBoostModel"]
 
 
 @runtime_checkable
@@ -150,3 +155,39 @@ class LSSBoostModel(BoostModel, Protocol):
     def gaic(self, *args, **kwargs) -> Any: ...
     def centiles(self, *args, **kwargs) -> Any: ...
     def prediction_interval(self, *args, **kwargs) -> Any: ...
+
+
+@runtime_checkable
+class RefitModel(Protocol):
+    """The surface both REML refits have: `GamRefit` (from `gam` and
+    `gam_refit`) and `GamlssRefit` (from `gamlss` and `gamlss_refit`).
+
+    The distributional refit answers per parameter, so members whose shape
+    differs between the two (`edf` is keyed by term on one and by parameter
+    then term on the other) are annotated `Any`. What is pinned is that the
+    member exists. `predict` on both takes the same sentinel default for
+    `type`, so leaving it out predicts on the link scale and warns once where
+    that scale is not the response scale; the protocol test checks that
+    default as well as the members.
+    """
+
+    # ── what was fitted ───────────────────────────────────────────────
+    family: str
+    terms: Any
+    edf: Any
+    smoothing: Any
+    reml_score: Any
+    convergence: Any
+    conditional_on_selection: Any
+
+    # ── the fit, evaluated ────────────────────────────────────────────
+    def predict(self, *args, **kwargs) -> Any: ...
+    def predict_uncertainty(self, *args, **kwargs) -> Any: ...
+    def effects(self, *args, **kwargs) -> Any: ...
+    def contrast(self, *args, **kwargs) -> Any: ...
+    def coef(self, *args, **kwargs) -> Any: ...
+    def vcov(self, *args, **kwargs) -> Any: ...
+
+    # ── reporting ─────────────────────────────────────────────────────
+    def summary(self, *args, **kwargs) -> Any: ...
+    def to_dict(self, *, include_arrays: bool = False) -> dict[str, Any]: ...

@@ -962,19 +962,29 @@ def _check_stabilization(value):
 class _StabilizedNGradient:
     """Family-level gradient stabilization, upstream's spelling.
 
-    gamboostLSS 2.2-0 deprecated its global ``options(gamboostLSS_stab_ngrad)``
-    in favour of the family constructor — ``GaussianLSS(stabilization = "MAD")``
-    threads the setting into every parameter's partial gradient. Every LSS
-    family here takes the same argument with the same three values and the
-    same default, and the fitting functions use it unless their own
-    ``stabilization=`` argument is passed explicitly (see :func:`glmboostLSS`
-    for the precedence rule).
+    Each parameter's negative gradient is scaled before its base learners are
+    fitted to it: ``"L2"`` (the default) divides it by its weighted root mean
+    square, ``"MAD"`` by its weighted median absolute deviation, and
+    ``"none"`` leaves it as the family computes it. ``"none"`` is
+    gamboostLSS's default and reproduces its fits. In held-out comparisons
+    (``benches/lss_stabilization``) ``"none"`` made GammaLSS and LogNormalLSS
+    worse with every step on the Dutch boys data, as it does in R, and
+    ``"MAD"`` overflowed on the polio counts; ``"L2"`` failed on none of the
+    fifteen data set and family pairs and was within 0.003 per row of the
+    best held-out log score where the others did not fail.
+
+    gamboostLSS 2.2-0 sets the option on the family constructor
+    (``GaussianLSS(stabilization = "MAD")``), which threads it into every
+    parameter's partial gradient. Every LSS family here takes the same
+    argument with the same three values, and the fitting functions use it
+    unless their own ``stabilization=`` argument is passed explicitly (see
+    :func:`glmboostLSS` for the precedence rule).
     """
 
-    #: Gradient stabilization applied by the fit: "none" (default), "MAD", "L2".
-    stabilization: str = "none"
+    #: Gradient stabilization applied by the fit: "L2" (default), "MAD", "none".
+    stabilization: str = "L2"
 
-    def __init__(self, stabilization: str = "none"):
+    def __init__(self, stabilization: str = "L2"):
         self.stabilization = _check_stabilization(stabilization)
 
     def __repr__(self):
@@ -987,7 +997,7 @@ class _StabilizedNGradient:
         args = ", ".join(
             f"{key}={value!r}" for key, value in vars(self).items()
             if not key.startswith("_") and value is not None
-            and not (key == "stabilization" and value == "none"))
+            and not (key == "stabilization" and value == "L2"))
         return f"{type(self).__name__}({args})"
 
 
@@ -1045,14 +1055,16 @@ def _resolve_stabilization(fit_level, family):
     The family's own setting is the default; a fit-level ``stabilization=``
     argument overrides it, which is an mboostrs extension — upstream sets the
     option on the family constructor only. The fit-level default is therefore
-    ``None`` meaning "use the family's", not ``"none"``: a ``"none"`` default
+    ``None`` meaning "use the family's", not a value: a value as default
     would silently ignore a family constructed with ``stabilization="MAD"``.
     An explicit fit-level ``"none"`` does override the family, so both levels
     stay controllable.
     """
-    if fit_level is None:
-        return _check_stabilization(getattr(family, "stabilization", "none"))
-    return _check_stabilization(fit_level)
+    value = _check_stabilization(
+        getattr(family, "stabilization", "L2") if fit_level is None else fit_level)
+    if value != "L2":
+        _note_setting("stabilization", value)
+    return value
 
 
 def _resolve_nu_per_param(nu, family):
@@ -2782,7 +2794,7 @@ class DirichletLSS(_StabilizedNGradient):
     _rust_name = "dirichletlss"
     _multivariate = True
 
-    def __init__(self, K: int, stabilization: str = "none"):
+    def __init__(self, K: int, stabilization: str = "L2"):
         super().__init__(stabilization)
         if not 2 <= K <= 20:
             raise ValueError("DirichletLSS supports K in 2..=20")
@@ -2918,17 +2930,30 @@ class _SurvivalLSS(_StabilizedNGradient, _DensityDeviance):
 
 
 class LogNormalLSS(_SurvivalLSS):
-    """Log-normal AFT family. Matches R ``gamboostLSS::LogNormalLSS()`` for a
-    right-censored ``Surv(time, status)`` response.
+    """Log-normal distribution for a positive, right-skewed response.
 
-    A plain positive response is treated as uncensored (every status 1). Its
-    risk is the negative log-likelihood of the response on its own scale,
-    comparable with the other ``realplus`` families."""
+    ``log(y)`` is normal with mean ``mu`` (identity link) and standard
+    deviation ``sigma`` (log link), each with its own additive model. Use it
+    when the spread of ``y`` grows with its level, or when the spread itself
+    depends on predictors. Quantiles follow from both parameters:
+    ``model.centiles(probs=[0.9], newdata=rows)`` gives the conditional 90th
+    percentile, ``exp(mu + 1.2816 * sigma)``. The risk is the negative
+    log-likelihood of ``y`` on its own scale, comparable with the other
+    ``realplus`` families. ``mb.autofit(data, "y", family="lognormallss")``
+    searches for both models (its ``quantile(rows, 0.9)`` gives the same
+    percentile). To fit stated models, pass this family to ``gamboostLSS``:
+    ``mb.gamboostLSS(formulas, data=train, families=mb.LogNormalLSS())``
+    with ``formulas = {"mu": "y ~ bbs(x)", "sigma": "y ~ bbs(u)"}``.
+
+    The same family fits a right-censored ``Surv(time, status)`` response as
+    a log-normal accelerated-failure-time model, matching R
+    ``gamboostLSS::LogNormalLSS()``. A plain positive response is the case
+    with every status 1."""
 
     _rust_name = "lognormallss"
 
     def mean(self, params) -> np.ndarray:
-        """Uncensored survival-time mean ``exp(mu + sigma**2 / 2)``."""
+        """Mean of an uncensored response ``exp(mu + sigma**2 / 2)``."""
         mu = _param_array(params, "mu")
         sigma = _param_array(params, "sigma")
         if np.any(sigma <= 0):
@@ -6652,6 +6677,12 @@ def gamboostLSS(
     from mboostrs.interactions import factor_columns as _factor_columns_of
 
     _factor_cols = _factor_columns_of(data)
+    # A factor by= without its main term leaves the first level flat (#81);
+    # checked here, before the terms are lowered.
+    from mboostrs.interactions import warn_factor_by_without_main
+
+    for f in formulas:
+        warn_factor_by_without_main(f, data, _factor_cols)
     # Read before the transforms below encode the categorical columns and
     # rewrite the terms, so the labels carry the terms as the user wrote them.
     _factor_labels_by_param = [factor_term_labels(f, data) for f in formulas]

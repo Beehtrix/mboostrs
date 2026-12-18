@@ -6,23 +6,36 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.LogNormalLSS`.
 *Class*
 
 ```python
-LogNormalLSS(stabilization: str = 'none')
+LogNormalLSS(stabilization: str = 'L2')
 ```
 
-Log-normal AFT family. Matches R `gamboostLSS::LogNormalLSS()` for a
-right-censored `Surv(time, status)` response.
+Log-normal distribution for a positive, right-skewed response.
 
-A plain positive response is treated as uncensored (every status 1). Its
-risk is the negative log-likelihood of the response on its own scale,
-comparable with the other `realplus` families.
+`log(y)` is normal with mean `mu` (identity link) and standard
+deviation `sigma` (log link), each with its own additive model. Use it
+when the spread of `y` grows with its level, or when the spread itself
+depends on predictors. Quantiles follow from both parameters:
+`model.centiles(probs=[0.9], newdata=rows)` gives the conditional 90th
+percentile, `exp(mu + 1.2816 * sigma)`. The risk is the negative
+log-likelihood of `y` on its own scale, comparable with the other
+`realplus` families. `mb.autofit(data, "y", family="lognormallss")`
+searches for both models (its `quantile(rows, 0.9)` gives the same
+percentile). To fit stated models, pass this family to `gamboostLSS`:
+`mb.gamboostLSS(formulas, data=train, families=mb.LogNormalLSS())`
+with `formulas = {"mu": "y ~ bbs(x)", "sigma": "y ~ bbs(u)"}`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2920-2946](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2920-L2946)
+The same family fits a right-censored `Surv(time, status)` response as
+a log-normal accelerated-failure-time model, matching R
+`gamboostLSS::LogNormalLSS()`. A plain positive response is the case
+with every status 1.
+
+Source: [`python/mboostrs/gamlss.py` lines 2932-2971](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2932-L2971)
 
 ## Members
 
 | Member | Kind | Summary |
 |---|---|---|
-| `mean` | Method | Uncensored survival-time mean ``exp(mu + sigma**2 / 2)``. |
+| `mean` | Method | Mean of an uncensored response ``exp(mu + sigma**2 / 2)``. |
 
 (lognormallss-mean)=
 ## `LogNormalLSS.mean`
@@ -33,7 +46,7 @@ Source: [`python/mboostrs/gamlss.py` lines 2920-2946](https://github.com/fcela/m
 LogNormalLSS.mean(params) -> ndarray
 ```
 
-Uncensored survival-time mean `exp(mu + sigma**2 / 2)`.
+Mean of an uncensored response `exp(mu + sigma**2 / 2)`.
 
 **Exceptions raised in the body**
 
@@ -41,4 +54,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2930-2936](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2930-L2936)
+Source: [`python/mboostrs/gamlss.py` lines 2955-2961](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2955-L2961)

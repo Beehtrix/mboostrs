@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report B</title>
+  <style>:root {
+  color-scheme: light;
+  --paper: #f5f7f9;
+  --panel: #fff;
+  --text: #152436;
+  --muted: #3d4e60;
+  --accent: #135b66;
+  --line: #d6e0e5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--paper);
+  font: 1rem/1.6 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+main { max-width: 55rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+header { border-bottom: 1px solid var(--line); padding-bottom: 1.25rem; }
+h1, h2, h3 { line-height: 1.25; margin: 0; }
+h1 { font-size: clamp(1.75rem, 4vw, 2.6rem); letter-spacing: -.025em; }
+h2 { font-size: 1.5rem; margin-bottom: .8rem; }
+h3 { font-size: 1.12rem; }
+p { margin: .65rem 0 0; }
+nav ul { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; list-style: none; padding: 0; margin: 1rem 0 0; }
+a { color: var(--accent); text-underline-offset: .16em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+section { margin-top: 2rem; scroll-margin-top: 1rem; }
+article { background: var(--panel); border: 1px solid var(--line); border-radius: .55rem; padding: 1.15rem; margin-bottom: .75rem; }
+dl { margin: .8rem 0 0; }
+dt { color: var(--accent); font-weight: 700; margin-top: .7rem; }
+dd { margin: .12rem 0 0; color: var(--muted); }
+@media print {
+  :root { --paper: #fff; }
+  main { max-width: none; padding: 0; }
+  nav { display: none; }
+  article { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Report B</h1>
+      <p>Independent audit of three operational tables</p>
+    </header>
+    <nav aria-label="Report sections">
+      <ul>
+        <li><a href="#institutions">Institution reports</a></li>
+        <li><a href="#services">Service requests</a></li>
+        <li><a href="#trips">Trip records</a></li>
+      </ul>
+    </nav>
+    <section id="institutions">
+      <h2>Institution reports</h2>
+      <article data-claim-id="B1">
+        <h3>Deposit interest expense rose broadly relative to year-end deposit balances.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Among the 1,237 bank IDs present in all four years, the aggregate expense-to-deposit ratio rose from 0.081% in 2021 to 2.243% in 2024. The ratio rose at 1,214 of 1,222 banks with usable endpoints, with a median increase of 1.59 percentage points. Expense relative to interest-bearing balances also rose, from 0.112% to 2.859%. Both expense ratios use year-end balances as proxies for exposure over the reporting period.</dd>
+          <dt>Implication</dt>
+          <dd>Rebase funding-cost assumptions on recent observations and use average balances to estimate effective rates when they are available.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="B2">
+        <h3>The same banks ended 2024 with a smaller share of noninterest-bearing funding.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Across banks with all four reports, noninterest-bearing deposits fell from 27.54% of deposits in 2021 to 21.54% in 2024, using balances with a reported breakdown and positive deposits. The share fell at 958 of 1,222 comparable banks, with a median change of −3.39 percentage points. Year-end reports show balances at four points in time and leave customer-level flows unobserved.</dd>
+          <dt>Implication</dt>
+          <dd>Run a separate funding-mix stress scenario, with assumptions for how much of the remaining noninterest-bearing base might reprice.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="B3">
+        <h3>Net loan balances grew faster than deposits in the continuing-bank cohort.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>From 2021 to 2024, total net loans at banks with all four reports increased 24.83% and deposits increased 2.96%. The aggregate net loan-to-deposit ratio rose from 51.51% to 62.45%. It rose at 1,052 of 1,223 banks with positive deposit balances at both endpoints, with a median increase of 10.44 percentage points. The cohort tracks continuing reporters, and the ratio omits liquidity resources outside deposits.</dd>
+          <dt>Implication</dt>
+          <dd>Prioritize higher loan-to-deposit institutions for a review of funding capacity alongside other sources of liquidity.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="B4">
+        <h3>The aggregate brokered deposit share eased after 2023 while use and upper-tail exposure expanded.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>In the continuing-bank cohort, aggregate brokered deposits were 3.07% of comparable total deposits in 2021, 7.13% in 2023 and 5.71% in 2024. From 2023 to 2024, the count of banks reporting positive brokered deposits rose from 555 to 596, and the 95th percentile of bank-level shares rose from 18.50% to 20.57%. The table gives balances without their maturities or terms.</dd>
+          <dt>Implication</dt>
+          <dd>Monitor exposure by bank, particularly in the upper tail, when reviewing rollover sensitivity.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="B5">
+        <h3>The aggregate loan-to-deposit ratio gives a lower 2024 benchmark than the typical bank in the table.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>The five largest deposit holders accounted for 61.95% of 2024 deposits in the continuing-bank cohort. The aggregate loan-to-deposit ratio was 62.45%, the median bank ratio was 79.25%, and the aggregate was 78.26% after dropping those five banks. These describe the supplied institutions, whose broader market coverage is unknown.</dd>
+          <dt>Implication</dt>
+          <dd>Use peer-size groups or institution-level percentiles when benchmarking a bank. Use the aggregate ratio when the question is about exposure per deposit unit.</dd>
+        </dl>
+      </article>
+    </section>
+    <section id="services">
+      <h2>Service requests</h2>
+      <article data-claim-id="S1">
+        <h3>The pooled one-day closure rate is strongly shaped by the large, fast NYPD caseload.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>The 10,553 records are all from one intake day. Using valid, nonnegative close timestamps and all rows as denominators, 6,123 requests had a recorded closure within 24 hours (58.0%), including 4,681 of 4,715 NYPD requests (99.3%) and 1,442 of 5,838 requests at all other agencies (24.7%). Closure timestamps extend about 89.6 days past the latest intake. A recorded closure measures an administrative event, with direct service outcomes unobserved.</dd>
+          <dt>Implication</dt>
+          <dd>Track agency- and complaint-specific closure rates with fixed follow-up windows. Use additional intake dates to assess baseline performance.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="S2">
+        <h3>Parks accounts for nearly a third of requests without a recorded closure by day 30.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>DPR generated 457 of 10,553 rows (4.3%) and 283 of the 896 rows without a valid close timestamp within 30 days (31.6%). Of the 283, 171 were in three tree-related categories, Overgrown Tree/Branches, Damaged Tree, and Root/Sewer/Sidewalk Condition. DPR had 204 missing close timestamps at extraction, so the measure combines recorded late closure with records lacking a timestamp.</dd>
+          <dt>Implication</dt>
+          <dd>Start a queue review with those three categories and verify whether cases without timestamps represent active work, reporting gaps, or another outcome.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="S3">
+        <h3>Most of the apparent mobile-versus-phone speed gap disappears after accounting for case mix.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Recorded closure within 24 hours was 85.76% for mobile and 45.35% for phone. NYPD represented 82.43% of mobile rows and 27.72% of phone rows. Standardizing to the pooled mobile and phone case mix in 17 agency-by-complaint strata with at least five records per channel gave 82.78% and 81.87%, respectively, across 2,767 of 4,028 mobile and phone rows. The adjusted comparison is descriptive and limited to the overlapping strata.</dd>
+          <dt>Implication</dt>
+          <dd>Base channel policy on like-for-like comparisons and evaluate a channel change separately if the goal is to estimate its effect on turnaround.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="S4">
+        <h3>The closure definition materially changes the Department of Buildings&#x27; performance measure.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>At DOB, 317 of 423 rows had a valid timestamp within 30 days (74.9%). Requiring status Closed as well reduced the count to 269 (63.6%). Across the full extract, 87 records with a timestamp had another status, five timestamps preceded creation, and 452 close timestamps were missing. The extract lacks a request ID and includes 103 exact repeated rows, so record identity and workflow history are uncertain.</dd>
+          <dt>Implication</dt>
+          <dd>Agree on the event that constitutes closure before using the rate for performance targets and reconcile date and status on discrepant records.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="S5">
+        <h3>Health department records show a narrow cluster of closures just before 60 days.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Of 55 requests with recorded closure 59.5 to 60.5 days after intake, 54 were DOHMH requests. All 54 fell between 1,439.00 and 1,439.51 hours after intake. They included 29 Food Establishment, 14 Mobile Food Vendor and 10 Smoking or Vaping records. The pattern is consistent with a workflow rule or administrative batch, and the extract does not distinguish those explanations.</dd>
+          <dt>Implication</dt>
+          <dd>Check the workflow behind those timestamps before interpreting the long closure times as elapsed field work.</dd>
+        </dl>
+      </article>
+    </section>
+    <section id="trips">
+      <h2>Trip records</h2>
+      <article data-claim-id="T1">
+        <h3>Two implausible distance entries dominate the mean and total recorded distance.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Two trips of 18 minutes each report distances of 67,941.66 and 30,386.68, together accounting for 77.0% of the recorded total. The mean falls from 14.19 to 3.27 when those two rows, the only distances above 100, are omitted. The raw median is 2.07. There are also 312 zero-distance rows and seven nonpositive durations. The table alone cannot establish which of the latter rows represent genuine transactions.</dd>
+          <dt>Implication</dt>
+          <dd>Inspect extreme rows before publishing distance, speed or cost-per-distance. Show a robust statistic and the impact of exclusions.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="T2">
+        <h3>Missing trip and payment data are concentrated by vendor.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Six fields, including payment type, passenger count and congestion surcharge, are jointly missing in 1,296 rows. They are jointly present in the remaining 7,704. The missing block covers all 1,034 Vendor 6 rows, 248 of 7,249 Vendor 2 rows, and 14 of 717 Vendor 1 rows. The separate ehail_fee field is blank throughout. The reason for the missing block is unknown.</dd>
+          <dt>Implication</dt>
+          <dd>Report coverage by vendor when analyzing payment, occupancy or surcharges. Complete-case estimates exclude Vendor 6 entirely.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="T3">
+        <h3>The same additive fare reconciliation rule gives materially different results by vendor.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Summing recorded fare components with blank components contributing zero matched total_amount within 0.01 for 7,164 of 7,249 Vendor 2 rows, 29 of 717 Vendor 1 rows, and zero of 1,034 Vendor 6 rows. For Vendor 1, omitting improvement, congestion and CBD surcharges raised agreement to 703 of 717. Vendor 6 had a median baseline residual of 21.675. The pattern identifies a reconciliation issue, with the intended vendor-specific accounting rules still unknown.</dd>
+          <dt>Implication</dt>
+          <dd>Keep the reported totals and audit fare component definitions by vendor before using a reconstructed total or comparing vendor revenue components.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="T4">
+        <h3>Positive recorded tips are overwhelmingly associated with one payment code.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Payment code 1 had 5,361 positive tips among 5,893 rows (91.0%). Code 2 had zero among 1,740 rows. Another 189 of 1,296 rows without a payment code had a positive recorded tip. The headers provide no code definitions or evidence about unrecorded gratuities.</dd>
+          <dt>Implication</dt>
+          <dd>Calculate recorded tipping rates by payment code and confirm how gratuities are captured before using them as a measure of tipping behavior.</dd>
+        </dl>
+      </article>
+      <article data-claim-id="T5">
+        <h3>Pickup geography matters when interpreting overall congestion fees.</h3>
+        <dl>
+          <dt>Evidence</dt>
+          <dd>Pickup zones 74 and 75 account for 3,529 of 9,000 records (39.2%). Among records with a known congestion_surcharge, 1,539 of 3,425 trips from those zones had a positive amount (44.9%), versus 962 of 4,279 from other zones (22.5%). The distinct CBD fee was positive for 219 of 3,529 (6.2%) versus 492 of 5,471 (9.0%). There were 8,999 April pickups and one in May. The file does not establish geographic coverage beyond its own records.</dd>
+          <dt>Implication</dt>
+          <dd>Break out the two charge fields by origin and report their denominators before extrapolating fee exposure to another route mix or time period.</dd>
+        </dl>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

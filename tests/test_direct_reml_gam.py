@@ -439,3 +439,46 @@ def test_direct_gam_and_refit_brad_bmrf_and_uncertainty():
     err = np.max(np.abs(u_gl["std"].to_numpy() ** 2 - (u_gl["epistemic"].to_numpy() ** 2 + u_gl["aleatoric"].to_numpy() ** 2)))
     assert float(err) < 1e-11
 
+
+
+def test_gamlss_refuses_a_one_parameter_family_and_a_survival_response():
+    rng = np.random.default_rng(8)
+    x = rng.uniform(-1.0, 1.0, 80)
+    t = rng.exponential(np.exp(-0.5 * x))
+    frame = pl.DataFrame({"x": x, "y": x + rng.normal(size=80), "time": t,
+                          "event": (rng.uniform(size=80) < 0.8).astype(np.int64)})
+    with pytest.raises(TypeError, match=r"one-parameter family.*mb\.gam\("):
+        mb.gamlss({"mu": "y ~ bbs(x)"}, frame, family=mb.Gaussian())
+    with pytest.raises(ValueError, match=r"censored survival response.*mb\.gamboostLSS\("):
+        mb.gamlss({"mu": "Surv(time, event) ~ bbs(x)", "sigma": "Surv(time, event) ~ 1"}, frame,
+                  family=mb.WeibullLSS())
+
+
+def test_gamlss_fits_brad_with_ard_weights_from_env():
+    """`brad(..., weights=w)` names an env symbol, not a column, so gamlss reads it
+    from env, and the fit equals the REML refit of a boosted model with the same term."""
+    from mboostrs.formula import term_variables
+
+    assert term_variables("brad(x1, x2, df=8, weights=w)") == ("x1", "x2")
+    rng = np.random.default_rng(0)
+    n = 400
+    x1, x2 = rng.uniform(-2, 2, n), rng.uniform(-2, 2, n)
+    y = np.sin(x1 * x2) + 0.3 * np.exp(0.3 * x1) * rng.normal(size=n)
+    frame = pl.DataFrame({"x1": x1, "x2": x2, "y": y})
+    term = "brad(x1, x2, df=8, weights=w)"
+    formulas = {"mu": f"y ~ {term}", "sigma": "y ~ bols(x1)"}
+    fits = {}
+    for label, weights in (("equal", np.array([1.0, 1.0])), ("ard", np.array([1.0, 0.2]))):
+        direct = mb.gamlss(formulas, frame, env={"w": weights})
+        boosted = mb.gamboostLSS(formulas, frame, families=mb.GaussianLSS(),
+                                 env={"w": weights}, control=mb.boost_control(100, 0.1))
+        refit = mb.gamlss_refit(boosted)
+        mu = np.asarray(direct.predict(frame, parameter="mu"))
+        np.testing.assert_allclose(mu, np.asarray(refit.predict(frame, parameter="mu")),
+                                   atol=1e-9)
+        np.testing.assert_allclose(np.asarray(direct.predict(frame[:50], parameter="mu")),
+                                   mu[:50], atol=1e-12)
+        fits[label] = (direct.edf["mu"][term], mu)
+    # The weights reach the fit: down-weighting x2 changes the surface.
+    assert fits["equal"][0] != pytest.approx(fits["ard"][0], rel=0.05)
+    assert np.abs(fits["equal"][1] - fits["ard"][1]).max() > 0.01

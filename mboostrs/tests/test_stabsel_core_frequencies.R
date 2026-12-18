@@ -62,7 +62,7 @@ close(mboostrs:::.lss_stabsel_frequencies(seqs, 4, 4, 2),
 
 # glmboostLSS stability selection, which goes through the same function.
 folds <- cv_weights(n, "subsampling", b = 6, prob = 0.5, seed = 3L)
-s5 <- stabsel_glmboostLSS(y ~ x1 + x2 + x3, data = d, families = GaussianLSS(),
+s5 <- stabsel_glmboostLSS(y ~ x1 + x2 + x3, data = d, families = GaussianLSS(stabilization = "none"),
                           control = boost_control(mstop = 30), folds = folds, q = 2,
                           cutoff = 0.9)
 close(s5$max, c(0, 1, 0, 0, 1, 0, 0, 0), "s5 max")

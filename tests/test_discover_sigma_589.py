@@ -58,6 +58,17 @@ def test_sigma_is_the_final_model_own_fitted_scale(spread):
     assert np.allclose(sigma, np.asarray(fitted, dtype=float).ravel())
 
 
+def test_discover_recipe_reproduces_the_adopted_distributional_fit(spread):
+    result, new = spread
+    recipe = result.recipe()
+    assert recipe.metadata["partition"] == result.provenance["partition"]
+    clone = recipe.build()
+    for parameter in ("mu", "sigma"):
+        np.testing.assert_allclose(
+            clone.predict(new, parameter=parameter, type="response", extrapolation="clip"),
+            result.model.predict(new, parameter=parameter, type="response", extrapolation="clip"))
+
+
 def test_sigma_is_not_the_scale_rebuilt_from_the_interval_band(spread):
     # The old workaround: rebuild sigma from the conformal band. The band
     # belongs to a refit calibrated on a training split and is widened by an

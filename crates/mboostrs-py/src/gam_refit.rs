@@ -698,8 +698,8 @@ impl GamlssRefitCore {
         Ok(d)
     }
 
-    /// One dict per parameter: name, start, end, and its terms (name, edf,
-    /// lambda, rank, has_by).
+    /// One dict per parameter: name, start, end, and its terms (name, start,
+    /// end, edf, lambda, rank, has_by).
     fn params<'py>(&self, py: Python<'py>) -> PyResult<Vec<Bound<'py, PyDict>>> {
         self.inner
             .params
@@ -715,6 +715,8 @@ impl GamlssRefitCore {
                     .map(|b| {
                         let e = PyDict::new(py);
                         e.set_item("name", &b.name)?;
+                        e.set_item("start", b.start)?;
+                        e.set_item("end", b.end)?;
                         e.set_item("edf", b.edf)?;
                         e.set_item("lambda", b.lambda.clone())?;
                         e.set_item("rank", b.rank)?;

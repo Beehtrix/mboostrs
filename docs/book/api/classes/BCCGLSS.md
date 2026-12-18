@@ -6,7 +6,7 @@ Defined in `mboostrs.gamlss`; exported as `mboostrs.BCCGLSS`.
 *Class*
 
 ```python
-BCCGLSS(stabilization: str = 'none')
+BCCGLSS(stabilization: str = 'L2')
 ```
 
 Box-Cox-Cole-Green family: `mu` (log link, median), `sigma`
@@ -14,7 +14,7 @@ Box-Cox-Cole-Green family: `mu` (log link, median), `sigma`
 Matches R `gamboostLSS::BCCGLSS()` (wrapping gamlss.dist `BCCG`).
 Requires `y > 0`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2418-2496](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2418-L2496)
+Source: [`python/mboostrs/gamlss.py` lines 2430-2508](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2430-L2508)
 
 ## Members
 
@@ -42,7 +42,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2429-2436](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2429-L2436)
+Source: [`python/mboostrs/gamlss.py` lines 2441-2448](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2441-L2448)
 
 (bccglss-cdf)=
 ## `BCCGLSS.cdf`
@@ -64,7 +64,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2438-2459](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2438-L2459)
+Source: [`python/mboostrs/gamlss.py` lines 2450-2471](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2450-L2471)
 
 (bccglss-quantile)=
 ## `BCCGLSS.quantile`
@@ -77,7 +77,7 @@ BCCGLSS.quantile(p, params) -> ndarray
 
 Box-Cox-Cole-Green quantile. Matches `gamlss.dist::qBCCG`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2461-2463](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2461-L2463)
+Source: [`python/mboostrs/gamlss.py` lines 2473-2475](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2473-L2475)
 
 (bccglss-pdf)=
 ## `BCCGLSS.pdf`
@@ -99,4 +99,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2465-2496](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2465-L2496)
+Source: [`python/mboostrs/gamlss.py` lines 2477-2508](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2477-L2508)

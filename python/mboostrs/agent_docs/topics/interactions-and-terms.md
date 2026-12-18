@@ -28,6 +28,13 @@ Decision: pairs with `removed` clearly above zero (and above the noise of
 its neighbours in the list) become interaction candidates for step 6; the
 rest do not. The screen nominates; it never adopts.
 
+**Writing a pair as a term.** For a smooth surface over two numeric columns
+write `bbs(a, df=2.5) %X% bbs(b, df=2.5)` (the 6.25-df tensor the screen
+proposes) or `bbs(a, b)`, which is `bspatial(a, b)`: one smoothing level for
+both columns, 6 df by default. A third column in `bbs` is an error.
+`btree(a, b)` fits a tree on both columns; `bbs(a, by=b)` fits the smooth of
+`a` multiplied by `b`.
+
 **The screen found nothing is weak evidence for binary responses.** The
 screen proposes the tensor surface, a 6.25-df learner; a bilinear interaction
 (a product term) can be real and still only about one standard error under

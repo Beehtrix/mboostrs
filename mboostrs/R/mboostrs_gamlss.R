@@ -52,10 +52,13 @@
 #' @return An LSS family object (list with class `mboostrs_lss_family`) for
 #'   use with `glmboostLSS()` or `gamboostLSS()`.
 #' @param stabilization How each negative gradient is scaled before its
-#'   step, as upstream `gamboostLSS`'s family argument: `"none"` (default),
-#'   `"MAD"` divides by the weighted median absolute deviation, `"L2"` by the
-#'   weighted root mean square. It keeps the parameters' steps on comparable
-#'   scales when the gradients' magnitudes differ widely.
+#'   step, as upstream `gamboostLSS`'s family argument: `"L2"` (default)
+#'   divides by the weighted root mean square, `"MAD"` by the weighted median
+#'   absolute deviation, and `"none"` uses the gradient as the family computes
+#'   it. `"none"` is gamboostLSS's default and reproduces its fits. In
+#'   held-out comparisons `"none"` made GammaLSS and LogNormalLSS fits worse
+#'   with every step on the Dutch boys BMI data, as it does in gamboostLSS,
+#'   and `"MAD"` overflowed on the polio counts; `"L2"` failed on none of them.
 #' @seealso [glmboostLSS()], [gamboostLSS()], [GaussianKnownVarLSS()]
 #' @examples
 #' set.seed(1)
@@ -67,7 +70,7 @@
 #'                    control = boost_control(mstop = 50))
 #' coef(fit)$sigma
 #' @export
-GaussianLSS <- function(stabilization = c("none", "MAD", "L2")) {
+GaussianLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "GaussianLSS", rust_name = "gaussianlss",
          param_names = c("mu", "sigma")),
@@ -87,7 +90,7 @@ GaussianLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #'                    control = boost_control(mstop = 50))
 #' @inheritParams GaussianLSS
 #' @export
-GammaLSS <- function(stabilization = c("none", "MAD", "L2")) {
+GammaLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "GammaLSS", rust_name = "gammalss",
          param_names = c("mu", "sigma")),
@@ -107,7 +110,7 @@ GammaLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #'                    control = boost_control(mstop = 50))
 #' @inheritParams GaussianLSS
 #' @export
-StudentTLSS <- function(stabilization = c("none", "MAD", "L2")) {
+StudentTLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "StudentTLSS", rust_name = "studenttlss",
          param_names = c("mu", "sigma", "df")),
@@ -128,7 +131,7 @@ StudentTLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #'                    control = boost_control(mstop = 50))
 #' @inheritParams GaussianLSS
 #' @export
-BetaLSS <- function(stabilization = c("none", "MAD", "L2")) {
+BetaLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "BetaLSS", rust_name = "betalss",
          param_names = c("mu", "phi")),
@@ -148,7 +151,7 @@ BetaLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #'                    control = boost_control(mstop = 50))
 #' @inheritParams GaussianLSS
 #' @export
-NBinomialLSS <- function(stabilization = c("none", "MAD", "L2")) {
+NBinomialLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "NBinomialLSS", rust_name = "nbinomiallss",
          param_names = c("mu", "sigma")),
@@ -170,7 +173,7 @@ NBinomialLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #'                    control = boost_control(mstop = 50))
 #' @inheritParams GaussianLSS
 #' @export
-ZIPoLSS <- function(stabilization = c("none", "MAD", "L2")) {
+ZIPoLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "ZIPoLSS", rust_name = "zipolss",
          param_names = c("mu", "sigma")),
@@ -183,6 +186,7 @@ ZIPoLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' \code{alpha_k = exp(eta_k)} (log links). Matches R
 #' \code{gamboostLSS::DirichletLSS(K)}. Requires \code{0 < y < 1}.
 #' @param K Number of categories (2..20).
+#' @inheritParams GaussianLSS
 #' @return An LSS family object (list with class `mboostrs_lss_family`) for use with `glmboostLSS()` or `gamboostLSS()`.
 #' @seealso [glmboostLSS()], [gamboostLSS()]
 #' @examples
@@ -197,10 +201,10 @@ ZIPoLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #'                    families = DirichletLSS(K = 3),
 #'                    control = boost_control(mstop = 50))
 #' @export
-DirichletLSS <- function(K) {
+DirichletLSS <- function(K, stabilization = c("L2", "none", "MAD")) {
   if (!(K >= 2 && K <= 20)) stop("DirichletLSS supports K in 2..20")
   structure(
-    list(name = "DirichletLSS", rust_name = "dirichletlss",
+    list(stabilization = match.arg(stabilization), name = "DirichletLSS", rust_name = "dirichletlss",
          param_names = paste0("a", seq_len(K)), K = K),
     class = "mboostrs_lss_family"
   )
@@ -241,7 +245,7 @@ DirichletLSS <- function(K) {
 #' coef(fit)$mu
 #' @inheritParams GaussianLSS
 #' @export
-GaussianKnownVarLSS <- function(stabilization = c("none", "MAD", "L2")) {
+GaussianKnownVarLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "GaussianKnownVarLSS", rust_name = "gaussianknownvarlss",
          param_names = c("mu", "sigma")),
@@ -268,7 +272,7 @@ GaussianKnownVarLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #'                    control = boost_control(mstop = 50))
 #' @inheritParams GaussianLSS
 #' @export
-ZINBLSS <- function(stabilization = c("none", "MAD", "L2")) {
+ZINBLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "ZINBLSS", rust_name = "zinblss",
          param_names = c("mu", "sigma", "nu")),
@@ -287,7 +291,7 @@ ZINBLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #'                    control = boost_control(mstop = 50))
 #' @inheritParams GaussianLSS
 #' @export
-PoissonLSS <- function(stabilization = c("none", "MAD", "L2")) {
+PoissonLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "PoissonLSS", rust_name = "poissonlss",
          param_names = c("mu")),
@@ -315,7 +319,7 @@ PoissonLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' }
 #' @inheritParams GaussianLSS
 #' @export
-LogNormalLSS <- function(stabilization = c("none", "MAD", "L2")) {
+LogNormalLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "LogNormalLSS", rust_name = "lognormallss",
          param_names = c("mu", "sigma")),
@@ -345,7 +349,7 @@ LogNormalLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' }
 #' @inheritParams GaussianLSS
 #' @export
-LogLogLSS <- function(stabilization = c("none", "MAD", "L2")) {
+LogLogLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "LogLogLSS", rust_name = "logloglss",
          param_names = c("mu", "sigma")),
@@ -375,7 +379,7 @@ LogLogLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' }
 #' @inheritParams GaussianLSS
 #' @export
-WeibullLSS <- function(stabilization = c("none", "MAD", "L2")) {
+WeibullLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "WeibullLSS", rust_name = "weibulllss",
          param_names = c("mu", "sigma")),
@@ -388,7 +392,7 @@ WeibullLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-NegativeBinomialLSS <- function(stabilization = c("none", "MAD", "L2")) {
+NegativeBinomialLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "NegativeBinomialLSS", rust_name = "negativebinomiallss",
          param_names = c("mu", "sigma")),
@@ -400,7 +404,7 @@ NegativeBinomialLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-GeometricLSS <- function(stabilization = c("none", "MAD", "L2")) {
+GeometricLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "GeometricLSS", rust_name = "geometriclss",
          param_names = c("mu")),
@@ -412,7 +416,7 @@ GeometricLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-BinomialLSS <- function(stabilization = c("none", "MAD", "L2")) {
+BinomialLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "BinomialLSS", rust_name = "binomiallss",
          param_names = c("mu")),
@@ -424,7 +428,7 @@ BinomialLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-GumbelLSS <- function(stabilization = c("none", "MAD", "L2")) {
+GumbelLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "GumbelLSS", rust_name = "gumbellss",
          param_names = c("mu", "sigma")),
@@ -438,7 +442,7 @@ GumbelLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-ZeroAdjustedGammaLSS <- function(stabilization = c("none", "MAD", "L2")) {
+ZeroAdjustedGammaLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "ZeroAdjustedGammaLSS", rust_name = "zeroadjustedgammalss",
          param_names = c("mu", "sigma", "nu")),
@@ -457,7 +461,7 @@ ZeroAdjustedGammaLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-InverseGaussianLSS <- function(stabilization = c("none", "MAD", "L2")) {
+InverseGaussianLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "InverseGaussianLSS", rust_name = "inversegaussianlss",
          param_names = c("mu", "sigma")),
@@ -476,7 +480,7 @@ InverseGaussianLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-LogisticLSS <- function(stabilization = c("none", "MAD", "L2")) {
+LogisticLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "LogisticLSS", rust_name = "logisticlss",
          param_names = c("mu", "sigma")),
@@ -489,7 +493,7 @@ LogisticLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-Pareto2LSS <- function(stabilization = c("none", "MAD", "L2")) {
+Pareto2LSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "Pareto2LSS", rust_name = "pareto2lss",
          param_names = c("mu", "sigma")),
@@ -501,7 +505,7 @@ Pareto2LSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-ZeroAdjustedPoissonLSS <- function(stabilization = c("none", "MAD", "L2")) {
+ZeroAdjustedPoissonLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "ZeroAdjustedPoissonLSS", rust_name = "zeroadjustedpoissonlss",
          param_names = c("mu", "sigma")),
@@ -513,7 +517,7 @@ ZeroAdjustedPoissonLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-PIGLSS <- function(stabilization = c("none", "MAD", "L2")) {
+PIGLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "PIGLSS", rust_name = "piglss",
          param_names = c("mu", "sigma")),
@@ -526,7 +530,7 @@ PIGLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-BCCGLSS <- function(stabilization = c("none", "MAD", "L2")) {
+BCCGLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "BCCGLSS", rust_name = "bccglss",
          param_names = c("mu", "sigma", "nu")),
@@ -538,7 +542,7 @@ BCCGLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-JSULSS <- function(stabilization = c("none", "MAD", "L2")) {
+JSULSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "JSULSS", rust_name = "jsulss",
          param_names = c("mu", "sigma", "nu", "tau")),
@@ -551,7 +555,7 @@ JSULSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-BCTLSS <- function(stabilization = c("none", "MAD", "L2")) {
+BCTLSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "BCTLSS", rust_name = "bctlss",
          param_names = c("mu", "sigma", "nu", "tau")),
@@ -564,7 +568,7 @@ BCTLSS <- function(stabilization = c("none", "MAD", "L2")) {
 #' @return Family list.
 #' @inheritParams GaussianLSS
 #' @export
-BCPELSS <- function(stabilization = c("none", "MAD", "L2")) {
+BCPELSS <- function(stabilization = c("L2", "none", "MAD")) {
   structure(
     list(stabilization = match.arg(stabilization), name = "BCPELSS", rust_name = "bcpelss",
          param_names = c("mu", "sigma", "nu", "tau")),
@@ -853,7 +857,7 @@ lss_deviance_increment <- function(family, y, params, ...) {
 #'   scaled.
 #' @details Gradient stabilization and per-parameter step lengths follow
 #'   upstream `gamboostLSS` 2.2-0. Stabilization is a family argument,
-#'   `GaussianLSS(stabilization = c("none", "MAD", "L2"))`, which scales each
+#'   `GaussianLSS(stabilization = c("L2", "none", "MAD"))`, which scales each
 #'   negative gradient before its step. Per-parameter step lengths come from
 #'   `boost_control(nu = c(mu = 0.1, sigma = 0.05))`: a named vector is
 #'   reordered to the family's parameters, an unnamed one taken in family
@@ -3438,7 +3442,7 @@ stabsel_gamboostLSS <- function(formula, data, families = NULL, family = NULL,
 # Upstream's LSS-only settings, passed to every fit, cross-validation and
 # stability-selection binding. Stabilization is a family argument, as in
 # gamboostLSS 2.2-0 (`GaussianLSS(stabilization = "MAD")`).
-.lss_stabilization <- function(families) families$stabilization %||% "none"
+.lss_stabilization <- function(families) families$stabilization %||% "L2"
 
 # The scale a distributional fit divides its response by, as the Rust binding
 # reads it: "auto" (the weighted SD of the response the fit sees, so a

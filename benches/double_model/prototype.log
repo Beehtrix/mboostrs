@@ -1,0 +1,195 @@
+munich_rent 0 gauss {'crps': 74.4984, 'nll': None, 'cov90': 0.9113}
+munich_rent 0 copula {'crps': 73.4576, 'nll': None, 'cov90': 0.91}
+munich_rent 0 lss_hand {'crps': 72.509, 'nll': 6.2072, 'cov90': 0.9075}
+munich_rent 0 dm_gauss {'crps': 72.8226, 'nll': 6.2191, 'cov90': 0.8975, 'rounds': 3}
+munich_rent 0 dm_gauss_reml {'skipped': 'btree in a formula'}
+munich_rent 0 dm_gauss_boosting {'crps': 73.4839, 'nll': 6.2266, 'cov90': 0.9038}
+munich_rent 0 dm_gamma {'crps': 72.5574, 'nll': 6.2166, 'cov90': 0.915, 'rounds': 3}
+munich_rent 0 dm_gamma_reml {'skipped': 'btree in a formula'}
+munich_rent 0 dm_gamma_boosting {'crps': 74.6254, 'nll': 6.2382, 'cov90': 0.9137}
+munich_rent 1 gauss {'crps': 71.1815, 'nll': None, 'cov90': 0.9006}
+munich_rent 1 copula {'crps': 70.5197, 'nll': None, 'cov90': 0.9213}
+munich_rent 1 lss_hand {'crps': 69.0446, 'nll': 6.1763, 'cov90': 0.9277}
+munich_rent 1 dm_gauss {'crps': 69.1303, 'nll': 6.1591, 'cov90': 0.9226, 'rounds': 2}
+munich_rent 1 dm_gauss_reml {'skipped': 'btree in a formula'}
+munich_rent 1 dm_gauss_boosting {'crps': 70.7092, 'nll': 6.1737, 'cov90': 0.9071}
+munich_rent 1 dm_gamma {'crps': 69.8075, 'nll': 6.1854, 'cov90': 0.9239, 'rounds': 2}
+munich_rent 1 dm_gamma_reml {'skipped': 'btree in a formula'}
+munich_rent 1 dm_gamma_boosting {'crps': 71.009, 'nll': 6.2028, 'cov90': 0.9329}
+munich_rent 2 gauss {'crps': 70.3833, 'nll': None, 'cov90': 0.9209}
+munich_rent 2 copula {'crps': 69.6339, 'nll': None, 'cov90': 0.9249}
+munich_rent 2 lss_hand {'crps': 69.0104, 'nll': 6.168, 'cov90': 0.9276}
+munich_rent 2 dm_gauss {'crps': 69.0459, 'nll': 6.1589, 'cov90': 0.9155, 'rounds': 3}
+munich_rent 2 dm_gauss_reml {'skipped': 'btree in a formula'}
+munich_rent 2 dm_gauss_boosting {'crps': 70.9459, 'nll': 6.1809, 'cov90': 0.9169}
+munich_rent 2 dm_gamma {'crps': 68.9202, 'nll': 6.1669, 'cov90': 0.9303, 'rounds': 2}
+munich_rent 2 dm_gamma_reml {'skipped': 'btree in a formula'}
+munich_rent 2 dm_gamma_boosting {'crps': 70.247, 'nll': 6.1924, 'cov90': 0.937}
+munich_rent 3 gauss {'crps': 70.9246, 'nll': None, 'cov90': 0.9099}
+munich_rent 3 copula {'crps': 70.1265, 'nll': None, 'cov90': 0.906}
+munich_rent 3 lss_hand {'crps': 68.8354, 'nll': 6.2019, 'cov90': 0.9112}
+munich_rent 3 dm_gauss {'crps': 69.6892, 'nll': 6.1873, 'cov90': 0.9189, 'rounds': 2}
+munich_rent 3 dm_gauss_reml {'skipped': 'btree in a formula'}
+munich_rent 3 dm_gauss_boosting {'crps': 70.9705, 'nll': 6.1966, 'cov90': 0.9099}
+munich_rent 3 dm_gamma {'crps': 69.52, 'nll': 6.2081, 'cov90': 0.9176, 'rounds': 2}
+munich_rent 3 dm_gamma_reml {'crps': 70.3837, 'nll': 6.2133, 'cov90': 0.9099}
+munich_rent 3 dm_gamma_boosting {'crps': 69.8633, 'nll': 6.2145, 'cov90': 0.9151}
+munich_rent 4 gauss {'crps': 72.565, 'nll': None, 'cov90': 0.8959}
+munich_rent 4 copula {'crps': 71.0468, 'nll': None, 'cov90': 0.9082}
+munich_rent 4 lss_hand {'crps': 70.977, 'nll': 6.2008, 'cov90': 0.9014}
+munich_rent 4 dm_gauss {'crps': 71.001, 'nll': 6.1851, 'cov90': 0.8973, 'rounds': 3}
+munich_rent 4 dm_gauss_reml {'skipped': 'btree in a formula'}
+munich_rent 4 dm_gauss_boosting {'crps': 71.1874, 'nll': 6.1937, 'cov90': 0.9027}
+munich_rent 4 dm_gamma {'crps': 70.7386, 'nll': 6.1961, 'cov90': 0.9068, 'rounds': 2}
+munich_rent 4 dm_gamma_reml {'crps': 70.8031, 'nll': 6.1976, 'cov90': 0.9041}
+munich_rent 4 dm_gamma_boosting {'crps': 70.7757, 'nll': 6.1983, 'cov90': 0.9}
+dutchboys_bmi 0 gauss {'crps': 1.092, 'nll': None, 'cov90': 0.91}
+dutchboys_bmi 0 copula {'crps': 1.0834, 'nll': None, 'cov90': 0.9225}
+dutchboys_bmi 0 lss_hand {'crps': 1.0822, 'nll': 2.0335, 'cov90': 0.9285}
+dutchboys_bmi 0 dm_gauss {'crps': 1.0772, 'nll': 2.0495, 'cov90': 0.9334, 'rounds': 2}
+dutchboys_bmi 0 dm_gauss_reml {'crps': 1.0673, 'nll': 2.035, 'cov90': 0.9324}
+dutchboys_bmi 0 dm_gauss_boosting {'crps': 1.0838, 'nll': 2.0571, 'cov90': 0.934}
+dutchboys_bmi 0 dm_gamma {'crps': 1.0638, 'nll': 2.0096, 'cov90': 0.9318, 'rounds': 2}
+dutchboys_bmi 0 dm_gamma_reml {'crps': 1.0626, 'nll': 2.007, 'cov90': 0.928}
+dutchboys_bmi 0 dm_gamma_boosting {'crps': 1.0678, 'nll': 2.0146, 'cov90': 0.9313}
+dutchboys_bmi 1 gauss {'crps': 1.0973, 'nll': None, 'cov90': 0.9068}
+dutchboys_bmi 1 copula {'crps': 1.0872, 'nll': None, 'cov90': 0.9165}
+dutchboys_bmi 1 lss_hand {'crps': 1.0962, 'nll': 2.0498, 'cov90': 0.9241}
+dutchboys_bmi 1 dm_gauss {'crps': 1.0834, 'nll': 2.056, 'cov90': 0.9321, 'rounds': 2}
+dutchboys_bmi 1 dm_gauss_reml {'crps': 1.07, 'nll': 2.0413, 'cov90': 0.9327}
+dutchboys_bmi 1 dm_gauss_boosting {'crps': 1.0928, 'nll': 2.0664, 'cov90': 0.9289}
+dutchboys_bmi 1 dm_gamma {'crps': 1.0674, 'nll': 2.0171, 'cov90': 0.9251, 'rounds': 2}
+dutchboys_bmi 1 dm_gamma_reml {'crps': 1.0639, 'nll': 2.0135, 'cov90': 0.9257}
+dutchboys_bmi 1 dm_gamma_boosting {'crps': 1.0731, 'nll': 2.0238, 'cov90': 0.9257}
+dutchboys_bmi 2 gauss {'crps': 1.1971, 'nll': None, 'cov90': 0.8843}
+dutchboys_bmi 2 copula {'crps': 1.1818, 'nll': None, 'cov90': 0.9017}
+dutchboys_bmi 2 lss_hand {'crps': 1.1915, 'nll': 2.1359, 'cov90': 0.8972}
+dutchboys_bmi 2 dm_gauss {'crps': 1.1761, 'nll': 2.149, 'cov90': 0.9051, 'rounds': 2}
+dutchboys_bmi 2 dm_gauss_reml {'crps': 1.1629, 'nll': 2.1351, 'cov90': 0.9023}
+dutchboys_bmi 2 dm_gauss_boosting {'crps': 1.1851, 'nll': 2.1609, 'cov90': 0.9017}
+dutchboys_bmi 2 dm_gamma {'crps': 1.162, 'nll': 2.102, 'cov90': 0.9006, 'rounds': 2}
+dutchboys_bmi 2 dm_gamma_reml {'crps': 1.1594, 'nll': 2.1005, 'cov90': 0.8956}
+dutchboys_bmi 2 dm_gamma_boosting {'crps': 1.1679, 'nll': 2.1098, 'cov90': 0.8978}
+dutchboys_bmi 3 gauss {'crps': 1.1112, 'nll': None, 'cov90': 0.9077}
+dutchboys_bmi 3 copula {'crps': 1.1056, 'nll': None, 'cov90': 0.9093}
+dutchboys_bmi 3 lss_hand {'crps': 1.1075, 'nll': 2.061, 'cov90': 0.9212}
+dutchboys_bmi 3 dm_gauss {'crps': 1.0986, 'nll': 2.0753, 'cov90': 0.9293, 'rounds': 2}
+dutchboys_bmi 3 dm_gauss_reml {'crps': 1.0898, 'nll': 2.0681, 'cov90': 0.9249}
+dutchboys_bmi 3 dm_gauss_boosting {'crps': 1.1057, 'nll': 2.083, 'cov90': 0.9271}
+dutchboys_bmi 3 dm_gamma {'crps': 1.0866, 'nll': 2.037, 'cov90': 0.9233, 'rounds': 2}
+dutchboys_bmi 3 dm_gamma_reml {'crps': 1.0848, 'nll': 2.0364, 'cov90': 0.9206}
+dutchboys_bmi 3 dm_gamma_boosting {'crps': 1.0898, 'nll': 2.0391, 'cov90': 0.9222}
+dutchboys_bmi 4 gauss {'crps': 1.1047, 'nll': None, 'cov90': 0.9082}
+dutchboys_bmi 4 copula {'crps': 1.1003, 'nll': None, 'cov90': 0.915}
+dutchboys_bmi 4 lss_hand {'crps': 1.1001, 'nll': 2.0508, 'cov90': 0.9213}
+dutchboys_bmi 4 dm_gauss {'crps': 1.0912, 'nll': 2.0581, 'cov90': 0.9287, 'rounds': 2}
+dutchboys_bmi 4 dm_gauss_reml {'crps': 1.0818, 'nll': 2.045, 'cov90': 0.927}
+dutchboys_bmi 4 dm_gauss_boosting {'crps': 1.2344, 'nll': 2.1792, 'cov90': 0.9264}
+dutchboys_bmi 4 dm_gamma {'crps': 1.0809, 'nll': 2.0261, 'cov90': 0.9218, 'rounds': 2}
+dutchboys_bmi 4 dm_gamma_reml {'crps': 1.0769, 'nll': 2.0201, 'cov90': 0.9218}
+dutchboys_bmi 4 dm_gamma_boosting {'crps': 1.2185, 'nll': 2.1547, 'cov90': 0.9207}
+lognormal_sim 0 gauss {'crps': 1.2573, 'nll': None, 'cov90': 0.9191}
+lognormal_sim 0 copula {'crps': 1.1702, 'nll': None, 'cov90': 0.894}
+lognormal_sim 0 lss_hand {'crps': 1.1191, 'nll': 1.6428, 'cov90': 0.9191}
+lognormal_sim 0 dm_gauss {'crps': 1.178, 'nll': 1.8215, 'cov90': 0.9499, 'rounds': 2}
+lognormal_sim 0 dm_gauss_reml {'crps': 1.1724, 'nll': 1.8187, 'cov90': 0.9422}
+lognormal_sim 0 dm_gauss_boosting {'crps': 1.174, 'nll': 1.8195, 'cov90': 0.948}
+lognormal_sim 0 dm_gamma {'crps': 1.1211, 'nll': 1.6472, 'cov90': 0.9249, 'rounds': 2}
+lognormal_sim 0 dm_gamma_reml {'crps': 1.1206, 'nll': 1.6449, 'cov90': 0.9152}
+lognormal_sim 0 dm_gamma_boosting {'crps': 1.122, 'nll': 1.6442, 'cov90': 0.9171}
+lognormal_sim 1 gauss {'crps': 1.3773, 'nll': None, 'cov90': 0.8808}
+lognormal_sim 1 copula {'crps': 1.2812, 'nll': None, 'cov90': 0.8909}
+lognormal_sim 1 lss_hand {'crps': 1.215, 'nll': 1.7341, 'cov90': 0.9293}
+lognormal_sim 1 dm_gauss {'crps': 1.2446, 'nll': 1.8952, 'cov90': 0.9414, 'rounds': 2}
+lognormal_sim 1 dm_gauss_reml {'crps': 1.2483, 'nll': 1.9029, 'cov90': 0.9374}
+lognormal_sim 1 dm_gauss_boosting {'crps': 1.2442, 'nll': 1.8948, 'cov90': 0.9394}
+lognormal_sim 1 dm_gamma {'crps': 1.2118, 'nll': 1.7339, 'cov90': 0.9374, 'rounds': 2}
+lognormal_sim 1 dm_gamma_reml {'crps': 1.2133, 'nll': 1.7322, 'cov90': 0.9253}
+lognormal_sim 1 dm_gamma_boosting {'crps': 1.212, 'nll': 1.7338, 'cov90': 0.9232}
+lognormal_sim 2 gauss {'crps': 1.3348, 'nll': None, 'cov90': 0.9131}
+lognormal_sim 2 copula {'crps': 1.249, 'nll': None, 'cov90': 0.9192}
+lognormal_sim 2 lss_hand {'crps': 1.2056, 'nll': 1.6651, 'cov90': 0.9273}
+lognormal_sim 2 dm_gauss {'crps': 1.2444, 'nll': 1.9311, 'cov90': 0.9414, 'rounds': 3}
+lognormal_sim 2 dm_gauss_reml {'crps': 1.2393, 'nll': 1.9106, 'cov90': 0.9394}
+lognormal_sim 2 dm_gauss_boosting {'crps': 1.2423, 'nll': 1.9108, 'cov90': 0.9434}
+lognormal_sim 2 dm_gamma {'crps': 1.2097, 'nll': 1.6677, 'cov90': 0.9333, 'rounds': 2}
+lognormal_sim 2 dm_gamma_reml {'crps': 1.2054, 'nll': 1.6596, 'cov90': 0.9232}
+lognormal_sim 2 dm_gamma_boosting {'crps': 1.2099, 'nll': 1.6669, 'cov90': 0.9293}
+lognormal_sim 3 gauss {'crps': 1.4666, 'nll': None, 'cov90': 0.8828}
+lognormal_sim 3 copula {'crps': 1.3702, 'nll': None, 'cov90': 0.8848}
+lognormal_sim 3 lss_hand {'crps': 1.3058, 'nll': 1.758, 'cov90': 0.9219}
+lognormal_sim 3 dm_gauss {'crps': 1.3258, 'nll': 1.9558, 'cov90': 0.9316, 'rounds': 2}
+lognormal_sim 3 dm_gauss_reml {'crps': 1.3301, 'nll': 1.9798, 'cov90': 0.918}
+lognormal_sim 3 dm_gauss_boosting {'crps': 1.3288, 'nll': 1.9481, 'cov90': 0.9297}
+lognormal_sim 3 dm_gamma {'crps': 1.307, 'nll': 1.7601, 'cov90': 0.9297, 'rounds': 2}
+lognormal_sim 3 dm_gamma_reml {'crps': 1.3079, 'nll': 1.7585, 'cov90': 0.916}
+lognormal_sim 3 dm_gamma_boosting {'crps': 1.3042, 'nll': 1.7572, 'cov90': 0.9238}
+lognormal_sim 4 gauss {'crps': 1.3355, 'nll': None, 'cov90': 0.9206}
+lognormal_sim 4 copula {'crps': 1.2584, 'nll': None, 'cov90': 0.9077}
+lognormal_sim 4 lss_hand {'crps': 1.2171, 'nll': 1.7282, 'cov90': 0.897}
+lognormal_sim 4 dm_gauss {'crps': 1.249, 'nll': 1.9682, 'cov90': 0.9142, 'rounds': 2}
+lognormal_sim 4 dm_gauss_reml {'crps': 1.251, 'nll': 1.9686, 'cov90': 0.912}
+lognormal_sim 4 dm_gauss_boosting {'crps': 1.2746, 'nll': 2.066, 'cov90': 0.9249}
+lognormal_sim 4 dm_gamma {'crps': 1.2202, 'nll': 1.7287, 'cov90': 0.912, 'rounds': 2}
+lognormal_sim 4 dm_gamma_reml {'crps': 1.2179, 'nll': 1.7295, 'cov90': 0.8948}
+lognormal_sim 4 dm_gamma_boosting {'crps': 1.2199, 'nll': 1.7311, 'cov90': 0.9013}
+sim_smooth 0 gauss {'crps': 0.5255, 'nll': None, 'cov90': 0.8882}
+sim_smooth 0 copula {'crps': 0.5268, 'nll': None, 'cov90': 0.8998}
+sim_smooth 0 lss_hand {'crps': 0.4938, 'nll': 1.1096, 'cov90': 0.894}
+sim_smooth 0 dm_gauss {'crps': 0.4935, 'nll': 1.1105, 'cov90': 0.9017, 'rounds': 3}
+sim_smooth 0 dm_gauss_reml {'crps': 0.4932, 'nll': 1.1062, 'cov90': 0.8844}
+sim_smooth 0 dm_gauss_boosting {'crps': 0.4955, 'nll': 1.1243, 'cov90': 0.8902}
+sim_smooth 1 gauss {'crps': 0.5052, 'nll': None, 'cov90': 0.9051}
+sim_smooth 1 copula {'crps': 0.5095, 'nll': None, 'cov90': 0.9152}
+sim_smooth 1 lss_hand {'crps': 0.4835, 'nll': 1.1441, 'cov90': 0.903}
+sim_smooth 1 dm_gauss {'crps': 0.4823, 'nll': 1.1401, 'cov90': 0.9051, 'rounds': 3}
+sim_smooth 1 dm_gauss_reml {'crps': 0.4828, 'nll': 1.1401, 'cov90': 0.8949}
+sim_smooth 1 dm_gauss_boosting {'crps': 0.4834, 'nll': 1.1438, 'cov90': 0.899}
+sim_smooth 2 gauss {'crps': 0.5015, 'nll': None, 'cov90': 0.901}
+sim_smooth 2 copula {'crps': 0.5018, 'nll': None, 'cov90': 0.9111}
+sim_smooth 2 lss_hand {'crps': 0.4758, 'nll': 1.1345, 'cov90': 0.8828}
+sim_smooth 2 dm_gauss {'crps': 0.4765, 'nll': 1.133, 'cov90': 0.8889, 'rounds': 3}
+sim_smooth 2 dm_gauss_reml {'crps': 0.4746, 'nll': 1.1296, 'cov90': 0.8727}
+sim_smooth 2 dm_gauss_boosting {'crps': 0.4759, 'nll': 1.1356, 'cov90': 0.8869}
+sim_smooth 3 gauss {'crps': 0.4949, 'nll': None, 'cov90': 0.918}
+sim_smooth 3 copula {'crps': 0.5014, 'nll': None, 'cov90': 0.918}
+sim_smooth 3 lss_hand {'crps': 0.4678, 'nll': 1.0856, 'cov90': 0.877}
+sim_smooth 3 dm_gauss {'crps': 0.4679, 'nll': 1.0849, 'cov90': 0.8848, 'rounds': 3}
+sim_smooth 3 dm_gauss_reml {'crps': 0.4681, 'nll': 1.0896, 'cov90': 0.8672}
+sim_smooth 3 dm_gauss_boosting {'crps': 0.4682, 'nll': 1.0892, 'cov90': 0.877}
+sim_smooth 4 gauss {'crps': 0.5301, 'nll': None, 'cov90': 0.8841}
+sim_smooth 4 copula {'crps': 0.5376, 'nll': None, 'cov90': 0.8841}
+sim_smooth 4 lss_hand {'crps': 0.4978, 'nll': 1.1325, 'cov90': 0.8863}
+sim_smooth 4 dm_gauss {'crps': 0.4992, 'nll': 1.1331, 'cov90': 0.8884, 'rounds': 3}
+sim_smooth 4 dm_gauss_reml {'crps': 0.4984, 'nll': 1.1335, 'cov90': 0.8884}
+sim_smooth 4 dm_gauss_boosting {'crps': 0.5076, 'nll': 1.1572, 'cov90': 0.882}
+sim_wiggly 0 gauss {'crps': 0.544, 'nll': None, 'cov90': 0.9152}
+sim_wiggly 0 copula {'crps': 0.5421, 'nll': None, 'cov90': 0.9268}
+sim_wiggly 0 lss_hand {'crps': 0.9349, 'nll': 1.7398, 'cov90': 0.896}
+sim_wiggly 0 dm_gauss {'crps': 0.5214, 'nll': 1.2106, 'cov90': 0.9133, 'rounds': 2}
+sim_wiggly 0 dm_gauss_reml {'skipped': 'btree in a formula'}
+sim_wiggly 0 dm_gauss_boosting {'crps': 0.5211, 'nll': 1.2512, 'cov90': 0.9114}
+sim_wiggly 1 gauss {'crps': 0.5342, 'nll': None, 'cov90': 0.9051}
+sim_wiggly 1 copula {'crps': 0.5433, 'nll': None, 'cov90': 0.9111}
+sim_wiggly 1 lss_hand {'crps': 0.8882, 'nll': 1.6572, 'cov90': 0.9253}
+sim_wiggly 1 dm_gauss {'crps': 0.5217, 'nll': 1.2017, 'cov90': 0.9051, 'rounds': 2}
+sim_wiggly 1 dm_gauss_reml {'crps': 0.502, 'nll': 1.2029, 'cov90': 0.8485}
+sim_wiggly 1 dm_gauss_boosting {'crps': 0.4947, 'nll': 1.1605, 'cov90': 0.8869}
+sim_wiggly 2 gauss {'crps': 0.5465, 'nll': None, 'cov90': 0.8949}
+sim_wiggly 2 copula {'crps': 0.5512, 'nll': None, 'cov90': 0.9253}
+sim_wiggly 2 lss_hand {'crps': 0.8593, 'nll': 1.6608, 'cov90': 0.9071}
+sim_wiggly 2 dm_gauss {'crps': 0.5228, 'nll': 1.2142, 'cov90': 0.8788, 'rounds': 2}
+sim_wiggly 2 dm_gauss_reml {'crps': 0.5221, 'nll': 1.2767, 'cov90': 0.8242}
+sim_wiggly 2 dm_gauss_boosting {'crps': 0.5153, 'nll': 1.2155, 'cov90': 0.8828}
+sim_wiggly 3 gauss {'crps': 0.5634, 'nll': None, 'cov90': 0.9004}
+sim_wiggly 3 copula {'crps': 0.5644, 'nll': None, 'cov90': 0.9062}
+sim_wiggly 3 lss_hand {'crps': 0.9322, 'nll': 1.7073, 'cov90': 0.916}
+sim_wiggly 3 dm_gauss {'crps': 0.5441, 'nll': 1.2422, 'cov90': 0.9121, 'rounds': 3}
+sim_wiggly 3 dm_gauss_reml {'skipped': 'btree in a formula'}
+sim_wiggly 3 dm_gauss_boosting {'crps': 0.5463, 'nll': 1.2873, 'cov90': 0.9258}
+sim_wiggly 4 gauss {'crps': 0.5327, 'nll': None, 'cov90': 0.897}
+sim_wiggly 4 copula {'crps': 0.5538, 'nll': None, 'cov90': 0.912}
+sim_wiggly 4 lss_hand {'crps': 0.8506, 'nll': 1.6123, 'cov90': 0.9227}
+sim_wiggly 4 dm_gauss {'crps': 0.5065, 'nll': 1.1744, 'cov90': 0.8906, 'rounds': 3}
+sim_wiggly 4 dm_gauss_reml {'crps': 0.5101, 'nll': 1.2107, 'cov90': 0.8476}
+sim_wiggly 4 dm_gauss_boosting {'crps': 0.5084, 'nll': 1.1795, 'cov90': 0.8777}
