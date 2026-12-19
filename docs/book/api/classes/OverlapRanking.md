@@ -35,7 +35,7 @@ than `share` asks for. `rows` holds one record per row of `newdata`
 with its estimate, interval, propensity, overlap flag, rank among the
 overlap rows and whether it is chosen.
 
-Source: [`python/mboostrs/causal.py` lines 5200-5263](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5200-L5263)
+Source: [`python/mboostrs/causal.py` lines 5311-5374](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5311-L5374)
 
 ## Members
 
@@ -57,7 +57,7 @@ OverlapRanking.table(output='auto')
 One row per row of `newdata`; see the `rows` field. The
 `tied_at_boundary` column marks the tied rows.
 
-Source: [`python/mboostrs/causal.py` lines 5233-5236](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5233-L5236)
+Source: [`python/mboostrs/causal.py` lines 5344-5347](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5344-L5347)
 
 (overlapranking-to_dict)=
 ## `OverlapRanking.to_dict`
@@ -70,7 +70,7 @@ OverlapRanking.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the per-row records only on request.
 
-Source: [`python/mboostrs/causal.py` lines 5238-5242](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5238-L5242)
+Source: [`python/mboostrs/causal.py` lines 5349-5353](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5349-L5353)
 
 (overlapranking-describe)=
 ## `OverlapRanking.describe`
@@ -83,4 +83,4 @@ OverlapRanking.describe() -> str
 
 The top group, its gain, and the rows left out for lack of overlap.
 
-Source: [`python/mboostrs/causal.py` lines 5244-5263](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5244-L5263)
+Source: [`python/mboostrs/causal.py` lines 5355-5374](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5355-L5374)

@@ -336,14 +336,125 @@ def causal_trap_report(frame, spec, *, min_per_arm=5, min_arm_share=0.01,  # noq
             flag("treatment_assigned_by_cluster", "advisory",
                  _assignment_message("causal_trap_report", spec, found))
 
+    start_found = False
+    if treatment_values is not None:
+        start_found = _immortal_time_findings(
+            frame, spec, columns, treatment_values, flag)
+
     has_time = any(read_column(frame, n).kind == "datetime" for n in columns)
-    if not has_time:
+    if not has_time and not start_found:
         flag("timing_unverifiable", "advisory",
              f"no column in the frame is a timestamp, so time_zero "
              f"({spec.time_zero!r}) and the follow-up window ({spec.follow_up!r}) "
              "stay a modeler-stated claim: nothing in these rows can check them")
 
     return TrapReport(tuple(findings), spec.to_dict())
+
+
+#: Share of treated rows that must carry a value, and of control rows that
+#: must not, before a column is read as the treatment's start time.
+_START_MATCH_SHARE = 0.95
+
+
+def _numeric_or_none(frame, name):
+    """The column's float values when it reads as numbers, else ``None``."""
+    try:
+        column = read_column(frame, name)
+    except (TypeError, ValueError):
+        return None
+    if column.kind != "numeric":
+        return None
+    return column.values.astype(np.float64)
+
+
+def _immortal_time_findings(frame, spec, columns, treatment_values, flag):
+    """Report a treatment that starts after time zero.
+
+    A column that is filled where the treatment arm is and empty where the
+    control arm is, with positive values, reads as the time from time zero
+    to the start of treatment. When the treatment indicator records whether
+    treatment ever started, a row can only be treated if it was still
+    followed when its start came: the time before the start is "immortal"
+    and the indicator credits it to treatment. A follow-up or exit-time
+    column in the frame lets the check confirm that: no treated row leaves
+    follow-up before its start, while control rows do.
+
+    Returns True when a start-time column was found, so the caller knows the
+    frame carries timing evidence even without a timestamp column.
+    """
+    control, treated = spec.treatment_contrast
+    is_treated = treatment_values == treated
+    is_control = treatment_values == control
+    n_treated, n_control = int(is_treated.sum()), int(is_control.sum())
+    if n_treated == 0 or n_control == 0:
+        return False
+    skip = {spec.treatment, spec.outcome, *spec.covariates}
+    numeric = {}
+    # Declared post-treatment columns are tried first as follow-up times.
+    ordered = sorted(columns - skip, key=lambda n: (n not in spec.post_treatment, n))
+    for name in ordered:
+        values = _numeric_or_none(frame, name)
+        if values is not None and len(values) == len(treatment_values):
+            numeric[name] = values
+
+    starts = []
+    for name, values in numeric.items():
+        present = ~np.isnan(values)
+        if (present[is_treated].mean() < _START_MATCH_SHARE
+                or (~present[is_control]).mean() < _START_MATCH_SHARE):
+            continue
+        observed = values[is_treated & present]
+        if observed.min() < 0 or np.median(observed) <= 0:
+            continue
+        starts.append(name)
+    if not starts:
+        return False
+
+    for start_name in starts:
+        start = numeric[start_name]
+        rows = is_treated & ~np.isnan(start)
+        start_t = start[rows]
+        lo, hi, mid = start_t.min(), start_t.max(), float(np.median(start_t))
+        declared = ("declared post-treatment" if start_name in spec.post_treatment
+                    else "not declared in post_treatment")
+        evidence = None
+        for fu_name, fu in numeric.items():
+            if fu_name == start_name or np.isnan(fu).any() or fu.min() < 0:
+                continue
+            treated_fu = fu[rows]
+            early_controls = int(np.sum(is_control & (fu < mid)))
+            if np.all(treated_fu >= start_t) and early_controls >= 2:
+                pre = float(start_t.sum())
+                share = pre / max(float(treated_fu.sum()), np.finfo(float).tiny)
+                evidence = (fu_name, early_controls, pre, share)
+                break
+        timing = (f"{start_name!r} ({declared}) is filled for {int(rows.sum())} "
+                  f"of {n_treated} treated rows and empty for the control rows, "
+                  f"with values from {lo:.3g} to {hi:.3g} (median {mid:.3g}) "
+                  "after time zero, so it reads as the time treatment started")
+        remedy = ("Compare the arms at a landmark instead (treated by time L "
+                  "against not yet treated, among rows still followed at L), "
+                  "or fit treatment as a time-varying exposure on start-stop rows")
+        if evidence is not None:
+            fu_name, early, pre, share = evidence
+            flag("immortal_time", "blocking",
+                 f"{timing}. Every treated row is still followed ({fu_name!r}) "
+                 f"when its treatment starts, while {early} control rows leave "
+                 f"follow-up before {mid:.3g}: being treated requires surviving "
+                 f"until the start. Comparing ever-treated with never-treated "
+                 f"rows counts {pre:.4g} units of pre-treatment time "
+                 f"({share:.0%} of the treated arm's follow-up) as treated time, "
+                 "which makes treatment look protective whatever its effect "
+                 f"(immortal time bias). {remedy}.")
+        else:
+            flag("treatment_starts_late", "advisory",
+                 f"{timing}. If {spec.treatment!r} records whether treatment "
+                 "ever started, a row can be treated only if it was still "
+                 "followed at the start, and the ever-treated comparison "
+                 "credits that pre-treatment time to treatment (immortal time "
+                 "bias). No complete follow-up or exit-time column was found to "
+                 f"check this. {remedy}.")
+    return True
 
 
 def _spec_default(spec, name, value):

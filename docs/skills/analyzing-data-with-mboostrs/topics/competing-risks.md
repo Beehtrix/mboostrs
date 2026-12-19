@@ -52,3 +52,17 @@ print(cif.describe())
 hr = mb.cause_specific_cox(data, "days", "event", ["treated"], cause=1)
 print(hr.to_frame())
 ```
+
+## Treatment that starts after time zero
+
+When treatment begins some days after time zero, only subjects still
+followed on their start day can be treated, so an ever-treated indicator
+credits the time before the start to treatment and makes it look protective
+whatever its effect (immortal time bias). `causal_trap_report` reads a
+positive column filled only for treated rows as the start time. When a
+follow-up column shows that no treated row leaves before its start while
+control rows do, the blocking finding is `immortal_time`, with the
+pre-treatment person-time counted; without such a column it is the advisory
+`treatment_starts_late`. Compare the arms at a landmark (treated by time L
+against not yet treated, among rows still followed at L), or enter treatment
+as a time-varying covariate.

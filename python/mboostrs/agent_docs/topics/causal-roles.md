@@ -22,8 +22,7 @@ what the number means.
   `outcome_missing` (default `"error"`) and `overlap_bounds` (default
   `(0.02, 0.98)`) are the spec's handling choices. `aipw`, `effect_model`,
   `overlap_report` and `causal_trap_report` read them when the call does not
-  pass its own argument. A value passed to a call always wins, and
-  `propensity_clip=None` means no clipping.
+  pass its own argument. A value passed to a call always wins.
 - `cluster` names the column whose rows are assigned or sampled together, such
   as a clinic whose patients all get its programme. `aipw` then uses grouped
   folds on it and a cluster-robust interval with the clusters as the
@@ -43,9 +42,11 @@ an estimate is computed. It returns a `TrapReport` whose `findings` have a
 `name`, a `severity` (`"blocking"` or `"advisory"`) and a `message`. A
 blocking finding means the estimand is not identified on these rows, for
 example a column the spec names is absent or one arm is empty. Columns in
-`post_treatment` are not checked for presence: a frame may omit them on purpose
-(a training file holds them, a test file does not), and the design does not
-adjust for them.
+`post_treatment` are not checked for presence: a frame may omit them on purpose,
+and the design does not adjust for them.
+
+A treatment that starts after time zero gives the finding `immortal_time` or
+`treatment_starts_late`; topic "competing-risks" explains both.
 
 A missing outcome is reported according to `outcome_missing`. With the
 default `"error"`, the report says the estimate would cover only the rows with
