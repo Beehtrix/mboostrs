@@ -30,14 +30,10 @@ Run the steps in this order; each names the sub-topic with its details.
    `brandom` term. Read `causal-subgroups`.
 6. Check overlap with `overlap_report`, and test sensitivity to unmeasured
    confounding with `confounding_sensitivity` and `confounding_benchmark`.
-   Read `causal-overlap-sensitivity`. When no measured adjustment set removes
-   the confounding and the design has an instrument, `iv_effect` estimates the
-   effect among compliers under four stated assumptions. Read
-   `causal-instruments`. For a treatment adopted at different times in panel
-   data, use `did`. Read `causal-panel`. For one series interrupted at a
-   known time, use `its`. Read `causal-interrupted`. For groups randomized
-   to treated shares, with spillover between neighbours, use
-   `saturation_effects`. Read `causal-spillover`.
+   Read `causal-overlap-sensitivity`. When the design, not a measured
+   adjustment set, identifies the effect (an instrument, adoption at
+   different times, an interrupted series, randomized treated shares, a
+   cutoff in a running variable), use the matching design sub-topic below.
 7. Report the result in the order given under Reporting.
 
 ## Reporting
@@ -130,10 +126,11 @@ Each name is a topic of `mboostrs.agent.agent_guide(name)`.
 - `causal-subgroups`: `subgroup_effects`, multiplicity and sparse shrinkage.
 - `causal-overlap-sensitivity`: `overlap_report`, the overlap-weighted target,
   `confounding_sensitivity` and `confounding_benchmark`.
-- `causal-instruments`: `iv_effect`, its assumptions and the first-stage check.
+- `causal-instruments`: `iv_effect`, an instrument, its assumptions and the first stage.
 - `causal-panel`: `did`, staggered adoption in panel data.
 - `causal-interrupted`: `its`, one series interrupted at a known time.
 - `causal-spillover`: `saturation_effects`, direct and spillover effects.
+- `causal-discontinuity`: `rd_effect`, the jump at a cutoff, sharp or fuzzy.
 
 ## Runnable example
 

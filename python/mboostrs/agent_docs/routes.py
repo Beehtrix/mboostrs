@@ -255,6 +255,18 @@ ROUTES: dict[str, Route] = {
         ),
         topics=("attrition-bounds", "causal-average"),
     ),
+    "discontinuity": Route(
+        need="Treatment switching at a cutoff",
+        entry="`mb.causal.rd_effect`",
+        calls=("causal.rd_effect",),
+        decisions=(
+            "Pass treatment= when the cutoff changes the chance of treatment "
+            "rather than deciding it.",
+            "Read the density test and the covariate jumps before the estimate.",
+            "The effect holds at the cutoff, not across the range.",
+        ),
+        topics=("causal-discontinuity",),
+    ),
 }
 
 

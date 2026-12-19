@@ -171,6 +171,9 @@ TOPICS = {
     "causal-spillover": ("causal-spillover.md",
                          "saturation_effects: direct and spillover effects when groups "
                          "are randomized to treated shares, rollout extrapolation"),
+    "causal-discontinuity": ("causal-discontinuity.md",
+                             "rd_effect: sharp and fuzzy regression discontinuity at a "
+                             "cutoff, bandwidth, robust interval, density and balance checks"),
     "causal-interrupted": ("causal-interrupted.md",
                            "its: level and slope change of one interrupted series "
                            "with seasonal terms and AR(1) errors; the smooth-over-time trap"),

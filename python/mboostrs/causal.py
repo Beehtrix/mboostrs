@@ -56,7 +56,7 @@ __all__ = [
     "overlap_report",
     "OverlapRanking", "SubgroupEffects",
     "rank_by_effect", "subgroup_effects", "saturation_effects", "SaturationEffects",
-    "attrition_bounds", "AttritionBounds",
+    "attrition_bounds", "AttritionBounds", "rd_effect", "RDResult",
     "IVResult", "ITSResult",
     "iv_effect", "its",
     "BLPProjection",
@@ -6632,6 +6632,7 @@ from mboostrs._attrition import AttritionBounds, attrition_bounds  # noqa: E402
 from mboostrs._did import DiDResult, did  # noqa: E402
 from mboostrs._its import ITSResult, its  # noqa: E402
 from mboostrs._measurement import MeasurementErrorResult, regression_calibration  # noqa: E402
+from mboostrs._rd import RDResult, rd_effect  # noqa: E402
 from mboostrs._saturation import SaturationEffects, saturation_effects  # noqa: E402
 from mboostrs._subgroups import SubgroupEffects, subgroup_effects  # noqa: E402
 from mboostrs._transport import TransportResult  # noqa: E402

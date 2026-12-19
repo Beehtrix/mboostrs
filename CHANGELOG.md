@@ -14,6 +14,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `mb.causal.rd_effect(data, outcome, running, cutoff, treatment=)`
+  estimates a sharp or fuzzy regression discontinuity by local linear
+  regression with a triangular kernel and the Imbens-Kalyanaraman
+  bandwidth. It reports the first-stage and reduced-form jumps separately,
+  a robust interval from a local quadratic fit at the same bandwidth,
+  McCrary's density test, the jump of each covariate given, and the
+  estimate at half and twice the bandwidth, and says that the effect is
+  local to the cutoff. The `causal` overview now sends design-based
+  questions to their sub-topics, and `causal-instruments` sends a cutoff
+  here. Guide topic: `causal-discontinuity` (#102).
 - `mb.causal.attrition_bounds(data, outcome, treatment)` bounds a
   randomized effect when the arms lose outcomes at different rates: Lee
   bounds under monotone response, Manski bounds from the outcome's support,

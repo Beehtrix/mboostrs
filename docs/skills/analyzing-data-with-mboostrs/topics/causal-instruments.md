@@ -1,6 +1,9 @@
 # Instruments
 
-Step 6 of the `causal` workflow, for a design with an instrument.
+Step 6 of the `causal` workflow, for a design with an instrument. When the
+instrument is a cutoff in a running variable (eligibility at an exam score),
+use `rd_effect` instead (topic `causal-discontinuity`): it compares units
+near the cutoff, where `iv_effect` fits the whole range.
 
 ## Instrumental variables with iv_effect
 
