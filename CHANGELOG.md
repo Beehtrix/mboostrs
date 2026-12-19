@@ -58,6 +58,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the rows without them. With inverse-variance weights on simulated
   heteroscedastic data, the error of the fitted mean fell by half.
 
+- `mb.causal.did(data, outcome, entity, time, treatment=...)` estimates the
+  average effect on the treated when entities adopt a treatment at different
+  periods (#95). It computes the group-time effects of Callaway and Sant'Anna
+  (2021), comparing each adoption cohort with never-treated entities or, with
+  `control="not_yet"`, with entities not yet treated, and averages them
+  overall, by periods since adoption and by cohort. Standard errors resample
+  entities within their cohorts. `pretrend` tests the pre-adoption placebo
+  cells by their largest |t| and by their mean, and `twfe` reports the
+  two-way fixed-effects coefficient for comparison. On the issue's panel
+  (true ATT 5.73) it returns 6.05 with standard error 0.22, against 4.07 for
+  two-way fixed effects. Guide topic: `causal-panel`.
+
 ### Changed
 
 - `LogNormalLSS` is documented as the log-normal distribution for a
@@ -104,6 +116,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   finding is `basis="detected"`, since it is an in-sample test, and the
   fitted-value test needs `|t| > 3` and a spread ratio above 1.3, where it
   needed only `|t| > 2` and was marked as measured.
+- `insights()` on panel data smoothed over the entity id and reported the
+  coefficient of a staggered treatment as a measured effect: +1.09 on the
+  #95 panel, where the effect on the treated is 5.73. It now reads the design
+  first. When an entity column and a time column index the rows, the entity
+  column is left out of the fit. When a 0/1 column turns on within entities
+  over time, a finding with `basis="design"` comes first with the
+  `mb.causal.did` estimate and the call that reproduces it, the fitted term
+  for that column says it is not the effect, and a `PanelDesignWarning` is
+  raised. The reading is structural and does not depend on column names.
 - The R frontend's `bbs(a, b)` read the first column and dropped the second
   without a message.
 - The error for a second bare column name in a learner call now names the

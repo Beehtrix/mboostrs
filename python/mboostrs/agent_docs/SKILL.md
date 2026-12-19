@@ -106,7 +106,7 @@ references are bundled beside this file and work after skill installation.
 | Find Python/R/Rust functions or save a fitted model | "task-map", "task-map-interpret-export" |
 | Causal question, adjustment set, average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
 | Heterogeneous effects and their checks | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers" |
-| Overlap, confounding sensitivity, instruments | "causal-overlap-sensitivity", "causal-instruments" |
+| Overlap, sensitivity, instruments, panels | "causal-overlap-sensitivity", "causal-instruments", "causal-panel" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
 "example:readmissions-pitfalls", "example:pm25-reference-gap", and

@@ -39,14 +39,14 @@ from mboostrs.selection import GamRefit
 
 __all__ = [
     "AIPWResult",
-    "CausalSpec",
+    "CausalSpec", "DiDResult",
     "EffectModel",
     "NegativeControlResult",
     "TrapFinding",
     "TrapReport",
     "aipw",
     "causal_trap_report",
-    "confounding_benchmark",
+    "confounding_benchmark", "did",
     "confounding_sensitivity",
     "effect_model",
     "CITest",
@@ -6551,7 +6551,10 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
 
 
 # At the end because effect_modifiers imports AIPWResult and helpers from this
-# module; by this point they are defined.
+# module; by this point they are defined. The panel and time-series designs
+# live in their own modules and share this namespace, so that every causal
+# route is reached as ``mb.causal.<name>``.
+from mboostrs._did import DiDResult, did  # noqa: E402
 from mboostrs.effect_modifiers import (  # noqa: E402
     BLPProjection,
     EffectModifiers,

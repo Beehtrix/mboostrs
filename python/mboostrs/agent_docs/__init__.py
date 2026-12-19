@@ -146,6 +146,9 @@ TOPICS = {
     "causal-instruments": ("causal-instruments.md",
                            "iv_effect: the instrumental-variable estimate, its four "
                            "assumptions, the first-stage F check"),
+    "causal-panel": ("causal-panel.md",
+                     "did: the effect of a treatment adopted at different times in "
+                     "panel data, event-time profile, pre-trend test, TWFE"),
 }
 
 #: Worked analyses, read with ``agent_guide("example:<name>")``. Each one runs a

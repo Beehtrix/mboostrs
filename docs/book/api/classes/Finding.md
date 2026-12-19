@@ -29,7 +29,11 @@ will capture it.
 measured, and None where none was: a detection, a spread or dispersion
 check, or a fold set too small to give one.
 
-Source: [`python/mboostrs/insights.py` lines 51-82](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/insights.py#L51-L82)
+`basis="design"` marks a finding about the rows' structure (a panel,
+a treatment adopted over time); it comes first, because it changes how
+the findings after it read.
+
+Source: [`python/mboostrs/insights.py` lines 62-97](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/insights.py#L62-L97)
 
 ## Members
 
@@ -48,4 +52,4 @@ Finding.to_dict(*, include_arrays=False)
 
 A JSON-safe record of the finding and its evidence.
 
-Source: [`python/mboostrs/insights.py` lines 80-82](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/insights.py#L80-L82)
+Source: [`python/mboostrs/insights.py` lines 95-97](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/insights.py#L95-L97)

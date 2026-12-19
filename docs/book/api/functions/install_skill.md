@@ -7,7 +7,7 @@ Defined in `mboostrs.agent_docs`; exported as `mboostrs.agent.install_skill`.
 
 ```python
 install_skill(
-    dest: str | pathlib.Path = '.claude/skills',
+    dest: str | pathlib._local.Path = '.claude/skills',
     overwrite: bool = False
 ) -> Path
 ```
@@ -33,4 +33,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `FileExistsError`
 
-Source: [`python/mboostrs/agent_docs/__init__.py` lines 233-263](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/agent_docs/__init__.py#L233-L263)
+Source: [`python/mboostrs/agent_docs/__init__.py` lines 236-266](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/agent_docs/__init__.py#L236-L266)

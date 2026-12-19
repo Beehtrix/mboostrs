@@ -26,7 +26,7 @@ Run screen -> fit -> diagnose -> propose; return ranked findings.
 
 **Returns**
 
-list of `Finding`, ranked measured-first, deduplicated across the
-screen and propose stages.
+list of `Finding`, design findings first, then measured, then
+detected, deduplicated across the screen and propose stages.
 
-Source: [`python/mboostrs/insights.py` lines 363-548](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/insights.py#L363-L548)
+Source: [`python/mboostrs/insights.py` lines 475-693](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/insights.py#L475-L693)

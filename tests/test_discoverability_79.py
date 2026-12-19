@@ -42,6 +42,7 @@ ZERO_ROW_CLASSES = (
     "AIPWResult",
     "ContrastResult",
     "CvRiskResult",
+    "DiDResult",
     "DistributionEvaluationResult",
     "ElasticityResult",
     "EvaluationResult",
@@ -123,7 +124,20 @@ def full_results():
         "IVResult": mb.causal.iv_effect(
             dict(data, z=data["a"] + np.random.default_rng(0).normal(size=n)),
             spec, "z", folds=3, tune=False, mstop=40),
+        "DiDResult": mb.causal.did(_panel(), "y", "unit", "t", treatment="d",
+                                   n_boot=50),
     }
+
+
+def _panel():
+    """Twelve units over six periods; four adopt at period 3, four at 5."""
+    rng = np.random.default_rng(4)
+    unit = np.repeat(np.arange(12), 6)
+    t = np.tile(np.arange(6), 12)
+    start = np.repeat([3] * 4 + [5] * 4 + [99] * 4, 6)
+    d = (t >= start).astype(float)
+    return {"unit": unit, "t": t, "d": d,
+            "y": unit * 0.5 + 0.2 * t + 2.0 * d + rng.normal(size=72)}
 
 
 def _zero_rows(name, full):
@@ -140,6 +154,8 @@ def _zero_rows(name, full):
             grid=full.grid, optimal_mstop=full.optimal_mstop,
             fold_type=full.fold_type, provenance=full.provenance,
         )
+    if name == "DiDResult":
+        return dataclasses.replace(full, group_time=(), event_study=(), by_cohort=())
     if name == "LssCvRiskResult":
         return dataclasses.replace(full, risk_matrix=full.risk_matrix[:0])
     if name == "EvaluationResult":

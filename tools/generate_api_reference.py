@@ -154,7 +154,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "accumulated_local_effect",
          "average_elasticity", "average_marginal_effect",
          "distributional_contrast", "prediction_contrast", "prediction_profile")),
-    ("Causal estimands", "Specify causal targets and adjustment assumptions, then fit treatment-effect or instrumental-variable models.",
+    ("Causal estimands", "Specify causal targets and adjustment assumptions, then fit treatment-effect, instrumental-variable or panel models.",
      lambda name, _obj: name in ("CausalSpec", "AIPWResult", "aipw",
                                 "EffectModel", "effect_model", "CITest", "ci_test",
                                 "NegativeControlResult", "confounding_sensitivity",
@@ -162,7 +162,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "overlap_report", "OverlapReport",
                                 "rank_by_effect", "OverlapRanking",
                                 "effect_modifiers", "EffectModifiers", "BLPProjection",
-                                "iv_effect", "IVResult",
+                                "iv_effect", "IVResult", "did", "DiDResult",
                                 "Assumption", "AssumptionLedger", "CausalDraft",
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
@@ -282,6 +282,11 @@ EXAMPLES: dict[str, str] = {
         'iv.estimate, iv.interval, iv.first_stage_f'
     ),
     "IVResult": 'iv.describe()\niv.to_frame(output="polars")',
+    "did": (
+        'res = mb.causal.did(panel, "sales", "store", "month", treatment="treated")\n'
+        'res.estimate, res.interval, res.pretrend["p_value"]'
+    ),
+    "DiDResult": 'res.describe()\nres.to_frame("event_study", output="polars")',
     "prediction_contrast": (
         'change = mb.prediction_contrast(fit, df, "waistcirc", 80, 100,\n'
         '                                type="response")'
