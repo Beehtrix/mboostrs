@@ -124,6 +124,8 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "revision_checks", "RevisionFinding", "InfluenceFinding", "RevisionReport",
          "DistributionEvaluationResult", "validate",
          "evaluate_survival", "SurvivalEvaluationResult",
+         "cumulative_incidence", "CumulativeIncidence",
+         "cause_specific_cox", "CauseSpecificCox",
          "scale_absorption", "ScaleAbsorption")),
     ("Choosing a specification", "Compare candidate families and terms using the specified folds and scoring rules.",
      lambda name, _obj: name in (
@@ -301,6 +303,17 @@ EXAMPLES: dict[str, str] = {
         'res.estimate, res.interval, res.naive_estimate'
     ),
     "MeasurementErrorResult": 'res.describe()\nres.reliability',
+    "cumulative_incidence": (
+        'cif = mb.cumulative_incidence(df, "days", "event", by="treated",\n'
+        '                              times=(7, 30))\n'
+        'cif.to_frame(output="polars")'
+    ),
+    "CumulativeIncidence": 'cif.describe()\ncif.differences',
+    "cause_specific_cox": (
+        'hr = mb.cause_specific_cox(df, "days", "event", ["treated"], cause=1)\n'
+        'hr.to_frame(output="polars")'
+    ),
+    "CauseSpecificCox": 'hr.describe()',
     "score_audit": (
         'audit = mb.score_audit(df, "fraud", "vendor_score", by="channel",\n'
         '                       fp_cost=10, fn_cost=400)\n'

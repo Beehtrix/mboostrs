@@ -31,9 +31,9 @@ python -m mboostrs sig GAMBoostModel.predict
 python -m mboostrs guide index
 ```
 
-Use `mb.agent.agent_guide("before-the-first-fit")` for the column review and
-`mb.agent.api_card("tune_mstop")` for the signature, return type and example.
-Check the installed help and returned fields before using a method.
+In Python, `mb.agent.agent_guide(name)` gives a topic and
+`mb.agent.api_card(name)` a signature, return type and example. Check the
+installed help and returned fields before using a method.
 
 ## Choose the fitting route
 
@@ -98,8 +98,7 @@ references are bundled beside this file.
 | Tune boosting and define evaluation folds | "fit-and-tune", "pitfalls" |
 | REML models and uncertainty after term search | "direct-reml-gam", "uncertainty", "uncertainty-selection" |
 | Residual patterns or a weak held-out score | "diagnostics", "modeling-tactics", "specification-search" |
-| Audit an outside probability score | "score-audit" |
-| Exposure measured with error | "measurement-error" |
+| Outside scores, noisy exposures, competing events | "score-audit", "measurement-error", "competing-risks" |
 | Distribution choice, spread, or scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
 | Interpret and communicate an existing fit | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |

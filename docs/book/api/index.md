@@ -23,6 +23,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`calibration_frame`](functions/calibration_frame.md) | Compare observed and fitted means within bins. |
 | [`capabilities`](functions/capabilities.md) | Return family, learner, Python-method and workflow capability tables. |
 | [`causal.causal_trap_report`](functions/causal_trap_report.md) | Check a declared causal design against the data before estimating it. |
+| [`cause_specific_cox`](functions/cause_specific_cox.md) | Cox model of one cause's hazard with partial-likelihood standard errors. |
 | [`centile_fan_data`](functions/centile_fan_data.md) | Observed responses and fitted centiles ordered by one numeric covariate. |
 | [`check_declarations`](functions/check_declarations.md) | Test each declaration of a specification against the data. |
 | [`causal.ci_test`](functions/ci_test.md) | Test whether ``x`` and ``y`` are independent given ``given``. |
@@ -39,6 +40,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`causal.confounding_benchmark`](functions/confounding_benchmark.md) | Benchmark sensitivity by omitting one measured covariate at a time. |
 | [`causal.confounding_sensitivity`](functions/confounding_sensitivity.md) | Bias grid for one omitted baseline confounder under an additive model. |
 | [`coverage`](functions/coverage.md) | Compute empirical coverage of prediction intervals. |
+| [`cumulative_incidence`](functions/cumulative_incidence.md) | Cumulative incidence of each cause, by group (Aalen-Johansen). |
 | [`cv_risk`](functions/cv_risk.md) | Out-of-fold risk of a right-hand side. |
 | [`cv_weights`](functions/cv_weights.md) | Generate cross-validation fold weights. |
 | [`cvrisk_gamboostLSS`](functions/cvrisk_gamboostLSS.md) | Cross-validated risk for a mixed structured ``gamboostLSS`` model. |
@@ -189,6 +191,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.CapacitySelection`](classes/CapacitySelection.md) | The capacity ladder :func:`select_capacity` measured, and what it kept. |
 | [`agent.CausalDraft`](classes/CausalDraft.md) | A proposed causal design: a spec a person has not yet confirmed. |
 | [`causal.CausalSpec`](classes/CausalSpec.md) | A binary-treatment causal question and its adjustment design. |
+| [`results.CauseSpecificCox`](classes/CauseSpecificCox.md) | A Cox model of one cause's hazard, the other causes censored. |
 | [`Cindex`](classes/Cindex.md) | Uno's IPCW-weighted concordance ("C-index") loss (mboost::Cindex()). |
 | [`results.ColumnKind`](classes/ColumnKind.md) | What a column looks like, the learner that follows, and what else it |
 | [`results.CompareReport`](classes/CompareReport.md) | Structured comparison report between Python and R. |
@@ -197,6 +200,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`ConformalReliabilityWarning`](classes/ConformalReliabilityWarning.md) | Warning emitted when conformal reliability diagnostics detect risk to coverage. |
 | [`results.ContrastResult`](classes/ContrastResult.md) | A standardized full-model prediction contrast and its row contributions. |
 | [`CoxPH`](classes/CoxPH.md) | Cox partial likelihood for right-censored survival data. |
+| [`results.CumulativeIncidence`](classes/CumulativeIncidence.md) | Cumulative incidence of each cause, by group, at stated times. |
 | [`results.CvReport`](classes/CvReport.md) | Summary of a cross-validation run for standard and distributional models. |
 | [`results.CvRiskResult`](classes/CvRiskResult.md) | Cross-validated risk along the boosting path. |
 | [`results.DeclarationCheck`](classes/DeclarationCheck.md) | The test of one declaration against the fit. |

@@ -12,6 +12,8 @@ from mboostrs._compat import MOVED_IN_0_3_0
 #: Names added to a submodule after the move, which never had a top-level
 #: spelling to deprecate.
 ADDED_AFTER_THE_MOVE = {
+    "CauseSpecificCox": "results",
+    "CumulativeIncidence": "results",
     "DiDResult": "causal",
     "ITSResult": "causal",
     "MeasurementErrorResult": "causal",

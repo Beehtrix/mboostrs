@@ -360,6 +360,12 @@ class GLMBoostModel(GAMBoostModel):
                 groups=None, *, method="bootstrap"):
         """Bootstrap confidence intervals for coefficients.
 
+        The cost is ``B * (B_mstop + 1)`` boosted fits, 26,000 with the
+        defaults; pass a smaller ``B`` or ``B_mstop=0`` for a quick look. For a
+        Cox model with linear terms, :func:`mboostrs.cause_specific_cox` gives
+        hazard ratios with partial-likelihood standard errors from one
+        unpenalized fit.
+
         parm: predictor name(s) to compute CIs for. None = all used.
         level: confidence level (default 0.95).
         B: number of bootstrap replications.

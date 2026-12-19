@@ -13,6 +13,7 @@ from mboostrs._same_family import SameFamilyGap
 from mboostrs.absorption import ScaleAbsorption
 from mboostrs.capacity import CapacitySelection
 from mboostrs.compare import CompareReport
+from mboostrs.competing import CauseSpecificCox, CumulativeIncidence
 from mboostrs.conformal import (
     AdaptiveConformalStream,
     ConformalInterval,
@@ -91,11 +92,13 @@ __all__ = [
     "AicResult",
     "ALE1DResult",
     "CapacitySelection",
+    "CauseSpecificCox",
     "ColumnKind",
     "CompareReport",
     "ConformalInterval",
     "ContrastResult",
     "CvReport",
+    "CumulativeIncidence",
     "CvRiskResult",
     "DeclarationCheck",
     "Deselection",
