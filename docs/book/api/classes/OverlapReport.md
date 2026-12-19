@@ -31,10 +31,11 @@ each level with its share outside. `estimate` and `standard_error` are
 the full-population estimate of a result (`None` for a bare propensity
 array), and `estimate_inside` the same estimand restricted to rows whose
 propensity is inside `bounds`. The restricted standard error treats the
-inside rows as an independent sample and does not account for the
+inside rows as an independent sample, or their clusters as the independent
+units when the result has clusters, and does not account for the
 cross-fitting or for choosing the bounds after seeing the propensities.
 
-Source: [`python/mboostrs/causal.py` lines 3106-3173](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3106-L3173)
+Source: [`python/mboostrs/causal.py` lines 3284-3352](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3284-L3352)
 
 ## Members
 
@@ -56,7 +57,7 @@ OverlapReport.n_outside  # -> int
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/causal.py` lines 3134-3136](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3134-L3136)
+Source: [`python/mboostrs/causal.py` lines 3313-3315](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3313-L3315)
 
 (overlapreport-share_outside)=
 ## `OverlapReport.share_outside`
@@ -69,7 +70,7 @@ OverlapReport.share_outside  # -> float
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/causal.py` lines 3138-3140](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3138-L3140)
+Source: [`python/mboostrs/causal.py` lines 3317-3319](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3317-L3319)
 
 (overlapreport-to_dict)=
 ## `OverlapReport.to_dict`
@@ -82,7 +83,7 @@ OverlapReport.to_dict(*, include_arrays=False)
 
 A JSON-safe record of the counts, regions and estimates.
 
-Source: [`python/mboostrs/causal.py` lines 3142-3147](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3142-L3147)
+Source: [`python/mboostrs/causal.py` lines 3321-3326](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3321-L3326)
 
 (overlapreport-describe)=
 ## `OverlapReport.describe`
@@ -95,4 +96,4 @@ OverlapReport.describe() -> str
 
 The share outside the bounds, the flagged regions and both estimates.
 
-Source: [`python/mboostrs/causal.py` lines 3154-3173](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3154-L3173)
+Source: [`python/mboostrs/causal.py` lines 3333-3352](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3333-L3352)
