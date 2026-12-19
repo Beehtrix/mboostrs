@@ -325,6 +325,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `InterventionAbsorptionWarning`, naming the smooth, the step or ramp terms
   and the change point, and pointing to `mb.causal.its`. The check reads
   the columns' values, not their names.
+- `GamRefit.predict` (what `mb.gam(...)` returns) gave no warning when new
+  rows lay less than 5% of the training span past the end of a `bbs()` term,
+  although the spline continues its end slope at once: 28 days past a
+  730-day series moved a forecast by 30 a day. Below that distance it now
+  compares the prediction with the one at the edge value and warns when the
+  difference exceeds half a standard deviation of the fitted values, naming
+  `extrapolation="clip"` and a linear trend. The `pitfalls` guide topic says
+  the same for forecasts (#125).
+
 - The R frontend's `bbs(a, b)` read the first column and dropped the second
   without a message.
 - The error for a second bare column name in a learner call now names the

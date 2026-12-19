@@ -804,6 +804,9 @@ class GamRefit:
     #: The training response vector (used for optional heteroscedastic aleatoric
     #: variance estimation and residual misspecification checks).
     _y: object = field(repr=False, compare=False, default=None)
+    #: Standard deviation of the training linear predictor, computed on first
+    #: use by the edge-slope check of :meth:`predict`.
+    _link_sd_cache: object = field(repr=False, compare=False, default=None)
 
     def _imputed(self, newdata):
         if self._impute is None or newdata is None:
@@ -1197,6 +1200,8 @@ class GamRefit:
                               scale=(_refit_scale_label(self.family, self.link), self.family))
         pairs = _range_rows(self._ranges, newdata)
         outside = _outside_mask(pairs)
+        if extrapolation == "warn":
+            self._warn_edge_displacement(pairs, newdata, unseen_levels)
         newdata = _apply_range_policy(pairs, newdata, extrapolation)
         if interval:
             return self._predict_interval(newdata, type, unseen_levels, offset, level,
@@ -1207,6 +1212,73 @@ class GamRefit:
             total = total + estimate
         eta = np.asarray(total, dtype=float)
         return eta if type == "link" else self._to_response(eta)
+
+    def _warn_edge_displacement(self, pairs, newdata, unseen_levels):
+        """Warn when a spline's edge slope moves the prediction materially at
+        rows just outside the training range.
+
+        The range policy warns from 5% of the training span beyond the edge.
+        Closer than that, the distance is small but a spline continues its
+        end slope at once, so one step past the last training value can
+        already move a forecast a long way. This compares the prediction with
+        the one where each out-of-range covariate is held at its edge value,
+        and warns when the largest difference over those rows exceeds
+        ``EDGE_DISPLACEMENT`` standard deviations of the fitted linear
+        predictor on the training rows. Farther excursions are left to the
+        range policy, which warns about them already."""
+        from mboostrs._extrapolation import MATERIAL_DISTANCE, ExtrapolationWarning
+
+        near = [(row, raw) for row, raw in pairs
+                if row.n_outside and row.worst_distance < MATERIAL_DISTANCE]
+        if not near or any(row.n_outside and row.worst_distance >= MATERIAL_DISTANCE
+                           for row, _ in pairs):
+            return
+        clipped = newdata
+        mask = np.zeros(len(near[0][1]), dtype=bool)
+        for row, raw in near:
+            with np.errstate(invalid="ignore"):
+                mask |= (raw < row.train_low) | (raw > row.train_high)
+            clipped = _with_values(clipped, row.variable,
+                                   np.clip(raw, row.train_low, row.train_high))
+        raw_effects = self.effects(newdata, unseen_levels=unseen_levels)
+        edge_effects = self.effects(clipped, unseen_levels=unseen_levels)
+        moved = sum(np.asarray(raw_effects[t][0], dtype=float)
+                    - np.asarray(edge_effects[t][0], dtype=float) for t in raw_effects)
+        moved = np.abs(np.asarray(moved, dtype=float))[mask]
+        spread = self._fitted_link_sd()
+        if moved.size == 0 or not np.isfinite(spread) or spread <= 0:
+            return
+        largest = float(moved.max())
+        if largest <= EDGE_DISPLACEMENT * spread:
+            return
+        names = ", ".join(sorted({f"{row.variable} in {row.learner}" for row, _ in near}))
+        warnings.warn(ExtrapolationWarning(
+            f"predict: {names} lies beyond its training range at {int(mask.sum())} row(s), "
+            f"by at most {max(row.worst_distance for row, _ in near):.1%} of the training "
+            "span. That distance is small, but the spline continues its slope at the "
+            f"edge, which moves the prediction by up to {largest:.4g} on the link scale "
+            "against holding the covariate at its edge value, "
+            f"{largest / spread:.1f} times the standard deviation of the fitted values. "
+            "For a forecast along a time axis, extrapolation='clip' holds the value at the "
+            "edge, and a bols() trend continues a straight line fitted to all the data.",
+            rows=[row for row, _ in near]), stacklevel=3)
+
+    def _fitted_link_sd(self):
+        """Standard deviation of the linear predictor on the training rows,
+        cached after the first call; NaN when the refit kept no training rows."""
+        cached = getattr(self, "_link_sd_cache", None)
+        if cached is not None:
+            return cached
+        value = float("nan")
+        if self._training_data is not None:
+            try:
+                total = sum(np.asarray(e[0], dtype=float) for e in
+                            self.effects(self._training_data, unseen_levels="average").values())
+                value = float(np.std(np.asarray(total, dtype=float)))
+            except (ValueError, KeyError, TypeError):
+                value = float("nan")
+        object.__setattr__(self, "_link_sd_cache", value)
+        return value
 
     def _to_response(self, eta):
         if self.link == "logit":
@@ -2147,6 +2219,13 @@ def gam_refit(model, terms=None, *, which="selected", unsupported="error"):
                     _impute=impute, _training_data=data, _weights=w,
                     _y=np.ascontiguousarray(y, dtype=float),
                     _ranges=_training_ranges(terms, data))
+
+
+#: Largest change of a prediction, in standard deviations of the fitted
+#: linear predictor, that a spline's edge slope may make at rows less than
+#: ``MATERIAL_DISTANCE`` beyond the training range before
+#: `GamRefit.predict` warns.
+EDGE_DISPLACEMENT = 0.5
 
 
 class GamRefitBootstrap:
