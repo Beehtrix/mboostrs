@@ -14311,6 +14311,8 @@
       "substitution_sets",
       "suggest_specifications",
       "suggest_terms",
+      "survey_mean",
+      "survey_regression",
       "term_report",
       "time_residual_check",
       "tune_mstop",

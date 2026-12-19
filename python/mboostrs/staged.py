@@ -3614,7 +3614,11 @@ def autofit(  # noqa: C901
     the interaction radar and, on the Kumo route, ``discover_dgp_spec``. A row
     with weight zero takes no part in the fit. ``refit`` on new rows needs
     weights for those rows (or ``weights=None``). ``copula=True`` is refused
-    with weights, because its warp ranks the rows without them.
+    with weights, because its warp ranks the rows without them. Sampling
+    weights make the fit describe the population, but the fit's intervals
+    still treat rows as sampled one by one; for a survey with strata and
+    clusters, take design-based standard errors from :func:`survey_mean`
+    and :func:`survey_regression`.
 
     ``candidates`` limits the predictor columns and ``mandatory_terms`` retains
     specified main effects. ``forbidden_pairs`` excludes joint terms over named

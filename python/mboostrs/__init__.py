@@ -228,6 +228,7 @@ from mboostrs.staged import (
     stages_from_spec,
 )
 from mboostrs.summary import compare_summaries
+from mboostrs.survey import survey_mean, survey_regression
 from mboostrs.survival_evaluation import evaluate_survival
 from mboostrs.table_exploration import explore_table
 from mboostrs.terms import (
@@ -269,6 +270,7 @@ from mboostrs import (  # noqa: F401
 # of the flat public API (unlike ``datasets`` and ``plot`` above).
 for _submodule in (
     "build", "compare", "competing", "cvrisk", "explain", "serialize", "shrinkage",
+    "survey",
 ):
     globals().pop(_submodule, None)
 del _submodule
@@ -390,6 +392,8 @@ __all__ = [
     "shrink_effects",
     "cumulative_incidence",
     "cause_specific_cox",
+    "survey_mean",
+    "survey_regression",
     "collect_warnings",
     "check_declarations",
     "select_capacity",
