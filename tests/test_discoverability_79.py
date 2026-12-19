@@ -68,6 +68,7 @@ ZERO_ROW_CLASSES = (
 NEVER_EMPTY_CLASSES = (
     "ALE1DResult",
     "AttritionBounds",
+    "BunchingResult",
     "RDResult",
     "ConformalInterval",
     "FoldScheme",
@@ -165,6 +166,10 @@ def full_results():
         "RDResult": mb.causal.rd_effect(
             {"y": data["y"] + (data["x1"] >= 0), "x1": data["x1"]}, "y", "x1", 0.0,
             bandwidth=1.5),
+        "BunchingResult": mb.causal.bunching(
+            {"z": np.r_[np.random.default_rng(9).uniform(0, 100, 4000),
+                        np.random.default_rng(10).uniform(47, 50, 300)]},
+            "z", 50.0, n_boot=20, degree=3),
         "TransportResult": mb.causal.effect_model(
             data, spec, terms="smooth", seed=0).transport(
             {"x1": data["x1"][:20], "x2": data["x2"][:20]}),
@@ -226,6 +231,8 @@ def _zero_rows(name, full):
         return dataclasses.replace(full, table=())
     if name == "SubgroupEffects":
         return dataclasses.replace(full, table=())
+    if name == "BunchingResult":
+        return dataclasses.replace(full, bins=())
     if name == "RDResult":
         return dataclasses.replace(full, sensitivity=())
     if name == "AttritionBounds":

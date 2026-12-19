@@ -45,7 +45,7 @@ signatures, and the decisions it forces.
 | Predict with a formula | `mb.gamboost` + `mb.tune_mstop` | `predict` |
 | Predict without a formula | `mb.autofit(data, 'y')` | `autofit` |
 | REML smooth regression | `mb.gam` | `reml` |
-| Location, scale or other parameters | `mb.gamboostLSS` or `mb.gamlss` | `distributional` |
+| Location, scale and more | `mb.gamboostLSS` or `mb.gamlss` | `distributional` |
 | Counts with excess zeros | `mb.gamboostLSS` with `ZIPoLSS` | `counts` |
 | Time to one or more kinds of event | `mb.cumulative_incidence`; `mb.cause_specific_cox` | `survival` |
 | Explore a specified outcome | `mb.discover` | `discover` |
@@ -53,14 +53,15 @@ signatures, and the decisions it forces.
 | How the effect varies | `mb.causal.effect_model`; `mb.causal.subgroup_effects` | `heterogeneity` |
 | Effect in another population | `EffectModel.transport` | `transport` |
 | Staggered adoption in panel data | `mb.causal.did` | `panel` |
-| One series interrupted at a known time | `mb.causal.its` | `interrupted` |
+| One series, known interruption | `mb.causal.its` | `interrupted` |
 | Exposure measured with error | `mb.causal.regression_calibration` | `measurement-error` |
-| Audit an outside probability score | `mb.score_audit` | `score-audit` |
+| Audit an outside score | `mb.score_audit` | `score-audit` |
 | Many estimates with standard errors | `mb.shrink_effects` | `estimates` |
 | Outcome seen only on selected rows | `mb.sample_selection` | `selection` |
-| Treated shares randomized by group | `mb.causal.saturation_effects` | `spillover` |
-| Trial arms losing outcomes unequally | `mb.causal.attrition_bounds` | `attrition` |
+| Randomized treated shares | `mb.causal.saturation_effects` | `spillover` |
+| Unequal attrition in a trial | `mb.causal.attrition_bounds` | `attrition` |
 | Treatment switching at a cutoff | `mb.causal.rd_effect` | `discontinuity` |
+| Bunching below a threshold | `mb.causal.bunching` | `bunching` |
 <!-- routes:end -->
 
 `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
@@ -111,7 +112,7 @@ references are bundled beside this file.
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |
 | Python, R and Rust names; saving a model | "task-map", "task-map-interpret-export" |
 | Causal question and average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
-| Other causal estimands and designs | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups", "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted", "causal-spillover", "causal-discontinuity" |
+| Other causal estimands and designs | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups", "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted", "causal-spillover", "causal-discontinuity", "causal-bunching" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
 "example:readmissions-pitfalls", "example:pm25-reference-gap", and

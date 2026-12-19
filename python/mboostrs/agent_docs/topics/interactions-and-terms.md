@@ -85,7 +85,9 @@ absorbs most of it, an axis-aligned threshold on either column alone reads
 `screen_discontinuities(data, residual, response=...)` scans for it
 directly: steps in one column and steps across lines in two standardized
 columns over 16 directions, all fitted as step indicators against a smooth
-background in the Rust core.
+background in the Rust core. At a threshold that is known in advance, an
+effect is `mb.causal.rd_effect` and a pile-up of units is
+`mb.causal.bunching`.
 
 The honesty rule is a half split. Candidates are ranked on one half of the
 rows; the reported `z` of the winner comes from the other half, which

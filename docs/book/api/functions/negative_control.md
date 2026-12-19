@@ -37,4 +37,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 6339-6365](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6339-L6365)
+Source: [`python/mboostrs/causal.py` lines 6340-6366](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6340-L6366)

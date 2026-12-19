@@ -14,6 +14,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `mb.causal.bunching(data, column, threshold, kind="notch")` estimates
+  bunching at a threshold: excess mass below a notch (or around a kink),
+  missing mass above a notch, and the shifted share, against a polynomial
+  fitted to the bin counts outside an excluded region. The region is found
+  from the data, with its upper end where the missing mass reaches the
+  excess, and the masses get bootstrap intervals over rows. The
+  `screen_discontinuities` docstring and the `interactions-and-terms` topic
+  point a known threshold to it and to `rd_effect`. Guide topic:
+  `causal-bunching` (#101).
 - `mb.causal.rd_effect(data, outcome, running, cutoff, treatment=)`
   estimates a sharp or fuzzy regression discontinuity by local linear
   regression with a triangular kernel and the Imbens-Kalyanaraman

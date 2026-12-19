@@ -34,7 +34,7 @@ is an exact linear combination of the conditioning set. In that case
 the identity, the one `ci_test` suggests. Read a skipped result as
 undetermined: no p-value exists for it.
 
-Source: [`python/mboostrs/causal.py` lines 5422-5486](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5422-L5486)
+Source: [`python/mboostrs/causal.py` lines 5423-5487](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5423-L5487)
 
 ## Members
 
@@ -54,7 +54,7 @@ CITest.to_dict(*, include_arrays=False)
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/causal.py` lines 5462-5463](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5462-L5463)
+Source: [`python/mboostrs/causal.py` lines 5463-5464](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5463-L5464)
 
 (citest-describe)=
 ## `CITest.describe`
@@ -67,4 +67,4 @@ CITest.describe() -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/causal.py` lines 5470-5486](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5470-L5486)
+Source: [`python/mboostrs/causal.py` lines 5471-5487](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L5471-L5487)

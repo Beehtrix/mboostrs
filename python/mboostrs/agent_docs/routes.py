@@ -94,7 +94,7 @@ ROUTES: dict[str, Route] = {
         topics=("direct-reml-gam", "uncertainty"),
     ),
     "distributional": Route(
-        need="Location, scale or other parameters",
+        need="Location, scale and more",
         entry="`mb.gamboostLSS` or `mb.gamlss`",
         calls=("gamboostLSS", "gamlss", "evaluate_distribution"),
         decisions=(
@@ -182,7 +182,7 @@ ROUTES: dict[str, Route] = {
         topics=("causal-panel",),
     ),
     "interrupted": Route(
-        need="One series interrupted at a known time",
+        need="One series, known interruption",
         entry="`mb.causal.its`",
         calls=("causal.its",),
         decisions=(
@@ -202,7 +202,7 @@ ROUTES: dict[str, Route] = {
         topics=("measurement-error", "causal-instruments"),
     ),
     "score-audit": Route(
-        need="Audit an outside probability score",
+        need="Audit an outside score",
         entry="`mb.score_audit`",
         calls=("score_audit",),
         decisions=(
@@ -234,7 +234,7 @@ ROUTES: dict[str, Route] = {
         topics=("sample-selection", "missing-data"),
     ),
     "spillover": Route(
-        need="Treated shares randomized by group",
+        need="Randomized treated shares",
         entry="`mb.causal.saturation_effects`",
         calls=("causal.saturation_effects",),
         decisions=(
@@ -245,7 +245,7 @@ ROUTES: dict[str, Route] = {
         topics=("causal-spillover",),
     ),
     "attrition": Route(
-        need="Trial arms losing outcomes unequally",
+        need="Unequal attrition in a trial",
         entry="`mb.causal.attrition_bounds`",
         calls=("causal.attrition_bounds", "causal.aipw"),
         decisions=(
@@ -266,6 +266,16 @@ ROUTES: dict[str, Route] = {
             "The effect holds at the cutoff, not across the range.",
         ),
         topics=("causal-discontinuity",),
+    ),
+    "bunching": Route(
+        need="Bunching below a threshold",
+        entry="`mb.causal.bunching`",
+        calls=("causal.bunching",),
+        decisions=(
+            "Notch or kink: a notch leaves a hole above the threshold, a kink does not.",
+            "Compare a few degrees and bin widths; the counterfactual is a model.",
+        ),
+        topics=("causal-bunching",),
     ),
 }
 

@@ -29,7 +29,7 @@ CausalSpec(
 
 A binary-treatment causal question and its adjustment design.
 
-Source: [`python/mboostrs/causal.py` lines 363-470](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L363-L470)
+Source: [`python/mboostrs/causal.py` lines 364-471](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L364-L471)
 
 ## Members
 
@@ -49,7 +49,7 @@ CausalSpec.to_dict(*, include_arrays=False)
 
 A JSON-safe record; every field is a small scalar or tuple.
 
-Source: [`python/mboostrs/causal.py` lines 446-452](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L446-L452)
+Source: [`python/mboostrs/causal.py` lines 447-453](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L447-L453)
 
 (causalspec-describe)=
 ## `CausalSpec.describe`
@@ -62,4 +62,4 @@ CausalSpec.describe() -> str
 
 The intervention and identification claim in plain text.
 
-Source: [`python/mboostrs/causal.py` lines 454-470](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L454-L470)
+Source: [`python/mboostrs/causal.py` lines 455-471](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L455-L471)

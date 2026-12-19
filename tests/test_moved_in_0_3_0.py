@@ -13,6 +13,7 @@ from mboostrs._compat import MOVED_IN_0_3_0
 #: spelling to deprecate.
 ADDED_AFTER_THE_MOVE = {
     "AttritionBounds": "causal",
+    "BunchingResult": "causal",
     "CauseSpecificCox": "results",
     "CumulativeIncidence": "results",
     "DiDResult": "causal",
@@ -26,6 +27,7 @@ ADDED_AFTER_THE_MOVE = {
     "SubgroupEffects": "causal",
     "TransportResult": "causal",
     "attrition_bounds": "causal",
+    "bunching": "causal",
     "did": "causal",
     "its": "causal",
     "rd_effect": "causal",
