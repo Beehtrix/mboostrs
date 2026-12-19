@@ -220,4 +220,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 4391-4987](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L4391-L4987)
+Source: [`python/mboostrs/causal.py` lines 4392-4988](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L4392-L4988)

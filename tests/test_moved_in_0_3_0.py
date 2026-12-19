@@ -18,6 +18,7 @@ ADDED_AFTER_THE_MOVE = {
     "ITSResult": "causal",
     "MeasurementErrorResult": "causal",
     "SampleSelectionResult": "results",
+    "SaturationEffects": "causal",
     "ScoreAudit": "results",
     "ShrunkEffects": "results",
     "SubgroupEffects": "causal",
@@ -25,6 +26,7 @@ ADDED_AFTER_THE_MOVE = {
     "did": "causal",
     "its": "causal",
     "regression_calibration": "causal",
+    "saturation_effects": "causal",
     "subgroup_effects": "causal",
 }
 

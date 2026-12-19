@@ -165,6 +165,9 @@ TOPICS = {
     "causal-panel": ("causal-panel.md",
                      "did: the effect of a treatment adopted at different times in "
                      "panel data, event-time profile, pre-trend test, TWFE"),
+    "causal-spillover": ("causal-spillover.md",
+                         "saturation_effects: direct and spillover effects when groups "
+                         "are randomized to treated shares, rollout extrapolation"),
     "causal-interrupted": ("causal-interrupted.md",
                            "its: level and slope change of one interrupted series "
                            "with seasonal terms and AR(1) errors; the smooth-over-time trap"),

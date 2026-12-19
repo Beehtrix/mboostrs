@@ -59,6 +59,7 @@ it forces: `mb.agent.agent_guide(task="panel")` or
 | Audit a probability score made elsewhere | `mb.score_audit` | `score-audit` |
 | Many estimates with standard errors | `mb.shrink_effects` | `estimates` |
 | Outcome observed only for selected rows | `mb.sample_selection` | `selection` |
+| Treated shares randomized by group | `mb.causal.saturation_effects` | `spillover` |
 <!-- routes:end -->
 
 `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
@@ -110,7 +111,7 @@ references are bundled beside this file.
 | Python, R and Rust names; saving a model | "task-map", "task-map-interpret-export" |
 | Causal question, adjustment set, average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
 | Heterogeneous effects, checks, transport | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups" |
-| Overlap, sensitivity, IV, panels, time series | "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted" |
+| Overlap, sensitivity, IV, panels, time series | "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted", "causal-spillover" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
 "example:readmissions-pitfalls", "example:pm25-reference-gap", and

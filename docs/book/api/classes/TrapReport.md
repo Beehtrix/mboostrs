@@ -14,7 +14,7 @@ TrapReport(
 
 Findings from checking a declared causal design against the supplied data.
 
-Source: [`python/mboostrs/causal.py` lines 109-149](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L109-L149)
+Source: [`python/mboostrs/causal.py` lines 110-150](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L110-L150)
 
 ## Members
 
@@ -36,7 +36,7 @@ TrapReport.blocking
 
 Findings that leave the estimand unidentified.
 
-Source: [`python/mboostrs/causal.py` lines 116-119](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L116-L119)
+Source: [`python/mboostrs/causal.py` lines 117-120](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L117-L120)
 
 (trapreport-advisory)=
 ## `TrapReport.advisory`
@@ -49,7 +49,7 @@ TrapReport.advisory
 
 Findings that change which population the estimate describes.
 
-Source: [`python/mboostrs/causal.py` lines 121-124](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L121-L124)
+Source: [`python/mboostrs/causal.py` lines 122-125](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L122-L125)
 
 (trapreport-clean)=
 ## `TrapReport.clean`
@@ -62,7 +62,7 @@ TrapReport.clean
 
 True when the design raises no finding at all.
 
-Source: [`python/mboostrs/causal.py` lines 126-129](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L126-L129)
+Source: [`python/mboostrs/causal.py` lines 127-130](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L127-L130)
 
 (trapreport-to_dict)=
 ## `TrapReport.to_dict`
@@ -75,4 +75,4 @@ TrapReport.to_dict(*, include_arrays=False)
 
 A JSON-safe record of the findings.
 
-Source: [`python/mboostrs/causal.py` lines 131-144](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L131-L144)
+Source: [`python/mboostrs/causal.py` lines 132-145](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L132-L145)

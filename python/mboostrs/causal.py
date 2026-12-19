@@ -55,7 +55,7 @@ __all__ = [
     "OverlapReport", "TransportResult",
     "overlap_report",
     "OverlapRanking", "SubgroupEffects",
-    "rank_by_effect", "subgroup_effects",
+    "rank_by_effect", "subgroup_effects", "saturation_effects", "SaturationEffects",
     "IVResult", "ITSResult",
     "iv_effect", "its",
     "BLPProjection",
@@ -68,7 +68,8 @@ _IDENTIFICATION_ASSUMPTIONS = (
     "consistency: each observed outcome equals the potential outcome under the observed treatment",
     "conditional exchangeability: potential outcomes are independent of treatment given the baseline covariates",
     "positivity: both treatment levels have positive probability across the target covariate support",
-    "no interference: one unit's treatment does not change another unit's outcome",
+    "no interference: one unit's treatment does not change another unit's outcome "
+    "(for spillover within groups, see saturation_effects)",
 )
 
 
@@ -6837,6 +6838,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
 from mboostrs._did import DiDResult, did  # noqa: E402
 from mboostrs._its import ITSResult, its  # noqa: E402
 from mboostrs._measurement import MeasurementErrorResult, regression_calibration  # noqa: E402
+from mboostrs._saturation import SaturationEffects, saturation_effects  # noqa: E402
 from mboostrs._subgroups import SubgroupEffects, subgroup_effects  # noqa: E402
 from mboostrs._transport import TransportResult  # noqa: E402
 from mboostrs.effect_modifiers import (  # noqa: E402

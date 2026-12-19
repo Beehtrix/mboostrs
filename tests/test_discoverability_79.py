@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import warnings
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -53,6 +54,7 @@ ZERO_ROW_CLASSES = (
     "LssStabSelResult",
     "MarginalEffectResult",
     "SampleSelectionResult",
+    "SaturationEffects",
     "ScoreAudit",
     "ShrunkEffects",
     "StabSelResult",
@@ -153,6 +155,8 @@ def full_results():
             {"y": np.where(data["x1"] + data["x3"] > 0, data["y"], np.nan),
              "s": (data["x1"] + data["x3"] > 0).astype(int), "x2": data["x2"],
              "x3": data["x3"]}, "y", "s", ["x2"], ["x2", "x3"]),
+        "SaturationEffects": _quiet(mb.causal.saturation_effects, _saturation(),
+                                    "y", "t", "g", "s"),
         "TransportResult": mb.causal.effect_model(
             data, spec, terms="smooth", seed=0).transport(
             {"x1": data["x1"][:20], "x2": data["x2"][:20]}),
@@ -160,6 +164,21 @@ def full_results():
                                     + np.random.default_rng(5).normal(size=30)},
                                    "y", "t", start=20),
     }
+
+
+def _quiet(function, *args, **kwargs):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return function(*args, **kwargs)
+
+
+def _saturation():
+    """Eight groups of ten at treated shares 0 and 0.5."""
+    rng = np.random.default_rng(8)
+    g = np.repeat(np.arange(8), 10)
+    s = np.repeat([0.0, 0.5] * 4, 10)
+    t = (np.tile(np.arange(10), 8) < 5) * (s > 0)
+    return {"g": g, "s": s, "t": t.astype(float), "y": 2.0 * t + s + rng.normal(size=80)}
 
 
 def _panel():
@@ -199,6 +218,8 @@ def _zero_rows(name, full):
         return dataclasses.replace(full, table=())
     if name == "SubgroupEffects":
         return dataclasses.replace(full, table=())
+    if name == "SaturationEffects":
+        return dataclasses.replace(full, by_share=(), effects=())
     if name == "SampleSelectionResult":
         return dataclasses.replace(full, coefficients=())
     if name == "ShrunkEffects":

@@ -14,6 +14,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `mb.causal.saturation_effects(data, outcome, treated, group, share)`
+  estimates direct and spillover effects in a design that randomizes groups
+  to treated shares: per share, the direct effect, the spillover on the
+  untreated against pure control and the total effect, and from a line in
+  the share the spillover at full saturation and the effect of treating
+  everyone, with standard errors clustered by group. A share beyond the
+  design is marked and raises an `ExtrapolationWarning`. The
+  no-interference assumption that `aipw` states now points to it, and the
+  task menu allows 2,000 characters for its 18 tasks. Guide topic:
+  `causal-spillover` (#99).
 - `mb.sample_selection(data, outcome, selected, outcome_covariates,
   selection_covariates)` fits Heckman's model by maximum likelihood for an
   outcome seen only on selected rows. It reports both equations with the
