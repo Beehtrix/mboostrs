@@ -36,9 +36,10 @@ selected terms are the same.
 
 - `formula` (str): `"y ~ terms"` (or `"Surv(time, status) ~ terms"` for `CoxPH`).
   Supported terms: `bbs(x, ...)`, a P-spline smooth (a bare numeric name
-  means `bbs(name)`); `bols(x)`, a linear term (a bare categorical
-  name means `bols(name)`, an unpenalized factor with one coefficient
-  per level after the first); `brandom(g)`, a penalized random effect;
+  means `bbs(name)`, unless the column has at most two distinct values,
+  such as a 0/1 indicator, which means `bols(name)`); `bols(x)`, a
+  linear term (a bare categorical name means `bols(name)`, an
+  unpenalized factor with one coefficient per level after the first); `brandom(g)`, a penalized random effect;
   `bspatial(x, y)`, a smooth surface; `brad(...)`, a low-rank radial
   GP basis; `bmrf(region, K=K)`, a Markov random field penalty resolved
   from `env`; and `a %X% b`, a tensor product of two smooths. A
@@ -84,4 +85,4 @@ The intervals are Bayesian pointwise intervals conditional on the
 smoothing parameters, as `GamRefit.effects` describes. The
 smoothing parameters are estimated from the same rows the intervals use.
 
-Source: [`python/mboostrs/direct_gam.py` lines 215-355](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L215-L355)
+Source: [`python/mboostrs/direct_gam.py` lines 231-372](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L231-L372)
