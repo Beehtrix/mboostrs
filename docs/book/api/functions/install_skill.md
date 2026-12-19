@@ -7,7 +7,7 @@ Defined in `mboostrs.agent_docs`; exported as `mboostrs.agent.install_skill`.
 
 ```python
 install_skill(
-    dest: str | pathlib._local.Path = '.claude/skills',
+    dest: str | pathlib.Path = '.claude/skills',
     overwrite: bool = False
 ) -> Path
 ```

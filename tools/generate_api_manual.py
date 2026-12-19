@@ -212,7 +212,13 @@ def _ann(a) -> str:
 
 
 def _clean(text: str) -> str:
-    """Remove memory addresses so output is reproducible."""
+    """Remove memory addresses so output is reproducible.
+
+    Python 3.13 moved ``pathlib.Path`` to ``pathlib._local``, so an annotated
+    ``Path`` prints differently by Python version; the public name is kept
+    so the pages are the same whichever Python generates them.
+    """
+    text = text.replace("pathlib._local.", "pathlib.")
     return re.sub(r"<object object at 0x[0-9a-f]+>", "<unset>",
                   re.sub(r" at 0x[0-9a-f]+", "", text))
 
