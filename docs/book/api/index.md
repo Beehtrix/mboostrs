@@ -86,6 +86,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`agent.install_skill`](functions/install_skill.md) | Copy the skill, its topics and examples to ``dest/analyzing-data-with-mboostrs/``. |
 | [`interval_metrics`](functions/interval_metrics.md) | Weighted coverage, width, and proper central-interval score. |
 | [`ipc_weights`](functions/ipc_weights.md) | Inverse probability of censoring weights (mboost ``IPCweights``). |
+| [`causal.its`](functions/its.md) | Level and slope change of an interrupted time series. |
 | [`causal.iv_effect`](functions/iv_effect.md) | Cross-fitted partially linear instrumental-variable estimate for a binary treatment. |
 | [`known_group_folds`](functions/known_group_folds.md) | K-fold splits in which every held-out row has a group-mate in training. |
 | [`label_evidence`](functions/label_evidence.md) | Read a whole-number column against the response; see `LabelEvidence`. |
@@ -234,6 +235,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`HingeLoss`](classes/HingeLoss.md) | Hinge loss, ``max(0, 1 - y f)`` — the support vector loss. |
 | [`Huber`](classes/Huber.md) | Huber's robust loss: quadratic near zero, linear in the tails. |
 | [`Hurdle`](classes/Hurdle.md) | The count part of a hurdle model: a zero-truncated negative binomial. |
+| [`causal.ITSResult`](classes/ITSResult.md) | Segmented regression of an interrupted series. |
 | [`causal.IVResult`](classes/IVResult.md) | A cross-fitted instrumental-variable estimate, its interval and its first-stage diagnostics. |
 | [`results.InfluenceFinding`](classes/InfluenceFinding.md) | The influence check, with the per-row measures and exact deletion refits. |
 | [`InverseGaussianLSS`](classes/InverseGaussianLSS.md) | Inverse Gaussian family: ``mu`` (log link, mean), ``sigma`` (log link, |

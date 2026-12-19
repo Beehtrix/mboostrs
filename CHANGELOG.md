@@ -70,6 +70,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (true ATT 5.73) it returns 6.05 with standard error 0.22, against 4.07 for
   two-way fixed effects. Guide topic: `causal-panel`.
 
+- `mb.causal.its(data, outcome, time, start=...)` fits an interrupted time
+  series by segmented regression (#96): a straight pre-intervention trend, a
+  level change and a slope change at `start`, optional Fourier seasonality
+  (`period=`, `harmonics=`) and linear covariates. It reports both changes
+  and the effect at stated `horizons` with t intervals. `errors="ar1"` (the
+  default) uses AR(1) generalized least squares with the autocorrelation
+  chosen by REML; `errors="hac"` uses Newey-West. On 400 simulated series of
+  72 months with AR(1) errors at 0.6, the AR(1) intervals for the slope
+  change covered 93.5% and the Newey-West ones 74%. Guide topic:
+  `causal-interrupted`.
+
 ### Changed
 
 - `LogNormalLSS` is documented as the log-normal distribution for a
@@ -141,6 +152,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `mb.causal.did` estimate and the call that reproduces it, the fitted term
   for that column says it is not the effect, and a `PanelDesignWarning` is
   raised. The reading is structural and does not depend on column names.
+- `gam` and `gamboost` gave no sign that a smooth over a time column next
+  to a step or ramp in the same column absorbs the intervention: on the #96
+  series `bbs(month, df=4)` refitted at 9.5 degrees of freedom and bent
+  through the change point, competing with the step and ramp for the same
+  variation. Both now raise
+  `InterventionAbsorptionWarning`, naming the smooth, the step or ramp terms
+  and the change point, and pointing to `mb.causal.its`. The check reads
+  the columns' values, not their names.
 - The R frontend's `bbs(a, b)` read the first column and dropped the second
   without a message.
 - The error for a second bare column name in a learner call now names the

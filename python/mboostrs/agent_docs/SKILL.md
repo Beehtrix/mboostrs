@@ -58,8 +58,7 @@ Check the family and compare the terms in `model.active_stages` with the
 column review. Pass `groups=` or `time=` when the task requires those
 splits. Check whether those fields also enter the fitted predictors.
 
-`mb.fit` and `mb.autospec` were removed in 0.3.0; use `mb.autofit` or
-`mb.staged`.
+`mb.fit` and `mb.autospec` were removed in 0.3.0.
 
 For joint quantiles see `mb.quantile_boost`. For overlap and heterogeneous
 effects see `mb.causal.CausalSpec` and `mb.causal.effect_model`. Read topics
@@ -106,7 +105,7 @@ references are bundled beside this file and work after skill installation.
 | Find Python/R/Rust functions or save a fitted model | "task-map", "task-map-interpret-export" |
 | Causal question, adjustment set, average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
 | Heterogeneous effects and their checks | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers" |
-| Overlap, sensitivity, instruments, panels | "causal-overlap-sensitivity", "causal-instruments", "causal-panel" |
+| Overlap, sensitivity, IV, panels, time series | "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
 "example:readmissions-pitfalls", "example:pm25-reference-gap", and

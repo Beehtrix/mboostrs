@@ -56,8 +56,8 @@ __all__ = [
     "overlap_report",
     "OverlapRanking",
     "rank_by_effect",
-    "IVResult",
-    "iv_effect",
+    "IVResult", "ITSResult",
+    "iv_effect", "its",
     "BLPProjection",
     "EffectModifiers",
     "effect_modifiers",
@@ -6763,6 +6763,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
 # live in their own modules and share this namespace, so that every causal
 # route is reached as ``mb.causal.<name>``.
 from mboostrs._did import DiDResult, did  # noqa: E402
+from mboostrs._its import ITSResult, its  # noqa: E402
 from mboostrs.effect_modifiers import (  # noqa: E402
     BLPProjection,
     EffectModifiers,
