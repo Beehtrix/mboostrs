@@ -1191,14 +1191,17 @@ def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa
     data : polars or pandas DataFrame, or a mapping of column to values
         The rows to screen. Numeric, boolean and categorical columns are read
         through their encodings, as every screen in this module does.
-    target : array-like
+    target : str or array-like
         What to scan: the response, or -- the recommended second pass -- the
         response-scale residual of a fitted smooth model, which removes the
-        smooth structure so the jump stands alone. Pass residuals on the
+        smooth structure so the jump stands alone. A column name reads that
+        column of ``data`` and leaves it out of the predictors; an array
+        holds one value per row. Pass residuals on the
         response scale (``y - predict(type="response")``); a link-scale
         residual leaves curvature every column appears to explain.
     response : str, optional
-        The response column, excluded from the predictors.
+        The response column, excluded from the predictors. A ``target``
+        given by name is excluded as well.
     columns : sequence of str, optional
         Screen only these columns; all non-response columns by default.
     cells : int
@@ -1261,6 +1264,21 @@ def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa
     """
     from mboostrs._rust import disc_scan, disc_step_z
 
+    if isinstance(target, str):
+        from mboostrs._frame import column_names, read_column
+
+        if target not in column_names(data):
+            raise ValueError(
+                f"target {target!r} is not a column of data; pass the name of the "
+                "response column, or an array with one value per row")
+        column = read_column(data, target)
+        if column.kind == "categorical":
+            raise ValueError(f"target {target!r} is categorical; the screen needs a "
+                             "numeric target")
+        if response is not None and response != target:
+            raise ValueError(f"target {target!r} and response {response!r} name "
+                             "different columns; pass one of them")
+        response, target = target, column.values
     encoded = dict(_columns(data, response))
     names = list(encoded)
     if columns is not None:
@@ -1271,7 +1289,12 @@ def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa
     if not names:
         raise ValueError("the screen needs at least one predictor column")
     values = np.column_stack([encoded[name] for name in names]).astype(float)
-    t = np.asarray(target, dtype=float).ravel()
+    try:
+        t = np.asarray(target, dtype=float).ravel()
+    except (TypeError, ValueError):
+        raise TypeError(
+            "target must be a column name or numeric values, one per row of data, "
+            f"got {type(target).__name__}") from None
     if len(t) != values.shape[0]:
         raise ValueError(
             f"target has {len(t)} rows, data has {values.shape[0]}")

@@ -212,6 +212,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `screen_discontinuities(data, target)` accepts the target as a column
+  name, as the other screens do, and leaves that column out of the
+  predictors. A target that is neither a column nor numeric values now
+  raises an error that says what it should be, instead of "could not
+  convert string to float" (#103).
 - `insights()` gave three misleading statements on data with a curved
   effect, an interaction or a spread driver (#79). An effect that turns,
   such as a sine, is now labelled by its shape (`U-shaped`,
