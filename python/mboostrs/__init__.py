@@ -32,6 +32,7 @@ from mboostrs.capabilities import (
 )
 from mboostrs.capacity import select_capacity
 from mboostrs.compare import CompareSpec, compare_to_r
+from mboostrs.competing import cause_specific_cox, cumulative_incidence
 from mboostrs.conformal import (
     ConformalReliabilityWarning,
     adaptive_conformal_stream,
@@ -265,7 +266,7 @@ from mboostrs import (  # noqa: F401
 # submodule itself on the package.  They are implementation modules, not part
 # of the flat public API (unlike ``datasets`` and ``plot`` above).
 for _submodule in (
-    "build", "compare", "cvrisk", "explain", "serialize",
+    "build", "compare", "competing", "cvrisk", "explain", "serialize",
 ):
     globals().pop(_submodule, None)
 del _submodule
@@ -383,6 +384,8 @@ __all__ = [
     "graph_search",
     "reference_gap",
     "score_audit",
+    "cumulative_incidence",
+    "cause_specific_cox",
     "collect_warnings",
     "check_declarations",
     "select_capacity",

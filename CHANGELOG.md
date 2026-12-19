@@ -118,6 +118,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   simulated data sets the bootstrap intervals covered 92% (replicates) and
   94% (validation subset). Guide topic: `measurement-error`.
 
+- `mb.cumulative_incidence(data, time, event, by=, times=)` estimates the
+  Aalen-Johansen cumulative incidence of each cause, by group, with
+  bootstrap intervals, the difference between two groups, and one minus
+  the Kaplan-Meier curve that censors the other causes, for comparison
+  (#91). `mb.cause_specific_cox(data, time, event, covariates, cause=)`
+  fits an unpenalized Cox model to one cause's hazard and reports hazard
+  ratios with partial-likelihood standard errors in one fit. On the
+  issue's ward (death by day 30: true 25.1% and 16.2%) the incidence is
+  24.1% and 16.3%, where one minus Kaplan-Meier gives 43.5% and 45.0%; the
+  death hazard ratio is 1.04 (0.93 to 1.17) and the discharge one 1.98.
+  `glmboost`'s `confint` docstring states its cost, `B * (B_mstop + 1)`
+  fits. Guide topic: `competing-risks`.
+
 ### Changed
 
 - `LogNormalLSS` is documented as the log-normal distribution for a

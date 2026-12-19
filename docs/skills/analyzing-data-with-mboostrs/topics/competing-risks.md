@@ -1,0 +1,54 @@
+# Competing risks
+
+With more than one kind of event (discharge or death in hospital, relapse or
+death before relapse), the probability that a cause has happened by a time
+is its cumulative incidence. One minus a Kaplan-Meier curve that treats the
+other causes as censoring estimates something else: the probability of the
+cause if the others could not happen. It is larger, and with common
+competing events much larger. On a simulated ward where half the patients
+are discharged within 30 days, one minus Kaplan-Meier gave 43% for death by
+day 30 in both arms; the cumulative incidence was 24% and 16%.
+
+## cumulative_incidence
+
+`mb.cumulative_incidence(data, time, event, by=None, times=None)` takes an
+event column coded 0 for censored and one nonzero code per cause. It returns
+the Aalen-Johansen cumulative incidence of each cause, by group, at `times`
+(default: the quartiles of the event times and the last time), with
+bootstrap percentile intervals (`n_boot`, resampling rows within groups).
+Each row also carries `one_minus_km` and `at_risk`. With two groups,
+`differences` gives the difference in incidence of each cause with its
+interval. It assumes censoring independent of the event times within each
+group.
+
+## cause_specific_cox
+
+`mb.cause_specific_cox(data, time, event, covariates, cause=1)` fits an
+unpenalized Cox model to the hazard of one cause, the other causes censored
+at their time, and reports hazard ratios with standard errors from the
+partial likelihood (Breslow ties). It takes one fit, where the bootstrap
+`confint` of a boosted `CoxPH` model takes `B * (B_mstop + 1)` fits. A
+cause-specific hazard ratio is a rate among those still event-free; a
+treatment can leave the hazard of death unchanged and still lower the
+probability of dying in hospital, by discharging patients sooner. Report the
+cumulative incidence for the probability.
+
+```python
+import numpy as np
+import mboostrs as mb
+
+rng = np.random.default_rng(7)
+n = 3000
+treated = rng.integers(0, 2, n)
+death = rng.exponential(50, n)
+discharge = rng.exponential(1 / np.where(treated == 1, 0.10, 0.05))
+days = np.minimum(np.minimum(death, discharge), 30.0)
+event = np.where(days == 30.0, 0, np.where(death < discharge, 1, 2))
+data = {"treated": treated.astype(float), "days": days, "event": event}
+
+cif = mb.cumulative_incidence(data, "days", "event", by="treated", times=(30,),
+                              n_boot=100)
+print(cif.describe())
+hr = mb.cause_specific_cox(data, "days", "event", ["treated"], cause=1)
+print(hr.to_frame())
+```
