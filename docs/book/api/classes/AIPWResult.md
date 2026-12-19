@@ -36,7 +36,7 @@ AIPWResult(
 
 Cross-fitted AIPW estimate with reconstructible row contributions.
 
-Source: [`python/mboostrs/causal.py` lines 571-1036](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L571-L1036)
+Source: [`python/mboostrs/causal.py` lines 597-1065](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L597-L1065)
 
 ## Members
 
@@ -64,7 +64,7 @@ AIPWResult.to_frame(output='auto')
 
 One row per observation, sufficient to reconstruct the estimate.
 
-Source: [`python/mboostrs/causal.py` lines 647-660](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L647-L660)
+Source: [`python/mboostrs/causal.py` lines 673-686](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L673-L686)
 
 (aipwresult-to_dict)=
 ## `AIPWResult.to_dict`
@@ -81,7 +81,7 @@ The scalar estimate, standard error, interval, level and specification
 are always present; the per-row propensity, means, scores, influence
 and fold ids are gated behind `include_arrays`.
 
-Source: [`python/mboostrs/causal.py` lines 662-676](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L662-L676)
+Source: [`python/mboostrs/causal.py` lines 688-702](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L688-L702)
 
 (aipwresult-predict_propensity)=
 ## `AIPWResult.predict_propensity`
@@ -109,7 +109,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 687-716](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L687-L716)
+Source: [`python/mboostrs/causal.py` lines 713-742](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L713-L742)
 
 (aipwresult-subgroup_effect)=
 ## `AIPWResult.subgroup_effect`
@@ -165,7 +165,7 @@ The method needs an ATE result (`target='all'`). With
 repeats, and a subgroup holding every row gives the mean of the
 averaged scores, which differs from it.
 
-Source: [`python/mboostrs/causal.py` lines 725-818](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L725-L818)
+Source: [`python/mboostrs/causal.py` lines 751-844](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L751-L844)
 
 (aipwresult-effect_surface)=
 ## `AIPWResult.effect_surface`
@@ -219,7 +219,7 @@ uncertainty. The surface describes the effect only through the
 covariates in `formula`. The method needs an ATE result
 (`target='all'`).
 
-Source: [`python/mboostrs/causal.py` lines 820-886](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L820-L886)
+Source: [`python/mboostrs/causal.py` lines 846-912](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L846-L912)
 
 (aipwresult-balance_frame)=
 ## `AIPWResult.balance_frame`
@@ -232,7 +232,7 @@ AIPWResult.balance_frame(output='auto')
 
 Standardized mean differences before and after treatment weighting.
 
-Source: [`python/mboostrs/causal.py` lines 888-890](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L888-L890)
+Source: [`python/mboostrs/causal.py` lines 914-916](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L914-L916)
 
 (aipwresult-overlap_frame)=
 ## `AIPWResult.overlap_frame`
@@ -251,7 +251,7 @@ the weight column shows which observations dominate the requested ATE
 or ATT. Propensities used for estimation include the explicitly
 recorded clipping policy, when one was requested.
 
-Source: [`python/mboostrs/causal.py` lines 892-921](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L892-L921)
+Source: [`python/mboostrs/causal.py` lines 918-947](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L918-L947)
 
 (aipwresult-target)=
 ## `AIPWResult.target`
@@ -266,7 +266,7 @@ The population the estimate describes: `"all"` (every row, or
 every treated row for the ATT) or `"overlap"` (the overlap-weighted
 ATE). Set by `aipw(target=...)`.
 
-Source: [`python/mboostrs/causal.py` lines 923-928](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L923-L928)
+Source: [`python/mboostrs/causal.py` lines 949-954](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L949-L954)
 
 (aipwresult-describe)=
 ## `AIPWResult.describe`
@@ -279,7 +279,7 @@ AIPWResult.describe() -> str
 
 Estimate, target, interval, overlap and the assumptions it depends on.
 
-Source: [`python/mboostrs/causal.py` lines 956-976](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L956-L976)
+Source: [`python/mboostrs/causal.py` lines 982-1005](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L982-L1005)
 
 (aipwresult-digest)=
 ## `AIPWResult.digest`
@@ -292,4 +292,4 @@ AIPWResult.digest() -> str
 
 Return a concise, deterministic summary card of this AIPW estimate.
 
-Source: [`python/mboostrs/causal.py` lines 1008-1036](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L1008-L1036)
+Source: [`python/mboostrs/causal.py` lines 1037-1065](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L1037-L1065)

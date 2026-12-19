@@ -71,7 +71,10 @@ Uncertainty is the sandwich variance from the influence function
 weight (one when every outcome is observed) and a normal interval at
 `level`. It treats the nuisance predictions as fixed and the rows as
 independent draws, and it does not include uncertainty from the choice of
-fold split.
+fold split. When the spec declares `cluster`, or `folds` is a grouped
+scheme, the influence is summed within each cluster and the interval is a
+Student-t interval on `clusters - 1` degrees of freedom, as in
+`aipw`.
 
 The first stage is the squared correlation of `Z~` and `D~`, the partial
 R2 of the treatment on the instrument after the covariates, and the partial
@@ -91,8 +94,9 @@ narrow.
   `estimand` field is not used.
 - `instrument` (str): The instrument column. It may be continuous or binary (0/1). A
   categorical instrument is refused.
-- `folds` (int or FoldScheme): Cross-fitting folds, stratified on the treatment. A FoldScheme must hold
-  every row out exactly once.
+- `folds` (int or FoldScheme): Cross-fitting folds, stratified on the treatment, or grouped on the
+  spec's `cluster` when it declares one. A FoldScheme must hold every
+  row out exactly once.
 - `seed` (int): Seed of the fold split and of the inner step-count searches.
 - `smooth, df, mstop, max_mstop, tune, inner_folds`: Nuisance-model options with the meanings they have in `aipw`:
   `smooth` (default False) fits linear terms only; `smooth=True` fits a
@@ -126,4 +130,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 6434-6736](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6434-L6736)
+Source: [`python/mboostrs/causal.py` lines 6639-6944](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6639-L6944)
