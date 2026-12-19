@@ -11,8 +11,7 @@ the sub-topics that hold the details, and one worked example.
 Run the steps in this order; each names the sub-topic with its details.
 
 1. Declare the question with `CausalSpec`: the treatment and outcome columns,
-   the baseline covariates, the estimand, the time zero and the follow-up, and
-   the `cluster` column when treatment is assigned by group, such as by clinic.
+   the baseline covariates, the estimand, the time zero and the follow-up.
    Read `causal-roles`.
 2. Check the spec against the data with `mb.causal.causal_trap_report(frame, spec)`. A
    blocking finding means the estimand cannot be identified on those rows.
@@ -33,8 +32,8 @@ Run the steps in this order; each names the sub-topic with its details.
    confounding with `confounding_sensitivity` and `confounding_benchmark`.
    Read `causal-overlap-sensitivity`. When the design, not a measured
    adjustment set, identifies the effect (an instrument, adoption at
-   different times, an interrupted series, randomized treated shares), use
-   the matching design sub-topic below.
+   different times, an interrupted series, randomized treated shares, a
+   cutoff in a running variable), use the matching design sub-topic below.
 7. Report the result in the order given under Reporting.
 
 ## Reporting
@@ -131,6 +130,7 @@ Each name is a topic of `mboostrs.agent.agent_guide(name)`.
 - `causal-panel`: `did`, staggered adoption in panel data.
 - `causal-interrupted`: `its`, one series interrupted at a known time.
 - `causal-spillover`: `saturation_effects`, direct and spillover effects.
+- `causal-discontinuity`: `rd_effect`, the jump at a cutoff, sharp or fuzzy.
 
 ## Runnable example
 

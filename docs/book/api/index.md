@@ -121,6 +121,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`quantile_residuals`](functions/quantile_residuals.md) | Randomized quantile residuals. |
 | [`r_squared`](functions/r_squared.md) | Generalized R-squared for a distributional model, as ``gamlss::Rsq``. |
 | [`causal.rank_by_effect`](functions/rank_by_effect.md) | Rank new rows by estimated effect, using only rows with overlap. |
+| [`causal.rd_effect`](functions/rd_effect.md) | Effect at a cutoff of a running variable (sharp or fuzzy RD). |
 | [`rearrange_quantiles`](functions/rearrange_quantiles.md) | Predict several quantile or expectile fits and sort each row across levels. |
 | [`reference_gap`](functions/reference_gap.md) | Compare a specification with a tree reference and rank candidate revisions. |
 | [`causal.regression_calibration`](functions/regression_calibration.md) | Slope of an outcome on an exposure that is measured with error. |
@@ -288,6 +289,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.Probing`](classes/Probing.md) | Result of :func:`probe`: selected terms, the first shadow, and its entry iteration. |
 | [`PropOdds`](classes/PropOdds.md) | Proportional-odds cumulative model for an ordered categorical response. |
 | [`Quantile`](classes/Quantile.md) | Check (pinball) loss for quantile regression. |
+| [`causal.RDResult`](classes/RDResult.md) | The jump at the cutoff, its intervals, and the design checks. |
 | [`results.RearrangedQuantiles`](classes/RearrangedQuantiles.md) | Sorted predictions at several levels and the crossings found before sorting. |
 | [`results.ReferenceGapResult`](classes/ReferenceGapResult.md) | Result of comparing a specification with a tree reference, including candidate revisions. |
 | [`results.RevisionFinding`](classes/RevisionFinding.md) | One residual check: what it found, the evidence, and the revision. |

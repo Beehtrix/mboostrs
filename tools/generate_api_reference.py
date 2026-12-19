@@ -172,6 +172,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "subgroup_effects", "SubgroupEffects",
                                 "saturation_effects", "SaturationEffects",
                                 "attrition_bounds", "AttritionBounds",
+                                "rd_effect", "RDResult",
                                 "Assumption", "AssumptionLedger", "CausalDraft",
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
@@ -330,6 +331,12 @@ EXAMPLES: dict[str, str] = {
         'bounds.to_frame(output="polars"), bounds.lee'
     ),
     "AttritionBounds": 'bounds.describe()\nbounds.shift(treated=-5.0)',
+    "rd_effect": (
+        'rd = mb.causal.rd_effect(df, "outcome", "exam_score", 60,\n'
+        '                         treatment="enrolled", covariates=["age"])\n'
+        'rd.estimate, rd.robust, rd.to_frame("checks", output="polars")'
+    ),
+    "RDResult": 'rd.describe()\nrd.to_frame("sensitivity", output="polars")',
     "saturation_effects": (
         'sat = mb.causal.saturation_effects(df, "outcome", "treated", "village",\n'
         '                                   "share")\n'

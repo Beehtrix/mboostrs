@@ -26,7 +26,7 @@ without inventing an outcome. Use [the runnable first analysis](topics/golden-pa
 ```sh
 python -m mboostrs guide before-the-first-fit golden-path
 python -m mboostrs sig tune_mstop
-python -m mboostrs guide tasks
+python -m mboostrs guide tasks task:panel
 ```
 
 In Python, `mb.agent.agent_guide(name)` gives a topic and
@@ -35,9 +35,8 @@ installed help and returned fields before using a method.
 
 ## Choose the fitting route
 
-A task's page gives its calls in order, with signatures, and the decisions
-it forces: `mb.agent.agent_guide(task="panel")` or
-`python -m mboostrs guide task:panel`.
+`mb.agent.agent_guide(task="panel")` gives a task's calls in order, with
+signatures, and the decisions it forces.
 
 <!-- routes:start -->
 | Task | Start with | Page |
@@ -61,6 +60,7 @@ it forces: `mb.agent.agent_guide(task="panel")` or
 | Outcome seen only on selected rows | `mb.sample_selection` | `selection` |
 | Treated shares randomized by group | `mb.causal.saturation_effects` | `spillover` |
 | Trial arms losing outcomes unequally | `mb.causal.attrition_bounds` | `attrition` |
+| Treatment switching at a cutoff | `mb.causal.rd_effect` | `discontinuity` |
 <!-- routes:end -->
 
 `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
@@ -111,7 +111,7 @@ references are bundled beside this file.
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |
 | Python, R and Rust names; saving a model | "task-map", "task-map-interpret-export" |
 | Causal question and average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
-| Other causal estimands and designs | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups", "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted", "causal-spillover" |
+| Other causal estimands and designs | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups", "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted", "causal-spillover", "causal-discontinuity" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
 "example:readmissions-pitfalls", "example:pm25-reference-gap", and
@@ -134,4 +134,4 @@ predictions and retain the version, preprocessing, and evaluation record.
 Creating an analysis does not authorize posting it to an issue or other service.
 
 `python -m mboostrs skill install` copies this folder to `.claude/skills/`;
-`--dest DIR` picks another skills directory. The guide reads without it.
+`--dest DIR` picks another skills directory.

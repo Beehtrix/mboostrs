@@ -68,6 +68,7 @@ ZERO_ROW_CLASSES = (
 NEVER_EMPTY_CLASSES = (
     "ALE1DResult",
     "AttritionBounds",
+    "RDResult",
     "ConformalInterval",
     "FoldScheme",
     "IVResult",
@@ -161,6 +162,9 @@ def full_results():
         "AttritionBounds": mb.causal.attrition_bounds(
             {"y": np.where(data["x1"] > -0.5 - data["a"], data["y"], np.nan),
              "a": data["a"]}, "y", "a", n_boot=50),
+        "RDResult": mb.causal.rd_effect(
+            {"y": data["y"] + (data["x1"] >= 0), "x1": data["x1"]}, "y", "x1", 0.0,
+            bandwidth=1.5),
         "TransportResult": mb.causal.effect_model(
             data, spec, terms="smooth", seed=0).transport(
             {"x1": data["x1"][:20], "x2": data["x2"][:20]}),
@@ -222,6 +226,8 @@ def _zero_rows(name, full):
         return dataclasses.replace(full, table=())
     if name == "SubgroupEffects":
         return dataclasses.replace(full, table=())
+    if name == "RDResult":
+        return dataclasses.replace(full, sensitivity=())
     if name == "AttritionBounds":
         return dataclasses.replace(full, lee={}, manski={})
     if name == "SaturationEffects":
