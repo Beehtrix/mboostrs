@@ -14,6 +14,7 @@ from mboostrs._compat import MOVED_IN_0_3_0
 ADDED_AFTER_THE_MOVE = {
     "DiDResult": "causal",
     "ITSResult": "causal",
+    "ScoreAudit": "results",
     "TransportResult": "causal",
     "did": "causal",
     "its": "causal",

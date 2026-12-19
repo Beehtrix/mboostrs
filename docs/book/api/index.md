@@ -128,6 +128,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`save_model`](functions/save_model.md) | Write `model` to `path` as a schema-versioned JSON artifact. |
 | [`scale_absorption`](functions/scale_absorption.md) | Test whether a fitted LSS scale effect survives a more flexible mean. |
 | [`scan_lss_families`](functions/scan_lss_families.md) | Scan candidate LSS families and rank by a metric. |
+| [`score_audit`](functions/score_audit.md) | Audit an external probability score: calibration, recalibration, costs. |
 | [`screen_discontinuities`](functions/screen_discontinuities.md) | Screen for axis-aligned and diagonal step discontinuities. |
 | [`screen_interactions`](functions/screen_interactions.md) | Rank candidate pairs by the residual variation they explain out of sample. |
 | [`select_capacity`](functions/select_capacity.md) | Extend a formula with interaction capacity only where it pays. |
@@ -281,6 +282,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.RevisionReport`](classes/RevisionReport.md) | The three checks run together, in the order cluster, time, influence. |
 | [`results.SameFamilyGap`](classes/SameFamilyGap.md) | Log-likelihood gap between a boost and the same-family GLM. |
 | [`results.ScaleAbsorption`](classes/ScaleAbsorption.md) | Result of :func:`scale_absorption`. |
+| [`results.ScoreAudit`](classes/ScoreAudit.md) | Calibration, recalibration and cost-based thresholds of a given score. |
 | [`results.ScreenedPair`](classes/ScreenedPair.md) | One candidate interaction and the mean squared error it removed. |
 | [`results.SelectionReport`](classes/SelectionReport.md) | Equivalence sets, substitution sets, and the deselected learners they explain. |
 | [`results.SpecificationCurve`](classes/SpecificationCurve.md) | The candidate specifications of a search, scored on one fold partition. |

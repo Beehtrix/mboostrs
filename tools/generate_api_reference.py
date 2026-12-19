@@ -113,7 +113,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "density_overlay_data", "deviance_increment", "deviance_profile",
          "interval_metrics", "ipc_weights", "outlier_frame", "pit",
          "predict_all", "q_stats", "quantile_residuals", "residual_frame",
-         "same_family_gap", "SameFamilyGap",
+         "same_family_gap", "SameFamilyGap", "score_audit", "ScoreAudit",
          "worm_data", "conformal_interval", "ConformalInterval",
          "ConformalReliabilityWarning",
          "adaptive_conformal_stream", "AdaptiveConformalStream",
@@ -294,6 +294,12 @@ EXAMPLES: dict[str, str] = {
         'res.level_change, res.slope_change'
     ),
     "ITSResult": 'res.describe()\nres.to_frame(output="polars")',
+    "score_audit": (
+        'audit = mb.score_audit(df, "fraud", "vendor_score", by="channel",\n'
+        '                       fp_cost=10, fn_cost=400)\n'
+        'audit.to_frame("groups", output="polars"), audit.best_policy()'
+    ),
+    "ScoreAudit": 'audit.describe()\naudit.to_frame("costs", output="polars")',
     "TransportResult": (
         'res = fx.transport(target_rows)\n'
         'res.estimate, res.share_outside_range, res.scenarios'

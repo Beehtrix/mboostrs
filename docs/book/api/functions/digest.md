@@ -17,4 +17,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `TypeError`
 
-Source: [`python/mboostrs/__init__.py` lines 242-250](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/__init__.py#L242-L250)
+Source: [`python/mboostrs/__init__.py` lines 243-251](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/__init__.py#L243-L251)
