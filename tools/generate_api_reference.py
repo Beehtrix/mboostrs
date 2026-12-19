@@ -167,6 +167,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "iv_effect", "IVResult", "did", "DiDResult",
                                 "its", "ITSResult", "TransportResult",
                                 "regression_calibration", "MeasurementErrorResult",
+                                "subgroup_effects", "SubgroupEffects",
                                 "Assumption", "AssumptionLedger", "CausalDraft",
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
@@ -314,6 +315,11 @@ EXAMPLES: dict[str, str] = {
         'hr.to_frame(output="polars")'
     ),
     "CauseSpecificCox": 'hr.describe()',
+    "subgroup_effects": (
+        'sub = mb.causal.subgroup_effects(trial, "outcome", "treated", "region")\n'
+        'sub.to_frame(output="polars"), sub.selected'
+    ),
+    "SubgroupEffects": 'sub.describe()\nsub.heterogeneity',
     "score_audit": (
         'audit = mb.score_audit(df, "fraud", "vendor_score", by="channel",\n'
         '                       fp_cost=10, fn_cost=400)\n'

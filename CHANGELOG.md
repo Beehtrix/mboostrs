@@ -131,6 +131,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `glmboost`'s `confint` docstring states its cost, `B * (B_mstop + 1)`
   fits. Guide topic: `competing-risks`.
 
+- `mb.causal.subgroup_effects(data, outcome, treatment, by, covariates=,
+  prior=)` reports the treatment effect in each subgroup with HC2 standard
+  errors, Holm-adjusted p-values and Benjamini-Hochberg q-values, Cochran's
+  Q test of equal effects, and estimates shrunk under a prior fitted by
+  maximum likelihood (#93). The default sparse prior (a spike at a common
+  effect plus a normal slab) gives each subgroup a probability of
+  departing from the common effect; the normal prior is the random-effects
+  model. `selected` gives the expected effect in the subgroup with the
+  largest estimate. On the issue's 40 regions (true +6 in one), that
+  region departs with probability 0.99 and every other below 0.1, and its
+  expected effect is 5.2 against a raw 5.9 and 1.4 under the normal prior.
+  Guide topic: `causal-subgroups`, which also says not to report subgroup
+  effects from a `brandom` term.
+
 ### Changed
 
 - `LogNormalLSS` is documented as the log-normal distribution for a

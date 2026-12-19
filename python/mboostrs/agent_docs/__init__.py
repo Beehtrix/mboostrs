@@ -162,6 +162,9 @@ TOPICS = {
     "causal-interrupted": ("causal-interrupted.md",
                            "its: level and slope change of one interrupted series "
                            "with seasonal terms and AR(1) errors; the smooth-over-time trap"),
+    "causal-subgroups": ("causal-subgroups.md",
+                         "subgroup_effects: effects by subgroup with Holm and BH "
+                         "adjustment, sparse or normal shrinkage, the selected subgroup"),
     "causal-transport": ("causal-transport.md",
                          "EffectModel.transport: a fitted effect averaged over another "
                          "population, its extrapolated share and both extrapolations"),

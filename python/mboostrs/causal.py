@@ -54,8 +54,8 @@ __all__ = [
     "negative_control", "regression_calibration",
     "OverlapReport", "TransportResult",
     "overlap_report",
-    "OverlapRanking",
-    "rank_by_effect",
+    "OverlapRanking", "SubgroupEffects",
+    "rank_by_effect", "subgroup_effects",
     "IVResult", "ITSResult",
     "iv_effect", "its",
     "BLPProjection",
@@ -6837,6 +6837,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
 from mboostrs._did import DiDResult, did  # noqa: E402
 from mboostrs._its import ITSResult, its  # noqa: E402
 from mboostrs._measurement import MeasurementErrorResult, regression_calibration  # noqa: E402
+from mboostrs._subgroups import SubgroupEffects, subgroup_effects  # noqa: E402
 from mboostrs._transport import TransportResult  # noqa: E402
 from mboostrs.effect_modifiers import (  # noqa: E402
     BLPProjection,
