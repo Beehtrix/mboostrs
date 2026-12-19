@@ -57,5 +57,6 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 - `TypeError`
+- `NotImplementedError`
 
-Source: [`python/mboostrs/survival_evaluation.py` lines 143-288](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/survival_evaluation.py#L143-L288)
+Source: [`python/mboostrs/survival_evaluation.py` lines 143-292](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/survival_evaluation.py#L143-L292)

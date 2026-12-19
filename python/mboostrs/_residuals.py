@@ -43,6 +43,7 @@ from __future__ import annotations
 import numpy as np
 
 from mboostrs._likelihood import family_likelihood
+from mboostrs.families import is_counting_process
 
 #: Every kind this module can produce. ``working`` is available for every
 #: family, because every family has a negative gradient by construction.
@@ -159,10 +160,24 @@ def _observed(model, newdata=None):
 
 
 def _survival_parts(model, newdata=None):
-    """``(time, event)`` for a survival response stored as one stacked vector."""
+    """``(time, event)`` for a survival response stored as one stacked vector.
+
+    For a counting-process ``Surv(start, stop, status)`` fit, ``time`` is the
+    stop time; :func:`_survival_start` gives the start.
+    """
     stacked = _observed(model, newdata)
-    half = stacked.size // 2
-    return stacked[:half], stacked[half:]
+    width = 3 if is_counting_process(getattr(model, "_family", None)) else 2
+    n = stacked.size // width
+    return stacked[:n], stacked[n:2 * n]
+
+
+def _survival_start(model, newdata=None):
+    """Each row's entry time: the start of a counting-process row, else 0."""
+    stacked = _observed(model, newdata)
+    if is_counting_process(getattr(model, "_family", None)):
+        n = stacked.size // 3
+        return stacked[2 * n:]
+    return np.zeros(stacked.size // 2)
 
 
 def _cox_baseline(model, mstop=None):
@@ -173,6 +188,7 @@ def _cox_baseline(model, mstop=None):
     product ``H0(t) * exp(eta)`` used by a martingale residual.
     """
     time, event = _survival_parts(model, None)
+    start = _survival_start(model, None)
     eta = np.asarray(model.predict(type="link", mstop=mstop),
                      dtype=np.float64).ravel()
     weights = np.asarray(model.weights, dtype=np.float64).ravel()
@@ -183,7 +199,9 @@ def _cox_baseline(model, mstop=None):
     increments = np.empty(event_times.size, dtype=np.float64)
     for index, value in enumerate(event_times):
         deaths = float(np.sum(weights[time == value] * event[time == value]))
-        denominator = float(np.sum(weights[time >= value] * scaled_risk[time >= value]))
+        # At risk: entered before `value` and not yet left.
+        at_risk = (time >= value) & (start < value)
+        denominator = float(np.sum(weights[at_risk] * scaled_risk[at_risk]))
         increments[index] = deaths / denominator if denominator > 0 else 0.0
     return event_times, np.cumsum(increments), shift
 
@@ -199,12 +217,19 @@ def _martingale(model, newdata=None, mstop=None):
     """
     event_times, cumulative, shift = _cox_baseline(model, mstop)
     time, event = _survival_parts(model, newdata)
+    start = _survival_start(model, newdata)
     eta = np.asarray(model.predict(newdata=newdata, type="link", mstop=mstop),
                      dtype=np.float64).ravel()
-    positions = np.searchsorted(event_times, time, side="right") - 1
-    baseline = np.zeros(time.size, dtype=np.float64)
-    available = positions >= 0
-    baseline[available] = cumulative[positions[available]]
+
+    def baseline_at(points):
+        positions = np.searchsorted(event_times, points, side="right") - 1
+        values = np.zeros(points.size, dtype=np.float64)
+        available = positions >= 0
+        values[available] = cumulative[positions[available]]
+        return values
+
+    # A counting-process row accrues hazard only over (start, stop].
+    baseline = baseline_at(time) - baseline_at(start)
     return event - baseline * np.exp(np.clip(eta - shift, -745.0, 709.0))
 
 

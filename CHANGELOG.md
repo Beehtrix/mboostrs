@@ -14,6 +14,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `CoxPH` fits counting-process rows: `Surv(start, stop, status)` in
+  `glmboost` and `gamboost`, where a row is at risk at an event time `t`
+  when `start < t <= stop`. This is the form for a time-varying covariate,
+  such as a treatment that starts after time zero, and for late entry. The
+  engine family `coxph_counting` computes the Breslow likelihood with two
+  sorted risk-set sums; with every start at 0 it equals `CoxPH`. Martingale
+  residuals and `cvrisk` use the entry times; `survfit`, `survival_at` and
+  `evaluate_survival` refuse, because a subject's covariates differ between
+  its rows. Other survival families, `gam` and the penalized refit refuse
+  the three-name form. `Surv(time, status)` on start-stop rows now warns
+  when a column looks like the entry time (#105).
+
 - `mb.causal.bunching(data, column, threshold, kind="notch")` estimates
   bunching at a threshold: excess mass below a notch (or around a kink),
   missing mass above a notch, and the shifted share, against a polynomial

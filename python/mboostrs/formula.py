@@ -134,16 +134,18 @@ def _split_formula(formula: str) -> tuple[str, list[str]]:
     return response, terms
 
 
-_SURV_RE = re.compile(rf"^Surv\s*\(\s*({N})\s*,\s*({N})\s*\)$")
+_SURV_RE = re.compile(rf"^Surv\s*\(\s*({N})\s*,\s*({N})\s*(?:,\s*({N})\s*)?\)$")
 _CBIND_RE = re.compile(rf"^cbind\s*\(\s*({N}(?:\s*,\s*{N})+)\s*\)$")
 
 
 def _parse_response(response: str) -> str | tuple[str, ...]:
     """Parse a formula response: a plain name, ``Surv(time, status)`` (2-tuple),
-    or ``cbind(y1, y2, ...)`` (K-tuple, for multivariate families)."""
+    ``Surv(start, stop, status)`` (3-tuple, counting-process rows for
+    :class:`~mboostrs.families.CoxPH`), or ``cbind(y1, y2, ...)`` (K-tuple, for
+    multivariate families)."""
     m_surv = _SURV_RE.match(response)
     if m_surv:
-        return (unquote_name(m_surv.group(1)), unquote_name(m_surv.group(2)))
+        return tuple(unquote_name(group) for group in m_surv.groups() if group is not None)
     m_cbind = _CBIND_RE.match(response)
     if m_cbind:
         return tuple(unquote_name(piece) for _, piece in split_top_level(m_cbind.group(1), ","))

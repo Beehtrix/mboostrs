@@ -18,7 +18,7 @@ use pyo3::types::PyAny;
 use pyo3::types::PyDict;
 
 use mboostrs_core::binding::{
-    is_survival_family_name, FamilyConfig, FamilyConfigError, LearnerKind,
+    is_survival_family_name, survival_response_width, FamilyConfig, FamilyConfigError, LearnerKind,
 };
 use mboostrs_core::{
     bspline_basis_extrap, bspline_basis_with_deriv, bspline_knots, center_spectral,
@@ -7116,7 +7116,7 @@ fn cvrisk_selected_glmboost(
     let w_arr = weights.as_array();
     let is_survival = is_survival_family_name(family_name);
     let n = if is_survival {
-        y_arr.len() / 2
+        y_arr.len() / survival_response_width(family_name)
     } else {
         y_arr.len()
     };

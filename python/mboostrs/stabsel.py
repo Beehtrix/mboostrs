@@ -714,9 +714,9 @@ def _run_gamboost_specs_selected(model, folds, mstop_override):
         # proportion alone rebuilds the response the fit was run on.
         y = _cbind_proportion(model._data, model._response_name)
     elif isinstance(model._response_name, tuple):
-        first = _extract_col(model._data, model._response_name[0])
-        second = _extract_col(model._data, model._response_name[1])
-        y = np.concatenate([first, second])
+        from mboostrs._boost_data import _survival_y
+
+        y = _survival_y(model._data, model._response_name)
     else:
         y = _extract_col(model._data, model._response_name)
     weights = model._weights if model._weights is not None else np.ones(n)
@@ -759,9 +759,9 @@ def _run_glmboost_selected(model, folds, mstop_override=None):
             and len(model._response_name) == 2:
         y = _cbind_proportion(model._data, model._response_name)
     elif isinstance(model._response_name, tuple):
-        time_arr = _extract_col(model._data, model._response_name[0])
-        event_arr = _extract_col(model._data, model._response_name[1])
-        y = np.concatenate([time_arr, event_arr])
+        from mboostrs._boost_data import _survival_y
+
+        y = _survival_y(model._data, model._response_name)
     else:
         y = _extract_col(model._data, model._response_name)
     w = model._weights if model._weights is not None else np.ones(n)

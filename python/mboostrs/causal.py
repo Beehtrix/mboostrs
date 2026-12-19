@@ -425,7 +425,8 @@ def _immortal_time_findings(frame, spec, columns, treatment_values, flag):
                   "after time zero, so it reads as the time treatment started")
         remedy = ("Compare the arms at a landmark instead (treated by time L "
                   "against not yet treated, among rows still followed at L), "
-                  "or fit treatment as a time-varying exposure on start-stop rows")
+                  "or fit treatment as a time-varying exposure on start-stop rows with "
+                  "Surv(start, stop, status) and CoxPH()")
         if evidence is not None:
             fu_name, early, pre, share = evidence
             flag("immortal_time", "blocking",

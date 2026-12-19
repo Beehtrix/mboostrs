@@ -297,6 +297,11 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
     warn_smooth_absorbs_intervention(terms, data)
     n = _frame_rows(data)
     surv = re.fullmatch(rf"\s*Surv\(\s*({IDENT})\s*,\s*({IDENT})\s*\)\s*", lhs)
+    if not surv and re.match(r"\s*Surv\(", lhs):
+        raise NotImplementedError(
+            "gam() takes Surv(time, status) with one row per subject; fit "
+            "Surv(start, stop, status) rows with gamboost or glmboost and "
+            "family=CoxPH()")
     if family_name == "CoxPH":
         if not surv:
             raise ValueError("gam with family='coxph' needs a Surv(time, status) response")

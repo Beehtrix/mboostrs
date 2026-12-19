@@ -52,3 +52,17 @@ print(cif.describe())
 hr = mb.cause_specific_cox(data, "days", "event", ["treated"], cause=1)
 print(hr.to_frame())
 ```
+
+## Time-varying covariates and late entry
+
+When a covariate changes during follow-up (a treatment that starts on day 5),
+give each subject one row per interval and fit
+`mb.glmboost("Surv(start, stop, status) ~ ...", data, family=mb.CoxPH())`, or
+the same formula with `gamboost`. A row is at risk at an event time `t` when
+`start < t <= stop`; every row but a subject's last has status 0. The same
+form handles late entry. Coefficients, linear predictors, martingale
+residuals and `cvrisk` work as for `Surv(time, status)`; `survfit` and
+`survival_at` refuse, because a subject's covariates differ between its rows.
+`Surv(stop, status)` on such rows treats each row as at risk from time zero,
+which biases the time-varying effect, and the fit warns when a column looks
+like the entry time.

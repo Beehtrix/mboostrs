@@ -196,6 +196,10 @@ def evaluate_survival(model, data, *, horizons, data_role, weights=None,
     response = getattr(model, "_response_name", None)
     if not isinstance(response, tuple):
         raise ValueError("evaluate_survival requires a Surv(time, status) response")
+    if len(response) == 3:
+        raise NotImplementedError(
+            "evaluate_survival scores one row per subject; a Surv(start, stop, "
+            "status) fit has several, with covariates that change between them")
     horizon_values = _check_horizons(horizons)
 
     time = np.asarray(_extract_column(data, response[0]), dtype=np.float64).ravel()

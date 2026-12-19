@@ -13,7 +13,7 @@ Beta location-precision family: `mu` (logit link, mean in (0,1)),
 `phi` (log link, precision). Matches R `gamboostLSS::BetaLSS()`. Requires
 `0 < y < 1`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1373-1437](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1373-L1437)
+Source: [`python/mboostrs/gamlss.py` lines 1378-1442](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1378-L1442)
 
 ## Members
 
@@ -44,7 +44,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1383-1389](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1383-L1389)
+Source: [`python/mboostrs/gamlss.py` lines 1388-1394](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1388-L1394)
 
 (betalss-mean)=
 ## `BetaLSS.mean`
@@ -57,7 +57,7 @@ BetaLSS.mean(params) -> ndarray
 
 Conditional response mean.
 
-Source: [`python/mboostrs/gamlss.py` lines 1391-1393](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1391-L1393)
+Source: [`python/mboostrs/gamlss.py` lines 1396-1398](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1396-L1398)
 
 (betalss-pdf)=
 ## `BetaLSS.pdf`
@@ -76,7 +76,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1395-1411](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1395-L1411)
+Source: [`python/mboostrs/gamlss.py` lines 1400-1416](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1400-L1416)
 
 (betalss-cdf)=
 ## `BetaLSS.cdf`
@@ -95,7 +95,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1413-1420](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1413-L1420)
+Source: [`python/mboostrs/gamlss.py` lines 1418-1425](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1418-L1425)
 
 (betalss-quantile)=
 ## `BetaLSS.quantile`
@@ -108,7 +108,7 @@ BetaLSS.quantile(p, params) -> ndarray
 
 Beta quantile, obtained by inverting `cdf` on (0, 1).
 
-Source: [`python/mboostrs/gamlss.py` lines 1422-1424](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1422-L1424)
+Source: [`python/mboostrs/gamlss.py` lines 1427-1429](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1427-L1429)
 
 (betalss-simulate)=
 ## `BetaLSS.simulate`
@@ -127,7 +127,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1426-1433](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1426-L1433)
+Source: [`python/mboostrs/gamlss.py` lines 1431-1438](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1431-L1438)
 
 (betalss-deviance_increment)=
 ## `BetaLSS.deviance_increment`
@@ -140,4 +140,4 @@ BetaLSS.deviance_increment(y, params) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1435-1437](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1435-L1437)
+Source: [`python/mboostrs/gamlss.py` lines 1440-1442](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1440-L1442)

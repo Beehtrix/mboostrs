@@ -29,6 +29,7 @@ from mboostrs._boost_data import (
     _replay_interactions,
     _replay_transforms,
     _resolve_prediction_offset,
+    _survival_fit_response,
     _tensor_margin_clamp,
     _tensor_margin_rows,
     np_all_finite,
@@ -5393,16 +5394,8 @@ def gamboost(  # noqa: C901
                 f"Survival family {family.__class__.__name__} requires a Surv(time, event) response, "
                 f"got single variable {response_name!r}"
             )
-        time_name, event_name = response_name
-        time_arr = _extract_column(data, time_name).copy()
-        event_arr = _extract_column(data, event_name)
-        # R's Weibull/Loglog replace time==0 with sort(unique(time))[2]/10
-        if isinstance(family, WeibullFam | LoglogFam) and np.any(time_arr == 0):
-            nonzero = np.sort(np.unique(time_arr[time_arr > 0]))
-            if len(nonzero) > 0:
-                time_arr[time_arr == 0] = nonzero[0] / 10.0
-        y = np.concatenate([time_arr, event_arr])
-        n = len(time_arr)
+        family, y, n = _survival_fit_response(
+            data, response_name, family, zero_time_families=(WeibullFam, LoglogFam))
     else:
         multinomial_n_classes = None
         is_binomial_cbind = _is_binomial_cbind(family, response_name)
