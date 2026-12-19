@@ -94,7 +94,7 @@ ROUTES: dict[str, Route] = {
         topics=("direct-reml-gam", "uncertainty"),
     ),
     "distributional": Route(
-        need="Model location, scale or other parameters",
+        need="Location, scale or other parameters",
         entry="`mb.gamboostLSS` or `mb.gamlss`",
         calls=("gamboostLSS", "gamlss", "evaluate_distribution"),
         decisions=(
@@ -150,7 +150,7 @@ ROUTES: dict[str, Route] = {
         topics=("causal", "causal-roles", "causal-average"),
     ),
     "heterogeneity": Route(
-        need="How the effect varies, by covariate or subgroup",
+        need="How the effect varies",
         entry="`mb.causal.effect_model`; `mb.causal.subgroup_effects`",
         calls=("causal.effect_model", "causal.subgroup_effects"),
         decisions=(
@@ -221,6 +221,17 @@ ROUTES: dict[str, Route] = {
             "identified.",
         ),
         topics=("shrink-effects",),
+    ),
+    "selection": Route(
+        need="Outcome observed only for selected rows",
+        entry="`mb.sample_selection`",
+        calls=("sample_selection",),
+        decisions=(
+            "Name a column that moves selection but not the outcome, and argue it "
+            "from how the data arose.",
+            "Report the corrected figures beside the naive ones.",
+        ),
+        topics=("sample-selection", "missing-data"),
     ),
 }
 

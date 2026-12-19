@@ -207,6 +207,7 @@ from mboostrs.residual_checks import (
     time_residual_check,
 )
 from mboostrs.result_json import dump_result_json, load_result_json
+from mboostrs.sample_selection import sample_selection
 from mboostrs.score_audit import score_audit
 from mboostrs.selection import (
     deselect,
@@ -385,6 +386,7 @@ __all__ = [
     "graph_search",
     "reference_gap",
     "score_audit",
+    "sample_selection",
     "shrink_effects",
     "cumulative_incidence",
     "cause_specific_cox",

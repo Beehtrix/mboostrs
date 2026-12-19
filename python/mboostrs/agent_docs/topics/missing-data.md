@@ -118,6 +118,12 @@ split is opt-in. Report how many rows each
 policy filled or dropped, and compare the two imputing policies with
 `compare_specifications` when the column matters.
 
+A missing outcome is a different problem from a missing predictor. When
+whether the outcome is recorded depends on the outcome itself (wages seen
+only for people in work), the rows that have it are not a fair sample and
+dropping the rest biases the fit; see "sample-selection". A time to event
+cut short by the end of follow-up is censoring; see "competing-risks".
+
 Refits and resampling use the fill as follows. For a `gamboost` or
 `glmboost` model, `cvrisk` with its default `preprocessing="fixed"` reuses
 the fill fitted on all training rows, as `"impute"` reuses its medians;

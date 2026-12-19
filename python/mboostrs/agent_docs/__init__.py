@@ -125,6 +125,9 @@ TOPICS = {
     "shrink-effects": ("shrink-effects.md",
                        "shrink_effects: many estimates with standard errors, the "
                        "probability each is real, their count, and the winner's curse"),
+    "sample-selection": ("sample-selection.md",
+                         "sample_selection: an outcome seen only for selected rows "
+                         "(Heckman), the exclusion restriction, population means"),
     "measurement-error": ("measurement-error.md",
                           "an exposure measured with error: attenuation, "
                           "regression_calibration from replicates or a validation "

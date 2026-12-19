@@ -17,6 +17,7 @@ ADDED_AFTER_THE_MOVE = {
     "DiDResult": "causal",
     "ITSResult": "causal",
     "MeasurementErrorResult": "causal",
+    "SampleSelectionResult": "results",
     "ScoreAudit": "results",
     "ShrunkEffects": "results",
     "SubgroupEffects": "causal",
