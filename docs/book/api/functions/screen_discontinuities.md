@@ -77,12 +77,15 @@ instead of a step indicator.
 
 - `data` (polars or pandas DataFrame, or a mapping of column to values): The rows to screen. Numeric, boolean and categorical columns are read
   through their encodings, as every screen in this module does.
-- `target` (array-like): What to scan: the response, or -- the recommended second pass -- the
+- `target` (str or array-like): What to scan: the response, or -- the recommended second pass -- the
   response-scale residual of a fitted smooth model, which removes the
-  smooth structure so the jump stands alone. Pass residuals on the
+  smooth structure so the jump stands alone. A column name reads that
+  column of `data` and leaves it out of the predictors; an array
+  holds one value per row. Pass residuals on the
   response scale (`y - predict(type="response")`); a link-scale
   residual leaves curvature every column appears to explain.
-- `response` (str, optional): The response column, excluded from the predictors.
+- `response` (str, optional): The response column, excluded from the predictors. A `target`
+  given by name is excluded as well.
 - `columns` (sequence of str, optional): Screen only these columns; all non-response columns by default.
 - `cells` (int): Threshold cutpoints per direction, as interior quantiles of the fit
   half. Lowered automatically so small samples keep cells on both
@@ -121,6 +124,7 @@ list of DiscontinuityHit
 Found by reading the function's `raise` statements; conditions are in the source.
 
 - `ValueError`
+- `TypeError`
 
 **Examples**
 
@@ -140,4 +144,4 @@ A diagonal jump that no single-column step can express:
 (True, ('s0', 's1'))
 ```
 
-Source: [`python/mboostrs/terms.py` lines 1136-1572](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1136-L1572)
+Source: [`python/mboostrs/terms.py` lines 1136-1595](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1136-L1595)

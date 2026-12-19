@@ -228,6 +228,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the inside-bounds standard error of `overlap_report` counts clusters when
   the result has them. `effect_model` keeps clusters whole in its folds but
   its effect intervals still treat rows as independent, and it warns so.
+- `screen_discontinuities(data, target)` accepts the target as a column
+  name, as the other screens do, and leaves that column out of the
+  predictors. A target that is neither a column nor numeric values now
+  raises an error that says what it should be, instead of "could not
+  convert string to float" (#103).
 - `insights()` gave three misleading statements on data with a curved
   effect, an interaction or a spread driver (#79). An effect that turns,
   such as a sine, is now labelled by its shape (`U-shaped`,
