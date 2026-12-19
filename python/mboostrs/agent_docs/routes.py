@@ -49,7 +49,7 @@ class Route:
 
 ROUTES: dict[str, Route] = {
     "explore": Route(
-        need="Explore a table without a target",
+        need="Explore a table, no target",
         entry="`mb.explore_table`",
         calls=("explore_table",),
         decisions=(
@@ -60,7 +60,7 @@ ROUTES: dict[str, Route] = {
         topics=("before-the-first-fit",),
     ),
     "predict": Route(
-        need="Additive prediction with a formula",
+        need="Predict with a formula",
         entry="`mb.gamboost` + `mb.tune_mstop`",
         calls=("holdout", "gamboost", "tune_mstop"),
         decisions=(
@@ -72,7 +72,7 @@ ROUTES: dict[str, Route] = {
         topics=("golden-path", "fit-and-tune", "pitfalls"),
     ),
     "autofit": Route(
-        need="Prediction with a target and no formula",
+        need="Predict without a formula",
         entry="`mb.autofit(data, 'y')`",
         calls=("autofit",),
         decisions=(
@@ -84,7 +84,7 @@ ROUTES: dict[str, Route] = {
         topics=("before-the-first-fit", "golden-path"),
     ),
     "reml": Route(
-        need="Smooth regression with REML and intervals",
+        need="REML smooth regression",
         entry="`mb.gam`",
         calls=("gam",),
         decisions=(
@@ -118,7 +118,7 @@ ROUTES: dict[str, Route] = {
         topics=("distributional-branch",),
     ),
     "survival": Route(
-        need="Time to an event, one or several kinds",
+        need="Time to one or more kinds of event",
         entry="`mb.cumulative_incidence`; `mb.cause_specific_cox`",
         calls=("cumulative_incidence", "cause_specific_cox", "glmboost"),
         decisions=(
@@ -161,7 +161,7 @@ ROUTES: dict[str, Route] = {
         topics=("causal-heterogeneity", "causal-subgroups"),
     ),
     "transport": Route(
-        need="Apply an effect to another population",
+        need="Effect in another population",
         entry="`EffectModel.transport`",
         calls=("causal.effect_model", "causal.EffectModel.transport"),
         decisions=(
@@ -171,7 +171,7 @@ ROUTES: dict[str, Route] = {
         topics=("causal-transport",),
     ),
     "panel": Route(
-        need="Treatment adopted over time in panel data",
+        need="Staggered adoption in panel data",
         entry="`mb.causal.did`",
         calls=("causal.did",),
         decisions=(
@@ -202,7 +202,7 @@ ROUTES: dict[str, Route] = {
         topics=("measurement-error", "causal-instruments"),
     ),
     "score-audit": Route(
-        need="Audit a probability score made elsewhere",
+        need="Audit an outside probability score",
         entry="`mb.score_audit`",
         calls=("score_audit",),
         decisions=(
@@ -223,7 +223,7 @@ ROUTES: dict[str, Route] = {
         topics=("shrink-effects",),
     ),
     "selection": Route(
-        need="Outcome observed only for selected rows",
+        need="Outcome seen only on selected rows",
         entry="`mb.sample_selection`",
         calls=("sample_selection",),
         decisions=(
@@ -243,6 +243,17 @@ ROUTES: dict[str, Route] = {
             "Treating everyone beyond the largest share tested is an extrapolation.",
         ),
         topics=("causal-spillover",),
+    ),
+    "attrition": Route(
+        need="Trial arms losing outcomes unequally",
+        entry="`mb.causal.attrition_bounds`",
+        calls=("causal.attrition_bounds", "causal.aipw"),
+        decisions=(
+            "Report the bounds beside any adjusted estimate; missing at random "
+            "is an assumption.",
+            "Give the outcome's real range as support= for the Manski bounds.",
+        ),
+        topics=("attrition-bounds", "causal-average"),
     ),
 }
 

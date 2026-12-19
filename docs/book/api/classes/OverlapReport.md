@@ -35,7 +35,7 @@ inside rows as an independent sample, or their clusters as the independent
 units when the result has clusters, and does not account for the
 cross-fitting or for choosing the bounds after seeing the propensities.
 
-Source: [`python/mboostrs/causal.py` lines 3282-3350](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3282-L3350)
+Source: [`python/mboostrs/causal.py` lines 3283-3351](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3283-L3351)
 
 ## Members
 
@@ -57,7 +57,7 @@ OverlapReport.n_outside  # -> int
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/causal.py` lines 3311-3313](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3311-L3313)
+Source: [`python/mboostrs/causal.py` lines 3312-3314](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3312-L3314)
 
 (overlapreport-share_outside)=
 ## `OverlapReport.share_outside`
@@ -70,7 +70,7 @@ OverlapReport.share_outside  # -> float
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/causal.py` lines 3315-3317](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3315-L3317)
+Source: [`python/mboostrs/causal.py` lines 3316-3318](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3316-L3318)
 
 (overlapreport-to_dict)=
 ## `OverlapReport.to_dict`
@@ -83,7 +83,7 @@ OverlapReport.to_dict(*, include_arrays=False)
 
 A JSON-safe record of the counts, regions and estimates.
 
-Source: [`python/mboostrs/causal.py` lines 3319-3324](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3319-L3324)
+Source: [`python/mboostrs/causal.py` lines 3320-3325](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3320-L3325)
 
 (overlapreport-describe)=
 ## `OverlapReport.describe`
@@ -96,4 +96,4 @@ OverlapReport.describe() -> str
 
 The share outside the bounds, the flagged regions and both estimates.
 
-Source: [`python/mboostrs/causal.py` lines 3331-3350](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3331-L3350)
+Source: [`python/mboostrs/causal.py` lines 3332-3351](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3332-L3351)

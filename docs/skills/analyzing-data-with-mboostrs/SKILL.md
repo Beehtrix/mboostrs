@@ -42,24 +42,25 @@ it forces: `mb.agent.agent_guide(task="panel")` or
 <!-- routes:start -->
 | Task | Start with | Page |
 |---|---|---|
-| Explore a table without a target | `mb.explore_table` | `explore` |
-| Additive prediction with a formula | `mb.gamboost` + `mb.tune_mstop` | `predict` |
-| Prediction with a target and no formula | `mb.autofit(data, 'y')` | `autofit` |
-| Smooth regression with REML and intervals | `mb.gam` | `reml` |
+| Explore a table, no target | `mb.explore_table` | `explore` |
+| Predict with a formula | `mb.gamboost` + `mb.tune_mstop` | `predict` |
+| Predict without a formula | `mb.autofit(data, 'y')` | `autofit` |
+| REML smooth regression | `mb.gam` | `reml` |
 | Location, scale or other parameters | `mb.gamboostLSS` or `mb.gamlss` | `distributional` |
 | Counts with excess zeros | `mb.gamboostLSS` with `ZIPoLSS` | `counts` |
-| Time to an event, one or several kinds | `mb.cumulative_incidence`; `mb.cause_specific_cox` | `survival` |
+| Time to one or more kinds of event | `mb.cumulative_incidence`; `mb.cause_specific_cox` | `survival` |
 | Explore a specified outcome | `mb.discover` | `discover` |
 | Average effect of a treatment | `mb.causal.CausalSpec` + `mb.causal.aipw` | `causal` |
 | How the effect varies | `mb.causal.effect_model`; `mb.causal.subgroup_effects` | `heterogeneity` |
-| Apply an effect to another population | `EffectModel.transport` | `transport` |
-| Treatment adopted over time in panel data | `mb.causal.did` | `panel` |
+| Effect in another population | `EffectModel.transport` | `transport` |
+| Staggered adoption in panel data | `mb.causal.did` | `panel` |
 | One series interrupted at a known time | `mb.causal.its` | `interrupted` |
 | Exposure measured with error | `mb.causal.regression_calibration` | `measurement-error` |
-| Audit a probability score made elsewhere | `mb.score_audit` | `score-audit` |
+| Audit an outside probability score | `mb.score_audit` | `score-audit` |
 | Many estimates with standard errors | `mb.shrink_effects` | `estimates` |
-| Outcome observed only for selected rows | `mb.sample_selection` | `selection` |
+| Outcome seen only on selected rows | `mb.sample_selection` | `selection` |
 | Treated shares randomized by group | `mb.causal.saturation_effects` | `spillover` |
+| Trial arms losing outcomes unequally | `mb.causal.attrition_bounds` | `attrition` |
 <!-- routes:end -->
 
 `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
@@ -104,14 +105,13 @@ references are bundled beside this file.
 | Tune boosting and define evaluation folds | "fit-and-tune", "pitfalls" |
 | REML and uncertainty after term search | "direct-reml-gam", "uncertainty", "uncertainty-selection" |
 | Residual patterns or a weak held-out score | "diagnostics", "modeling-tactics", "specification-search" |
-| Outside scores, many estimates, error-prone or selected data, competing events | "score-audit", "shrink-effects", "measurement-error", "sample-selection", "competing-risks" |
-| Distribution choice, spread, or scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
+| Scores, estimates, noisy or missing data | "score-audit", "shrink-effects", "measurement-error", "sample-selection", "attrition-bounds", "competing-risks" |
+| Distributions and scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
 | Interpret and report a fit | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |
 | Python, R and Rust names; saving a model | "task-map", "task-map-interpret-export" |
-| Causal question, adjustment set, average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
-| Heterogeneous effects, checks, transport | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups" |
-| Overlap, sensitivity, IV, panels, time series | "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted", "causal-spillover" |
+| Causal question and average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
+| Other causal estimands and designs | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups", "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted", "causal-spillover" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
 "example:readmissions-pitfalls", "example:pm25-reference-gap", and

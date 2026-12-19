@@ -28,6 +28,8 @@ given the covariates and the treatment, and weights the observed rows by its
 inverse. This assumes the outcome is missing at random given those covariates
 and the treatment. A missing outcome that depends on the outcome itself is not
 corrected by the model, and no option in the function can detect that case.
+In a trial that loses outcomes at different rates by arm, report
+`attrition_bounds` beside the weighted estimate (topic "attrition-bounds").
 Without `outcome_missing="ipw"`, any missing outcome value is refused. With
 `outcome_missing="ipw"` the ATT is also available. Its target is all treated
 rows, observed or not. Dropping the treated rows with a missing outcome gives a

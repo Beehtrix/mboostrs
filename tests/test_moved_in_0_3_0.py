@@ -12,6 +12,7 @@ from mboostrs._compat import MOVED_IN_0_3_0
 #: Names added to a submodule after the move, which never had a top-level
 #: spelling to deprecate.
 ADDED_AFTER_THE_MOVE = {
+    "AttritionBounds": "causal",
     "CauseSpecificCox": "results",
     "CumulativeIncidence": "results",
     "DiDResult": "causal",
@@ -23,6 +24,7 @@ ADDED_AFTER_THE_MOVE = {
     "ShrunkEffects": "results",
     "SubgroupEffects": "causal",
     "TransportResult": "causal",
+    "attrition_bounds": "causal",
     "did": "causal",
     "its": "causal",
     "regression_calibration": "causal",

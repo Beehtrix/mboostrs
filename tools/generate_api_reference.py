@@ -171,6 +171,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "regression_calibration", "MeasurementErrorResult",
                                 "subgroup_effects", "SubgroupEffects",
                                 "saturation_effects", "SaturationEffects",
+                                "attrition_bounds", "AttritionBounds",
                                 "Assumption", "AssumptionLedger", "CausalDraft",
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
@@ -323,6 +324,12 @@ EXAMPLES: dict[str, str] = {
         'sub.to_frame(output="polars"), sub.selected'
     ),
     "SubgroupEffects": 'sub.describe()\nsub.heterogeneity',
+    "attrition_bounds": (
+        'bounds = mb.causal.attrition_bounds(trial, "score", "treated",\n'
+        '                                    support=(0, 100))\n'
+        'bounds.to_frame(output="polars"), bounds.lee'
+    ),
+    "AttritionBounds": 'bounds.describe()\nbounds.shift(treated=-5.0)',
     "saturation_effects": (
         'sat = mb.causal.saturation_effects(df, "outcome", "treated", "village",\n'
         '                                   "share")\n'

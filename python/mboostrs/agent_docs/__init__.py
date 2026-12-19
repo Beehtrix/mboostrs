@@ -128,6 +128,9 @@ TOPICS = {
     "sample-selection": ("sample-selection.md",
                          "sample_selection: an outcome seen only for selected rows "
                          "(Heckman), the exclusion restriction, population means"),
+    "attrition-bounds": ("attrition-bounds.md",
+                         "attrition_bounds: Lee and Manski bounds and the tipping point "
+                         "when a trial loses outcomes at different rates by arm"),
     "measurement-error": ("measurement-error.md",
                           "an exposure measured with error: attenuation, "
                           "regression_calibration from replicates or a validation "
