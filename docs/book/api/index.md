@@ -154,6 +154,8 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`substitution_sets`](functions/substitution_sets.md) | Learners that stability selection picks in turn rather than together. |
 | [`suggest_specifications`](functions/suggest_specifications.md) | Rank candidate changes by their expected held-out gain. |
 | [`suggest_terms`](functions/suggest_terms.md) | The main-effect right-hand side suggested for ``data``. |
+| [`survey_mean`](functions/survey_mean.md) | Estimate a population mean from a weighted, stratified, clustered sample. |
+| [`survey_regression`](functions/survey_regression.md) | Fit a linear regression to a weighted, stratified, clustered sample. |
 | [`term_report`](functions/term_report.md) | Refit a specification without each term, and each term in other shapes. |
 | [`time_residual_check`](functions/time_residual_check.md) | Test whether residuals are correlated across ordered time points. |
 | [`tune_mstop`](functions/tune_mstop.md) | Cross-validate the step count, doubling the grid while the risk still falls. |

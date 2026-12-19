@@ -14,6 +14,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `mb.survey_mean(data, outcome, weights=, strata=, psu=, by=)` and
+  `mb.survey_regression(data, outcome, covariates, weights=, strata=, psu=)`
+  give design-based estimates for a weighted, stratified, clustered sample:
+  the Hajek mean, overall or by domain, and weighted least-squares
+  coefficients, with standard errors by Taylor linearization over PSUs
+  sampled with replacement within strata (as R's `svymean` and Gaussian
+  `svyglm` compute them) and t intervals on PSUs minus strata degrees of
+  freedom. Each estimate also reports the standard error for rows sampled
+  one by one and the design effect. A stratum with one PSU is refused
+  unless `lonely_psu="adjust"` or `"remove"`. Guide topic: `survey`; the
+  `autofit` docstring points weighted fits there for design-based
+  uncertainty (#106).
+
 - `CoxPH` fits counting-process rows: `Surv(start, stop, status)` in
   `glmboost` and `gamboost`, where a row is at risk at an event time `t`
   when `start < t <= stop`. This is the form for a time-varying covariate,

@@ -135,6 +135,9 @@ TOPICS = {
                           "an exposure measured with error: attenuation, "
                           "regression_calibration from replicates or a validation "
                           "subset, iv_effect with a replicate instrument"),
+    "survey": ("survey.md",
+               "survey_mean and survey_regression: sampling weights, strata and "
+               "PSUs, Hajek means and design-based standard errors"),
     "competing-risks": ("competing-risks.md",
                         "several kinds of event: cumulative_incidence (Aalen-Johansen) "
                         "and cause_specific_cox with partial-likelihood standard errors"),

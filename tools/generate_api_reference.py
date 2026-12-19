@@ -126,6 +126,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "evaluate_survival", "SurvivalEvaluationResult",
          "cumulative_incidence", "CumulativeIncidence",
          "cause_specific_cox", "CauseSpecificCox",
+         "survey_mean", "SurveyMean", "survey_regression", "SurveyRegression",
          "scale_absorption", "ScaleAbsorption",
          "shrink_effects", "ShrunkEffects",
          "sample_selection", "SampleSelectionResult")),
@@ -320,6 +321,18 @@ EXAMPLES: dict[str, str] = {
         'hr.to_frame(output="polars")'
     ),
     "CauseSpecificCox": 'hr.describe()',
+    "survey_mean": (
+        'est = mb.survey_mean(df, "income", weights="weight", strata="stratum",\n'
+        '                     psu="psu")\n'
+        'est.estimate, est.se, est.to_frame(output="polars")'
+    ),
+    "SurveyMean": 'est.describe()\nest.interval',
+    "survey_regression": (
+        'fit = mb.survey_regression(df, "income", ["age"], weights="weight",\n'
+        '                           strata="stratum", psu="psu")\n'
+        'fit.to_frame(output="polars")'
+    ),
+    "SurveyRegression": 'fit.describe()\nfit.coef',
     "subgroup_effects": (
         'sub = mb.causal.subgroup_effects(trial, "outcome", "treated", "region")\n'
         'sub.to_frame(output="polars"), sub.selected'

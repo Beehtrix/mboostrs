@@ -106,7 +106,7 @@ references are bundled beside this file.
 | Tune boosting and define evaluation folds | "fit-and-tune", "pitfalls" |
 | REML and uncertainty after term search | "direct-reml-gam", "uncertainty", "uncertainty-selection" |
 | Residual patterns or a weak held-out score | "diagnostics", "modeling-tactics", "specification-search" |
-| Scores, estimates, noisy or missing data | "score-audit", "shrink-effects", "measurement-error", "sample-selection", "attrition-bounds", "competing-risks" |
+| Scores, estimates, noisy or missing data | "score-audit", "shrink-effects", "survey", "measurement-error", "sample-selection", "attrition-bounds", "competing-risks" |
 | Distributions and scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
 | Interpret and report a fit | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |
