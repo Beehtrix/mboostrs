@@ -33,7 +33,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use mboostrs_core::binding::{
-    is_survival_family_name, FamilyConfig, FamilyConfigError, LearnerKind,
+    is_survival_family_name, survival_response_width, FamilyConfig, FamilyConfigError, LearnerKind,
 };
 use mboostrs_core::{PreparationTimer, PreparationTiming};
 
@@ -942,7 +942,11 @@ fn fit_glmboost(
     check_finite(x_matrix, "x_matrix");
 
     let is_survival = is_survival_family_name(family_name);
-    let n_y = if is_survival { y.len() / 2 } else { y.len() };
+    let n_y = if is_survival {
+        y.len() / survival_response_width(family_name)
+    } else {
+        y.len()
+    };
 
     if weights.len() != n_y {
         throw_r_error(format!(

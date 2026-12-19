@@ -935,17 +935,7 @@ impl<F: Family + Clone> FoldRun<F> {
                 "cross-validation fold {fold_idx} has no positive-weight OOB observations"
             )));
         }
-        let y_oob = if y.len() == n {
-            y.select(ndarray::Axis(0), &oob_idx)
-        } else {
-            let times = y.slice(ndarray::s![..n]);
-            let events = y.slice(ndarray::s![n..]);
-            ndarray::concatenate![
-                ndarray::Axis(0),
-                times.select(ndarray::Axis(0), &oob_idx),
-                events.select(ndarray::Axis(0), &oob_idx),
-            ]
-        };
+        let y_oob = select_response_rows(y, n, &oob_idx);
         let w_oob = oob_weights.select(ndarray::Axis(0), &oob_idx);
 
         let mut learners: Vec<PreparedLearner> = inputs.preparer.prepare(fold_w.view());
@@ -1267,17 +1257,7 @@ pub fn score_fold_oob_path<F: Family + Clone>(
             "cross-validation fold {fold_idx} has no positive-weight OOB observations"
         )));
     }
-    let y_oob = if y.len() == n {
-        y.select(ndarray::Axis(0), &oob_idx)
-    } else {
-        let times = y.slice(ndarray::s![..n]);
-        let events = y.slice(ndarray::s![n..]);
-        ndarray::concatenate![
-            ndarray::Axis(0),
-            times.select(ndarray::Axis(0), &oob_idx),
-            events.select(ndarray::Axis(0), &oob_idx),
-        ]
-    };
+    let y_oob = select_response_rows(y, n, &oob_idx);
     let w_oob = oob_weights.select(ndarray::Axis(0), &oob_idx);
     let start = Array1::from_elem(n_oob, path.offset);
     let compacted: Vec<Option<Array2<f64>>> = learners
@@ -2384,6 +2364,28 @@ impl CvRiskResult {
         }
         self.grid[best]
     }
+}
+
+/// The response entries of the rows `idx`. A survival `y` stacks one block of
+/// `n` per field (`[time, event]`, or `[stop, event, start]` for a
+/// counting-process Cox model), and each block is subset alike.
+pub(crate) fn select_response_rows(
+    y: ndarray::ArrayView1<f64>,
+    n: usize,
+    idx: &[usize],
+) -> ndarray::Array1<f64> {
+    if y.len() == n || n == 0 {
+        return y.select(ndarray::Axis(0), idx);
+    }
+    let blocks = y.len() / n;
+    let parts: Vec<ndarray::Array1<f64>> = (0..blocks)
+        .map(|b| {
+            y.slice(ndarray::s![b * n..(b + 1) * n])
+                .select(ndarray::Axis(0), idx)
+        })
+        .collect();
+    let views: Vec<ndarray::ArrayView1<f64>> = parts.iter().map(|p| p.view()).collect();
+    ndarray::concatenate(ndarray::Axis(0), &views).expect("blocks share one length")
 }
 
 #[cfg(test)]

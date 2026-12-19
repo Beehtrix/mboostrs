@@ -555,7 +555,27 @@ def require_lss_family(family, caller):
         )
 
 
+def counting_process_cox():
+    """A ``CoxPH`` that fits ``Surv(start, stop, status)`` rows.
+
+    ``glmboost`` and ``gamboost`` make one when the response names three
+    columns. It is a ``CoxPH`` in every respect but the engine family it runs
+    (``coxph_counting``), whose risk set at an event time ``t`` holds the rows
+    with ``start < t <= stop``.
+    """
+    family = CoxPH()
+    family._counting = True
+    return family
+
+
+def is_counting_process(family) -> bool:
+    """Whether `family` is a ``CoxPH`` fitted on start-stop rows."""
+    return isinstance(family, CoxPH) and getattr(family, "_counting", False)
+
+
 def _family_rust_name(family):
+    if is_counting_process(family):
+        return "coxph_counting"
     python_name = family.__class__.__name__.lower()
     return _FAMILY_NAME_MAP.get(python_name, python_name)
 

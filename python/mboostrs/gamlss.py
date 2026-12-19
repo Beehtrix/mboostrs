@@ -356,6 +356,11 @@ def _build_lss_response(data, response, survival, multivariate=False,
         s2 = np.asarray(_extract_column(data, response[1]), dtype=np.float64)
         return np.ascontiguousarray(np.concatenate([o, s2]), dtype=np.float64), len(o)
     if survival:
+        if len(response) != 2:
+            raise ValueError(
+                "distributional survival families take Surv(time, status) with "
+                "one row per subject; Surv(start, stop, status) is fitted by "
+                "gamboost or glmboost with family=CoxPH()")
         t = np.asarray(_extract_column(data, response[0]), dtype=np.float64)
         d = np.asarray(_extract_column(data, response[1]), dtype=np.float64)
         # Concatenated [times..., status...], matching R's model.response ordering

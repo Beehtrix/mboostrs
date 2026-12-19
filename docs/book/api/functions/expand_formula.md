@@ -26,4 +26,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/formula.py` lines 493-602](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/formula.py#L493-L602)
+Source: [`python/mboostrs/formula.py` lines 495-604](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/formula.py#L495-L604)

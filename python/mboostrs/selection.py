@@ -2082,6 +2082,10 @@ def gam_refit(model, terms=None, *, which="selected", unsupported="error"):
             raise ValueError(f"no term the refit can represent; all of {refused} are held")
 
     surv = re.fullmatch(rf"\s*Surv\(\s*({N})\s*,\s*({N})\s*\)\s*", lhs)
+    if family == "CoxPH" and not surv and re.match(r"\s*Surv\(", lhs):
+        raise NotImplementedError(
+            "the penalized refit takes Surv(time, status) with one row per subject; "
+                "a Surv(start, stop, status) fit stays a boosted model")
     if family == "CoxPH":
         if not surv:
             raise ValueError("a CoxPH refit needs a Surv(time, status) response")

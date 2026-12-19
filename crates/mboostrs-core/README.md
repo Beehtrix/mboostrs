@@ -16,8 +16,8 @@ bindings live in [`mboostrs-py`](../mboostrs-py) and the R bindings in
   `ResumeRequest` to continue a fit
 - Cross-validation via `cv` / `cvrisk`
 - Component-wise model selection via `stabsel`
-- The 22 standard families (`Gaussian`, `Binomial`, `Poisson`, `PropOdds`,
-  `CoxPH`, `Weibull`, `Loglog`, `Lognormal`, `Multinomial`, `NBinomial`,
+- The 23 standard families (`Gaussian`, `Binomial`, `Poisson`, `PropOdds`,
+  `CoxPH`, `CoxPHCounting` (Cox on start-stop rows), `Weibull`, `Loglog`, `Lognormal`, `Multinomial`, `NBinomial`,
   `Hurdle`, `GaussReg`, `GammaReg`, `QuantReg`, `ExpectReg`, `Huber`, `AdaExp`,
   `HingeLoss`, `Laplace`, and the three ranking losses `Auc`, `Cindex` and
   `Gehan`, which score orderings rather than a density and so refuse

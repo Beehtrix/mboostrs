@@ -3173,6 +3173,232 @@ impl Family for CoxPH {
     }
 }
 
+// ─── CoxPHCounting (Cox model on counting-process rows) ─────────────
+
+/// Cox proportional hazards on counting-process (start, stop] rows.
+///
+/// Response y is concatenated `[stop, event, start]` with length 3n. A row is
+/// at risk at an event time `t` when `start < t <= stop`, so a subject split
+/// into several rows (a time-varying covariate, or late entry) contributes to
+/// each risk set through the one row that covers `t`. With every `start` at
+/// 0 the model is [`CoxPH`].
+///
+/// **Risk:** negative log partial likelihood (Breslow):
+///   -sum_{i: δ_i=1} w_i [f_i - log(sum_{j: start_j < t_i <= stop_j} w_j exp(f_j))]
+///
+/// **ngradient:** δ_i - exp(f_i) * sum_{k: δ_k=1, start_i < t_k <= stop_i} d_k / D(t_k),
+/// where `d_k` is the weighted event count at `t_k` and `D` the risk-set sum.
+#[derive(Clone, Default)]
+pub struct CoxPHCounting;
+
+impl CoxPHCounting {
+    /// Construct the counting-process Cox family.
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+/// Breslow gradient and risk with entry times, in O(n log n).
+///
+/// `D(t) = Σ_{stop_j ≥ t} w_j e^{f_j} − Σ_{start_j ≥ t} w_j e^{f_j}`: two
+/// suffix sums, one over rows sorted by stop and one over rows sorted by
+/// start. The cumulative hazard increment `C(t) = Σ_{t_k ≤ t} d_k / D(t_k)`
+/// is kept at each distinct stop time, and a row's compensator is
+/// `C(stop_i) − C(start_i)`.
+fn cox_counting_compute(
+    stop: &[f64],
+    event: &[f64],
+    start: &[f64],
+    fs: &[f64],
+    ws: &[f64],
+    out: Option<&mut [f64]>,
+) -> f64 {
+    let n = stop.len();
+    let max_f = fs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let shift = if max_f.is_finite() { max_f } else { 0.0 };
+    let ef: Vec<f64> = fs.iter().map(|f| (f - shift).exp()).collect();
+    let wef: Vec<f64> = (0..n).map(|i| ws[i] * ef[i]).collect();
+
+    let order_stop = cox_order(stop);
+    let order_start = cox_order(start);
+    let start_sorted: Vec<f64> = order_start.iter().map(|&i| start[i]).collect();
+    let mut suf_start = vec![0.0f64; n + 1];
+    for p in (0..n).rev() {
+        suf_start[p] = suf_start[p + 1] + wef[order_start[p]];
+    }
+    let mut suf_stop = vec![0.0f64; n + 1];
+    for p in (0..n).rev() {
+        suf_stop[p] = suf_stop[p + 1] + wef[order_stop[p]];
+    }
+    // The scale of the risk-set sums, below which a difference of two of
+    // them is rounding error rather than rows at risk.
+    let floor = suf_stop[0] * 1e-12;
+
+    let mut times: Vec<f64> = Vec::new();
+    let mut cum: Vec<f64> = Vec::new();
+    let mut c_at_stop = vec![0.0f64; n];
+    let mut risk = 0.0f64;
+    let mut c_acc = 0.0f64;
+    let mut p = 0usize;
+    while p < n {
+        let t = stop[order_stop[p]];
+        let first = p;
+        let mut end = p;
+        while end < n && stop[order_stop[end]] == t {
+            end += 1;
+        }
+        let mut dn = 0.0f64;
+        for &i in &order_stop[first..end] {
+            if event[i] > 0.5 {
+                dn += ws[i];
+            }
+        }
+        if dn > 0.0 {
+            // Rows that have not entered by t: start >= t.
+            let entered_after = start_sorted.partition_point(|&s| s < t);
+            let denom = suf_stop[first] - suf_start[entered_after];
+            if denom > floor {
+                c_acc += dn / denom;
+                let log_denom = shift + denom.ln();
+                for &i in &order_stop[first..end] {
+                    if event[i] > 0.5 && ws[i] > 0.0 {
+                        risk += ws[i] * (log_denom - fs[i]);
+                    }
+                }
+            }
+        }
+        for &i in &order_stop[first..end] {
+            c_at_stop[i] = c_acc;
+        }
+        times.push(t);
+        cum.push(c_acc);
+        p = end;
+    }
+
+    if let Some(out) = out {
+        for i in 0..n {
+            // C(start_i): the cumulative increment at the last stop time <= start_i.
+            let k = times.partition_point(|&t| t <= start[i]);
+            let c_start = if k == 0 { 0.0 } else { cum[k - 1] };
+            out[i] = event[i] - ef[i] * (c_at_stop[i] - c_start);
+        }
+    }
+    risk
+}
+
+fn counting_parts(y: &[f64]) -> (&[f64], &[f64], &[f64]) {
+    let n = y.len() / 3;
+    (&y[..n], &y[n..2 * n], &y[2 * n..])
+}
+
+impl Family for CoxPHCounting {
+    fn loss_is_row_separable(&self) -> bool {
+        false
+    }
+
+    fn name(&self) -> &'static str {
+        "CoxPHCounting"
+    }
+
+    fn offset(&self, _y: ArrayView1<f64>, _w: ArrayView1<f64>) -> f64 {
+        0.0
+    }
+
+    fn n_from_y(&self, y: ArrayView1<f64>) -> usize {
+        y.len() / 3
+    }
+
+    fn negative_gradient(
+        &mut self,
+        y: ArrayView1<f64>,
+        f: ArrayView1<f64>,
+        w: ArrayView1<f64>,
+        mut out: ArrayViewMut1<f64>,
+    ) {
+        let ys = y.as_slice().expect("y must be contiguous");
+        let fs = f.as_slice().expect("f must be contiguous");
+        let ws = w.as_slice().expect("w must be contiguous");
+        let os = out.as_slice_mut().expect("out must be contiguous");
+        let (stop, event, start) = counting_parts(ys);
+        assert_eq!(fs.len(), stop.len());
+        cox_counting_compute(stop, event, start, fs, ws, Some(os));
+    }
+
+    fn risk(&self, y: ArrayView1<f64>, f: ArrayView1<f64>, w: ArrayView1<f64>) -> f64 {
+        let ys = y.as_slice().expect("y must be contiguous");
+        let fs = f.as_slice().expect("f must be contiguous");
+        let ws = w.as_slice().expect("w must be contiguous");
+        let (stop, event, start) = counting_parts(ys);
+        assert_eq!(fs.len(), stop.len());
+        cox_counting_compute(stop, event, start, fs, ws, None)
+    }
+
+    fn ngradient_and_risk(
+        &mut self,
+        y: ArrayView1<f64>,
+        f: ArrayView1<f64>,
+        w: ArrayView1<f64>,
+        mut out: ArrayViewMut1<f64>,
+    ) -> f64 {
+        let ys = y.as_slice().expect("y must be contiguous");
+        let fs = f.as_slice().expect("f must be contiguous");
+        let ws = w.as_slice().expect("w must be contiguous");
+        let os = out.as_slice_mut().expect("out must be contiguous");
+        let (stop, event, start) = counting_parts(ys);
+        assert_eq!(fs.len(), stop.len());
+        cox_counting_compute(stop, event, start, fs, ws, Some(os))
+    }
+
+    fn supports_gram_update(&self) -> bool {
+        false
+    }
+
+    fn check_y(&self, y: ArrayView1<f64>) -> Result<(), MboostrsError> {
+        let ys = y.as_slice().expect("y must be contiguous");
+        let len = ys.len();
+        if len % 3 != 0 {
+            return Err(MboostrsError::BadResponse(
+                "CoxPH".to_string(),
+                format!(
+                    "a counting-process y must have length 3n ([stop, event, start]), got {len}"
+                ),
+            ));
+        }
+        let (stop, event, start) = counting_parts(ys);
+        for i in 0..stop.len() {
+            if start[i].is_nan() || start[i] < 0.0 || !stop[i].is_finite() {
+                return Err(MboostrsError::BadResponse(
+                    "CoxPH".to_string(),
+                    format!(
+                        "start time must be >= 0 and stop time finite, got ({}, {}]",
+                        start[i], stop[i]
+                    ),
+                ));
+            }
+            if stop[i] <= start[i] {
+                return Err(MboostrsError::BadResponse(
+                    "CoxPH".to_string(),
+                    format!(
+                        "each interval needs stop > start, got ({}, {}] in row {}",
+                        start[i], stop[i], i
+                    ),
+                ));
+            }
+            if event[i] != 0.0 && event[i] != 1.0 {
+                return Err(MboostrsError::BadResponse(
+                    "CoxPH".to_string(),
+                    format!("event indicator must be 0 or 1, got {}", event[i]),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn clone_family(&self) -> Box<dyn Family> {
+        Box::new(self.clone())
+    }
+}
+
 // ─── Gehan (Gehan rank loss for AFT survival models) ────────────────
 
 /// Gehan generalized-Wilcoxon rank loss for accelerated failure time (AFT)

@@ -13,7 +13,7 @@ Negative-binomial family: `mu` (log link, mean), `sigma` (log link,
 size/dispersion). Matches R `gamboostLSS::NBinomialLSS()`. Requires
 non-negative integer counts.
 
-Source: [`python/mboostrs/gamlss.py` lines 1440-1522](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1440-L1522)
+Source: [`python/mboostrs/gamlss.py` lines 1445-1527](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1445-L1527)
 
 ## Members
 
@@ -45,7 +45,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1451-1455](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1451-L1455)
+Source: [`python/mboostrs/gamlss.py` lines 1456-1460](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1456-L1460)
 
 (nbinomiallss-mean)=
 ## `NBinomialLSS.mean`
@@ -58,7 +58,7 @@ NBinomialLSS.mean(params) -> ndarray
 
 Conditional count mean `mu`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1457-1459](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1457-L1459)
+Source: [`python/mboostrs/gamlss.py` lines 1462-1464](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1462-L1464)
 
 (nbinomiallss-pmf)=
 ## `NBinomialLSS.pmf`
@@ -77,7 +77,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1461-1473](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1461-L1473)
+Source: [`python/mboostrs/gamlss.py` lines 1466-1478](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1466-L1478)
 
 (nbinomiallss-cdf)=
 ## `NBinomialLSS.cdf`
@@ -96,7 +96,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1475-1482](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1475-L1482)
+Source: [`python/mboostrs/gamlss.py` lines 1480-1487](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1480-L1487)
 
 (nbinomiallss-quantile)=
 ## `NBinomialLSS.quantile`
@@ -109,7 +109,7 @@ NBinomialLSS.quantile(p, params) -> ndarray
 
 Negative-binomial quantile for probabilities `p`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1484-1486](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1484-L1486)
+Source: [`python/mboostrs/gamlss.py` lines 1489-1491](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1489-L1491)
 
 (nbinomiallss-simulate)=
 ## `NBinomialLSS.simulate`
@@ -128,7 +128,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1488-1495](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1488-L1495)
+Source: [`python/mboostrs/gamlss.py` lines 1493-1500](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1493-L1500)
 
 (nbinomiallss-deviance_increment)=
 ## `NBinomialLSS.deviance_increment`
@@ -141,7 +141,7 @@ NBinomialLSS.deviance_increment(y, params) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1497-1499](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1497-L1499)
+Source: [`python/mboostrs/gamlss.py` lines 1502-1504](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1502-L1504)
 
 (nbinomiallss-pdf)=
 ## `NBinomialLSS.pdf`
@@ -165,4 +165,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1501-1522](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1501-L1522)
+Source: [`python/mboostrs/gamlss.py` lines 1506-1527](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1506-L1527)

@@ -80,6 +80,8 @@ pub enum FamilyConfig {
     },
     /// `"coxph"`: Cox partial likelihood.
     CoxPH,
+    /// `"coxph_counting"`: Cox partial likelihood on (start, stop] rows.
+    CoxPHCounting,
     /// `"weibull"`: Weibull accelerated failure time.
     Weibull,
     /// `"loglog"`: log-logistic accelerated failure time.
@@ -114,7 +116,7 @@ impl std::fmt::Display for FamilyConfigError {
 impl std::error::Error for FamilyConfigError {}
 
 /// The names [`FamilyConfig::parse`] accepts, in the order of the enum.
-pub const FAMILY_NAMES: [&str; 22] = [
+pub const FAMILY_NAMES: [&str; 23] = [
     "gaussian",
     "gaussreg",
     "binomial",
@@ -133,18 +135,29 @@ pub const FAMILY_NAMES: [&str; 22] = [
     "gehan",
     "cindex",
     "coxph",
+    "coxph_counting",
     "weibull",
     "loglog",
     "lognormal",
     "multinomial",
 ];
 
-/// Survival families take `y` as `[time..., status...]`, two entries per row.
+/// Survival families take `y` as `[time..., status...]`, two entries per row,
+/// except `coxph_counting`, whose `y` is `[stop..., status..., start...]`.
 pub fn is_survival_family_name(name: &str) -> bool {
     matches!(
         name,
-        "coxph" | "weibull" | "loglog" | "lognormal" | "gehan" | "cindex"
+        "coxph" | "coxph_counting" | "weibull" | "loglog" | "lognormal" | "gehan" | "cindex"
     )
+}
+
+/// Entries of a survival family's flat `y` per observation.
+pub fn survival_response_width(name: &str) -> usize {
+    if name == "coxph_counting" {
+        3
+    } else {
+        2
+    }
 }
 
 fn unit_interval(family: &str, name: &str, value: f64) -> Result<f64, FamilyConfigError> {
@@ -328,6 +341,7 @@ impl FamilyConfig {
                 sigma: positive("cindex", "sigma", get("sigma").unwrap_or(0.1))?,
             },
             "coxph" => FamilyConfig::CoxPH,
+            "coxph_counting" => FamilyConfig::CoxPHCounting,
             "weibull" => FamilyConfig::Weibull,
             "loglog" => FamilyConfig::Loglog,
             "lognormal" => FamilyConfig::Lognormal,
@@ -433,6 +447,10 @@ macro_rules! with_family {
             }
             $crate::binding::family_config::FamilyConfig::CoxPH => {
                 let mut $fam = $crate::families::CoxPH::new();
+                $body
+            }
+            $crate::binding::family_config::FamilyConfig::CoxPHCounting => {
+                let mut $fam = $crate::families::CoxPHCounting::new();
                 $body
             }
             $crate::binding::family_config::FamilyConfig::Weibull => {
@@ -560,7 +578,7 @@ mod tests {
                 .iter()
                 .filter(|n| is_survival_family_name(n))
                 .count(),
-            6
+            7
         );
     }
 

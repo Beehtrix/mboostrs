@@ -65,4 +65,18 @@ control rows do, the blocking finding is `immortal_time`, with the
 pre-treatment person-time counted; without such a column it is the advisory
 `treatment_starts_late`. Compare the arms at a landmark (treated by time L
 against not yet treated, among rows still followed at L), or enter treatment
-as a time-varying covariate.
+as a time-varying covariate with `Surv(start, stop, status)` rows, as below.
+
+## Time-varying covariates and late entry
+
+When a covariate changes during follow-up (a treatment that starts on day 5),
+give each subject one row per interval and fit
+`mb.glmboost("Surv(start, stop, status) ~ ...", data, family=mb.CoxPH())`, or
+the same formula with `gamboost`. A row is at risk at an event time `t` when
+`start < t <= stop`; every row but a subject's last has status 0. The same
+form handles late entry. Coefficients, linear predictors, martingale
+residuals and `cvrisk` work as for `Surv(time, status)`; `survfit` and
+`survival_at` refuse, because a subject's covariates differ between its rows.
+`Surv(stop, status)` on such rows treats each row as at risk from time zero,
+which biases the time-varying effect, and the fit warns when a column looks
+like the entry time.

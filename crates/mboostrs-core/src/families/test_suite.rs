@@ -853,6 +853,90 @@ mod tests {
         );
     }
 
+    // ─── CoxPHCounting tests ──────────────────────────────────────────
+
+    #[test]
+    fn coxph_counting_with_zero_entries_is_coxph() {
+        use super::{CoxPH, CoxPHCounting};
+        let time = [0.5, 2.0, 3.5, 2.0, 0.9, 6.0];
+        let event = [1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
+        let f = array![-0.4, 0.3, 1.1, 0.2, -0.9, 0.6];
+        let w = array![1.0, 2.0, 0.5, 1.0, 1.5, 1.0];
+        let y2: Vec<f64> = time.iter().chain(event.iter()).copied().collect();
+        let y3: Vec<f64> = time
+            .iter()
+            .chain(event.iter())
+            .chain([0.0; 6].iter())
+            .copied()
+            .collect();
+        let (y2, y3) = (ndarray::Array1::from(y2), ndarray::Array1::from(y3));
+        let r2 = CoxPH::new().risk(y2.view(), f.view(), w.view());
+        let r3 = CoxPHCounting::new().risk(y3.view(), f.view(), w.view());
+        assert!((r2 - r3).abs() < 1e-12, "{r2} vs {r3}");
+        let mut g2 = ndarray::Array1::zeros(6);
+        let mut g3 = ndarray::Array1::zeros(6);
+        CoxPH::new().negative_gradient(y2.view(), f.view(), w.view(), g2.view_mut());
+        CoxPHCounting::new().negative_gradient(y3.view(), f.view(), w.view(), g3.view_mut());
+        for i in 0..6 {
+            assert!(
+                (g2[i] - g3[i]).abs() < 1e-12,
+                "row {i}: {} vs {}",
+                g2[i],
+                g3[i]
+            );
+        }
+        assert_eq!(CoxPHCounting::new().n_from_y(y3.view()), 6);
+    }
+
+    #[test]
+    fn coxph_counting_gradient_matches_finite_diff() {
+        use super::CoxPHCounting;
+        let f = [-0.4, 0.3, 1.1, 0.2, -0.9, 0.6];
+        // y = [stop.., event.., start..]; rows enter late and one stop ties
+        // another row's start.
+        let y = [
+            1.5, 2.0, 3.5, 2.0, 4.0, 6.0, // stop
+            1.0, 1.0, 0.0, 0.0, 1.0, 1.0, // event
+            0.0, 0.5, 1.5, 0.0, 2.0, 1.0, // start
+        ];
+        assert_family_gradient_matches_fd(&mut CoxPHCounting::new(), &y, &f, 1.0);
+    }
+
+    #[test]
+    fn coxph_counting_split_rows_match_one_row() {
+        use super::{CoxPH, CoxPHCounting};
+        // Subject 0 is split at 1.2, a time with no event: the two rows
+        // (0, 1.2] and (1.2, 3.0] must give the same likelihood as (0, 3.0].
+        let f_one = array![0.3, -0.2, 0.5, 0.0];
+        let w_one = array![1.0, 1.0, 1.0, 1.0];
+        let y_one = array![3.0, 1.0, 2.0, 4.0, 1.0, 1.0, 0.0, 1.0];
+        let one = CoxPH::new().risk(y_one.view(), f_one.view(), w_one.view());
+        let f_split = array![0.3, 0.3, -0.2, 0.5, 0.0];
+        let w_split = array![1.0, 1.0, 1.0, 1.0, 1.0];
+        let y_split = array![
+            1.2, 3.0, 1.0, 2.0, 4.0, // stop
+            0.0, 1.0, 1.0, 0.0, 1.0, // event
+            0.0, 1.2, 0.0, 0.0, 0.0, // start
+        ];
+        let split = CoxPHCounting::new().risk(y_split.view(), f_split.view(), w_split.view());
+        assert!((one - split).abs() < 1e-12, "{one} vs {split}");
+    }
+
+    #[test]
+    fn coxph_counting_check_y_rejects_bad_intervals() {
+        use super::CoxPHCounting;
+        let ok = array![2.0, 3.0, 1.0, 0.0, 0.0, 1.0];
+        assert!(CoxPHCounting::new().check_y(ok.view()).is_ok());
+        let empty_interval = array![2.0, 3.0, 1.0, 0.0, 2.0, 1.0];
+        assert!(CoxPHCounting::new().check_y(empty_interval.view()).is_err());
+        let negative_start = array![2.0, 3.0, 1.0, 0.0, -1.0, 1.0];
+        assert!(CoxPHCounting::new().check_y(negative_start.view()).is_err());
+        let bad_event = array![2.0, 3.0, 0.5, 0.0, 0.0, 1.0];
+        assert!(CoxPHCounting::new().check_y(bad_event.view()).is_err());
+        let wrong_length = array![2.0, 3.0, 1.0, 0.0];
+        assert!(CoxPHCounting::new().check_y(wrong_length.view()).is_err());
+    }
+
     // ─── CoxPH tests ───────────────────────────────────────────────────
 
     #[test]

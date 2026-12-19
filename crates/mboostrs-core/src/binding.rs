@@ -13,5 +13,7 @@
 pub mod family_config;
 pub mod learner_kind;
 
-pub use family_config::{is_survival_family_name, FamilyConfig, FamilyConfigError, FAMILY_NAMES};
+pub use family_config::{
+    is_survival_family_name, survival_response_width, FamilyConfig, FamilyConfigError, FAMILY_NAMES,
+};
 pub use learner_kind::{LearnerKind, LEARNER_KINDS};

@@ -99,9 +99,9 @@ pub use engine::{
 };
 pub use families::{
     held_out_row_losses, propodds_response, type7_quantile, weighted_quantile, AdaExp, Auc,
-    Binomial, Cindex, CoxPH, ExpectReg, Family, GammaReg, GaussReg, Gaussian, Gehan, HingeLoss,
-    Huber, Hurdle, Laplace, Loglog, Lognormal, Multinomial, NBinomial, Poisson, PropOdds, QuantReg,
-    Weibull,
+    Binomial, Cindex, CoxPH, CoxPHCounting, ExpectReg, Family, GammaReg, GaussReg, Gaussian, Gehan,
+    HingeLoss, Huber, Hurdle, Laplace, Loglog, Lognormal, Multinomial, NBinomial, Poisson,
+    PropOdds, QuantReg, Weibull,
 };
 pub use learners::{
     bspline_basis, bspline_basis_extrap, bspline_basis_with_deriv, bspline_knots,

@@ -1016,6 +1016,13 @@ class ModelAPIMixin(WeightPolicyMixin):
             )
         if not isinstance(self._response_name, tuple):
             raise ValueError("survfit() requires a Surv(time, status) response")
+        if len(self._response_name) == 3:
+            raise NotImplementedError(
+                "survival curves need one row per subject: in a "
+                "Surv(start, stop, status) fit a subject's covariates change from "
+                "row to row, so one row's linear predictor does not give its "
+                "survival curve. The fitted log hazard ratios (coef(), "
+                "predict(type='link')) and martingale residuals are available")
         baseline = getattr(self, "_breslow_baseline", None)
         if baseline is None:
             if self._weights is not None and not np.allclose(self._weights, 1.0):

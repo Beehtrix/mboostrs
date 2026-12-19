@@ -64,6 +64,10 @@ def _breslow_baseline_of(model):
 
     if not isinstance(model._family, CoxPH) or not isinstance(model._response_name, tuple):
         return None
+    if len(model._response_name) != 2:
+        # A counting-process fit has several rows per subject; its baseline is
+        # not a per-row survival curve (see `_breslow_or_raise`).
+        return None
     if model._data is None:
         return None
     if model._weights is not None and not np.allclose(model._weights, 1.0):
@@ -603,7 +607,133 @@ def _stack_columns(columns: list, n: int) -> np.ndarray:
     return np.column_stack(columns)
 
 
-_SURVIVAL_RUST_NAMES = ("coxph", "weibull", "loglog", "lognormal", "gehan", "cindex")
+_SURVIVAL_RUST_NAMES = ("coxph", "coxph_counting", "weibull", "loglog", "lognormal",
+                        "gehan", "cindex")
+
+
+def _survival_y(data, response_name):
+    """The engine's survival response for a ``Surv(...)`` name tuple.
+
+    ``(time, status)`` becomes ``[time..., status...]``; the counting-process
+    ``(start, stop, status)`` becomes ``[stop..., status..., start...]``, the
+    layout of the ``coxph_counting`` family.
+    """
+    if len(response_name) == 3:
+        start, stop, status = (_extract_column(data, name) for name in response_name)
+        return np.concatenate([stop, status, start])
+    return np.concatenate([_extract_column(data, response_name[0]),
+                           _extract_column(data, response_name[1])])
+
+
+def _counting_process_family(family, response_name):
+    """The family a ``Surv(...)`` fit runs with.
+
+    ``Surv(start, stop, status)`` is fitted only by ``CoxPH``, as its
+    counting-process form; any other family refuses it. A two-name response
+    keeps the family it was given.
+    """
+    from mboostrs.families import CoxPH, counting_process_cox, is_counting_process
+
+    if not (isinstance(response_name, tuple) and len(response_name) == 3):
+        return CoxPH() if is_counting_process(family) else family
+    if not isinstance(family, CoxPH):
+        raise ValueError(
+            f"Surv(start, stop, status) is a counting-process response, which "
+            f"only CoxPH() fits; {type(family).__name__} takes Surv(time, status) "
+            f"with one row per subject")
+    return family if is_counting_process(family) else counting_process_cox()
+
+
+def _survival_fit_response(data, response_name, family, zero_time_families=()):
+    """``(family, y, n)`` for a fit with a ``Surv(...)`` response.
+
+    ``Surv(start, stop, status)`` switches ``CoxPH`` to its counting-process
+    form (see :func:`_counting_process_family`). ``Surv(time, status)`` with
+    ``CoxPH`` warns when another column looks like an ignored entry time. A
+    zero time in one of `zero_time_families` is replaced by a tenth of the
+    smallest positive time, as R's Weibull and Loglog do.
+    """
+    from mboostrs.families import CoxPH
+
+    family = _counting_process_family(family, response_name)
+    if len(response_name) == 3:
+        y = _survival_y(data, response_name)
+        return family, y, len(y) // 3
+    time_name, event_name = response_name
+    time_arr = _extract_column(data, time_name).copy()
+    event_arr = _extract_column(data, event_name)
+    if isinstance(family, zero_time_families) and np.any(time_arr == 0):
+        nonzero = np.sort(np.unique(time_arr[time_arr > 0]))
+        if len(nonzero) > 0:
+            time_arr[time_arr == 0] = nonzero[0] / 10.0
+    if isinstance(family, CoxPH):
+        _warn_ignored_entry_times(data, response_name, stacklevel=4)
+    return family, np.concatenate([time_arr, event_arr]), len(time_arr)
+
+
+#: Share of the positive values of a candidate entry column that must be
+#: matched by a censored row stopping at that value before a
+#: ``Surv(time, status)`` fit is warned about it.
+_ENTRY_CHAIN_SHARE = 0.9
+
+
+def _chained_share(entry, time, status):
+    """Share of the positive entries that a censored row stops at.
+
+    When a subject is split into start-stop rows, each row but the last ends
+    censored at the time the next one starts, so every positive start ``s``
+    is matched by at least as many rows with ``time == s`` and status 0.
+    """
+    censored_stops = time[status == 0]
+    stop_values, stop_counts = np.unique(censored_stops, return_counts=True)
+    available = dict(zip(stop_values.tolist(), stop_counts.tolist(), strict=True))
+    starts, start_counts = np.unique(entry[entry > 0], return_counts=True)
+    matched = sum(count for value, count in zip(starts.tolist(), start_counts.tolist(),
+                                                strict=True)
+                  if available.get(value, 0) >= count)
+    return matched / max(int(start_counts.sum()), 1)
+
+
+def _warn_ignored_entry_times(data, response_name, stacklevel=3):
+    """Warn when ``Surv(time, status)`` is fitted to start-stop rows.
+
+    Counting-process rows chain: a subject's next interval starts where its
+    previous one stopped, censored. A numeric column that is below the time
+    on every row, takes several values, and whose positive values are each
+    matched by censored rows stopping there is such an entry column. A
+    two-name ``Surv`` treats every row as at risk from time zero, which biases
+    a time-varying effect.
+    """
+    import warnings
+
+    time_name, status_name = response_name
+    time = _extract_column(data, time_name)
+    status = _extract_column(data, status_name)
+    for name in column_names(data):
+        if name in response_name:
+            continue
+        try:
+            values = np.asarray(data[name], dtype=np.float64).ravel()
+        except (TypeError, ValueError, KeyError):
+            continue
+        if values.shape != time.shape or not np.all(np.isfinite(values)):
+            continue
+        if len(np.unique(values)) <= 2 or values.min() < 0 or np.any(values >= time):
+            continue
+        if not np.any(values > 0):
+            continue
+        chained = _chained_share(values, time, status)
+        if chained >= _ENTRY_CHAIN_SHARE:
+            warnings.warn(
+                f"column {name!r} looks like an entry time: it is below "
+                f"{time_name!r} on every row, and {chained:.0%} of its positive "
+                f"values are where a censored row stops, as consecutive start-stop "
+                f"rows of one subject are. Surv({time_name}, {status_name}) ignores "
+                f"it and counts every row as at risk from time zero, which biases "
+                f"a time-varying effect. Write Surv({name}, {time_name}, "
+                f"{status_name}) to fit the counting-process Cox model.",
+                UserWarning, stacklevel=stacklevel)
+            return
 
 
 def _is_binomial_cbind(family, response_name) -> bool:
@@ -638,8 +768,7 @@ def _extract_response(data, response_name, family):
     if _is_binomial_cbind(family, response_name):
         return _binomial_cbind_response(data, response_name)[0]
     if _family_rust_name(family) in _SURVIVAL_RUST_NAMES and isinstance(response_name, tuple):
-        return np.concatenate([_extract_column(data, response_name[0]),
-                               _extract_column(data, response_name[1])])
+        return _survival_y(data, response_name)
     return _extract_column(data, response_name)
 
 
