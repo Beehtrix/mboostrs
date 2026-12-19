@@ -68,6 +68,7 @@ from mboostrs.selection import (
     GamRefit,
     Probing,
 )
+from mboostrs.shrinkage import ShrunkEffects
 from mboostrs.specification_curve import SpecificationCurve
 from mboostrs.split_refit import SplitRefitResult
 from mboostrs.stabsel import StabSelResult
@@ -134,6 +135,7 @@ __all__ = [
     "ScoreAudit",
     "ScreenedPair",
     "SelectionReport",
+    "ShrunkEffects",
     "SpecificationCurve",
     "SplitRefitResult",
     "StabSelResult",

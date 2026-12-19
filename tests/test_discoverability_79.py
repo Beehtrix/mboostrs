@@ -53,6 +53,7 @@ ZERO_ROW_CLASSES = (
     "LssStabSelResult",
     "MarginalEffectResult",
     "ScoreAudit",
+    "ShrunkEffects",
     "StabSelResult",
     "SubgroupEffects",
     "TransportResult",
@@ -144,6 +145,9 @@ def full_results():
         "ScoreAudit": mb.score_audit(
             {"y": (data["x1"] > 0).astype(float),
              "p": 1 / (1 + np.exp(-data["x1"]))}, "y", "p", fp_cost=1, fn_cost=5),
+        "ShrunkEffects": mb.shrink_effects(
+            {"estimate": np.r_[np.zeros(20), np.full(5, 4.0)]
+             + np.random.default_rng(6).normal(size=25), "standard_error": np.ones(25)}),
         "TransportResult": mb.causal.effect_model(
             data, spec, terms="smooth", seed=0).transport(
             {"x1": data["x1"][:20], "x2": data["x2"][:20]}),
@@ -189,6 +193,8 @@ def _zero_rows(name, full):
     if name == "CauseSpecificCox":
         return dataclasses.replace(full, table=())
     if name == "SubgroupEffects":
+        return dataclasses.replace(full, table=())
+    if name == "ShrunkEffects":
         return dataclasses.replace(full, table=())
     if name == "ScoreAudit":
         return dataclasses.replace(full, groups=(), calibration=(), costs=())

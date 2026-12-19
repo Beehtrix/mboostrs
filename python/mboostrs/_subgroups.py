@@ -327,7 +327,8 @@ def _mixture_interval(spike, weight, mean, sd, level):
                     lo = mid
                 else:
                     hi = mid
-            return hi
+            # A quantile that falls on the point mass is the spike itself.
+            return spike if abs(hi - spike) <= 1e-9 * (1.0 + abs(spike)) else hi
         lower[i], upper[i] = quantile(lo_p), quantile(hi_p)
     return lower, upper
 

@@ -215,6 +215,7 @@ from mboostrs.selection import (
     probe,
 )
 from mboostrs.serialize import load_model, save_model
+from mboostrs.shrinkage import shrink_effects
 from mboostrs.specification_curve import specification_curve
 from mboostrs.split_refit import split_refit
 from mboostrs.stabsel import stabsel
@@ -266,7 +267,7 @@ from mboostrs import (  # noqa: F401
 # submodule itself on the package.  They are implementation modules, not part
 # of the flat public API (unlike ``datasets`` and ``plot`` above).
 for _submodule in (
-    "build", "compare", "competing", "cvrisk", "explain", "serialize",
+    "build", "compare", "competing", "cvrisk", "explain", "serialize", "shrinkage",
 ):
     globals().pop(_submodule, None)
 del _submodule
@@ -384,6 +385,7 @@ __all__ = [
     "graph_search",
     "reference_gap",
     "score_audit",
+    "shrink_effects",
     "cumulative_incidence",
     "cause_specific_cox",
     "collect_warnings",

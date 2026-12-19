@@ -122,6 +122,9 @@ TOPICS = {
     "score-audit": ("score-audit.md",
                     "score_audit: calibration of a score another system made, by "
                     "group, its recalibration and cost-based alert thresholds"),
+    "shrink-effects": ("shrink-effects.md",
+                       "shrink_effects: many estimates with standard errors, the "
+                       "probability each is real, their count, and the winner's curse"),
     "measurement-error": ("measurement-error.md",
                           "an exposure measured with error: attenuation, "
                           "regression_calibration from replicates or a validation "
