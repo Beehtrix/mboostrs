@@ -152,6 +152,9 @@ TOPICS = {
     "causal-interrupted": ("causal-interrupted.md",
                            "its: level and slope change of one interrupted series "
                            "with seasonal terms and AR(1) errors; the smooth-over-time trap"),
+    "causal-transport": ("causal-transport.md",
+                         "EffectModel.transport: a fitted effect averaged over another "
+                         "population, its extrapolated share and both extrapolations"),
 }
 
 #: Worked analyses, read with ``agent_guide("example:<name>")``. Each one runs a

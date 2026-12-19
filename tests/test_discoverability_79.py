@@ -51,6 +51,7 @@ ZERO_ROW_CLASSES = (
     "LssStabSelResult",
     "MarginalEffectResult",
     "StabSelResult",
+    "TransportResult",
 )
 
 #: Public result classes whose constructor refuses zero rows (a grid, bin
@@ -127,6 +128,9 @@ def full_results():
             spec, "z", folds=3, tune=False, mstop=40),
         "DiDResult": mb.causal.did(_panel(), "y", "unit", "t", treatment="d",
                                    n_boot=50),
+        "TransportResult": mb.causal.effect_model(
+            data, spec, terms="smooth", seed=0).transport(
+            {"x1": data["x1"][:20], "x2": data["x2"][:20]}),
         "ITSResult": mb.causal.its({"t": np.arange(30.0), "y": np.r_[np.zeros(20), np.ones(10)]
                                     + np.random.default_rng(5).normal(size=30)},
                                    "y", "t", start=20),
@@ -162,6 +166,8 @@ def _zero_rows(name, full):
         return dataclasses.replace(full, group_time=(), event_study=(), by_cohort=())
     if name == "ITSResult":
         return dataclasses.replace(full, effects=())
+    if name == "TransportResult":
+        return dataclasses.replace(full, rows=())
     if name == "LssCvRiskResult":
         return dataclasses.replace(full, risk_matrix=full.risk_matrix[:0])
     if name == "EvaluationResult":

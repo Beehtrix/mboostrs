@@ -25,7 +25,8 @@ details.
    `causal-outcome-models`.
 5. Estimate how the effect varies along the covariates with `effect_model`,
    `rank_by_effect` and `effect_modifiers`. Read `causal-heterogeneity`,
-   `causal-effect-model-checks` and `causal-effect-modifiers`.
+   `causal-effect-model-checks` and `causal-effect-modifiers`. To apply the
+   effect to another population, use `transport`. Read `causal-transport`.
 6. Check overlap with `overlap_report`, and test sensitivity to unmeasured
    confounding with `confounding_sensitivity` and `confounding_benchmark`.
    Read `causal-overlap-sensitivity`. When no measured adjustment set removes
@@ -123,6 +124,8 @@ Each name is a topic of `mboostrs.agent.agent_guide(name)`.
   effect-size warnings.
 - `causal-effect-modifiers`: `effect_modifiers`, the BLP and GATES tests of
   which covariates change the effect, and projections.
+- `causal-transport`: `EffectModel.transport`, the effect averaged over a
+  target population and the share of it that is extrapolation.
 - `causal-overlap-sensitivity`: `overlap_report`, the overlap-weighted target,
   `confounding_sensitivity` and `confounding_benchmark`.
 - `causal-instruments`: `iv_effect`, its assumptions and the first-stage check.

@@ -52,7 +52,7 @@ __all__ = [
     "CITest",
     "ci_test",
     "negative_control",
-    "OverlapReport",
+    "OverlapReport", "TransportResult",
     "overlap_report",
     "OverlapRanking",
     "rank_by_effect",
@@ -3586,6 +3586,37 @@ class EffectModel:
         return overlap_report(self, data=data,
                               bounds=self.overlap_bounds if bounds is None else bounds)
 
+    def transport(self, target, *, extrapolation=None, level=0.95, weights=None):
+        """The average effect over a target population, and how much of it is
+        extrapolation.
+
+        ``target`` holds the target's rows, with the modifier columns (and the
+        covariates, to flag rows outside the propensity overlap bounds). The
+        estimate is the mean of ``tau(x)`` over those rows, weighted by
+        ``weights`` when given. Where the target lies outside the range the
+        effect was fitted on, the data say nothing about the effect, so the
+        result reports the average under both extrapolations: ``"allow"``,
+        the fitted slope continues, and ``"clip"``, the effect stays at its
+        value at the edge of the range. ``extrapolation`` picks the one
+        ``estimate`` reports; it defaults to ``"clip"`` for ``terms="smooth"``,
+        as :meth:`predict` does, and to ``"allow"`` otherwise.
+
+        The interval is conditional on the fitted nuisances and follows
+        ``interval_method``: the second stage's covariance for ``"refit"``,
+        the median rule for ``"repeats"``, the spread of the refits for
+        ``"bootstrap"`` and ``"second_stage_bootstrap"``. A boosted effect
+        has no interval.
+
+        Returns a :class:`TransportResult` with the share of target rows
+        outside the source's range, their contribution to the average under
+        each extrapolation, the average over the rows inside, and the
+        transportability assumption.
+        """
+        from mboostrs._transport import transport
+
+        return transport(self, target, extrapolation=extrapolation, level=level,
+                         weights=weights)
+
     def to_dict(self, *, include_arrays=False):
         """A JSON-safe record; per-row arrays only on request."""
         return export_result(
@@ -6556,6 +6587,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
 # route is reached as ``mb.causal.<name>``.
 from mboostrs._did import DiDResult, did  # noqa: E402
 from mboostrs._its import ITSResult, its  # noqa: E402
+from mboostrs._transport import TransportResult  # noqa: E402
 from mboostrs.effect_modifiers import (  # noqa: E402
     BLPProjection,
     EffectModifiers,

@@ -163,7 +163,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "rank_by_effect", "OverlapRanking",
                                 "effect_modifiers", "EffectModifiers", "BLPProjection",
                                 "iv_effect", "IVResult", "did", "DiDResult",
-                                "its", "ITSResult",
+                                "its", "ITSResult", "TransportResult",
                                 "Assumption", "AssumptionLedger", "CausalDraft",
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
@@ -294,6 +294,10 @@ EXAMPLES: dict[str, str] = {
         'res.level_change, res.slope_change'
     ),
     "ITSResult": 'res.describe()\nres.to_frame(output="polars")',
+    "TransportResult": (
+        'res = fx.transport(target_rows)\n'
+        'res.estimate, res.share_outside_range, res.scenarios'
+    ),
     "prediction_contrast": (
         'change = mb.prediction_contrast(fit, df, "waistcirc", 80, 100,\n'
         '                                type="response")'

@@ -296,6 +296,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.SummaryTable`](classes/SummaryTable.md) | A titled table of rows, rendered as text or HTML. |
 | [`results.SurvivalEvaluationResult`](classes/SurvivalEvaluationResult.md) | Fixed-horizon Brier score and time-dependent AUC of a CoxPH model. |
 | [`results.TermReport`](classes/TermReport.md) | Held-out contribution and alternative-shape scores for each term. |
+| [`causal.TransportResult`](classes/TransportResult.md) | The average of a fitted effect over a target population. |
 | [`causal.TrapFinding`](classes/TrapFinding.md) | One design problem a causal claim would rest on. |
 | [`causal.TrapReport`](classes/TrapReport.md) | Findings from checking a declared causal design against the supplied data. |
 | [`Weibull`](classes/Weibull.md) | Weibull accelerated-failure-time model for right-censored data. |
