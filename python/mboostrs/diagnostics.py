@@ -1067,12 +1067,22 @@ def acf_residuals(model, max_lag=None, powers=(1, 2, 3, 4), kind=None,
     rather than merely uninformative, so only apply it when the rows have a
     sequence.
     """
-    if kind is None:
-        family = getattr(model, "_family", None)
-        kind = "quantile" if hasattr(family, "cdf") else "response"
-    records = residual_frame(model, kind=kind, newdata=newdata, mstop=mstop,
-                             output="records")
-    residual = np.asarray([row["residual"] for row in records], dtype=np.float64)
+    from mboostrs.selection import GamRefit
+
+    if isinstance(model, GamRefit):
+        # A REML refit (what mb.gam returns) has response residuals only.
+        if kind not in (None, "response") or newdata is not None or mstop is not None:
+            raise ValueError(
+                "for a GamRefit, acf_residuals uses the response residuals of the fitting "
+                "rows: leave kind, newdata and mstop unset")
+        residual = np.asarray(model.residuals(type="response"), dtype=np.float64)
+    else:
+        if kind is None:
+            family = getattr(model, "_family", None)
+            kind = "quantile" if hasattr(family, "cdf") else "response"
+        records = residual_frame(model, kind=kind, newdata=newdata, mstop=mstop,
+                                 output="records")
+        residual = np.asarray([row["residual"] for row in records], dtype=np.float64)
     n = residual.size
     if n < 3:
         raise ValueError("acf_residuals needs at least three observations")
