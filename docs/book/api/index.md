@@ -14,6 +14,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`agent.agent_guide`](functions/agent_guide.md) | Return the agent skill text, a topic section, a task page, or a file path. |
 | [`causal.aipw`](functions/aipw.md) | Cross-fitted augmented inverse-probability estimate for binary treatment. |
 | [`agent.api_card`](functions/api_card.md) | A bounded card for one function, method or class. |
+| [`causal.attrition_bounds`](functions/attrition_bounds.md) | Bound a randomized effect when outcomes are missing at different rates. |
 | [`autofit`](functions/autofit.md) | Discover and fit a CV-gated staged model or a distributional double model. |
 | [`average_elasticity`](functions/average_elasticity.md) | Average a finite elasticity or semi-elasticity of response prediction. |
 | [`average_marginal_effect`](functions/average_marginal_effect.md) | Average row-specific finite derivatives of the full fitted prediction. |
@@ -171,6 +172,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.AicResult`](classes/AicResult.md) | An information-criterion path: the value at each iteration, the |
 | [`agent.Assumption`](classes/Assumption.md) | One causal statement with its provenance, never inferred from data. |
 | [`agent.AssumptionLedger`](classes/AssumptionLedger.md) | The causal statements a run depends on, tagged by who vouched for them. |
+| [`causal.AttritionBounds`](classes/AttritionBounds.md) | Responder difference, Lee and Manski bounds, and the tipping point. |
 | [`BCCGLSS`](classes/BCCGLSS.md) | Box-Cox-Cole-Green family: ``mu`` (log link, median), ``sigma`` |
 | [`BCPELSS`](classes/BCPELSS.md) | Box-Cox power-exponential family with four fitted parameters. |
 | [`BCTLSS`](classes/BCTLSS.md) | Box-Cox t family with ``mu``, ``sigma``, ``nu``, and ``tau``. |

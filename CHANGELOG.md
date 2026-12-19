@@ -14,6 +14,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `mb.causal.attrition_bounds(data, outcome, treatment)` bounds a
+  randomized effect when the arms lose outcomes at different rates: Lee
+  bounds under monotone response, Manski bounds from the outcome's support,
+  each with a bootstrap interval that covers the bounded range, and the
+  tipping point at which the missing outcomes would make the effect zero.
+  The `causal-average` and `missing-data` topics now point to it, and the
+  route names in the skill's task table are shorter. Guide topic:
+  `attrition-bounds` (#100).
 - `mb.causal.saturation_effects(data, outcome, treated, group, share)`
   estimates direct and spillover effects in a design that randomizes groups
   to treated shares: per share, the direct effect, the spillover on the

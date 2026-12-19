@@ -33,4 +33,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `FileExistsError`
 
-Source: [`python/mboostrs/agent_docs/__init__.py` lines 275-305](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/agent_docs/__init__.py#L275-L305)
+Source: [`python/mboostrs/agent_docs/__init__.py` lines 278-308](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/agent_docs/__init__.py#L278-L308)

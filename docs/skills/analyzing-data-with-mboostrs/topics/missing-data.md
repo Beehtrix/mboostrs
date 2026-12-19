@@ -121,8 +121,10 @@ policy filled or dropped, and compare the two imputing policies with
 A missing outcome is a different problem from a missing predictor. When
 whether the outcome is recorded depends on the outcome itself (wages seen
 only for people in work), the rows that have it are not a fair sample and
-dropping the rest biases the fit; see "sample-selection". A time to event
-cut short by the end of follow-up is censoring; see "competing-risks".
+dropping the rest biases the fit; see "sample-selection". In a randomized
+trial whose arms lose outcomes at different rates, see "attrition-bounds". A
+time to event cut short by the end of follow-up is censoring; see
+"competing-risks".
 
 Refits and resampling use the fill as follows. For a `gamboost` or
 `glmboost` model, `cvrisk` with its default `preprocessing="fixed"` reuses

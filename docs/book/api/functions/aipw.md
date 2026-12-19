@@ -335,4 +335,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 1932-2925](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L1932-L2925)
+Source: [`python/mboostrs/causal.py` lines 1933-2926](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L1933-L2926)

@@ -56,7 +56,7 @@ each modifier's share of it depends on the others; a fitted `joint`
 model reports a combined `partial_effects` row rather than one row per
 modifier.
 
-Source: [`python/mboostrs/causal.py` lines 3309-3716](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3309-L3716)
+Source: [`python/mboostrs/causal.py` lines 3310-3717](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3310-L3717)
 
 ## Members
 
@@ -145,7 +145,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `NotImplementedError`
 - `RuntimeError`
 
-Source: [`python/mboostrs/causal.py` lines 3429-3571](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3429-L3571)
+Source: [`python/mboostrs/causal.py` lines 3430-3572](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3430-L3572)
 
 (effectmodel-ate_plugin)=
 ## `EffectModel.ate_plugin`
@@ -164,7 +164,7 @@ of the population average effect only as far as the fitted `tau` is
 accurate. It has no standard error. Use `aipw` for an average
 effect with an interval.
 
-Source: [`python/mboostrs/causal.py` lines 3573-3583](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3573-L3583)
+Source: [`python/mboostrs/causal.py` lines 3574-3584](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3574-L3584)
 
 (effectmodel-overlap_report)=
 ## `EffectModel.overlap_report`
@@ -177,7 +177,7 @@ EffectModel.overlap_report(bounds=None, data=None)
 
 The overlap summary of the fitting rows; see `overlap_report`.
 
-Source: [`python/mboostrs/causal.py` lines 3585-3588](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3585-L3588)
+Source: [`python/mboostrs/causal.py` lines 3586-3589](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3586-L3589)
 
 (effectmodel-transport)=
 ## `EffectModel.transport`
@@ -213,7 +213,7 @@ outside the source's range, their contribution to the average under
 each extrapolation, the average over the rows inside, and the
 transportability assumption.
 
-Source: [`python/mboostrs/causal.py` lines 3590-3619](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3590-L3619)
+Source: [`python/mboostrs/causal.py` lines 3591-3620](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3591-L3620)
 
 (effectmodel-to_dict)=
 ## `EffectModel.to_dict`
@@ -226,7 +226,7 @@ EffectModel.to_dict(*, include_arrays=False)
 
 A JSON-safe record; per-row arrays only on request.
 
-Source: [`python/mboostrs/causal.py` lines 3621-3627](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3621-L3627)
+Source: [`python/mboostrs/causal.py` lines 3622-3628](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3622-L3628)
 
 (effectmodel-describe)=
 ## `EffectModel.describe`
@@ -239,7 +239,7 @@ EffectModel.describe() -> str
 
 The fitted effect, how it was chosen, and what it assumes.
 
-Source: [`python/mboostrs/causal.py` lines 3633-3695](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3633-L3695)
+Source: [`python/mboostrs/causal.py` lines 3634-3696](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3634-L3696)
 
 (effectmodel-digest)=
 ## `EffectModel.digest`
@@ -252,4 +252,4 @@ EffectModel.digest() -> str
 
 Return a concise, deterministic summary card of this CATE model.
 
-Source: [`python/mboostrs/causal.py` lines 3697-3716](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3697-L3716)
+Source: [`python/mboostrs/causal.py` lines 3698-3717](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L3698-L3717)
