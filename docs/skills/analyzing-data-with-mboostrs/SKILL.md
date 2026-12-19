@@ -88,8 +88,8 @@ together with `python -m mboostrs guide fit-and-tune causal uncertainty`.
 
 ## Open only the references needed for this task
 
-Each quoted name also works with `python -m mboostrs guide NAME`. These
-references are bundled beside this file and work after skill installation.
+Each quoted name also works with `python -m mboostrs guide NAME`; the
+references are bundled beside this file.
 
 | Need | Topics |
 |---|---|
@@ -104,7 +104,7 @@ references are bundled beside this file and work after skill installation.
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |
 | Find Python/R/Rust functions or save a fitted model | "task-map", "task-map-interpret-export" |
 | Causal question, adjustment set, average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
-| Heterogeneous effects and their checks | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers" |
+| Heterogeneous effects, checks, transport | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport" |
 | Overlap, sensitivity, IV, panels, time series | "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",

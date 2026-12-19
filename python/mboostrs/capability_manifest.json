@@ -14113,6 +14113,7 @@
       "causal.OverlapReport",
       "causal.TrapFinding",
       "causal.TrapReport",
+      "causal.TransportResult",
       "causal.aipw",
       "causal.causal_trap_report",
       "causal.ci_test",

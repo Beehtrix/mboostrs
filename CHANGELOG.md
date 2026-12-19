@@ -81,6 +81,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   change covered 93.5% and the Newey-West ones 74%. Guide topic:
   `causal-interrupted`.
 
+- `EffectModel.transport(target)` averages a fitted effect over a target
+  population and states how much of the average is extrapolation (#94). It
+  reports the share of target rows outside the range the effect was fitted
+  on, the average under a continued slope and under an effect held flat at
+  the range's edge, each with the part contributed by the rows outside, the
+  average over the rows inside, and the transportability assumption. The
+  interval follows the fit's `interval_method`. On the issue's trial (true
+  target average 6.85, 16.7% of the target outside the source's range) it
+  gives 6.88 with the slope continued and 6.34 held flat, where `predict`
+  returned a bare array whose mean was 6.34. Guide topic:
+  `causal-transport`.
+
 ### Changed
 
 - `LogNormalLSS` is documented as the log-normal distribution for a
