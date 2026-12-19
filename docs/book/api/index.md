@@ -129,6 +129,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`rolling_folds`](functions/rolling_folds.md) | Rolling-origin splits: train on the past, judge on what comes next. |
 | [`same_family_gap`](functions/same_family_gap.md) | Compare a linear boost at its cross-validated step with the same-family GLM. |
 | [`sample_selection`](functions/sample_selection.md) | Fit an outcome observed only for selected rows, with Heckman's model. |
+| [`causal.saturation_effects`](functions/saturation_effects.md) | Direct and spillover effects in a design that randomizes treated shares. |
 | [`save_model`](functions/save_model.md) | Write `model` to `path` as a schema-versioned JSON artifact. |
 | [`scale_absorption`](functions/scale_absorption.md) | Test whether a fitted LSS scale effect survives a more flexible mean. |
 | [`scan_lss_families`](functions/scan_lss_families.md) | Scan candidate LSS families and rank by a metric. |
@@ -291,6 +292,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.RevisionReport`](classes/RevisionReport.md) | The three checks run together, in the order cluster, time, influence. |
 | [`results.SameFamilyGap`](classes/SameFamilyGap.md) | Log-likelihood gap between a boost and the same-family GLM. |
 | [`results.SampleSelectionResult`](classes/SampleSelectionResult.md) | Outcome and selection equations fitted jointly. |
+| [`causal.SaturationEffects`](classes/SaturationEffects.md) | Direct, spillover and total effects by treated share. |
 | [`results.ScaleAbsorption`](classes/ScaleAbsorption.md) | Result of :func:`scale_absorption`. |
 | [`results.ScoreAudit`](classes/ScoreAudit.md) | Calibration, recalibration and cost-based thresholds of a given score. |
 | [`results.ScreenedPair`](classes/ScreenedPair.md) | One candidate interaction and the mean squared error it removed. |

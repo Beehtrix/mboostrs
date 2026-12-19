@@ -8,8 +8,7 @@ the sub-topics that hold the details, and one worked example.
 
 ## Workflow
 
-Run the steps in this order. Each step names the sub-topic that gives its
-details.
+Run the steps in this order; each names the sub-topic with its details.
 
 1. Declare the question with `CausalSpec`: the treatment and outcome columns,
    the baseline covariates, the estimand, the time zero and the follow-up.
@@ -34,10 +33,11 @@ details.
    Read `causal-overlap-sensitivity`. When no measured adjustment set removes
    the confounding and the design has an instrument, `iv_effect` estimates the
    effect among compliers under four stated assumptions. Read
-   `causal-instruments`. For entities observed over periods with a treatment
-   adopted at different times, use `did` instead. Read `causal-panel`. For
-   one series interrupted at a known time, use `its`. Read
-   `causal-interrupted`.
+   `causal-instruments`. For a treatment adopted at different times in panel
+   data, use `did`. Read `causal-panel`. For one series interrupted at a
+   known time, use `its`. Read `causal-interrupted`. For groups randomized
+   to treated shares, with spillover between neighbours, use
+   `saturation_effects`. Read `causal-spillover`.
 7. Report the result in the order given under Reporting.
 
 ## Reporting
@@ -131,8 +131,9 @@ Each name is a topic of `mboostrs.agent.agent_guide(name)`.
 - `causal-overlap-sensitivity`: `overlap_report`, the overlap-weighted target,
   `confounding_sensitivity` and `confounding_benchmark`.
 - `causal-instruments`: `iv_effect`, its assumptions and the first-stage check.
-- `causal-panel`: `did`, a treatment adopted at different times in panel data.
+- `causal-panel`: `did`, staggered adoption in panel data.
 - `causal-interrupted`: `its`, one series interrupted at a known time.
+- `causal-spillover`: `saturation_effects`, direct and spillover effects.
 
 ## Runnable example
 

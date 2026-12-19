@@ -25,7 +25,7 @@ __all__ = ["MENU_LIMIT", "PAGE_LIMIT", "ROUTES", "Route", "route_page", "route_t
            "task_menu"]
 
 #: The task menu stays below this many characters.
-MENU_LIMIT = 1500
+MENU_LIMIT = 2000
 #: Each task page stays below this many characters.
 PAGE_LIMIT = 4500
 
@@ -232,6 +232,17 @@ ROUTES: dict[str, Route] = {
             "Report the corrected figures beside the naive ones.",
         ),
         topics=("sample-selection", "missing-data"),
+    ),
+    "spillover": Route(
+        need="Treated shares randomized by group",
+        entry="`mb.causal.saturation_effects`",
+        calls=("causal.saturation_effects",),
+        decisions=(
+            "Report direct and spillover effects; the treated-minus-untreated "
+            "difference is neither.",
+            "Treating everyone beyond the largest share tested is an extrapolation.",
+        ),
+        topics=("causal-spillover",),
     ),
 }
 

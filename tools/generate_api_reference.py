@@ -170,6 +170,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "its", "ITSResult", "TransportResult",
                                 "regression_calibration", "MeasurementErrorResult",
                                 "subgroup_effects", "SubgroupEffects",
+                                "saturation_effects", "SaturationEffects",
                                 "Assumption", "AssumptionLedger", "CausalDraft",
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
@@ -322,6 +323,12 @@ EXAMPLES: dict[str, str] = {
         'sub.to_frame(output="polars"), sub.selected'
     ),
     "SubgroupEffects": 'sub.describe()\nsub.heterogeneity',
+    "saturation_effects": (
+        'sat = mb.causal.saturation_effects(df, "outcome", "treated", "village",\n'
+        '                                   "share")\n'
+        'sat.to_frame(output="polars"), sat.effect("rollout")'
+    ),
+    "SaturationEffects": 'sat.describe()\nsat.to_frame("by_share", output="polars")',
     "score_audit": (
         'audit = mb.score_audit(df, "fraud", "vendor_score", by="channel",\n'
         '                       fp_cost=10, fn_cost=400)\n'
