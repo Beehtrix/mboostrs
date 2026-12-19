@@ -149,6 +149,9 @@ TOPICS = {
     "causal-panel": ("causal-panel.md",
                      "did: the effect of a treatment adopted at different times in "
                      "panel data, event-time profile, pre-trend test, TWFE"),
+    "causal-interrupted": ("causal-interrupted.md",
+                           "its: level and slope change of one interrupted series "
+                           "with seasonal terms and AR(1) errors; the smooth-over-time trap"),
 }
 
 #: Worked analyses, read with ``agent_guide("example:<name>")``. Each one runs a

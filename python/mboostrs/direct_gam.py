@@ -17,6 +17,7 @@ import re
 import numpy as np
 
 from mboostrs import _rust
+from mboostrs._its import warn_smooth_absorbs_intervention
 from mboostrs._names import IDENT_SRC as IDENT
 from mboostrs._names import partition_tilde, quote_name, quote_response, unquote_name
 from mboostrs._workflow import call_fit, fit_checkpoint
@@ -293,6 +294,7 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
             f"gam has no term to fit: {formula!r} has only an intercept. Add a term, for "
             "example a bbs(x) smooth or a bols(x) linear term")
     warn_factor_by_without_main(terms, data)
+    warn_smooth_absorbs_intervention(terms, data)
     n = _frame_rows(data)
     surv = re.fullmatch(rf"\s*Surv\(\s*({IDENT})\s*,\s*({IDENT})\s*\)\s*", lhs)
     if family_name == "CoxPH":

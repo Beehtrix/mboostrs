@@ -5235,9 +5235,13 @@ def gamboost(  # noqa: C901
     formula = expand_formula(formula, data)
     # Whether a factor by= term has its main term is only readable here, before
     # the terms are lowered; without one the first level's curve is flat (#81).
+    from mboostrs._its import warn_smooth_absorbs_intervention
     from mboostrs.interactions import warn_factor_by_without_main
 
     warn_factor_by_without_main(formula, data)
+    # A smooth over a time axis beside a step or ramp in it absorbs the
+    # intervention those terms were written to measure (#96).
+    warn_smooth_absorbs_intervention(formula, data)
     # Imputation is planned on the formula before its transforms are
     # extracted, so a transform such as log(x) names x and its imputation
     # steps run before the transform reads x (a log of a missing value is

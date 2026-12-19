@@ -32,7 +32,9 @@ details.
    the confounding and the design has an instrument, `iv_effect` estimates the
    effect among compliers under four stated assumptions. Read
    `causal-instruments`. For entities observed over periods with a treatment
-   adopted at different times, use `did` instead. Read `causal-panel`.
+   adopted at different times, use `did` instead. Read `causal-panel`. For
+   one series interrupted at a known time, use `its`. Read
+   `causal-interrupted`.
 7. Report the result in the order given under Reporting.
 
 ## Reporting
@@ -126,6 +128,8 @@ Each name is a topic of `mboostrs.agent.agent_guide(name)`.
 - `causal-instruments`: `iv_effect`, its assumptions and the first-stage check.
 - `causal-panel`: `did` for staggered adoption in panel data, the event-time
   profile, the pre-trend test and the two-way fixed-effects comparison.
+- `causal-interrupted`: `its` for one interrupted series, and the warning
+  when a smooth over time sits beside a step or ramp in it.
 
 ## Runnable example
 

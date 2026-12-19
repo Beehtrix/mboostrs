@@ -13,7 +13,9 @@ from mboostrs._compat import MOVED_IN_0_3_0
 #: spelling to deprecate.
 ADDED_AFTER_THE_MOVE = {
     "DiDResult": "causal",
+    "ITSResult": "causal",
     "did": "causal",
+    "its": "causal",
 }
 
 
