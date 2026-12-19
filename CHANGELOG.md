@@ -14,6 +14,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The agent guide routes tasks. `agent_guide("tasks")` lists fifteen tasks
+  with their entry calls; `agent_guide(task="panel")` returns one page with
+  the calls in order and their signatures, the decisions the task forces,
+  and the topics behind them. From a shell: `python -m mboostrs guide tasks`
+  and `guide task:panel`. The route table in `SKILL.md` is generated from
+  the same registry, and a test keeps them equal (#82).
 - A formula term `bbs(a, b)` with two columns builds the tensor-product
   P-spline surface, the learner `bspatial(a, b)` builds, in Python and R.
   It takes bspatial's arguments and its 6-df default. R mboost reads
