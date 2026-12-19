@@ -137,7 +137,8 @@ TOPICS = {
                           "subset, iv_effect with a replicate instrument"),
     "competing-risks": ("competing-risks.md",
                         "several kinds of event: cumulative_incidence (Aalen-Johansen) "
-                        "and cause_specific_cox with partial-likelihood standard errors"),
+                        "and cause_specific_cox with partial-likelihood standard errors; "
+                        "treatment that starts after time zero (immortal time)"),
     "causal": ("causal.md",
                "treatment effects from observational data: the workflow in order, "
                "with one example and the causal-* sub-topics that hold the details"),
