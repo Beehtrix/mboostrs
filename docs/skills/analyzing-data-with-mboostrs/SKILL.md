@@ -59,6 +59,7 @@ it forces: `mb.agent.agent_guide(task="panel")` or
 | One series interrupted at a known time | `mb.causal.its` | `interrupted` |
 | Exposure measured with error | `mb.causal.regression_calibration` | `measurement-error` |
 | Audit a probability score made elsewhere | `mb.score_audit` | `score-audit` |
+| Many estimates with standard errors | `mb.shrink_effects` | `estimates` |
 <!-- routes:end -->
 
 `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
@@ -97,17 +98,17 @@ references are bundled beside this file.
 
 | Need | Topics |
 |---|---|
-| First working model and common call/return conventions | "golden-path", "quick-reference" |
+| First model and call conventions | "golden-path", "quick-reference" |
 | Data roles, missing values, categorical levels | "before-the-first-fit", "missing-data", "categoricals" |
 | Draft or inspect a formula | "screen-and-draft", "interactions-and-terms" |
 | Tune boosting and define evaluation folds | "fit-and-tune", "pitfalls" |
-| REML models and uncertainty after term search | "direct-reml-gam", "uncertainty", "uncertainty-selection" |
+| REML and uncertainty after term search | "direct-reml-gam", "uncertainty", "uncertainty-selection" |
 | Residual patterns or a weak held-out score | "diagnostics", "modeling-tactics", "specification-search" |
-| Outside scores, noisy exposures, competing events | "score-audit", "measurement-error", "competing-risks" |
+| Outside scores, many estimates, noisy exposures, competing events | "score-audit", "shrink-effects", "measurement-error", "competing-risks" |
 | Distribution choice, spread, or scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
-| Interpret and communicate an existing fit | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
+| Interpret and report a fit | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |
-| Find Python/R/Rust functions or save a fitted model | "task-map", "task-map-interpret-export" |
+| Python, R and Rust names; saving a model | "task-map", "task-map-interpret-export" |
 | Causal question, adjustment set, average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
 | Heterogeneous effects, checks, transport | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups" |
 | Overlap, sensitivity, IV, panels, time series | "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted" |
@@ -132,6 +133,5 @@ Save a reusable model with `mb.save_model(model, path)`; verify a reload's
 predictions and retain the version, preprocessing, and evaluation record.
 Creating an analysis does not authorize posting it to an issue or other service.
 
-Optional skill installation: `python -m mboostrs skill install` copies this
-folder to `.claude/skills/`; pass `--dest .agents/skills` for a project agent
-skills directory. Installation is unnecessary to read the bundled guide.
+`python -m mboostrs skill install` copies this folder to `.claude/skills/`;
+`--dest DIR` picks another skills directory. The guide reads without it.

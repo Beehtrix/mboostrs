@@ -137,6 +137,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`select_capacity`](functions/select_capacity.md) | Extend a formula with interaction capacity only where it pays. |
 | [`selection_report`](functions/selection_report.md) | Equivalence sets, substitution sets and deselection, read together. |
 | [`sensitivity`](functions/sensitivity.md) | How much the fitted function moves across each variable's range. |
+| [`shrink_effects`](functions/shrink_effects.md) | Shrink many effect estimates and count the real ones. |
 | [`specification_curve`](functions/specification_curve.md) | Score the specifications a search touched on one shared fold partition. |
 | [`split_refit`](functions/split_refit.md) | Choose terms on one random half of the rows and estimate them by REML on |
 | [`stabsel`](functions/stabsel.md) | Stability selection for mboostrs models. |
@@ -292,6 +293,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.ScoreAudit`](classes/ScoreAudit.md) | Calibration, recalibration and cost-based thresholds of a given score. |
 | [`results.ScreenedPair`](classes/ScreenedPair.md) | One candidate interaction and the mean squared error it removed. |
 | [`results.SelectionReport`](classes/SelectionReport.md) | Equivalence sets, substitution sets, and the deselected learners they explain. |
+| [`results.ShrunkEffects`](classes/ShrunkEffects.md) | Shrunk effects, the probability of each being real, and the count. |
 | [`results.SpecificationCurve`](classes/SpecificationCurve.md) | The candidate specifications of a search, scored on one fold partition. |
 | [`results.SplitRefitResult`](classes/SplitRefitResult.md) | The output of :func:`split_refit`: the aggregate, and the per-repeat records. |
 | [`results.StabSelResult`](classes/StabSelResult.md) | Stability-selection frequencies, selected learners, and error bound. |

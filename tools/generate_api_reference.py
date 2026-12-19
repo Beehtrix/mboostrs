@@ -126,7 +126,8 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "evaluate_survival", "SurvivalEvaluationResult",
          "cumulative_incidence", "CumulativeIncidence",
          "cause_specific_cox", "CauseSpecificCox",
-         "scale_absorption", "ScaleAbsorption")),
+         "scale_absorption", "ScaleAbsorption",
+         "shrink_effects", "ShrunkEffects")),
     ("Choosing a specification", "Compare candidate families and terms using the specified folds and scoring rules.",
      lambda name, _obj: name in (
          "check_declarations", "DeclarationCheck", "classify_columns", "column_screen", "insights", "Finding",
@@ -326,6 +327,12 @@ EXAMPLES: dict[str, str] = {
         'audit.to_frame("groups", output="polars"), audit.best_policy()'
     ),
     "ScoreAudit": 'audit.describe()\naudit.to_frame("costs", output="polars")',
+    "shrink_effects": (
+        'fx = mb.shrink_effects(tests, "effect_estimate", "standard_error",\n'
+        '                       label="channel")\n'
+        'fx.to_frame(output="polars"), fx.count'
+    ),
+    "ShrunkEffects": 'fx.describe()\nfx.expected_gain(10)',
     "TransportResult": (
         'res = fx.transport(target_rows)\n'
         'res.estimate, res.share_outside_range, res.scenarios'

@@ -211,6 +211,17 @@ ROUTES: dict[str, Route] = {
         ),
         topics=("score-audit",),
     ),
+    "estimates": Route(
+        need="Many estimates with standard errors",
+        entry="`mb.shrink_effects`",
+        calls=("shrink_effects",),
+        decisions=(
+            "Judge the top units by their shrunk estimates, not the raw ones.",
+            "Quote the count of real effects with its interval; it is weakly "
+            "identified.",
+        ),
+        topics=("shrink-effects",),
+    ),
 }
 
 

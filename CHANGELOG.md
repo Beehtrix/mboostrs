@@ -14,6 +14,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `mb.shrink_effects(data, estimate, standard_error, label=, null=)` takes
+  one estimate and standard error per unit and fits a two-groups
+  empirical-Bayes prior: each unit gets the probability of a real effect,
+  a shrunk estimate with an interval, and a BH q-value. `count` gives the
+  number of real effects with a profile-likelihood interval, and
+  `expected_gain(k)` the expected total of the top `k`, corrected for the
+  selection. The columns match the per-unit tables of mboostrs results, so
+  `subgroup_effects(...).to_frame()` can be passed directly. Guide topic:
+  `shrink-effects` (#98).
 - The agent guide routes tasks. `agent_guide("tasks")` lists fifteen tasks
   with their entry calls; `agent_guide(task="panel")` returns one page with
   the calls in order and their signatures, the decisions the task forces,
