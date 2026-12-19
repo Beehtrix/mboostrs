@@ -16,7 +16,7 @@ NegativeControlResult(
 
 A prespecified negative-control estimate and its expected null value.
 
-Source: [`python/mboostrs/causal.py` lines 927-996](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L927-L996)
+Source: [`python/mboostrs/causal.py` lines 928-997](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L928-L997)
 
 ## Members
 
@@ -37,7 +37,7 @@ NegativeControlResult.interval_excludes_expected  # -> bool | None
 
 Whether the reported interval excludes the prespecified null.
 
-Source: [`python/mboostrs/causal.py` lines 946-952](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L946-L952)
+Source: [`python/mboostrs/causal.py` lines 947-953](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L947-L953)
 
 (negativecontrolresult-to_dict)=
 ## `NegativeControlResult.to_dict`
@@ -54,7 +54,7 @@ The nested effect record keeps its scalar estimate, standard error and
 interval; its per-row contribution arrays are gated by
 `include_arrays`, as in `AIPWResult.to_dict`.
 
-Source: [`python/mboostrs/causal.py` lines 954-966](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L954-L966)
+Source: [`python/mboostrs/causal.py` lines 955-967](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L955-L967)
 
 (negativecontrolresult-describe)=
 ## `NegativeControlResult.describe`
@@ -67,4 +67,4 @@ NegativeControlResult.describe() -> str
 
 Interpret the falsification result without treating a null as proof.
 
-Source: [`python/mboostrs/causal.py` lines 975-996](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L975-L996)
+Source: [`python/mboostrs/causal.py` lines 976-997](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L976-L997)

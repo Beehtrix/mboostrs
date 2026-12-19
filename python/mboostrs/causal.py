@@ -57,6 +57,7 @@ __all__ = [
     "OverlapRanking", "SubgroupEffects",
     "rank_by_effect", "subgroup_effects", "saturation_effects", "SaturationEffects",
     "attrition_bounds", "AttritionBounds", "rd_effect", "RDResult",
+    "bunching", "BunchingResult",
     "IVResult", "ITSResult",
     "iv_effect", "its",
     "BLPProjection",
@@ -6629,6 +6630,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
 # live in their own modules and share this namespace, so that every causal
 # route is reached as ``mb.causal.<name>``.
 from mboostrs._attrition import AttritionBounds, attrition_bounds  # noqa: E402
+from mboostrs._bunching import BunchingResult, bunching  # noqa: E402
 from mboostrs._did import DiDResult, did  # noqa: E402
 from mboostrs._its import ITSResult, its  # noqa: E402
 from mboostrs._measurement import MeasurementErrorResult, regression_calibration  # noqa: E402

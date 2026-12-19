@@ -33,7 +33,8 @@ Run the steps in this order; each names the sub-topic with its details.
    Read `causal-overlap-sensitivity`. When the design, not a measured
    adjustment set, identifies the effect (an instrument, adoption at
    different times, an interrupted series, randomized treated shares, a
-   cutoff in a running variable), use the matching design sub-topic below.
+   cutoff in a running variable, bunching at a threshold), use the matching
+   design sub-topic below.
 7. Report the result in the order given under Reporting.
 
 ## Reporting
@@ -131,6 +132,7 @@ Each name is a topic of `mboostrs.agent.agent_guide(name)`.
 - `causal-interrupted`: `its`, one series interrupted at a known time.
 - `causal-spillover`: `saturation_effects`, direct and spillover effects.
 - `causal-discontinuity`: `rd_effect`, the jump at a cutoff, sharp or fuzzy.
+- `causal-bunching`: `bunching`, excess mass below a notch or at a kink.
 
 ## Runnable example
 

@@ -21,6 +21,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`blocked_folds`](functions/blocked_folds.md) | Split rows into contiguous held-out blocks. |
 | [`boost_control`](functions/boost_control.md) | The control record a fitting function takes. |
 | [`build_info`](functions/build_info.md) | Return immutable compile-time identity for the loaded Rust extension. |
+| [`causal.bunching`](functions/bunching.md) | Excess mass below a notch, or at a kink, against a polynomial counterfactual. |
 | [`calibration_frame`](functions/calibration_frame.md) | Compare observed and fitted means within bins. |
 | [`capabilities`](functions/capabilities.md) | Return family, learner, Python-method and workflow capability tables. |
 | [`causal.causal_trap_report`](functions/causal_trap_report.md) | Check a declared causal design against the data before estimating it. |
@@ -193,6 +194,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`Brandom`](classes/Brandom.md) | Random-effects base-learner (R `brandom`). |
 | [`Bspatial`](classes/Bspatial.md) | Tensor-product P-spline base-learner (R `bspatial`). |
 | [`Btree`](classes/Btree.md) | Tree base-learner (R `btree`). Fits decision stumps by default. |
+| [`causal.BunchingResult`](classes/BunchingResult.md) | Excess and missing mass at a threshold, with the counterfactual. |
 | [`Buser`](classes/Buser.md) | User-supplied base-learner (R `buser`). |
 | [`causal.CITest`](classes/CITest.md) | A test of ``x`` independent of ``y`` given the columns in ``given``. |
 | [`results.CapacitySelection`](classes/CapacitySelection.md) | The capacity ladder :func:`select_capacity` measured, and what it kept. |

@@ -30,7 +30,9 @@ Screen for axis-aligned and diagonal step discontinuities.
 
 The screen identifies the location and orientation of a candidate jump.
 It complements `mboostrs.reference_gap`, which measures how much
-structure a smooth model leaves unexplained.
+structure a smooth model leaves unexplained. At a threshold known in
+advance, `mboostrs.causal.rd_effect` estimates an effect and
+`mboostrs.causal.bunching` the units that pile up below it.
 
 Two candidate families are scanned, all fitted as the step indicator
 `1{u > c}` against a smooth background by ordinary least squares:
@@ -144,4 +146,4 @@ A diagonal jump that no single-column step can express:
 (True, ('s0', 's1'))
 ```
 
-Source: [`python/mboostrs/terms.py` lines 1136-1595](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1136-L1595)
+Source: [`python/mboostrs/terms.py` lines 1136-1597](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1136-L1597)

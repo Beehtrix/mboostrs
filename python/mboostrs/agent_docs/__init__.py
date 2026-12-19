@@ -174,6 +174,9 @@ TOPICS = {
     "causal-discontinuity": ("causal-discontinuity.md",
                              "rd_effect: sharp and fuzzy regression discontinuity at a "
                              "cutoff, bandwidth, robust interval, density and balance checks"),
+    "causal-bunching": ("causal-bunching.md",
+                        "bunching: excess mass below a notch or at a kink, missing mass, "
+                        "the polynomial counterfactual and its excluded region"),
     "causal-interrupted": ("causal-interrupted.md",
                            "its: level and slope change of one interrupted series "
                            "with seasonal terms and AR(1) errors; the smooth-over-time trap"),
