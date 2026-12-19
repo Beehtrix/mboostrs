@@ -32,7 +32,8 @@ details.
    Read `causal-overlap-sensitivity`. When no measured adjustment set removes
    the confounding and the design has an instrument, `iv_effect` estimates the
    effect among compliers under four stated assumptions. Read
-   `causal-instruments`.
+   `causal-instruments`. For entities observed over periods with a treatment
+   adopted at different times, use `did` instead. Read `causal-panel`.
 7. Report the result in the order given under Reporting.
 
 ## Reporting
@@ -124,6 +125,8 @@ Each name is a topic of `mboostrs.agent.agent_guide(name)`.
 - `causal-overlap-sensitivity`: `overlap_report`, the overlap-weighted target,
   `confounding_sensitivity` and `confounding_benchmark`.
 - `causal-instruments`: `iv_effect`, its assumptions and the first-stage check.
+- `causal-panel`: `did` for staggered adoption in panel data, the event-time
+  profile, the pre-trend test and the two-way fixed-effects comparison.
 
 ## Runnable example
 

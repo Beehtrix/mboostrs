@@ -9,6 +9,13 @@ import pytest
 import mboostrs as mb
 from mboostrs._compat import MOVED_IN_0_3_0
 
+#: Names added to a submodule after the move, which never had a top-level
+#: spelling to deprecate.
+ADDED_AFTER_THE_MOVE = {
+    "DiDResult": "causal",
+    "did": "causal",
+}
+
 
 @pytest.mark.parametrize("name", sorted(MOVED_IN_0_3_0))
 def test_old_name_warns_and_returns_the_moved_object(name):
@@ -50,11 +57,12 @@ def test_names_shared_with_a_submodule_still_give_the_function():
 def test_the_submodules_hold_exactly_the_moved_names():
     for home in ("agent", "causal", "results"):
         assert set(getattr(mb, home).__all__) == {
-            name for name, module in MOVED_IN_0_3_0.items() if module == home}
+            name for name, module in {**MOVED_IN_0_3_0, **ADDED_AFTER_THE_MOVE}.items()
+            if module == home}
         assert home in mb.__all__
 
 
 def test_public_api_lists_every_name_once():
     api = mb._public_api()
-    assert len(api) == len(mb.__all__) + len(MOVED_IN_0_3_0)
+    assert len(api) == len(mb.__all__) + len(MOVED_IN_0_3_0) + len(ADDED_AFTER_THE_MOVE)
     assert api["causal.aipw"] is mb.causal.aipw

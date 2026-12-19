@@ -48,6 +48,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`deviance_increment`](functions/deviance_increment.md) | Per-observation deviance contributions. |
 | [`deviance_profile`](functions/deviance_profile.md) | Bin joint deviance contributions along a numeric covariate. |
 | [`diagonal_grid`](functions/diagonal_grid.md) | A grid whose points give every distribution parameter the same budget. |
+| [`causal.did`](functions/did.md) | Average effect of a treatment adopted at different times (staggered DiD). |
 | [`digest`](functions/digest.md) | Return a concise, deterministic summary card of a fitted mboostrs object. |
 | [`discover`](functions/discover.md) | Run the rule-driven analysis of ``response`` on ``data``. |
 | [`distributional_contrast`](functions/distributional_contrast.md) | Contrast a fitted LSS mean, quantile, or exceedance probability. |
@@ -197,6 +198,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.CvRiskResult`](classes/CvRiskResult.md) | Cross-validated risk along the boosting path. |
 | [`results.DeclarationCheck`](classes/DeclarationCheck.md) | The test of one declaration against the fit. |
 | [`results.Deselection`](classes/Deselection.md) | The terms :func:`deselect` kept and dropped, and the refitted model. |
+| [`causal.DiDResult`](classes/DiDResult.md) | Group-time ATTs under staggered adoption and their averages. |
 | [`DirichletLSS`](classes/DirichletLSS.md) | Dirichlet family for compositional responses: ``K`` concentration |
 | [`results.DiscontinuityHit`](classes/DiscontinuityHit.md) | One evaluated boundary from :func:`screen_discontinuities`. |
 | [`results.DiscoveryResult`](classes/DiscoveryResult.md) | What :func:`discover` found, with the decisions that produced it. |

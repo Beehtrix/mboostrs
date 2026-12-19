@@ -32,4 +32,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/agent_docs/__init__.py` lines 196-230](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/agent_docs/__init__.py#L196-L230)
+Source: [`python/mboostrs/agent_docs/__init__.py` lines 199-233](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/agent_docs/__init__.py#L199-L233)

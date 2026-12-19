@@ -31,7 +31,18 @@ Pipeline
 A finding's ``basis`` follows the :class:`mboostrs.explore.Suggestion`
 convention: ``"measured"`` means the effect was fitted and scored on held-out
 folds; ``"detected"`` means structure was found in a residual without any model
-of it fitted.
+of it fitted. ``"design"`` marks a finding about how the rows relate to each
+other, which changes how the other findings read.
+
+Before screening, the frame's design is read
+(:func:`mboostrs._design.read_design`). When an entity column and a time
+column index the rows (a panel), the entity column is left out of the fit,
+because a smooth over an identifier fits the identifier's arbitrary order.
+When a binary column turns on within entities over time, the coefficient of
+its term is a regression coefficient on panel rows, not the treatment's
+effect: a ``"design"`` finding says so, gives the staggered
+difference-in-differences estimate from :func:`mboostrs.causal.did`, and a
+:class:`~mboostrs._design.PanelDesignWarning` is raised.
 """
 
 from __future__ import annotations
@@ -62,6 +73,10 @@ class Finding:
     ``uncertainty`` is the standard error of ``effect_size`` where one was
     measured, and None where none was: a detection, a spread or dispersion
     check, or a fold set too small to give one.
+
+    ``basis="design"`` marks a finding about the rows' structure (a panel,
+    a treatment adopted over time); it comes first, because it changes how
+    the findings after it read.
     """
 
     finding: str
@@ -360,6 +375,103 @@ def _dedupe_key(finding):
     return (parameter, "text", finding.finding)
 
 
+def _without_columns(data, names):
+    """``data`` without the columns ``names``, in the frame's own type."""
+    names = [n for n in names if n is not None]
+    if not names:
+        return data
+    if isinstance(data, dict):
+        return {k: v for k, v in data.items() if k not in names}
+    drop = getattr(data, "drop", None)
+    if drop is None:
+        return data
+    try:
+        return drop(names)
+    except TypeError:
+        return drop(columns=names)
+
+
+#: Bootstrap draws for the difference-in-differences estimate a design
+#: finding reports; the full call in its next action uses the default.
+_DESIGN_DID_BOOT = 199
+
+
+def _design_findings(data, response, reading, seed):
+    """Findings for a panel with a binary column that switches within entities.
+
+    One finding per switching column. An absorbing switch (on and stays on)
+    gets the staggered difference-in-differences estimate of
+    :func:`mboostrs.causal.did`, never-treated entities as controls when
+    there are any and not-yet-treated ones otherwise. A switch that turns
+    off again has no estimate here; the finding says why.
+    """
+    from mboostrs._did import did
+
+    findings = []
+    for switch in reading.switches:
+        evidence = {"columns": [switch.name], "design": "panel",
+                    "entity": reading.entity, "time": reading.time,
+                    "n_entities": reading.n_entities,
+                    "n_periods": reading.n_periods,
+                    "pattern": switch.pattern,
+                    "adoption_periods": list(switch.adoption_periods),
+                    "parameter": "design"}
+        call = (f"mb.causal.did(data, {response!r}, {reading.entity!r}, "
+                f"{reading.time!r}, treatment={switch.name!r})")
+        if switch.pattern != "absorbing":
+            findings.append(Finding(
+                finding=(f"{switch.name} turns on and off within {reading.entity} "
+                         f"over {reading.time}; its coefficient here is not a "
+                         "treatment effect"),
+                effect_size=float("nan"), uncertainty=None, basis="design",
+                evidence=evidence,
+                next_action=("estimate the effect with a design that allows "
+                             "treatment to switch off; the coefficient in this "
+                             "fit pools comparisons across entities and periods"),
+            ))
+            continue
+        control = "never" if switch.n_never else "not_yet"
+        try:
+            result = did(data, response, reading.entity, reading.time,
+                         treatment=switch.name, control=control,
+                         n_boot=_DESIGN_DID_BOOT, seed=seed)
+        except ValueError as err:
+            evidence["did_error"] = str(err)
+            findings.append(Finding(
+                finding=(f"{switch.name} is adopted over {reading.time} within "
+                         f"{reading.entity}; its coefficient here is not a "
+                         "treatment effect"),
+                effect_size=float("nan"), uncertainty=None, basis="design",
+                evidence=evidence,
+                next_action=f"declare the design and estimate it with {call}",
+            ))
+            continue
+        evidence.update({"estimate": result.estimate,
+                         "standard_error": result.standard_error,
+                         "interval": list(result.interval),
+                         "control": control,
+                         "twfe": result.twfe["estimate"],
+                         "pretrend_p_value": result.pretrend["p_value"],
+                         "by_cohort": [dict(r) for r in result.by_cohort]})
+        kind = "staggered" if switch.staggered else "single-period"
+        if control == "not_yet":
+            call = call[:-1] + ", control='not_yet')"
+        findings.append(Finding(
+            finding=(f"{switch.name} is adopted within {reading.entity} over "
+                     f"{reading.time} ({kind}, {switch.n_switching} entities "
+                     f"switch); difference-in-differences ATT"),
+            effect_size=float(result.estimate),
+            uncertainty=_measured(result.standard_error),
+            basis="design",
+            evidence=evidence,
+            next_action=(f"report the effect from {call}, with its event-time "
+                         "profile and pre-trend test; the bols term for "
+                         f"{switch.name} below is a pooled coefficient, not this "
+                         "effect"),
+        ))
+    return findings
+
+
 def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
              family=None):
     """Run screen -> fit -> diagnose -> propose; return ranked findings.
@@ -380,8 +492,14 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
 
     Returns
     -------
-    list of :class:`Finding`, ranked measured-first, deduplicated across the
-    screen and propose stages.
+    list of :class:`Finding`, design findings first, then measured, then
+    detected, deduplicated across the screen and propose stages.
+
+    Warns
+    -----
+    PanelDesignWarning
+        When the rows are a panel and a binary column switches on within
+        entities: the fitted coefficient of that column is not its effect.
     """
     from mboostrs.explore import suggest_specifications, term_report
     from mboostrs.families import Poisson
@@ -393,10 +511,28 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
         family = _infer_family(y)
     family_used = _family_name(family)
 
+    # 0. Design --------------------------------------------------------
+    # A panel's entity column indexes rows; it is not a measurement, and a
+    # smooth over it fits whatever order the ids were assigned in.
+    from mboostrs._design import PanelDesignWarning, read_design
+
+    reading = read_design(data, response)
+    design = []
+    if reading.is_panel:
+        if reading.switches:
+            design = _design_findings(data, response, reading, seed)
+            names = ", ".join(repr(s.name) for s in reading.switches)
+            warnings.warn(
+                f"the rows are a panel ({reading.describe()}). The fitted "
+                f"coefficient of {names} is not a treatment effect; see the "
+                "design finding, or mb.causal.did.",
+                PanelDesignWarning, stacklevel=2)
+        data = _without_columns(data, [reading.entity])
+
     # 1. Screen ---------------------------------------------------------
     mains = _screen_mains(data, response, top_k=top_mains)
     if not mains:
-        return []
+        return design
     columns = [m["column"] for m in mains]
 
     # 2. Fit, 3. Diagnose -------------------------------------------------
@@ -438,14 +574,20 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
                     "out_of_fold_gain": float(earned)}
         if shape:
             evidence["shape"] = shape
+        action = (f"keep {term}" if earned > 0
+                  else f"consider dropping {term}; refit and compare")
+        switch = reading.switch(cols[0]) if len(cols) == 1 else None
+        if switch is not None:
+            evidence["design"] = "panel"
+            action += (f"; the term predicts, but it is not the effect of "
+                       f"{cols[0]}: see the design finding")
         findings.append(Finding(
             finding=f"effect of {term}" + (f" ({shape})" if shape else ""),
             effect_size=float(earned),
             uncertainty=_measured(se),
             basis="measured",
             evidence=evidence,
-            next_action=(f"keep {term}" if earned > 0
-                         else f"consider dropping {term}; refit and compare"),
+            next_action=action,
         ))
 
     # Measured: a coordinate tree that beats the smooth surface on the pair.
@@ -541,8 +683,11 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
             best[key] = f
     findings = list(best.values())
 
-    # Rank: measured first, then by |effect_size| descending.
+    # Rank: measured first, then by |effect_size| descending. Design
+    # findings lead, because they change how the rest read.
     findings.sort(key=lambda f: (0 if f.basis == "measured" else 1,
                                  -abs(f.effect_size)
                                  if np.isfinite(f.effect_size) else 0.0))
-    return findings
+    for f in design:
+        f.evidence["family"] = family_used
+    return design + findings
