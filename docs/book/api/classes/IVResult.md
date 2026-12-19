@@ -34,7 +34,7 @@ IVResult(
 
 A cross-fitted instrumental-variable estimate, its interval and its first-stage diagnostics.
 
-Source: [`python/mboostrs/causal.py` lines 6381-6486](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6381-L6486)
+Source: [`python/mboostrs/causal.py` lines 6381-6490](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6381-L6490)
 
 ## Members
 
@@ -81,4 +81,4 @@ IVResult.describe() -> str
 
 The estimand, the estimate with its interval, the first stage and the assumptions.
 
-Source: [`python/mboostrs/causal.py` lines 6449-6486](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6449-L6486)
+Source: [`python/mboostrs/causal.py` lines 6449-6490](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6449-L6490)

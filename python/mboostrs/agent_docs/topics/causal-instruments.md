@@ -7,7 +7,9 @@ Step 6 of the `causal` workflow, for a design with an instrument.
 When no set of measured covariates removes the confounding of a binary
 treatment, an instrument can still identify an effect. `iv_effect(data, spec,
 instrument)` estimates one for a binary treatment and a continuous or binary
-instrument. The instrument has to satisfy four assumptions, which the data do
+instrument; `continuous_treatment=True` takes a numeric treatment, with the
+effect per unit of it (topic `measurement-error` uses this with a replicate
+measurement as the instrument). The instrument has to satisfy four assumptions, which the data do
 not check: relevance (it shifts the treatment after the covariates),
 independence (it shares no unmeasured cause with the outcome), exclusion (it
 reaches the outcome only through the treatment) and monotonicity (no unit is

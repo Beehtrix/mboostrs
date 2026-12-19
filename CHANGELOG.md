@@ -106,6 +106,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `calibration_frame` accepts `observed=` and `predicted=` arrays in place
   of a fitted model. Guide topic: `score-audit`.
 
+- `mb.causal.regression_calibration(data, outcome, measured, gold=,
+  covariates=)` corrects the slope on an exposure measured with error
+  (#89), from two or more replicate measurements or from the true exposure
+  on a validation subset, with a bootstrap interval that repeats both
+  stages, the naive slope and the reliability. `iv_effect(...,
+  continuous_treatment=True)` takes a numeric treatment, so a replicate
+  measurement can serve as the instrument. On the issue's sensors (true
+  slope 2.25, naive 0.84) the replicate correction gives 2.32 (2.19 to
+  2.46), the validation-subset one 2.28 and the IV route 2.31. On 300
+  simulated data sets the bootstrap intervals covered 92% (replicates) and
+  94% (validation subset). Guide topic: `measurement-error`.
+
 ### Changed
 
 - `LogNormalLSS` is documented as the log-normal distribution for a
