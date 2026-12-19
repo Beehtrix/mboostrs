@@ -52,6 +52,7 @@ ZERO_ROW_CLASSES = (
     "LssCvRiskResult",
     "LssStabSelResult",
     "MarginalEffectResult",
+    "SampleSelectionResult",
     "ScoreAudit",
     "ShrunkEffects",
     "StabSelResult",
@@ -148,6 +149,10 @@ def full_results():
         "ShrunkEffects": mb.shrink_effects(
             {"estimate": np.r_[np.zeros(20), np.full(5, 4.0)]
              + np.random.default_rng(6).normal(size=25), "standard_error": np.ones(25)}),
+        "SampleSelectionResult": mb.sample_selection(
+            {"y": np.where(data["x1"] + data["x3"] > 0, data["y"], np.nan),
+             "s": (data["x1"] + data["x3"] > 0).astype(int), "x2": data["x2"],
+             "x3": data["x3"]}, "y", "s", ["x2"], ["x2", "x3"]),
         "TransportResult": mb.causal.effect_model(
             data, spec, terms="smooth", seed=0).transport(
             {"x1": data["x1"][:20], "x2": data["x2"][:20]}),
@@ -194,6 +199,8 @@ def _zero_rows(name, full):
         return dataclasses.replace(full, table=())
     if name == "SubgroupEffects":
         return dataclasses.replace(full, table=())
+    if name == "SampleSelectionResult":
+        return dataclasses.replace(full, coefficients=())
     if name == "ShrunkEffects":
         return dataclasses.replace(full, table=())
     if name == "ScoreAudit":

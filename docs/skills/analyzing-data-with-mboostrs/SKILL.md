@@ -18,8 +18,7 @@ state what you left out and why.
 
 [Review column roles](topics/before-the-first-fit.md) before preparing the
 modeling frame. With no target, explore relationships and propose questions
-without inventing an outcome. For prediction, reserve evaluation units first
-and explore only training rows. Use [the runnable first analysis](topics/golden-path.md)
+without inventing an outcome. Use [the runnable first analysis](topics/golden-path.md)
 ("golden-path") to tune, predict and check a fit.
 
 ## Check the installed API
@@ -27,7 +26,6 @@ and explore only training rows. Use [the runnable first analysis](topics/golden-
 ```sh
 python -m mboostrs guide before-the-first-fit golden-path
 python -m mboostrs sig tune_mstop
-python -m mboostrs sig GAMBoostModel.predict
 python -m mboostrs guide tasks
 ```
 
@@ -48,18 +46,19 @@ it forces: `mb.agent.agent_guide(task="panel")` or
 | Additive prediction with a formula | `mb.gamboost` + `mb.tune_mstop` | `predict` |
 | Prediction with a target and no formula | `mb.autofit(data, 'y')` | `autofit` |
 | Smooth regression with REML and intervals | `mb.gam` | `reml` |
-| Model location, scale or other parameters | `mb.gamboostLSS` or `mb.gamlss` | `distributional` |
+| Location, scale or other parameters | `mb.gamboostLSS` or `mb.gamlss` | `distributional` |
 | Counts with excess zeros | `mb.gamboostLSS` with `ZIPoLSS` | `counts` |
 | Time to an event, one or several kinds | `mb.cumulative_incidence`; `mb.cause_specific_cox` | `survival` |
 | Explore a specified outcome | `mb.discover` | `discover` |
 | Average effect of a treatment | `mb.causal.CausalSpec` + `mb.causal.aipw` | `causal` |
-| How the effect varies, by covariate or subgroup | `mb.causal.effect_model`; `mb.causal.subgroup_effects` | `heterogeneity` |
+| How the effect varies | `mb.causal.effect_model`; `mb.causal.subgroup_effects` | `heterogeneity` |
 | Apply an effect to another population | `EffectModel.transport` | `transport` |
 | Treatment adopted over time in panel data | `mb.causal.did` | `panel` |
 | One series interrupted at a known time | `mb.causal.its` | `interrupted` |
 | Exposure measured with error | `mb.causal.regression_calibration` | `measurement-error` |
 | Audit a probability score made elsewhere | `mb.score_audit` | `score-audit` |
 | Many estimates with standard errors | `mb.shrink_effects` | `estimates` |
+| Outcome observed only for selected rows | `mb.sample_selection` | `selection` |
 <!-- routes:end -->
 
 `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
@@ -104,7 +103,7 @@ references are bundled beside this file.
 | Tune boosting and define evaluation folds | "fit-and-tune", "pitfalls" |
 | REML and uncertainty after term search | "direct-reml-gam", "uncertainty", "uncertainty-selection" |
 | Residual patterns or a weak held-out score | "diagnostics", "modeling-tactics", "specification-search" |
-| Outside scores, many estimates, noisy exposures, competing events | "score-audit", "shrink-effects", "measurement-error", "competing-risks" |
+| Outside scores, many estimates, error-prone or selected data, competing events | "score-audit", "shrink-effects", "measurement-error", "sample-selection", "competing-risks" |
 | Distribution choice, spread, or scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
 | Interpret and report a fit | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |

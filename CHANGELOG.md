@@ -14,6 +14,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `mb.sample_selection(data, outcome, selected, outcome_covariates,
+  selection_covariates)` fits Heckman's model by maximum likelihood for an
+  outcome seen only on selected rows. It reports both equations with the
+  naive coefficients beside the corrected ones, the population mean of the
+  outcome, the error correlation `rho` with a likelihood-ratio test of
+  `rho = 0`, and the exclusion restriction it relies on; it warns when no
+  selection covariate is excluded from the outcome equation. The
+  `missing-data` topic now points a missing outcome to it. Guide topic:
+  `sample-selection` (#97).
 - `mb.shrink_effects(data, estimate, standard_error, label=, null=)` takes
   one estimate and standard error per unit and fits a two-groups
   empirical-Bayes prior: each unit gets the probability of a real effect,

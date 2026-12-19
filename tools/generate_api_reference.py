@@ -127,7 +127,8 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "cumulative_incidence", "CumulativeIncidence",
          "cause_specific_cox", "CauseSpecificCox",
          "scale_absorption", "ScaleAbsorption",
-         "shrink_effects", "ShrunkEffects")),
+         "shrink_effects", "ShrunkEffects",
+         "sample_selection", "SampleSelectionResult")),
     ("Choosing a specification", "Compare candidate families and terms using the specified folds and scoring rules.",
      lambda name, _obj: name in (
          "check_declarations", "DeclarationCheck", "classify_columns", "column_screen", "insights", "Finding",
@@ -333,6 +334,12 @@ EXAMPLES: dict[str, str] = {
         'fx.to_frame(output="polars"), fx.count'
     ),
     "ShrunkEffects": 'fx.describe()\nfx.expected_gain(10)',
+    "sample_selection": (
+        'fit = mb.sample_selection(df, "wage", "employed", ["educ", "exper"],\n'
+        '                          ["educ", "exper", "childcare"])\n'
+        'fit.to_frame(output="polars"), fit.population_mean'
+    ),
+    "SampleSelectionResult": 'fit.describe()\nfit.coefficient("educ")',
     "TransportResult": (
         'res = fx.transport(target_rows)\n'
         'res.estimate, res.share_outside_range, res.scenarios'
