@@ -729,9 +729,15 @@ def deviance_profile(model, xvar=None, bins=10, newdata=None, mstop=None,
 # Calibration frame
 # ---------------------------------------------------------------------------
 
-def calibration_frame(model, xvar=None, bins=10, newdata=None, mstop=None,
-                      output="auto"):
+def calibration_frame(model=None, xvar=None, bins=10, newdata=None, mstop=None,  # noqa: C901
+                      output="auto", *, observed=None, predicted=None):
     """Compare observed and fitted means within bins.
+
+    With ``model=None``, pass ``observed`` and ``predicted`` (arrays, one value
+    per row) to check a prediction that no mboostrs model made, such as a
+    score from another system. The rows are then binned by ``predicted``, or
+    by ``xvar`` when it is given as an array. For a probability score with
+    groups and alert costs, :func:`mboostrs.score_audit` gives the whole audit.
 
     Bins the observations by ``xvar`` (or by observation order when it is
     ``None``) and reports the mean response and the mean fitted value in each.
@@ -750,6 +756,22 @@ def calibration_frame(model, xvar=None, bins=10, newdata=None, mstop=None,
     the fitted distribution is right as a whole, rather than whether one of
     its parameters tracks the response.
     """
+    if model is None:
+        if observed is None or predicted is None:
+            raise ValueError("calibration_frame needs a fitted model, or observed= "
+                             "and predicted= arrays")
+        y = np.asarray(observed, dtype=np.float64).ravel()
+        fitted = np.asarray(predicted, dtype=np.float64).ravel()
+        if y.shape != fitted.shape:
+            raise ValueError(f"observed has {y.size} values and predicted {fitted.size}")
+        if np.isnan(y).any() or np.isnan(fitted).any():
+            raise ValueError("observed and predicted must have no missing value")
+        x = fitted if xvar is None else np.asarray(xvar, dtype=np.float64).ravel()
+        if x.shape != y.shape:
+            raise ValueError(f"xvar has {x.size} values for {y.size} rows")
+        return _binned_means(y, fitted, x, bins, "fitted_mean", output)
+    if observed is not None or predicted is not None:
+        raise ValueError("pass either a model or observed= and predicted=, not both")
     y = _observed_response(model, newdata)
     n = len(y)
 
@@ -790,7 +812,12 @@ def calibration_frame(model, xvar=None, bins=10, newdata=None, mstop=None,
     else:
         data = getattr(model, "_data", {}) if newdata is None else newdata
         x = np.asarray(data[xvar], dtype=np.float64)
+    return _binned_means(y, fitted, x, bins, fitted_column, output)
 
+
+def _binned_means(y, fitted, x, bins, fitted_column, output):
+    """The observed and fitted means in equal-count bins of ``x``."""
+    n = len(y)
     bins = int(bins)
     if bins <= 0:
         raise ValueError(f"bins must be positive, got {bins}")

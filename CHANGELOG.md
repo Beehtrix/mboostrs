@@ -93,6 +93,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   returned a bare array whose mean was 6.34. Guide topic:
   `causal-transport`.
 
+- `mb.score_audit(data, outcome, score, by=, fp_cost=, fn_cost=)` audits a
+  probability score that another system produced (#90): per group the
+  prevalence, mean score and their ratio, the calibration intercept and
+  slope, the Brier score before and after an out-of-fold logistic
+  recalibration, binned observed rates with Wilson intervals, and, with
+  costs, the cutoff `fp / (fp + fn)`, the raw score equivalent to it in each
+  group and the expected cost of five alert policies, all scored out of
+  fold. On the issue's vendor score (inflated about threefold in one
+  channel) the recalibrated policy costs 5,482 per 1,000 rows against
+  11,117 for no alerts and 10,018 at a raw score of 0.5.
+  `calibration_frame` accepts `observed=` and `predicted=` arrays in place
+  of a fitted model. Guide topic: `score-audit`.
+
 ### Changed
 
 - `LogNormalLSS` is documented as the log-normal distribution for a

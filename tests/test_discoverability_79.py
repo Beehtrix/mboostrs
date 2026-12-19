@@ -50,6 +50,7 @@ ZERO_ROW_CLASSES = (
     "LssCvRiskResult",
     "LssStabSelResult",
     "MarginalEffectResult",
+    "ScoreAudit",
     "StabSelResult",
     "TransportResult",
 )
@@ -128,6 +129,9 @@ def full_results():
             spec, "z", folds=3, tune=False, mstop=40),
         "DiDResult": mb.causal.did(_panel(), "y", "unit", "t", treatment="d",
                                    n_boot=50),
+        "ScoreAudit": mb.score_audit(
+            {"y": (data["x1"] > 0).astype(float),
+             "p": 1 / (1 + np.exp(-data["x1"]))}, "y", "p", fp_cost=1, fn_cost=5),
         "TransportResult": mb.causal.effect_model(
             data, spec, terms="smooth", seed=0).transport(
             {"x1": data["x1"][:20], "x2": data["x2"][:20]}),
@@ -168,6 +172,8 @@ def _zero_rows(name, full):
         return dataclasses.replace(full, effects=())
     if name == "TransportResult":
         return dataclasses.replace(full, rows=())
+    if name == "ScoreAudit":
+        return dataclasses.replace(full, groups=(), calibration=(), costs=())
     if name == "LssCvRiskResult":
         return dataclasses.replace(full, risk_matrix=full.risk_matrix[:0])
     if name == "EvaluationResult":

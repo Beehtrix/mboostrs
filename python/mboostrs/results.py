@@ -59,6 +59,7 @@ from mboostrs.residual_checks import (
     RevisionFinding,
     RevisionReport,
 )
+from mboostrs.score_audit import ScoreAudit
 from mboostrs.selection import (
     Deselection,
     EffectContrast,
@@ -127,6 +128,7 @@ __all__ = [
     "RevisionReport",
     "SameFamilyGap",
     "ScaleAbsorption",
+    "ScoreAudit",
     "ScreenedPair",
     "SelectionReport",
     "SpecificationCurve",

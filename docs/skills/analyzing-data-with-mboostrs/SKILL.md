@@ -61,8 +61,7 @@ splits. Check whether those fields also enter the fitted predictors.
 `mb.fit` and `mb.autospec` were removed in 0.3.0.
 
 For joint quantiles see `mb.quantile_boost`. For overlap and heterogeneous
-effects see `mb.causal.CausalSpec` and `mb.causal.effect_model`. Read topics
-together with `python -m mboostrs guide fit-and-tune causal uncertainty`.
+effects see `mb.causal.CausalSpec` and `mb.causal.effect_model`.
 
 ## Decisions that affect correctness
 
@@ -99,6 +98,7 @@ references are bundled beside this file.
 | Tune boosting and define evaluation folds | "fit-and-tune", "pitfalls" |
 | REML models and uncertainty after term search | "direct-reml-gam", "uncertainty", "uncertainty-selection" |
 | Residual patterns or a weak held-out score | "diagnostics", "modeling-tactics", "specification-search" |
+| Audit an outside probability score | "score-audit" |
 | Distribution choice, spread, or scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
 | Interpret and communicate an existing fit | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |

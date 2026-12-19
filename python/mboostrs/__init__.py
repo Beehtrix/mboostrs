@@ -206,6 +206,7 @@ from mboostrs.residual_checks import (
     time_residual_check,
 )
 from mboostrs.result_json import dump_result_json, load_result_json
+from mboostrs.score_audit import score_audit
 from mboostrs.selection import (
     deselect,
     gam_refit,
@@ -381,6 +382,7 @@ __all__ = [
     "explore_table",
     "graph_search",
     "reference_gap",
+    "score_audit",
     "collect_warnings",
     "check_declarations",
     "select_capacity",

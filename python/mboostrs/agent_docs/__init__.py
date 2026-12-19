@@ -119,6 +119,9 @@ TOPICS = {
                     "residual checks that name a revision: clusters (brandom), time "
                     "(time smooth), influential rows (refit without them), with "
                     "false-alarm rates and a pattern-to-revision guide"),
+    "score-audit": ("score-audit.md",
+                    "score_audit: calibration of a score another system made, by "
+                    "group, its recalibration and cost-based alert thresholds"),
     "causal": ("causal.md",
                "treatment effects from observational data: the workflow in order, "
                "with one example and the causal-* sub-topics that hold the details"),
