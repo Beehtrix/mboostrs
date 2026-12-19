@@ -43,6 +43,12 @@ example a column the spec names is absent or one arm is empty. Columns in
 (a training file holds them, a test file does not), and the design does not
 adjust for them.
 
+A positive column filled only for treated rows is read as the treatment's
+start. If a follow-up column shows no treated row leaving before its start
+while control rows do, `immortal_time` is blocking: an ever-treated indicator
+credits pre-start time to treatment. Without one it is the advisory
+`treatment_starts_late`. Use a landmark or a time-varying fit.
+
 A missing outcome is reported according to `outcome_missing`. With the
 default `"error"`, the report says the estimate would cover only the rows with
 an observed outcome, a subpopulation of the spec's target. With

@@ -239,6 +239,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `causal_trap_report` now finds immortal time. A column filled only for the
+  treated rows with positive values is read as the treatment's start time, and
+  when a follow-up column shows that treated rows never leave before their
+  start while control rows do, the report raises the blocking finding
+  `immortal_time`, with the pre-treatment person-time counted and a landmark
+  or time-varying analysis named as the route. Without a follow-up column the
+  finding is the advisory `treatment_starts_late`. A start-time column also
+  counts as timing evidence, so `timing_unverifiable` is no longer raised
+  beside these findings (#104).
+
 - `screen_discontinuities(data, target)` accepts the target as a column
   name, as the other screens do, and leaves that column out of the
   predictors. A target that is neither a column nor numeric values now

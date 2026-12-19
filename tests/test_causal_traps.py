@@ -148,3 +148,78 @@ def test_the_report_serializes_with_severities_counted():
 def test_thresholds_outside_their_range_are_rejected(kwargs):
     with pytest.raises(ValueError):
         mb.causal.causal_trap_report(_frame(), _spec(), **kwargs)
+
+
+def _immortal_time_frame(n=4000, seed=7, with_follow_up=True):
+    """Issue #104: a drug that starts on day 3-10 and has no effect.
+
+    Only patients alive on their start day can be treated, so the
+    ever-treated arm looks protected.
+    """
+    rng = np.random.default_rng(seed)
+    sev = (rng.random(n) < 0.4).astype(float)
+    death = rng.exponential(1.0 / (0.006 * np.where(sev == 1, 2.0, 1.0)))
+    start = rng.uniform(3, 10, n)
+    treated = ((rng.random(n) < 0.55) & (start < np.minimum(death, 60))).astype(float)
+    frame = {"treated_ever": treated, "died": (death <= 60).astype(float),
+             "severity_high": sev,
+             "treatment_start_day": np.where(treated == 1, start, np.nan)}
+    if with_follow_up:
+        frame["followup_days"] = np.minimum(death, 60)
+    return frame
+
+
+def _immortal_time_spec(post=("treatment_start_day", "followup_days")):
+    return mb.causal.CausalSpec(
+        treatment="treated_ever", outcome="died", covariates=("severity_high",),
+        outcome_type="binary", time_zero="admission", follow_up="60 days",
+        post_treatment=post,
+        adjustment_rationale="severity is the baseline prognostic factor")
+
+
+def test_a_survival_contingent_treatment_is_blocking_immortal_time():
+    frame = _immortal_time_frame()
+    # The trap is real on this frame: no drug effect, yet fewer deaths treated.
+    died, treated = frame["died"], frame["treated_ever"] == 1
+    assert died[treated].mean() < died[~treated].mean() - 0.05
+    report = mb.causal.causal_trap_report(frame, _immortal_time_spec())
+    finding = next(f for f in report.findings if f.name == "immortal_time")
+    assert finding.severity == "blocking"
+    assert finding in report.blocking
+    assert "treatment_start_day" in finding.message
+    assert "followup_days" in finding.message
+    assert "immortal time" in finding.message
+    assert "landmark" in finding.message
+    # The start-day column is timing evidence, so the timestamp advisory goes.
+    assert "timing_unverifiable" not in _names(report)
+
+
+def test_a_start_column_not_declared_post_treatment_is_still_found():
+    report = mb.causal.causal_trap_report(_immortal_time_frame(),
+                                          _immortal_time_spec(post=()))
+    finding = next(f for f in report.findings if f.name == "immortal_time")
+    assert "not declared in post_treatment" in finding.message
+
+
+def test_a_late_start_without_follow_up_times_is_advisory():
+    frame = _immortal_time_frame(with_follow_up=False)
+    report = mb.causal.causal_trap_report(
+        frame, _immortal_time_spec(post=("treatment_start_day",)))
+    assert "immortal_time" not in _names(report)
+    finding = next(f for f in report.findings if f.name == "treatment_starts_late")
+    assert finding.severity == "advisory"
+
+
+def test_treatment_started_at_time_zero_raises_no_timing_trap():
+    frame = _immortal_time_frame()
+    frame["treatment_start_day"] = np.where(frame["treated_ever"] == 1, 0.0, np.nan)
+    report = mb.causal.causal_trap_report(frame, _immortal_time_spec())
+    assert not {"immortal_time", "treatment_starts_late"} & _names(report)
+
+
+def test_a_post_treatment_measure_on_both_arms_is_not_a_start_time():
+    # A value filled for both arms is not a treatment start, so the
+    # ordinary design keeps only its timing advisory.
+    frame = _frame(dose_day=np.full(300, 4.0), stay_days=np.full(300, 20.0))
+    report = mb.causal.causal_trap_report(frame, _spec(post_treatment=("dose_day",)))
+    assert _names(report) == {"timing_unverifiable"}
