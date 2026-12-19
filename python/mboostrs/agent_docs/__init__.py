@@ -122,6 +122,10 @@ TOPICS = {
     "score-audit": ("score-audit.md",
                     "score_audit: calibration of a score another system made, by "
                     "group, its recalibration and cost-based alert thresholds"),
+    "measurement-error": ("measurement-error.md",
+                          "an exposure measured with error: attenuation, "
+                          "regression_calibration from replicates or a validation "
+                          "subset, iv_effect with a replicate instrument"),
     "causal": ("causal.md",
                "treatment effects from observational data: the workflow in order, "
                "with one example and the causal-* sub-topics that hold the details"),

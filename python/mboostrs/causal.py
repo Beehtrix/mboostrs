@@ -41,7 +41,7 @@ __all__ = [
     "AIPWResult",
     "CausalSpec", "DiDResult",
     "EffectModel",
-    "NegativeControlResult",
+    "NegativeControlResult", "MeasurementErrorResult",
     "TrapFinding",
     "TrapReport",
     "aipw",
@@ -51,7 +51,7 @@ __all__ = [
     "effect_model",
     "CITest",
     "ci_test",
-    "negative_control",
+    "negative_control", "regression_calibration",
     "OverlapReport", "TransportResult",
     "overlap_report",
     "OverlapRanking",
@@ -6263,11 +6263,15 @@ class IVResult:
             f"Partially linear IV (DML-IV) of {self.treatment} on {self.outcome}, "
             f"instrument {self.instrument}, adjusting for {list(self.covariates)}; "
             f"{self.n} rows, {self.folds}-fold cross-fitting. "
-            "Estimand: a weighted average of the effect of "
-            f"{self.treatment} among compliers, the units whose {self.treatment} "
-            "the instrument switches on, under monotonicity; with an effect that "
-            "is the same for every unit, that effect. "
-            f"Estimate {self.estimate:.6g}, {self.level:.0%} interval "
+            + (f"Estimand: the effect of a one-unit increase in {self.treatment}; "
+               "with an effect linear in it and the same for every unit, that slope, "
+               "and otherwise a weighted average of the slopes. "
+               if self.nuisance.get("continuous_treatment") else
+               "Estimand: a weighted average of the effect of "
+               f"{self.treatment} among compliers, the units whose {self.treatment} "
+               "the instrument switches on, under monotonicity; with an effect that "
+               "is the same for every unit, that effect. ")
+            + f"Estimate {self.estimate:.6g}, {self.level:.0%} interval "
             f"[{lower:.6g}, {upper:.6g}] (influence-function standard error "
             f"{self.standard_error:.6g}). "
             f"First stage: partial R2 {self.first_stage_r2:.4g}, partial F "
@@ -6313,10 +6317,12 @@ def _iv_nuisance_fit(alias, train_data, rhs, family, values_test, *, smooth, mst
     return model.predict(newdata=values_test, type="response"), info
 
 
-def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=False, df=4,
+def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=False, df=4,  # noqa: C901
               mstop=200, max_mstop=None, tune=True, inner_folds=5, level=.95,
-              weak_threshold=IV_WEAK_F, outcome_missing=FROM_SPEC, propensity_clip=FROM_SPEC):
-    """Cross-fitted partially linear instrumental-variable estimate for a binary treatment.
+              weak_threshold=IV_WEAK_F, outcome_missing=FROM_SPEC, propensity_clip=FROM_SPEC,
+              continuous_treatment=False):
+    """Cross-fitted partially linear instrumental-variable estimate for a binary
+    or continuous treatment.
 
     The model is ``Y = theta D + g(X) + U`` with a binary treatment ``D``,
     baseline covariates ``X`` and an instrument ``Z`` that is related to ``D``
@@ -6334,6 +6340,18 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
     With an effect that does not vary across units it is that effect. The
     estimand is the complier effect whatever ``spec.estimand`` says; the field
     is not used.
+
+    With ``continuous_treatment=True``, ``D`` is a numeric column and
+    ``theta`` is the effect of a one-unit increase in it: with an effect that
+    is linear in ``D`` and the same for every unit, that slope, and otherwise
+    a weighted average of the slopes. This covers an exposure measured with
+    error. When ``D`` is one noisy measurement of the true exposure and a
+    second measurement, with an error independent of the first, is the
+    instrument, ``theta`` is the slope of the outcome on the true exposure:
+    the instrument removes the attenuation that the measurement error puts on
+    a regression on ``D`` (the guide topic ``measurement-error`` has the
+    details and the validation-subset alternative,
+    :func:`mboostrs.causal.regression_calibration`).
 
     A missing outcome is handled as in :func:`aipw`: with
     ``outcome_missing="ipw"`` a response model for ``P(outcome observed | X, D, Z)``
@@ -6395,6 +6413,10 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
     propensity_clip : tuple or None, optional
         Bounds for the response probability ``pi`` under ``outcome_missing="ipw"``.
         When the call does not pass it, the ``propensity_clip`` of the spec is used.
+    continuous_treatment : bool, default False
+        Read the treatment as a number rather than through
+        ``treatment_contrast``. Its nuisance model is then Gaussian, and the
+        folds are not stratified on it.
 
     Returns
     -------
@@ -6448,13 +6470,27 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
         raise ValueError(f"the instrument {instrument!r} is constant; it cannot move the treatment")
     binary_instrument = bool(np.all(np.isin(z, (0.0, 1.0))))
 
-    control_label, treated_label = spec.treatment_contrast
-    raw_d = np.asarray(data[spec.treatment])
-    if not np.all(np.isin(raw_d, np.asarray((control_label, treated_label)))):
-        raise ValueError("treatment contains values outside treatment_contrast")
-    d = (raw_d == treated_label).astype(np.float64)
-    if d.sum() == 0 or d.sum() == d.size:
-        raise ValueError("both treatment levels must be observed")
+    if continuous_treatment:
+        d_column = read_column(data, spec.treatment)
+        d = np.asarray(d_column.values, dtype=np.float64)
+        if d_column.kind not in ("numeric", "boolean") or not np.all(np.isfinite(d)):
+            raise ValueError(
+                f"a continuous treatment {spec.treatment!r} must be numeric with no "
+                "missing or non-finite value")
+        if np.unique(d).size < 3:
+            raise ValueError(
+                f"the treatment {spec.treatment!r} takes fewer than three values; for "
+                "a binary treatment leave continuous_treatment=False")
+    else:
+        control_label, treated_label = spec.treatment_contrast
+        raw_d = np.asarray(data[spec.treatment])
+        if not np.all(np.isin(raw_d, np.asarray((control_label, treated_label)))):
+            raise ValueError(
+                "treatment contains values outside treatment_contrast; for a numeric "
+                "treatment pass continuous_treatment=True")
+        d = (raw_d == treated_label).astype(np.float64)
+        if d.sum() == 0 or d.sum() == d.size:
+            raise ValueError("both treatment levels must be observed")
     y = values[spec.outcome]
     observed = (~np.isnan(y)).astype(np.float64)
     if spec.outcome_type == "binary" and not np.all(np.isin(y[observed == 1], (0, 1))):
@@ -6464,7 +6500,10 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
     # Missing outcomes carry no value into the residual products; their rows
     # get weight zero, so the filled value does not reach the estimate.
     y_filled = np.where(observed == 1, y, 0.0)
-    scheme, held = _crossfit_folds(d, folds, seed)
+    # A continuous treatment cannot stratify the folds; its median split
+    # balances them roughly as stratifying a binary treatment does.
+    strata = (d > np.median(d)).astype(np.float64) if continuous_treatment else d
+    scheme, held = _crossfit_folds(strata, folds, seed)
 
     outcome_family = Binomial() if spec.outcome_type == "binary" else Gaussian()
     instrument_family = Binomial() if binary_instrument else Gaussian()
@@ -6476,7 +6515,8 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
     # The alias names keep the nuisance formulas clear of every declared column.
     aliases = {"outcome": "__iv_outcome", "treatment": "__iv_treatment",
                "instrument": "__iv_instrument", "response": "__iv_response"}
-    targets = {"outcome": (y_filled, outcome_family), "treatment": (d, Binomial()),
+    treatment_family = Gaussian() if continuous_treatment else Binomial()
+    targets = {"outcome": (y_filled, outcome_family), "treatment": (d, treatment_family),
                "instrument": (z, instrument_family)}
     # Pass 1 (missing outcomes only): the response model P(observed | X, D, Z),
     # cross-fitted on the same folds as the nuisances, with the treatment and the
@@ -6571,6 +6611,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
         folds=int(scheme.n_folds), seed=int(seed),
         nuisance={"any_at_max_mstop": bool(any_at_max), "steps": records,
                   "binary_instrument": binary_instrument, "tuned": bool(tune),
+                  "continuous_treatment": bool(continuous_treatment),
                   "outcome_missing": outcome_missing,
                   "n_missing_outcome": int(n - observed.sum()),
                   "response_model": "fitted" if use_response else None,
@@ -6587,6 +6628,7 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
 # route is reached as ``mb.causal.<name>``.
 from mboostrs._did import DiDResult, did  # noqa: E402
 from mboostrs._its import ITSResult, its  # noqa: E402
+from mboostrs._measurement import MeasurementErrorResult, regression_calibration  # noqa: E402
 from mboostrs._transport import TransportResult  # noqa: E402
 from mboostrs.effect_modifiers import (  # noqa: E402
     BLPProjection,

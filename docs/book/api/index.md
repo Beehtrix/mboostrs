@@ -87,7 +87,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`interval_metrics`](functions/interval_metrics.md) | Weighted coverage, width, and proper central-interval score. |
 | [`ipc_weights`](functions/ipc_weights.md) | Inverse probability of censoring weights (mboost ``IPCweights``). |
 | [`causal.its`](functions/its.md) | Level and slope change of an interrupted time series. |
-| [`causal.iv_effect`](functions/iv_effect.md) | Cross-fitted partially linear instrumental-variable estimate for a binary treatment. |
+| [`causal.iv_effect`](functions/iv_effect.md) | Cross-fitted partially linear instrumental-variable estimate for a binary |
 | [`known_group_folds`](functions/known_group_folds.md) | K-fold splits in which every held-out row has a group-mate in training. |
 | [`label_evidence`](functions/label_evidence.md) | Read a whole-number column against the response; see `LabelEvidence`. |
 | [`learner_capabilities`](functions/learner_capabilities.md) | Return base-learner support and evidence rows for both frontends. |
@@ -120,6 +120,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`causal.rank_by_effect`](functions/rank_by_effect.md) | Rank new rows by estimated effect, using only rows with overlap. |
 | [`rearrange_quantiles`](functions/rearrange_quantiles.md) | Predict several quantile or expectile fits and sort each row across levels. |
 | [`reference_gap`](functions/reference_gap.md) | Compare a specification with a tree reference and rank candidate revisions. |
+| [`causal.regression_calibration`](functions/regression_calibration.md) | Slope of an outcome on an exposure that is measured with error. |
 | [`repeated_kfold_folds`](functions/repeated_kfold_folds.md) | ``repeats`` independent k-fold partitions, side by side. |
 | [`residual_frame`](functions/residual_frame.md) | Diagnostic residual table for any model. |
 | [`revision_checks`](functions/revision_checks.md) | Run the cluster, time and influence checks and report their revisions. |
@@ -258,6 +259,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`MboostrsKeyError`](classes/MboostrsKeyError.md) | A missing map key, such as a column the model needs but the data lacks. |
 | [`MboostrsRuntimeError`](classes/MboostrsRuntimeError.md) | A numerical or solver failure in the Rust engine. |
 | [`MboostrsValueError`](classes/MboostrsValueError.md) | A failed validation: a bad argument, shape, parameter, or response. |
+| [`causal.MeasurementErrorResult`](classes/MeasurementErrorResult.md) | A slope corrected for measurement error in the exposure. |
 | [`results.MstopTuning`](classes/MstopTuning.md) | A cross-validated step count, and whether the grid grew to find it. |
 | [`MultiQuantileModel`](classes/MultiQuantileModel.md) | Simultaneously fitted conditional quantile models sharing one learner basis. |
 | [`Multinomial`](classes/Multinomial.md) | Multinomial logistic likelihood for an unordered K-class response. |

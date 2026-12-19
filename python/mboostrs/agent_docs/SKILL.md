@@ -99,6 +99,7 @@ references are bundled beside this file.
 | REML models and uncertainty after term search | "direct-reml-gam", "uncertainty", "uncertainty-selection" |
 | Residual patterns or a weak held-out score | "diagnostics", "modeling-tactics", "specification-search" |
 | Audit an outside probability score | "score-audit" |
+| Exposure measured with error | "measurement-error" |
 | Distribution choice, spread, or scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
 | Interpret and communicate an existing fit | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |

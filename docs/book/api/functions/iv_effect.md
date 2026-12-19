@@ -21,11 +21,13 @@ iv_effect(
     level=0.95,
     weak_threshold=10.0,
     outcome_missing=from_spec,
-    propensity_clip=from_spec
+    propensity_clip=from_spec,
+    continuous_treatment=False
 )
 ```
 
-Cross-fitted partially linear instrumental-variable estimate for a binary treatment.
+Cross-fitted partially linear instrumental-variable estimate for a binary
+or continuous treatment.
 
 The model is `Y = theta D + g(X) + U` with a binary treatment `D`,
 baseline covariates `X` and an instrument `Z` that is related to `D`
@@ -43,6 +45,18 @@ the units whose treatment the instrument switches on, under monotonicity.
 With an effect that does not vary across units it is that effect. The
 estimand is the complier effect whatever `spec.estimand` says; the field
 is not used.
+
+With `continuous_treatment=True`, `D` is a numeric column and
+`theta` is the effect of a one-unit increase in it: with an effect that
+is linear in `D` and the same for every unit, that slope, and otherwise
+a weighted average of the slopes. This covers an exposure measured with
+error. When `D` is one noisy measurement of the true exposure and a
+second measurement, with an error independent of the first, is the
+instrument, `theta` is the slope of the outcome on the true exposure:
+the instrument removes the attenuation that the measurement error puts on
+a regression on `D` (the guide topic `measurement-error` has the
+details and the validation-subset alternative,
+`mboostrs.causal.regression_calibration`).
 
 A missing outcome is handled as in `aipw`: with
 `outcome_missing="ipw"` a response model for `P(outcome observed | X, D, Z)`
@@ -94,6 +108,9 @@ narrow.
   `outcome_missing` of the `CausalSpec` is used.
 - `propensity_clip` (tuple or None, optional): Bounds for the response probability `pi` under `outcome_missing="ipw"`.
   When the call does not pass it, the `propensity_clip` of the spec is used.
+- `continuous_treatment` (bool, default False): Read the treatment as a number rather than through
+  `treatment_contrast`. Its nuisance model is then Gaussian, and the
+  folds are not stratified on it.
 
 **Returns**
 
@@ -109,4 +126,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 6316-6581](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6316-L6581)
+Source: [`python/mboostrs/causal.py` lines 6320-6622](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6320-L6622)

@@ -164,6 +164,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
                                 "effect_modifiers", "EffectModifiers", "BLPProjection",
                                 "iv_effect", "IVResult", "did", "DiDResult",
                                 "its", "ITSResult", "TransportResult",
+                                "regression_calibration", "MeasurementErrorResult",
                                 "Assumption", "AssumptionLedger", "CausalDraft",
                                 "TrapFinding", "TrapReport", "causal_trap_report",
                                 "elicit_causal_spec")),
@@ -294,6 +295,12 @@ EXAMPLES: dict[str, str] = {
         'res.level_change, res.slope_change'
     ),
     "ITSResult": 'res.describe()\nres.to_frame(output="polars")',
+    "regression_calibration": (
+        'res = mb.causal.regression_calibration(df, "y", ("sensor_a", "sensor_b"),\n'
+        '                                       covariates=("z",))\n'
+        'res.estimate, res.interval, res.naive_estimate'
+    ),
+    "MeasurementErrorResult": 'res.describe()\nres.reliability',
     "score_audit": (
         'audit = mb.score_audit(df, "fraud", "vendor_score", by="channel",\n'
         '                       fp_cost=10, fn_cost=400)\n'
