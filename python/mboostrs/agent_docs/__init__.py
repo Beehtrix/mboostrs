@@ -206,7 +206,8 @@ def _root():
 def _index() -> str:
     width = max(len(name) for name in TOPICS)
     lines = ["mboostrs agent guide topics. Read one with mboostrs.agent.agent_guide(\"<topic>\");",
-             "the full workflow is mboostrs.agent.agent_guide().", ""]
+             "the full workflow is mboostrs.agent.agent_guide(); the tasks, each with",
+             "its calls and decisions, are listed by mboostrs.agent.agent_guide(\"tasks\").", ""]
     lines += [f"  {name:<{width}}  {description}" for name, (_, description) in TOPICS.items()]
     lines += ["", "Worked analyses. Read one with mboostrs.agent.agent_guide(\"example:<name>\").", ""]
     width = max(len(name) for name in EXAMPLES)
@@ -215,21 +216,31 @@ def _index() -> str:
     return "\n".join(lines) + "\n"
 
 
-def agent_guide(topic: str | None = None, path_only: bool = False) -> str:
-    """Return the agent skill text, a topic section, or a file path.
+def agent_guide(topic: str | None = None, path_only: bool = False, *,
+                task: str | None = None) -> str:
+    """Return the agent skill text, a topic section, a task page, or a file path.
 
     ``topic=None`` returns the full workflow (``SKILL.md``); ``"index"``
-    lists the topics and the worked examples; a topic name returns that
-    section; ``"example:<name>"`` returns a worked analysis. ``path_only=True``
+    lists the topics and the worked examples; ``"tasks"`` lists the tasks
+    with their entry calls; a topic name returns that section;
+    ``"example:<name>"`` returns a worked analysis. ``task="<task>"`` returns
+    that task's page: its calls in order with their signatures, the
+    decisions it forces, and the topics behind them. ``path_only=True``
     returns the file's path instead of its text (for ``"index"``, the topics
-    directory).
+    directory); a task page and the menu are assembled, so they have none.
 
     Point an agent at it before its first fit::
 
         import mboostrs
-        print(mboostrs.agent.agent_guide())
-        print(mboostrs.agent.agent_guide("index"))
+        print(mboostrs.agent.agent_guide("tasks"))
+        print(mboostrs.agent.agent_guide(task="panel"))
     """
+    from mboostrs.agent_docs.routes import route_page, task_menu
+
+    if task is not None or topic == "tasks":
+        if topic not in (None, "tasks") or path_only:
+            raise ValueError("task= and 'tasks' take no topic and no path_only")
+        return task_menu() if task is None else route_page(task)
     root = _root()
     if topic is None:
         ref = root.joinpath(_SKILL)
@@ -246,7 +257,7 @@ def agent_guide(topic: str | None = None, path_only: bool = False) -> str:
             f"unknown agent_guide topic {topic!r}; the topics are "
             f"{', '.join(TOPICS)}; the worked examples are "
             f"{', '.join('example:' + name for name in EXAMPLES)} "
-            "(or 'index', or None for the full workflow)")
+            "(or 'index', 'tasks', or None for the full workflow)")
     if path_only:
         return str(ref)
     return ref.read_text(encoding="utf-8")

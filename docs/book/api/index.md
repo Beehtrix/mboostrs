@@ -11,7 +11,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`accumulated_local_effect`](functions/accumulated_local_effect.md) | Estimate a centered univariate accumulated local effect. |
 | [`acf_residuals`](functions/acf_residuals.md) | Compute residual autocorrelation and autocorrelation of selected powers. |
 | [`adaptive_conformal_stream`](functions/adaptive_conformal_stream.md) | Online Adaptive Conformal Inference (Gibbs & Candès, 2021). |
-| [`agent.agent_guide`](functions/agent_guide.md) | Return the agent skill text, a topic section, or a file path. |
+| [`agent.agent_guide`](functions/agent_guide.md) | Return the agent skill text, a topic section, a task page, or a file path. |
 | [`causal.aipw`](functions/aipw.md) | Cross-fitted augmented inverse-probability estimate for binary treatment. |
 | [`agent.api_card`](functions/api_card.md) | A bounded card for one function, method or class. |
 | [`autofit`](functions/autofit.md) | Discover and fit a CV-gated staged model or a distributional double model. |

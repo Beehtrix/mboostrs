@@ -28,7 +28,7 @@ and explore only training rows. Use [the runnable first analysis](topics/golden-
 python -m mboostrs guide before-the-first-fit golden-path
 python -m mboostrs sig tune_mstop
 python -m mboostrs sig GAMBoostModel.predict
-python -m mboostrs guide index
+python -m mboostrs guide tasks
 ```
 
 In Python, `mb.agent.agent_guide(name)` gives a topic and
@@ -37,31 +37,36 @@ installed help and returned fields before using a method.
 
 ## Choose the fitting route
 
-| User's task | Start with | Read next |
+A task's page gives its calls in order, with signatures, and the decisions
+it forces: `mb.agent.agent_guide(task="panel")` or
+`python -m mboostrs guide task:panel`.
+
+<!-- routes:start -->
+| Task | Start with | Page |
 |---|---|---|
-| Explore a table without a target | Review column roles and investigate patterns | [before the first fit](topics/before-the-first-fit.md) |
-| Additive prediction, shrinkage, or learner selection, with a formula | `mb.gamboost` + `mb.tune_mstop`; `mb.glmboost` for linear learners | [first analysis](topics/golden-path.md) |
-| Prediction with a known target and no formula | `mb.autofit(data, "y")` | `help(mb.autofit)` |
-| Stages added by hand: a smooth model, then a tree on its residual | `mb.staged(data, "y", formula)` then `.boost(...)` | `help(mb.staged)` |
-| Penalized smooth regression with REML and effect intervals, without a boosting path | `mb.gam` | [direct REML](topics/direct-reml-gam.md) |
-| Model location and scale or other distribution parameters | `mb.gamboostLSS` (boosting) or `mb.gamlss` (REML) | [distributional branch](topics/distributional-branch.md), [direct REML](topics/direct-reml-gam.md) |
-| Explore a specified outcome | `mb.discover` | [discover](topics/discover.md), [limits](topics/discover-limits.md) |
-| Observational treatment effect | The estimators and assumptions in the causal route | [causal](topics/causal.md) |
+| Explore a table without a target | `mb.explore_table` | `explore` |
+| Additive prediction with a formula | `mb.gamboost` + `mb.tune_mstop` | `predict` |
+| Prediction with a target and no formula | `mb.autofit(data, 'y')` | `autofit` |
+| Smooth regression with REML and intervals | `mb.gam` | `reml` |
+| Model location, scale or other parameters | `mb.gamboostLSS` or `mb.gamlss` | `distributional` |
+| Counts with excess zeros | `mb.gamboostLSS` with `ZIPoLSS` | `counts` |
+| Time to an event, one or several kinds | `mb.cumulative_incidence`; `mb.cause_specific_cox` | `survival` |
+| Explore a specified outcome | `mb.discover` | `discover` |
+| Average effect of a treatment | `mb.causal.CausalSpec` + `mb.causal.aipw` | `causal` |
+| How the effect varies, by covariate or subgroup | `mb.causal.effect_model`; `mb.causal.subgroup_effects` | `heterogeneity` |
+| Apply an effect to another population | `EffectModel.transport` | `transport` |
+| Treatment adopted over time in panel data | `mb.causal.did` | `panel` |
+| One series interrupted at a known time | `mb.causal.its` | `interrupted` |
+| Exposure measured with error | `mb.causal.regression_calibration` | `measurement-error` |
+| Audit a probability score made elsewhere | `mb.score_audit` | `score-audit` |
+<!-- routes:end -->
+
+`mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
+joint quantiles see `mb.quantile_boost`. `mb.fit` and `mb.autospec` were
+removed in 0.3.0.
 
 Respect a supplied formula. Flag conflicts with the column review before
 changing it.
-
-## The automatic model
-
-`mb.autofit(data, "y")` uses cross-validation to build a model in stages.
-Check the family and compare the terms in `model.active_stages` with the
-column review. Pass `groups=` or `time=` when the task requires those
-splits. Check whether those fields also enter the fitted predictors.
-
-`mb.fit` and `mb.autospec` were removed in 0.3.0.
-
-For joint quantiles see `mb.quantile_boost`. For overlap and heterogeneous
-effects see `mb.causal.CausalSpec` and `mb.causal.effect_model`.
 
 ## Decisions that affect correctness
 
