@@ -104,7 +104,7 @@ references are bundled beside this file.
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |
 | Find Python/R/Rust functions or save a fitted model | "task-map", "task-map-interpret-export" |
 | Causal question, adjustment set, average effect | "causal", "causal-roles", "causal-average", "causal-outcome-models" |
-| Heterogeneous effects, checks, transport | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport" |
+| Heterogeneous effects, checks, transport | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups" |
 | Overlap, sensitivity, IV, panels, time series | "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",

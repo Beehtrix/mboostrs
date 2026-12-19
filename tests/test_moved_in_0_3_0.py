@@ -18,10 +18,12 @@ ADDED_AFTER_THE_MOVE = {
     "ITSResult": "causal",
     "MeasurementErrorResult": "causal",
     "ScoreAudit": "results",
+    "SubgroupEffects": "causal",
     "TransportResult": "causal",
     "did": "causal",
     "its": "causal",
     "regression_calibration": "causal",
+    "subgroup_effects": "causal",
 }
 
 

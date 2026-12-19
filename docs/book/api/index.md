@@ -144,6 +144,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`stabsel_glmboostLSS`](functions/stabsel_glmboostLSS.md) | Stability selection for a linear GAMLSS (R's stabsel.mboostLSS). |
 | [`stages_from_spec`](functions/stages_from_spec.md) | Decompose a DGP specification (e.g. ``onceover_kumo.DgpSpec``) into stages. |
 | [`stratified_folds`](functions/stratified_folds.md) | K-fold splits that preserve the class proportions of ``y``. |
+| [`causal.subgroup_effects`](functions/subgroup_effects.md) | Treatment effect in each subgroup, with multiplicity and shrinkage. |
 | [`substitution_sets`](functions/substitution_sets.md) | Learners that stability selection picks in turn rather than together. |
 | [`suggest_specifications`](functions/suggest_specifications.md) | Rank candidate changes by their expected held-out gain. |
 | [`suggest_terms`](functions/suggest_terms.md) | The main-effect right-hand side suggested for ``data``. |
@@ -298,6 +299,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`StagedBoostModel`](classes/StagedBoostModel.md) | Immutable multi-stage boosted model with exact fold-local OOF CV. |
 | [`results.StoppingBudget`](classes/StoppingBudget.md) | How far a fitted model was boosted, in the same shape for every model. |
 | [`StudentTLSS`](classes/StudentTLSS.md) | Student's t family: ``mu`` (identity link), ``sigma`` (log link, scale), |
+| [`causal.SubgroupEffects`](classes/SubgroupEffects.md) | Per-subgroup effects, a heterogeneity test, and shrunk estimates. |
 | [`results.SubstitutionSets`](classes/SubstitutionSets.md) | Substitute pairs and the groups they form, from a stability selection run. |
 | [`results.Suggestion`](classes/Suggestion.md) | One change worth trying, and the evidence for it. |
 | [`results.Summary`](classes/Summary.md) | A model summary that prints as text and displays as HTML. |

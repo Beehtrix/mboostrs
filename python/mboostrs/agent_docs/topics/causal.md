@@ -27,6 +27,8 @@ details.
    `rank_by_effect` and `effect_modifiers`. Read `causal-heterogeneity`,
    `causal-effect-model-checks` and `causal-effect-modifiers`. To apply the
    effect to another population, use `transport`. Read `causal-transport`.
+   For effects by a discrete subgroup, use `subgroup_effects`, not a
+   `brandom` term. Read `causal-subgroups`.
 6. Check overlap with `overlap_report`, and test sensitivity to unmeasured
    confounding with `confounding_sensitivity` and `confounding_benchmark`.
    Read `causal-overlap-sensitivity`. When no measured adjustment set removes
@@ -124,15 +126,13 @@ Each name is a topic of `mboostrs.agent.agent_guide(name)`.
   effect-size warnings.
 - `causal-effect-modifiers`: `effect_modifiers`, the BLP and GATES tests of
   which covariates change the effect, and projections.
-- `causal-transport`: `EffectModel.transport`, the effect averaged over a
-  target population and the share of it that is extrapolation.
+- `causal-transport`: `EffectModel.transport`, the effect in another population.
+- `causal-subgroups`: `subgroup_effects`, multiplicity and sparse shrinkage.
 - `causal-overlap-sensitivity`: `overlap_report`, the overlap-weighted target,
   `confounding_sensitivity` and `confounding_benchmark`.
 - `causal-instruments`: `iv_effect`, its assumptions and the first-stage check.
-- `causal-panel`: `did` for staggered adoption in panel data, the event-time
-  profile, the pre-trend test and the two-way fixed-effects comparison.
-- `causal-interrupted`: `its` for one interrupted series, and the warning
-  when a smooth over time sits beside a step or ramp in it.
+- `causal-panel`: `did`, a treatment adopted at different times in panel data.
+- `causal-interrupted`: `its`, one series interrupted at a known time.
 
 ## Runnable example
 

@@ -54,6 +54,7 @@ ZERO_ROW_CLASSES = (
     "MarginalEffectResult",
     "ScoreAudit",
     "StabSelResult",
+    "SubgroupEffects",
     "TransportResult",
 )
 
@@ -137,6 +138,9 @@ def full_results():
         "CauseSpecificCox": mb.cause_specific_cox(
             {"t": np.abs(data["x1"]) + 0.1, "e": (data["x2"] > 0).astype(int),
              "z": data["x3"]}, "t", "e", ["z"]),
+        "SubgroupEffects": mb.causal.subgroup_effects(
+            {"y": data["y"], "a": data["a"], "g": (data["x1"] > 0).astype(int)
+             + (data["x2"] > 0).astype(int) * 2}, "y", "a", "g", min_per_arm=2),
         "ScoreAudit": mb.score_audit(
             {"y": (data["x1"] > 0).astype(float),
              "p": 1 / (1 + np.exp(-data["x1"]))}, "y", "p", fp_cost=1, fn_cost=5),
@@ -183,6 +187,8 @@ def _zero_rows(name, full):
     if name == "CumulativeIncidence":
         return dataclasses.replace(full, table=())
     if name == "CauseSpecificCox":
+        return dataclasses.replace(full, table=())
+    if name == "SubgroupEffects":
         return dataclasses.replace(full, table=())
     if name == "ScoreAudit":
         return dataclasses.replace(full, groups=(), calibration=(), costs=())
