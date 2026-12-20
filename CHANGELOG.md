@@ -330,6 +330,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The error for a second bare column name in a learner call now names the
   spellings that fit two columns together: `bbs(a, b)`, `bspatial(a, b)`,
   `bbs(a, df=2.5) %X% bbs(b, df=2.5)`, `btree(a, b)` and `brad(a, b)`.
+- `conformal_interval(..., decay=, time=)` read both arguments only under
+  `method="adaptive"` and ignored them under every other method, so on a
+  series whose noise tripled `method="split", decay=0.95` gave the same width
+  as plain split. Another method now refuses them and names
+  `method="adaptive"`, which the docstring now documents: on that series it
+  gives a mean width of 41.3 against 26.3 for split. `decay` defaults to
+  `None` (0.99 under adaptive). The R frontend refuses them the same way
+  (#126).
+
 - `mb.gamlss` and `mb.gam` fit `brad(..., weights=w)`, with the ARD
   weights `w` passed through `env`. Before, the missing-value check read
   `w` as a data column and stopped with `ColumnNotFoundError`. The fit

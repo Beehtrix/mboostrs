@@ -81,6 +81,15 @@ conformal_interval <- function(model, newdata = NULL, level = 0.9,
                                count_reference = "zero_inflated_poisson",
                                decay = 0.99, time = NULL) {
   method <- match.arg(method)
+  if (method != "adaptive" && (!missing(decay) || !is.null(time))) {
+    given <- c("decay", "time")[c(!missing(decay), !is.null(time))]
+    stop(paste(given, collapse = " and "), " ",
+         if (length(given) == 1L) "is" else "are",
+         " read only by method = \"adaptive\", which weights recent calibration rows; ",
+         "method = \"", method, "\" would ignore it. For rows ordered in time whose ",
+         "noise changes, pass method = \"adaptive\"; otherwise drop the argument",
+         call. = FALSE)
+  }
   if (!is.numeric(decay) || length(decay) != 1L || !is.finite(decay) || decay <= 0 || decay > 1) {
     stop("decay must be a finite number in (0, 1]", call. = FALSE)
   }
