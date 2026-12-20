@@ -38,15 +38,31 @@ The policy says what to do about it:
   bounded.
 
 ``MATERIAL_DISTANCE`` (5% of the training span) controls warnings only.
-Smaller excursions still extrapolate, but do not emit a warning. ``error``
+Smaller excursions still extrapolate, but do not emit the policy warning. ``error``
 rejects every value strictly outside the interval and ``clip`` clamps every
 such value, independent of that threshold. ``range_report()`` counts all
 excursions, including those one representable float beyond the boundary.
 
+Below ``MATERIAL_DISTANCE`` the policy is silent, but a spline continues its
+end slope from the boundary on, so a forecast one step past the last training
+value can already move a long way. Under ``"warn"``, :func:`check_edge_slope`
+compares the prediction at those near rows with the one where each covariate
+is held at its edge value, and warns when the largest difference exceeds
+``EDGE_DISPLACEMENT`` (0.5) standard deviations of the fitted linear predictor
+on the training rows. It runs per row, so near rows are checked even when
+other rows of the same call are far outside and draw the policy warning.
+
 A loop that calls ``predict`` once per fold -- cross-validation, conformal
 calibration -- wraps its body in :func:`collecting` and lets the per-fold rows
 accumulate, then prints a single :func:`summarize` paragraph naming the
-farthest offender. The fold loop itself never warns.
+farthest offender. The fold loop itself never warns, and the edge-slope
+check is skipped inside :func:`collecting`.
+
+Coverage of the edge-slope check: ``predict(newdata=)`` of Python
+``gamboost`` (the full prediction, not ``which=`` contributions),
+``gamboostLSS`` (each parameter), ``GamRefit``, ``GamlssRefit`` (each
+parameter) and ``GamRefitBootstrap`` (the draws' mean). The R predict methods
+do not run it.
 
 Coverage: the policy checks univariate spline learners in full-model
 newdata predictions of Python ``gamboost`` and ``gamboostLSS`` (every
@@ -90,8 +106,9 @@ from mboostrs.agent_docs import guide_hint
 
 __all__ = [
     "POLICIES", "RangeRow", "ExtrapolationWarning", "apply_policy",
-    "CollectedRows", "collecting", "forward_extrapolation", "one_summary",
-    "range_rows", "routine_warnings", "summarize",
+    "CollectedRows", "EDGE_DISPLACEMENT", "check_edge_slope", "collecting",
+    "forward_extrapolation", "near_edge", "one_summary", "range_rows",
+    "routine_warnings", "summarize",
 ]
 
 #: The policies `extrapolation=` accepts.
@@ -492,3 +509,145 @@ def apply_policy(rows: list[RangeRow], values_by_index, policy: str,
         _emit(ExtrapolationWarning(_describe(warn_about, clipped=True), rows=warn_about),
               stacklevel, clipped=True)
     return clipped
+
+
+#: Largest change, in standard deviations of the fitted linear predictor,
+#: that a spline's edge slope may make to a prediction at a row less than
+#: ``MATERIAL_DISTANCE`` beyond the training range before
+#: :func:`check_edge_slope` warns.
+EDGE_DISPLACEMENT = 0.5
+
+
+def near_edge(rows: list[RangeRow], values_by_index) -> np.ndarray | None:
+    """Per row of the new data, whether it lies outside the training range of
+    at least one covariate in `rows` and less than ``MATERIAL_DISTANCE``
+    outside every one.
+
+    A row farther out on any covariate is excluded: the range policy already
+    warns about it. Returns ``None`` when the arrays do not line up row by row
+    (a multi-column design stored flat), so there is no per-row answer.
+    """
+    distance = None
+    for index, row in enumerate(rows):
+        if index not in values_by_index:
+            continue
+        raw = np.asarray(values_by_index[index], dtype=np.float64).ravel()
+        if distance is None:
+            distance = np.zeros(raw.size)
+        elif raw.size != distance.size:
+            return None
+        span = row.train_high - row.train_low
+        with np.errstate(invalid="ignore"):
+            excursion = np.maximum(row.train_low - raw, raw - row.train_high)
+        excursion = np.where(np.isfinite(excursion) & (excursion > 0), excursion, 0.0)
+        if span > 0:
+            here = excursion / span
+        else:
+            here = np.where(excursion > 0, np.inf, 0.0)
+        distance = np.maximum(distance, here)
+    if distance is None:
+        return None
+    return (distance > 0) & (distance < MATERIAL_DISTANCE)
+
+
+def check_edge_slope(rows: list[RangeRow], values_by_index, predict_at, fitted_sd,
+                     *, owner: str = "predict", parameter: str | None = None,
+                     stacklevel: int = 3) -> None:
+    """Warn when a spline's edge slope moves a prediction materially at rows
+    just outside the training range, where the range policy is silent.
+
+    The range policy warns from ``MATERIAL_DISTANCE`` (5% of the training
+    span) beyond the edge. Closer than that the distance is small, but the
+    basis continues its end slope from the boundary on, so a forecast one
+    step past the last training value can already move a long way. For the
+    rows of :func:`near_edge`, this compares ``predict_at(values_by_index)``
+    with ``predict_at`` of the same values held at their training range, and
+    warns when the largest difference exceeds ``EDGE_DISPLACEMENT`` times
+    ``fitted_sd()``, the standard deviation of the fitted linear predictor on
+    the training rows (offset included). Below that threshold the continued
+    and the edge-held predictions differ by less than half the spread of the
+    fitted values, so either gives nearly the same forecast. Above it the end
+    slope decides the forecast, and the end slope is the least determined part
+    of a spline, because the fewest training rows sit near the boundary.
+
+    ``predict_at`` maps values laid out as ``values_by_index`` to link-scale
+    predictions: one per row, one row of predictions per bootstrap draw (the
+    draws' mean is compared), or ``{parameter: predictions}`` for a
+    distributional fit, with ``fitted_sd()`` then a dict by parameter too. Each predict surface supplies
+    its own; the comparison, the threshold and the message are shared.
+
+    Inside :func:`collecting` (a fold loop, or a routine that issues one
+    warning at its end) the check is skipped, as the per-call policy warning
+    is: excursions this small at a fold's held-out rows come from the split,
+    not from the question asked.
+    """
+    if _quiet_rows is not None or not rows:
+        return
+    outside = {index for index, row in enumerate(rows) if row.n_outside}
+    if not outside:
+        return
+    near = near_edge(rows, values_by_index)
+    if near is None or not near.any():
+        return
+    edge = dict(values_by_index)
+    for index in outside:
+        if index in edge:
+            row = rows[index]
+            edge[index] = np.clip(np.asarray(edge[index], dtype=np.float64),
+                                  row.train_low, row.train_high)
+
+    def at(values):
+        eta = predict_at(values)
+        if not isinstance(eta, dict):
+            eta = {parameter: eta}
+        out = {}
+        for label, value in eta.items():
+            value = np.asarray(value, dtype=np.float64)
+            out[label] = value.mean(axis=0) if value.ndim == 2 else value.ravel()
+        return out
+
+    raw_eta, edge_eta = at(values_by_index), at(edge)
+    spread = fitted_sd()
+    if not isinstance(spread, dict):
+        spread = {label: spread for label in raw_eta}
+    exceeding = []
+    for label, raw_value in raw_eta.items():
+        edge_value = edge_eta.get(label)
+        sd = float(spread.get(label, float("nan")))
+        if (edge_value is None or raw_value.size != near.size
+                or edge_value.size != near.size or not np.isfinite(sd) or sd <= 0):
+            continue
+        moved = np.abs(raw_value - edge_value)[near]
+        moved = moved[np.isfinite(moved)]
+        if moved.size and float(moved.max()) > EDGE_DISPLACEMENT * sd:
+            exceeding.append((float(moved.max()) / sd, float(moved.max()), label))
+    if not exceeding:
+        return
+    ratio, largest, label = max(exceeding, key=lambda item: item[0])
+    involved = []
+    for index in sorted(outside):
+        raw = np.asarray(values_by_index.get(index, ()), dtype=np.float64).ravel()
+        if raw.size != near.size:
+            continue
+        with np.errstate(invalid="ignore"):
+            hit = near & ((raw < rows[index].train_low) | (raw > rows[index].train_high))
+        if hit.any():
+            involved.append(row_for(rows[index].learner, rows[index].variable, raw[hit],
+                                    rows[index].train_low, rows[index].train_high))
+    names = ", ".join(sorted({f"{row.variable} in {_python_label(row.learner)[0]}"
+                              for row in involved}))
+    farthest = max((row.worst_distance for row in involved), default=0.0)
+    where = f" of {label}" if label else ""
+    others = sorted(str(other) for _, _, other in exceeding if other != label)
+    also = (f" The prediction of {', '.join(others)} moves by more than "
+            f"{EDGE_DISPLACEMENT} standard deviations too." if others else "")
+    warnings.warn(ExtrapolationWarning(
+        f"{owner}: {names} lies beyond its training range at {int(near.sum())} row(s), "
+        f"by at most {farthest:.1%} of the training span. That distance is small, but "
+        "the spline continues its slope at the edge, which moves the prediction"
+        f"{where} by up to {largest:.4g} on the link scale against holding the "
+        f"covariate at its edge value, {ratio:.1f} times the standard "
+        f"deviation of the fitted values.{also} For a forecast along a time axis, "
+        "extrapolation='clip' holds the value at the edge, and a bols() trend "
+        "continues a straight line fitted to all the data.",
+        rows=involved), stacklevel=stacklevel)
