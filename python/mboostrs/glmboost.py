@@ -237,7 +237,15 @@ class GLMBoostModel(GAMBoostModel):
         off2int: if True, add offset to intercept coefficient.
         aggregate: "sum" (default) sums per-step coefs; "none" returns raw per-step list.
         Returns dict mapping predictor name -> coefficient value.
+
+        For ``Binomial`` the coefficients are on mboost's half log-odds scale
+        (its -1/+1 coding of the response): twice a coefficient is the
+        log-odds ratio. The first call on such a model says so in a
+        ``UserWarning``.
         """
+        from mboostrs.families import maybe_warn_coef_scale
+
+        maybe_warn_coef_scale(self)
         names = self._learner_names
         if aggregate != "sum":
             # Single pass: build per-learner lists from one scan
@@ -409,7 +417,10 @@ class GLMBoostModel(GAMBoostModel):
 
         which_names = parm
         if which_names is None:
-            which_names = list(self.coef().keys())
+            from mboostrs.families import quiet_coef_scale
+
+            with quiet_coef_scale():
+                which_names = list(self.coef().keys())
         elif isinstance(which_names, str):
             which_names = [which_names]
 
@@ -588,7 +599,10 @@ class GLMBoostModel(GAMBoostModel):
             name = names[s]
             freq[name] = freq.get(name, 0) + 1
 
-        coefs = self.coef()
+        from mboostrs.families import quiet_coef_scale
+
+        with quiet_coef_scale():
+            coefs = self.coef()
         nonzero = {k: v for k, v in coefs.items() if abs(v) > 1e-12}
 
         info = {

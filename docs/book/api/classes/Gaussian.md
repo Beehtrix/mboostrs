@@ -17,4 +17,4 @@ continuous response whose conditional distribution is roughly symmetric
 with no heavy tails; `Huber` or `Quantile(0.5)` are the robust
 alternatives when it is not.
 
-Source: [`python/mboostrs/families.py` lines 14-22](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L14-L22)
+Source: [`python/mboostrs/families.py` lines 16-24](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L16-L24)

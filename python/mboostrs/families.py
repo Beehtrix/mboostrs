@@ -1,4 +1,6 @@
+import contextvars
 import warnings
+from contextlib import contextmanager
 
 import numpy as np
 
@@ -828,6 +830,54 @@ def link_scale_label(family) -> "str | None":
 #: (#326): an omitted ``type`` means the response scale there, so it replaces
 #: the sentinel and never reaches the warning.
 _TYPE_DEFAULT = object()
+
+
+#: Families whose boosted coefficients are on mboost's half log-odds scale.
+_HALF_LOG_ODDS = ("Binomial", "AdaExp")
+
+#: Set while the package itself reads coefficients (a summary, a plot), so
+#: :func:`maybe_warn_coef_scale` warns only for a caller's own ``coef()``.
+_coef_scale_quiet = contextvars.ContextVar("mboostrs_coef_scale_quiet", default=False)
+
+
+@contextmanager
+def quiet_coef_scale():
+    """Read coefficients inside the package without the scale warning."""
+    token = _coef_scale_quiet.set(True)
+    try:
+        yield
+    finally:
+        _coef_scale_quiet.reset(token)
+
+
+def maybe_warn_coef_scale(model, method="coef"):
+    """Warn once per fitted model that its coefficients are half log-odds.
+
+    A boosted ``Binomial`` (or ``AdaExp``) fit follows mboost's -1/+1 coding
+    of the response, so its linear predictor, and every coefficient on it, is
+    half the log-odds. A coefficient read as a log-odds ratio gives the square
+    root of the odds ratio. The coefficients stay on mboost's scale, for
+    parity with R; this names the scale and the conversion the first time a
+    caller reads them. The REML refits (``mb.gam``) are on the full log-odds
+    scale and do not call this.
+    """
+    if _coef_scale_quiet.get() or getattr(model, "_mboostrs_coef_scale_warned", False):
+        return
+    family = getattr(model, "_family", None)
+    family_name = type(family).__name__
+    if family_name not in _HALF_LOG_ODDS:
+        return
+    try:
+        model._mboostrs_coef_scale_warned = True
+    except AttributeError:
+        object.__setattr__(model, "_mboostrs_coef_scale_warned", True)
+    warnings.warn(
+        f"{method}() for {family_name} returns coefficients on the half log-odds "
+        "scale (mboost's -1/+1 coding of the response): twice a coefficient is the "
+        "log-odds ratio, and exp(2 * coefficient) the odds ratio.",
+        UserWarning,
+        stacklevel=3,
+    )
 
 
 def maybe_warn_link_scale(model, type_was_default, method="predict", *, scale=None):

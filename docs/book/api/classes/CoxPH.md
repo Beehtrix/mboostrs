@@ -17,4 +17,4 @@ the baseline hazard unspecified, so predictions order patients by risk
 rather than giving survival times. For an absolute time scale, use one of
 the accelerated-failure-time families instead.
 
-Source: [`python/mboostrs/families.py` lines 318-326](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L318-L326)
+Source: [`python/mboostrs/families.py` lines 320-328](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L320-L328)

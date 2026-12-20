@@ -36,7 +36,7 @@ design matrix. The methods it overrides report what R's `glmboost`
 reports, which differs from `gamboost` where the intercept is a learner
 of its own (`coef`, `predict_path`).
 
-Source: [`python/mboostrs/glmboost.py` lines 67-839](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L67-L839)
+Source: [`python/mboostrs/glmboost.py` lines 67-853](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L67-L853)
 
 ## Members
 
@@ -122,6 +122,11 @@ off2int: if True, add offset to intercept coefficient.
 aggregate: "sum" (default) sums per-step coefs; "none" returns raw per-step list.
 Returns dict mapping predictor name -> coefficient value.
 
+For `Binomial` the coefficients are on mboost's half log-odds scale
+(its -1/+1 coding of the response): twice a coefficient is the
+log-odds ratio. The first call on such a model says so in a
+`UserWarning`.
+
 **Exceptions raised in the body**
 
 Found by reading the function's `raise` statements; conditions are in the source.
@@ -129,7 +134,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 233-301](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L233-L301)
+Source: [`python/mboostrs/glmboost.py` lines 233-309](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L233-L309)
 
 (glmboostmodel-coef_path)=
 ## `GLMBoostModel.coef_path`
@@ -152,7 +157,7 @@ dict
     Mapping predictor name -> 1D array of cumulative coefficients
     over iterations 0..mstop.
 
-Source: [`python/mboostrs/glmboost.py` lines 310-342](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L310-L342)
+Source: [`python/mboostrs/glmboost.py` lines 318-350](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L318-L350)
 
 (glmboostmodel-plot_coef_path)=
 ## `GLMBoostModel.plot_coef_path`
@@ -173,7 +178,7 @@ Plot coefficient paths.
 
 alt.Chart
 
-Source: [`python/mboostrs/glmboost.py` lines 344-358](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L344-L358)
+Source: [`python/mboostrs/glmboost.py` lines 352-366](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L352-L366)
 
 (glmboostmodel-confint)=
 ## `GLMBoostModel.confint`
@@ -229,7 +234,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/glmboost.py` lines 360-520](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L360-L520)
+Source: [`python/mboostrs/glmboost.py` lines 368-531](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L368-L531)
 
 (glmboostmodel-summary)=
 ## `GLMBoostModel.summary`
@@ -254,7 +259,7 @@ fixed-width text and renders as a table in a notebook. Use
   cross-validation prefers. A model keeps no record of how it was
   tuned, so this is not inferred.
 
-Source: [`python/mboostrs/glmboost.py` lines 564-622](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L564-L622)
+Source: [`python/mboostrs/glmboost.py` lines 575-636](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L575-L636)
 
 (glmboostmodel-extract)=
 ## `GLMBoostModel.extract`
@@ -283,7 +288,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 624-687](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L624-L687)
+Source: [`python/mboostrs/glmboost.py` lines 638-701](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L638-L701)
 
 (glmboostmodel-extrapolation_report)=
 ## `GLMBoostModel.extrapolation_report`
@@ -312,7 +317,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 689-720](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L689-L720)
+Source: [`python/mboostrs/glmboost.py` lines 703-734](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L703-L734)
 
 (glmboostmodel-varimp)=
 ## `GLMBoostModel.varimp`
@@ -337,7 +342,7 @@ When several learners share a name, their reductions and selection
 frequencies are summed under that name; the value is the predictor's
 total, not one learner's.
 
-Source: [`python/mboostrs/glmboost.py` lines 722-748](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L722-L748)
+Source: [`python/mboostrs/glmboost.py` lines 736-762](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L736-L762)
 
 (glmboostmodel-model_matrix)=
 ## `GLMBoostModel.model_matrix`
@@ -360,4 +365,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/glmboost.py` lines 750-767](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L750-L767)
+Source: [`python/mboostrs/glmboost.py` lines 764-781](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/glmboost.py#L764-L781)

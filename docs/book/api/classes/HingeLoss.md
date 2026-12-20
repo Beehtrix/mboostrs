@@ -25,4 +25,4 @@ R's internal `HingeLoss` returns the identical value.
 - `alpha_cost` (float): Asymmetric misclassification cost. `0.5`, the default, is the
   symmetric hinge loss.
 
-Source: [`python/mboostrs/families.py` lines 361-383](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L361-L383)
+Source: [`python/mboostrs/families.py` lines 363-385](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L363-L385)
