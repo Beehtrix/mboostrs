@@ -870,6 +870,14 @@ class GamRefit:
         if self.theta is not None:
             header.append(("Theta", float(self.theta)))
         notes = []
+        if self.link == "logit":
+            notes.append(
+                "Terms are on the log-odds scale and conditional on the other terms: "
+                "exp() of a coefficient or of an effect difference is a conditional odds "
+                "ratio, which differs from the marginal odds ratio whenever other terms "
+                "move the outcome, even with no confounding. For a marginal risk "
+                "difference or odds ratio, use mb.prediction_contrast(fit, data, "
+                "variable, a, b), which averages the predicted risks.")
         if self.held:
             notes.append(f"Held at their boosted contribution: {', '.join(self.held)}.")
         if self.conditional_on_selection:
@@ -1023,6 +1031,11 @@ class GamRefit:
         ``type`` selects the covariance as in :meth:`vcov`. The intervals are
         for the coefficients, not for an effect: an effect at a row combines
         several coefficients, so :meth:`effects` gives that interval.
+
+        For a Binomial refit the coefficients are on the log-odds scale and
+        conditional on the other terms, so an exponentiated difference is a
+        conditional odds ratio. The marginal effect, averaged over the rows,
+        comes from :func:`mboostrs.prediction_contrast`.
         """
         from statistics import NormalDist
 
@@ -2311,6 +2324,9 @@ class GamlssRefit:
     #: The distributional model's training frame, held by reference for the
     #: provenance entry of :meth:`to_dict`; not copied.
     _training_data: object = field(repr=False, compare=False, default=None)
+    #: The family object the refit was fitted with, which turns predicted
+    #: parameters into a mean, a quantile or an exceedance probability.
+    _family: object = field(repr=False, compare=False, default=None)
     #: ``{parameter: {column: (low, high, term)}}``: the training range of each
     #: spline covariate of each parameter's terms.
     _ranges: dict = field(repr=False, compare=False, default_factory=dict)
@@ -2871,4 +2887,4 @@ def gamlss_refit(model, terms=None, *, which="selected", factor_ridge=False):
         intercept_only=tuple(p for p in params if not chosen[p]),
         _blocks={p: tuple(parts[p][0]) for p in params}, _core=core,
         _replay=getattr(model, "_replay_newdata", None), _training_data=model._data,
-        _ranges={p: _training_ranges(chosen[p], data) for p in params})
+        _family=family, _ranges={p: _training_ranges(chosen[p], data) for p in params})

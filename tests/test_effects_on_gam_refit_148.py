@@ -59,3 +59,18 @@ def test_mstop_on_a_refit_is_refused_by_name(trial):
     fit, data = trial
     with pytest.raises(ValueError, match="mstop is only valid for a boosted model"):
         mb.prediction_contrast(fit, data, "treat", 0, 1, mstop=50)
+
+
+def test_a_logit_summary_says_the_odds_ratio_is_conditional(trial):
+    fit, _ = trial
+    text = str(fit.summary())
+    assert "conditional odds ratio" in text and "prediction_contrast" in text
+
+
+def test_a_gaussian_summary_has_no_odds_ratio_note():
+    rng = np.random.default_rng(0)
+    data = pl.DataFrame({"x": rng.normal(size=300), "y": rng.normal(size=300)})
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fit = mb.gam("y ~ bols(x)", data)
+    assert "odds ratio" not in str(fit.summary())
