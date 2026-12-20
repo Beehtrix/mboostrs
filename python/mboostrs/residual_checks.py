@@ -464,6 +464,15 @@ def time_residual_check(model, time, *, max_lag: int | None = None,
                 f"add a time smooth: bbs({quote_name(name)}) for a non-linear trend, or "
                 f"bols({quote_name(name)}) for a linear one, then rerun this check"
             )
+        if lag_one > 0.9:
+            revision = (
+                f"a lag-1 autocorrelation of {lag_one:.2f} is close to a random walk: when "
+                "the response and a predictor both drift, their regression shows an "
+                "association that is not there. Refit on the period-to-period changes of "
+                "the response and the predictors and read the association there; a time "
+                f"term such as bbs({quote_name(name)}) lowers the autocorrelation but does "
+                "not remove it"
+            )
     else:
         pattern = (
             f"Residuals show no serial correlation in {name}: Ljung-Box Q = {q:.4g} over "
@@ -493,6 +502,8 @@ def time_residual_check(model, time, *, max_lag: int | None = None,
             "an autoregressive error: the noise itself carries the dependence, and a "
             "time smooth reduces but does not remove it",
             "a level shift at a known date (add a step term at that date, or split the sample)",
+            "non-stationary series (random walks): a regression of one drifting series on "
+            "another shows an association that is not there; fit their differences",
         ),
         revision=revision,
         held_out_check=(
