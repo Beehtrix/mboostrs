@@ -17,7 +17,7 @@ conformal_interval(
   calibration = NULL,
   score = "auto",
   count_reference = "zero_inflated_poisson",
-  decay = 0.99,
+  decay = NULL,
   time = NULL
 )
 
@@ -39,8 +39,10 @@ columns. \code{NULL} predicts the training rows.}
 \item{level}{Nominal marginal coverage in (0, 1).}
 
 \item{method}{\code{"split"} (one refit; constant width for absolute scores), \code{"cv+"}
-(K refits; every row calibrates) or \code{"cqr"} (two quantile refits;
-width varies with the predictors).}
+(K refits; every row calibrates), \code{"cqr"} (two quantile refits;
+width varies with the predictors), \code{"distributional"} or
+\code{"adaptive"} (rows ordered in time: calibrates on the latest rows
+and weights each calibration score by \code{decay^age}).}
 
 \item{seed}{Integer seed for the random split or fold assignment. Count-rank
 randomization uses a recorded shared-core seed with \code{0 <= seed <= 2^53-1}. With
@@ -88,9 +90,15 @@ calibration until its frozen confirmation gate passes.}
 \item{count_reference}{\code{"zero_inflated_poisson"} fits a mean-preserving
 zero probability on proper-training rows. \code{"poisson"} fixes it at zero.}
 
-\item{decay}{Exponential decay factor in (0, 1] for \code{method = "adaptive"}.}
+\item{decay}{\code{method = "adaptive"} only: the weight factor in (0, 1] per
+step of age of a calibration score. \code{NULL} chooses it from the
+calibration scores; a value that is given is used as given, 0.99
+included, and 1 weights every calibration row equally. Any other method
+refuses it.}
 
-\item{time}{Optional column name ordering training/calibration rows chronologically for \code{method = "adaptive"}.}
+\item{time}{\code{method = "adaptive"} only: a column name, or one value per
+training row, that orders the rows in time; \code{NULL} uses the row
+order. Any other method refuses it.}
 
 \item{predicted}{Numeric vector of sequential point forecasts for \code{adaptive_conformal_stream}.}
 

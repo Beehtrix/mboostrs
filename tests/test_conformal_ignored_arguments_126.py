@@ -57,4 +57,24 @@ def test_adaptive_reads_decay_and_widens_after_a_variance_break(variance_break):
     adaptive = _width(model, future, method="adaptive")
     assert adaptive > 1.3 * split
     assert _width(model, future, method="adaptive", decay=0.95) != pytest.approx(adaptive)
-    assert _width(model, future, method="adaptive", decay=0.99) == pytest.approx(adaptive)
+
+
+def test_an_explicit_decay_of_099_is_used_as_given(variance_break):
+    model, future = variance_break
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        unset = mb.conformal_interval(model, future, level=0.9, seed=1, method="adaptive")
+        given = mb.conformal_interval(model, future, level=0.9, seed=1, method="adaptive",
+                                      decay=0.99)
+    # The default chooses gamma from the scores (0.989 on these data); a
+    # given 0.99 is used as 0.99. Before, a given 0.99 also triggered the choice.
+    assert "(decay=0.99)" in given.calibration_source
+    assert "(decay=0.99)" not in unset.calibration_source
+
+
+def test_the_gamma_rule_takes_a_given_decay_literally():
+    from mboostrs.conformal import _adaptive_gamma
+    scores = np.abs(np.random.default_rng(0).normal(size=200)) * np.r_[np.ones(100), 3 * np.ones(100)]
+    assert _adaptive_gamma(scores, 0.99) == 0.99
+    assert _adaptive_gamma(scores, 0.5) == 0.5
+    assert _adaptive_gamma(scores, None) != 0.99

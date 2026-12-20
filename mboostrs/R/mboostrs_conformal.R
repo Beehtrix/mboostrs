@@ -24,8 +24,10 @@
 #'   columns. \code{NULL} predicts the training rows.
 #' @param level Nominal marginal coverage in (0, 1).
 #' @param method \code{"split"} (one refit; constant width for absolute scores), \code{"cv+"}
-#'   (K refits; every row calibrates) or \code{"cqr"} (two quantile refits;
-#'   width varies with the predictors).
+#'   (K refits; every row calibrates), \code{"cqr"} (two quantile refits;
+#'   width varies with the predictors), \code{"distributional"} or
+#'   \code{"adaptive"} (rows ordered in time: calibrates on the latest rows
+#'   and weights each calibration score by \code{decay^age}).
 #' @param seed Integer seed for the random split or fold assignment. Count-rank
 #'   randomization uses a recorded shared-core seed with \code{0 <= seed <= 2^53-1}. With
 #'   \code{NULL}, the split uses the current R RNG state and auxiliary count
@@ -65,6 +67,14 @@
 #'   calibration until its frozen confirmation gate passes.
 #' @param count_reference \code{"zero_inflated_poisson"} fits a mean-preserving
 #'   zero probability on proper-training rows. \code{"poisson"} fixes it at zero.
+#' @param decay \code{method = "adaptive"} only: the weight factor in (0, 1] per
+#'   step of age of a calibration score. \code{NULL} chooses it from the
+#'   calibration scores; a value that is given is used as given, 0.99
+#'   included, and 1 weights every calibration row equally. Any other method
+#'   refuses it.
+#' @param time \code{method = "adaptive"} only: a column name, or one value per
+#'   training row, that orders the rows in time; \code{NULL} uses the row
+#'   order. Any other method refuses it.
 #'
 #' @return An object of class \code{mboostrs_conformal} with \code{lower},
 #'   \code{upper}, \code{predicted} (the interval centre), \code{level},
@@ -79,10 +89,10 @@ conformal_interval <- function(model, newdata = NULL, level = 0.9,
                                calib_fraction = 0.5, n_folds = 10L, mstop = NULL,
                                calibration = NULL, score = "auto",
                                count_reference = "zero_inflated_poisson",
-                               decay = 0.99, time = NULL) {
+                               decay = NULL, time = NULL) {
   method <- match.arg(method)
-  if (method != "adaptive" && (!missing(decay) || !is.null(time))) {
-    given <- c("decay", "time")[c(!missing(decay), !is.null(time))]
+  if (method != "adaptive" && (!is.null(decay) || !is.null(time))) {
+    given <- c("decay", "time")[c(!is.null(decay), !is.null(time))]
     stop(paste(given, collapse = " and "), " ",
          if (length(given) == 1L) "is" else "are",
          " read only by method = \"adaptive\", which weights recent calibration rows; ",
@@ -90,7 +100,8 @@ conformal_interval <- function(model, newdata = NULL, level = 0.9,
          "noise changes, pass method = \"adaptive\"; otherwise drop the argument",
          call. = FALSE)
   }
-  if (!is.numeric(decay) || length(decay) != 1L || !is.finite(decay) || decay <= 0 || decay > 1) {
+  if (!is.null(decay) &&
+      (!is.numeric(decay) || length(decay) != 1L || !is.finite(decay) || decay <= 0 || decay > 1)) {
     stop("decay must be a finite number in (0, 1]", call. = FALSE)
   }
   requested_score <- score
@@ -657,9 +668,9 @@ print.mboostrs_conformal <- function(x, ...) {
     mstop_source = mstop_source))
 }
 
-.adaptive_gamma_r <- function(scores, decay = 0.99) {
-  decay <- as.double(decay)
-  if (decay == 1.0 || decay != 0.99) return(decay)
+.adaptive_gamma_r <- function(scores, decay = NULL) {
+  # A given decay is used as given; NULL chooses it from the scores.
+  if (!is.null(decay)) return(as.double(decay))
   n_cal <- length(scores)
   half <- n_cal %/% 2L
   if (half < 5L) return(0.5 ^ (1.0 / max(10.0, 0.5 * max(n_cal, 1L))))
