@@ -72,3 +72,45 @@ def test_factor_and_smooth_rows_stay_in_the_basis():
     assert fit.term_coefficients("bols(x)")["estimate"][0] == pytest.approx(0.5, abs=0.05)
     with pytest.raises(ValueError, match="units must be"):
         fit.coef(units="raw")
+
+
+def _treated_row(fit):
+    table = fit.coef()
+    row = table.filter(pl.col("term") == "bols(treated)")
+    assert row.height == 1 and row["units"][0] == "original"
+    return float(row["estimate"][0])
+
+
+def test_binary_treatment_with_a_random_intercept_matches_the_contrast():
+    # A stepped-wedge shape: 24 clinics over 6 periods, treatment switched on
+    # at a staggered period, period dummies and a clinic random intercept.
+    rng = np.random.default_rng(0)
+    start = np.repeat(np.arange(2, 7), 5)[:24]
+    clinic = rng.normal(0, 2, 24)
+    rows = []
+    for c in range(24):
+        for p in range(1, 7):
+            treated = float(p >= start[c])
+            rows.append({"clinic": str(c), "treated": treated,
+                         **{f"p{k}": float(p == k) for k in range(2, 7)},
+                         "y": 10 + 0.5 * p + 3 * treated + clinic[c] + rng.normal(0, 1.5)})
+    data = pl.DataFrame(rows)
+    periods = " + ".join(f"bols(p{k})" for k in range(2, 7))
+    fit = _fit(f"y ~ bols(treated) + {periods} + brandom(clinic)", data)
+    contrast = fit.contrast("treated", 0.0, 1.0, data=data).estimate
+    assert _treated_row(fit) == pytest.approx(contrast, rel=1e-8)
+
+
+def test_binary_treatment_in_a_logistic_fit_matches_the_link_contrast():
+    rng = np.random.default_rng(2)
+    n = 2000
+    x = rng.normal(size=n)
+    treated = rng.integers(0, 2, n).astype(float)
+    p = 1 / (1 + np.exp(-(-0.3 + 0.8 * treated + 0.6 * x)))
+    data = pl.DataFrame({"y": (rng.uniform(size=n) < p).astype(float),
+                         "treated": treated, "x": x})
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fit = mb.gam("y ~ bols(treated) + bbs(x)", data=data, family="binomial")
+    contrast = fit.contrast("treated", 0.0, 1.0, data=data).estimate
+    assert _treated_row(fit) == pytest.approx(contrast, rel=1e-8)
