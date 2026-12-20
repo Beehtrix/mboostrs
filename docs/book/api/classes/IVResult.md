@@ -30,21 +30,36 @@ IVResult(
     fold: numpy.ndarray,
     assumptions: tuple = ('relevance: the instrument moves the probability of treatment after the covariates', 'independence: the instrument shares no unmeasured cause with the outcome, given the covariates', 'exclusion: the instrument affects the outcome only through the treatment, given the covariates', 'monotonicity: no unit is moved out of treatment by the instrument, so the units it moves all move the same way', 'consistency: each observed outcome equals the potential outcome under the observed treatment and instrument value'),
     compliers: dict | None = None,
-    estimand: str = 'late'
+    estimand: str = 'late',
+    robust_set: tuple = ()
 ) -> None
 ```
 
 A cross-fitted instrumental-variable estimate, its interval and its first-stage diagnostics.
 
-Source: [`python/mboostrs/causal.py` lines 6574-6729](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6574-L6729)
+Source: [`python/mboostrs/causal.py` lines 6574-6749](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6574-L6749)
 
 ## Members
 
 | Member | Kind | Summary |
 |---|---|---|
+| `robust_set_bounded` | Property | Whether the Anderson-Rubin set is a bounded interval. |
 | `to_dict` | Method | A JSON-safe record; the per-row residuals and influence values only on request. |
 | `to_frame` | Method | One row per observation: its fold, its three residuals and its influence value. |
 | `describe` | Method | The estimand, the estimate with its interval, the first stage and the assumptions. |
+
+(ivresult-robust_set_bounded)=
+## `IVResult.robust_set_bounded`
+
+*Property* of `IVResult`
+
+```python
+IVResult.robust_set_bounded  # -> bool
+```
+
+Whether the Anderson-Rubin set is a bounded interval.
+
+Source: [`python/mboostrs/causal.py` lines 6625-6629](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6625-L6629)
 
 (ivresult-to_dict)=
 ## `IVResult.to_dict`
@@ -57,7 +72,7 @@ IVResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the per-row residuals and influence values only on request.
 
-Source: [`python/mboostrs/causal.py` lines 6633-6641](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6633-L6641)
+Source: [`python/mboostrs/causal.py` lines 6648-6656](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6648-L6656)
 
 (ivresult-to_frame)=
 ## `IVResult.to_frame`
@@ -70,7 +85,7 @@ IVResult.to_frame(output='auto')
 
 One row per observation: its fold, its three residuals and its influence value.
 
-Source: [`python/mboostrs/causal.py` lines 6643-6655](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6643-L6655)
+Source: [`python/mboostrs/causal.py` lines 6658-6670](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6658-L6670)
 
 (ivresult-describe)=
 ## `IVResult.describe`
@@ -83,4 +98,4 @@ IVResult.describe() -> str
 
 The estimand, the estimate with its interval, the first stage and the assumptions.
 
-Source: [`python/mboostrs/causal.py` lines 6657-6729](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6657-L6729)
+Source: [`python/mboostrs/causal.py` lines 6672-6749](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6672-L6749)
