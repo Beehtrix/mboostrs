@@ -30,4 +30,4 @@ the same seed, so a rerun on the same fit gives the same report.
 RevisionReport
     `findings` in the order cluster, time, influence.
 
-Source: [`python/mboostrs/residual_checks.py` lines 706-730](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/residual_checks.py#L706-L730)
+Source: [`python/mboostrs/residual_checks.py` lines 717-741](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/residual_checks.py#L717-L741)
