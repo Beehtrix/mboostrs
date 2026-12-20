@@ -365,7 +365,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   summary notes that the standard errors, intervals and tests are too small
   by about its square root, while the estimates of the mean remain
   consistent. On the issue's gravity data the dispersion is 4.27 (#141).
-
 - `mb.save_model` warns when the fit's refit record holds a value the
   artifact format cannot encode and is written without it. The loaded model
   predicts but refuses refits; before, nothing said so.
