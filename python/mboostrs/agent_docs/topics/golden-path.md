@@ -45,11 +45,14 @@ the search observed the minimum turn. Reusing `.model` avoids an extra refit.
 If you fit directly with `mb.gamboost`, use
 `control=mb.boost_control(mstop=chosen_count)`; its default count is not CV tuning.
 
-When there is no formula to start from, `mb.autofit(data, "y")` chooses
-the family and the stages by cross-validation and returns a model with the
-same `predict(newdata)`. The explicit
-path above exposes the folds, stopping search, and evaluation rather than
-implying optional stages ran.
+When there is no formula to start from, `mb.autofit(data, "y",
+surrogate="auto")` is the default first call: it chooses the family and
+the stages by cross-validation and returns a model with the same
+`predict(newdata)`. With the `onceover_kumo` add-on installed, Kumo
+proposes the specification and mboostrs fits it; check
+`model.surrogate_used` to see which route ran. Read "autofit" for the
+surrogate modes and when autofit is the wrong route. The explicit path
+above exposes the folds, stopping search, and evaluation.
 
 ## Adapt the example before running on real data
 
