@@ -355,8 +355,17 @@ class EffectModifiers:
       ``"decreases"`` along a numeric covariate, ``"differs by level"`` for a
       categorical one). ``gates_top`` and ``gates_bottom`` name the groups of
       the contrast.
-    * ``test_decision``: True when the adjusted p-value of the method's test is
-      below ``1 - level``.
+    * ``joint_slope``, ``joint_se``: for a numeric covariate, its coefficient
+      (per SD) in the joint regression of the score on all tested covariates,
+      the change in the effect with the other covariates held fixed; ``None``
+      for a categorical one. ``joint_p`` is the test of the covariate's block
+      there and ``joint_p_adjusted`` that p-value adjusted across covariates.
+    * ``marginal_decision``: True when the adjusted p-value of the method's
+      (marginal) test is below ``1 - level``. ``marginal_only`` is True when
+      that holds but the joint test does not: the covariate tracks the effect
+      only through its correlation with the other covariates.
+    * ``test_decision``: the decision from the score tests: the marginal test
+      and, with ``joint=True``, the joint test.
     * ``decision``: ``test_decision`` when the gate passed or was not run, and False
       for every covariate when the gate failed.
 
@@ -381,6 +390,9 @@ class EffectModifiers:
     diagnostics: dict = field(default_factory=dict, repr=False)
     #: A sentence stating why no modifier is claimed when the gate failed; empty otherwise.
     message: str = ""
+    #: Whether a claim also needed the joint (conditional) test, ``joint=`` of
+    #: :func:`effect_modifiers`.
+    joint_check: bool = True
 
     def table(self, output="auto"):
         """One row per covariate; see the ``records`` description."""
@@ -456,9 +468,17 @@ class EffectModifiers:
             f"Effect modifier tests on {self.n_inside} of {self.n} rows with propensity in "
                 f"[{lower:g}, {upper:g}]; decisions by the {self.method} test at "
                 f"{self.level:.0%} level, {self.adjust} adjustment across covariates. "
-                "Each test asks whether the average effect changes along a covariate "
-                "(the direction of the change, from the BLP slope or the top-minus-bottom "
-                "GATES contrast). ")
+                "Each marginal test asks whether the average effect changes along a "
+                "covariate on its own (the direction of the change, from the BLP slope or "
+                "the top-minus-bottom GATES contrast), so a covariate correlated with a "
+                "modifier passes it too. ")
+        if self.joint_check:
+            text += ("A claim also needs the covariate's joint test, in the regression on "
+                     "all tested covariates, to pass: the change must remain with the "
+                     "others held fixed. ")
+        else:
+            text += ("Claims rest on the marginal tests alone (joint=False); a covariate "
+                     "correlated with a modifier can be claimed. ")
         if gate.get("run"):
             text += (f"R-learner gate {'passed' if gate['passed'] else 'failed'}: gain over a "
                      f"constant effect {gate['gain']:.6g}, standard error {gate['gain_se']:.6g}. ")
@@ -470,13 +490,23 @@ class EffectModifiers:
                             f"GATES {r['gates_contrast']:.6g}")
             else:
                 estimate = f"level dummies joint p {r['blp_p']:.3g}"
-            text += (f"{r['covariate']}: {estimate}, adjusted p {r['adjusted_p']:.3g}, "
-                     f"{'claimed' if r['decision'] else 'not claimed'}. ")
+            if r.get("joint_slope") is not None:
+                conditional = (f"{r['joint_slope']:.6g} per SD with the others held fixed "
+                               f"(joint adjusted p {r['joint_p_adjusted']:.3g})")
+            else:
+                conditional = f"joint adjusted p {r.get('joint_p_adjusted', float('nan')):.3g}"
+            verdict = "claimed" if r["decision"] else "not claimed"
+            if r.get("marginal_only"):
+                verdict += (" (marginal only: the association disappears with the other "
+                            "covariates held fixed, so it comes from correlation with them)")
+            text += (f"{r['covariate']}: {estimate}, adjusted p {r['adjusted_p']:.3g}; "
+                     f"{conditional}; {verdict}. ")
         return text.rstrip()
 
 
 def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, level=0.9,  # noqa: C901
-                     overlap_bounds=(0.02, 0.98), adjust="holm", gate=True, gate_seed=42):
+                     overlap_bounds=(0.02, 0.98), adjust="holm", gate=True, gate_seed=42,
+                     joint=True):
     """Test whether the effect changes along each covariate, using the AIPW scores.
 
     Rows are kept when their cross-fitted propensity lies inside
@@ -548,6 +578,17 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
         small modifier can fail it.
     gate_seed : int
         Seed of the gate's folds.
+    joint : bool
+        The tests above are marginal: each regresses the score on one
+        covariate alone, so a covariate that only correlates with a real
+        modifier also shows a strong slope. With ``True`` (the default) a
+        covariate is claimed only when its block in the joint regression on
+        all tested covariates is also significant (``joint_p_adjusted``,
+        adjusted across covariates as ``adjust`` says): its association with
+        the effect has to remain once the other covariates are held fixed. A
+        covariate that passes the marginal test and fails the joint one has
+        ``marginal_only`` True. ``joint=False`` decides on the marginal test
+        alone.
 
     Returns
     -------
@@ -571,6 +612,8 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
         raise ValueError(f"groups must be an integer of at least 2; got {groups!r}")
     if not 0 < level < 1:
         raise ValueError(f"level must be in (0, 1); got {level!r}")
+    if not isinstance(joint, bool):
+        raise TypeError(f"joint must be True or False; got {joint!r}")
     lower, upper = _check_bounds(overlap_bounds)
     names = tuple(result.spec.covariates if covariates is None else covariates)
     if not names:
@@ -651,10 +694,18 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
     coef_k, se_k, cov_k, _ = _fit(psi, weights, design[:, kept])
     position = {col: i for i, col in enumerate(kept)}
     joint_rows = []
+    joint_block = {}
     for plan in joint_plans:
         name = plan["name"]
         block_kept = [position[c] for c in spans[name] if c in position]
-        block_p = _wald(coef_k, cov_k, block_kept)[1]
+        block_p = (_wald(coef_k, cov_k, block_kept)[1] if block_kept else float("nan"))
+        joint_block[name] = {
+            "p": float(block_p),
+            "slope": (float(coef_k[block_kept[0]]) if plan["kind"] == "numeric" and block_kept
+                      else None),
+            "se": (float(se_k[block_kept[0]]) if plan["kind"] == "numeric" and block_kept
+                   else None),
+        }
         for col in spans[name]:
             if col in position:
                 i = position[col]
@@ -668,8 +719,16 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
                        "p": float("nan"), "block_p": block_p, "collinear": True}
             joint_rows.append(row)
 
+    # A covariate whose columns all repeat another's has no joint test (NaN);
+    # it cannot be told apart from that covariate, so it is not claimed.
+    p_joint = np.array([joint_block[s["name"]]["p"] for s in single])
+    p_joint_filled = np.where(np.isfinite(p_joint), p_joint, 1.0)
+    adj_joint = (np.asarray(_rust.effect_holm_adjust(p_joint_filled)) if adjust == "holm"
+                 else p_joint_filled.copy())
+
     records = []
-    for s, pb, pg, ab, ag in zip(single, p_blp, p_gates, adj_blp, adj_gates, strict=True):
+    for s, pb, pg, ab, ag, aj in zip(single, p_blp, p_gates, adj_blp, adj_gates, adj_joint,
+                                     strict=True):
         has_blp = s["blp_slope"] is not None
         if method == "blp":
             point, decision_p = s["blp_slope"], ab
@@ -706,7 +765,13 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
             "direction": direction,
             "p_value": float(pb if method == "blp" else pg),
             "adjusted_p": float(decision_p),
-            "decision": bool(decision_p < alpha),
+            "joint_slope": joint_block[s["name"]]["slope"],
+            "joint_se": joint_block[s["name"]]["se"],
+            "joint_p": joint_block[s["name"]]["p"],
+            "joint_p_adjusted": float(aj),
+            "marginal_decision": bool(decision_p < alpha),
+            "marginal_only": bool(decision_p < alpha and not aj < alpha),
+            "decision": bool(decision_p < alpha and (aj < alpha or not joint)),
         })
     for r in records:
         r["test_decision"] = r["decision"]
@@ -720,6 +785,7 @@ def effect_modifiers(result, data, *, covariates=None, method="blp", groups=4, l
     return EffectModifiers(
         method=method, level=level, adjust=adjust, bounds=(lower, upper), n=n,
         n_inside=n_inside, groups=groups, records=tuple(records), joint=tuple(joint_rows),
+        joint_check=joint,
         _core={"psi": psi, "weights": weights, "values": values, "plans": plans,
                "recipes": recipes},
         diagnostics={"gate": gate_record}, message=message,

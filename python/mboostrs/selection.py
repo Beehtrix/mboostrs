@@ -804,6 +804,45 @@ class GamRefit:
     #: The training response vector (used for optional heteroscedastic aleatoric
     #: variance estimation and residual misspecification checks).
     _y: object = field(repr=False, compare=False, default=None)
+    #: The caller's per-row offset of the fitting rows (zeros when none was
+    #: given), which :meth:`residuals` adds back to the training prediction.
+    _offset: object = field(repr=False, compare=False, default=None)
+
+    def residuals(self, type="response"):
+        """Response residuals ``y - fitted`` of the fitting rows, in row order.
+
+        The fitted values are :meth:`predict` on the training rows on the
+        response scale, with the fit's offset. Only ``type="response"`` is
+        available. A Cox refit has no response residual and raises."""
+        if type != "response":
+            raise ValueError(f"GamRefit.residuals supports type='response' only; got {type!r}")
+        if self.family == "CoxPH":
+            raise NotImplementedError(
+                "a Cox refit has no response residual: its outcome is a survival time "
+                "and a status")
+        if self._y is None or self._training_data is None:
+            raise ValueError("this refit kept no training rows, so it has no residuals")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fitted = np.asarray(self.predict(
+                self._training_data, type="response",
+                offset=self._offset if self._offset is not None and np.any(self._offset)
+                else None, extrapolation="allow"), dtype=float).ravel()
+        return np.asarray(self._y, dtype=float) - fitted
+
+    def _row_order_autocorrelation(self):
+        """Lag-1 autocorrelation of the response residuals in row order, or None
+        when it cannot be computed (Cox, fewer than 20 rows, no residuals)."""
+        try:
+            r = self.residuals()
+        except (ValueError, NotImplementedError, TypeError):
+            return None
+        r = r[np.isfinite(r)]
+        if r.size < 20:
+            return None
+        c = r - r.mean()
+        denom = float(c @ c)
+        return None if denom <= 0 else float(c[1:] @ c[:-1]) / denom
 
     def _imputed(self, newdata):
         if self._impute is None or newdata is None:
@@ -884,6 +923,9 @@ class GamRefit:
             notes.append("The terms were selected on the same data, so the p-values are "
                          "conditional on that selection and smaller than those of a "
                          "model fixed in advance.")
+        serial = _serial_dependence_note(self._row_order_autocorrelation())
+        if serial:
+            notes.append(serial)
         return Summary("Penalized refit (REML)", header, [table], notes)
 
     def concurvity(self, output="auto"):
@@ -2159,7 +2201,34 @@ def gam_refit(model, terms=None, *, which="selected", unsupported="error"):
                     _held_learners=held_learners, _held_scale=held_scale,
                     _impute=impute, _training_data=data, _weights=w,
                     _y=np.ascontiguousarray(y, dtype=float),
+                    _offset=(np.asarray(raw_offset, dtype=float).ravel()
+                             if raw_offset is not None and np.ndim(raw_offset) > 0
+                             else None),
                     _ranges=_training_ranges(terms, data))
+
+
+#: Lag-1 residual autocorrelation, in row order, above which a refit's
+#: summary and `mb.gam` say that its p-values assume independent rows.
+SERIAL_NOTE_THRESHOLD = 0.5
+
+
+def _serial_dependence_note(lag_one):
+    """The sentence a summary adds when residuals in row order are strongly
+    autocorrelated, or "" when they are not (or the value is unknown)."""
+    if lag_one is None or not lag_one > SERIAL_NOTE_THRESHOLD:
+        return ""
+    text = (f"Residuals in row order have lag-1 autocorrelation {lag_one:.2f}. The "
+            "p-values and intervals assume independent rows, so if the rows are ordered "
+            "in time they are too small.")
+    if lag_one > 0.9:
+        text += (" Autocorrelation this close to 1 is what two unrelated trending series "
+                 "(random walks) give, and their regression shows a strong association "
+                 "that is not there: refit on the period-to-period changes of the response "
+                 "and the predictors before reading the p-values.")
+    else:
+        text += (" Check with mb.time_residual_check(fit, time) and, for prediction, "
+                 "evaluate on time-ordered folds.")
+    return text
 
 
 class GamRefitBootstrap:
