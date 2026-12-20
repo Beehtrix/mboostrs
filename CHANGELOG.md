@@ -281,7 +281,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   gives the total weight and the effective sample size beside the row
   count, in `digest()` too. The sparse-arm warning calls weighted sums
   weight, not rows (#133).
-
 - `aipw` treated rows as independent when treatment was assigned by group,
   so on 60 clinics of 80 patients with no true effect it reported a
   standard error of 0.066 and an interval that excluded zero (#87).
