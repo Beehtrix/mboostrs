@@ -361,10 +361,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A Poisson `mb.gam` fit printed `Scale (fixed): 1.0000` and model-based
   term tests with no check that the counts vary as a Poisson model assumes.
   `GamRefit.dispersion` now gives the Pearson dispersion of a Poisson refit,
-  `summary()` reports it, and when it is above 1.5 `mb.gam` warns and the
-  summary notes that the standard errors, intervals and tests are too small
-  by about its square root, while the estimates of the mean remain
-  consistent. On the issue's gravity data the dispersion is 4.27 (#141).
+  with prior weights in the sum and the fit's offset in the means, from
+  `mb.gam` and from `gam_refit` of a boosted model alike. `summary()`
+  reports it, and when it is above 1.5 both routes warn and the summary
+  notes that the standard errors, intervals and tests are too small by about
+  its square root, while the estimates of the mean remain consistent. On the
+  issue's gravity data the dispersion is 4.27 (#141).
 - `mb.save_model` warns when the fit's refit record holds a value the
   artifact format cannot encode and is written without it. The loaded model
   predicts but refuses refits; before, nothing said so.

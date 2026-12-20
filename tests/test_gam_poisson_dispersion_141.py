@@ -66,3 +66,65 @@ def test_other_families_have_no_dispersion():
         warnings.simplefilter("ignore")
         fit = mb.gam("y ~ bols(x)", data)
     assert fit.dispersion is None
+
+
+def test_prior_weights_enter_the_pearson_sum():
+    data = _gravity()
+    w = np.random.default_rng(4).uniform(0.5, 2.0, data.height)
+    w[:40] = 0.0
+    fit, _ = _fit(data, weights=w)
+    y = data["y"].to_numpy()
+    mu = np.asarray(fit.predict(data, type="response"), dtype=float)
+    keep = w > 0
+    edf = float(sum(fit.edf.values())) + 1.0  # two slopes and the intercept
+    expected = np.sum(w[keep] * (y[keep] - mu[keep]) ** 2 / mu[keep]) / (keep.sum() - edf)
+    assert fit.dispersion == pytest.approx(expected, rel=1e-3)
+    unweighted, _ = _fit(data)
+    assert fit.dispersion != pytest.approx(unweighted.dispersion, rel=1e-3)
+
+
+def test_unit_weights_match_no_weights():
+    data = _gravity()
+    weighted, _ = _fit(data, weights=np.ones(data.height))
+    plain, _ = _fit(data)
+    assert weighted.dispersion == pytest.approx(plain.dispersion, rel=1e-9)
+
+
+def _boosted_with_offset(overdispersed):
+    data = _gravity(overdispersed=False)
+    rng = np.random.default_rng(2)
+    exposure = rng.uniform(1, 10, data.height)
+    mu = exposure * np.exp(0.2 - data["ldist_c"].to_numpy())
+    if overdispersed:
+        mu = mu * rng.gamma(0.5, 2.0, data.height)
+    data = data.with_columns(pl.Series("y", rng.poisson(mu)))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        model = mb.gamboost("y ~ bols(ldist_c) + bols(lang)", data, family=mb.Poisson(),
+                            offset=np.log(exposure),
+                            control=mb.boost_control(500, 0.1, step="line_search"))
+    return data, model, exposure
+
+
+def _refit(model):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        refit = mb.gam_refit(model)
+    return refit, [str(w.message) for w in caught if "Pearson dispersion" in str(w.message)]
+
+
+def test_gam_refit_keeps_the_offset():
+    data, model, exposure = _boosted_with_offset(overdispersed=False)
+    refit, messages = _refit(model)
+    direct, _ = _fit(data, offset=np.log(exposure))
+    assert refit._offset is not None
+    assert refit.dispersion == pytest.approx(direct.dispersion, rel=0.05)
+    assert refit.dispersion == pytest.approx(1.0, abs=0.15)
+    assert messages == []
+
+
+def test_gam_refit_warns_on_overdispersed_counts():
+    _, model, _ = _boosted_with_offset(overdispersed=True)
+    refit, messages = _refit(model)
+    assert refit.dispersion > 1.5
+    assert len(messages) == 1 and messages[0].startswith("gam_refit:")
