@@ -287,6 +287,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   counts as timing evidence, so `timing_unverifiable` is no longer raised
   beside these findings (#104).
 
+- `aipw(..., weights=w)` described a weighted estimate as the ATE over every
+  row, although weights such as `1/cluster_size` change the target to a
+  cluster-average effect. `describe()` now says that the supplied weights
+  define the target and repeats a declared `target_population`, and `n`
+  gives the total weight and the effective sample size beside the row
+  count, in `digest()` too. The sparse-arm warning calls weighted sums
+  weight, not rows (#133).
 - `aipw` treated rows as independent when treatment was assigned by group,
   so on 60 clinics of 80 patients with no true effect it reported a
   standard error of 0.066 and an interval that excluded zero (#87).
