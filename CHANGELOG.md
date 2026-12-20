@@ -438,6 +438,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a stated estimand other than `"late"`. `aipw`, `effect_model` and
   `negative_control` refuse `estimand="late"` and an empty adjustment set
   with a message (#120).
+- With a weak instrument `iv_effect` gave only its normal interval, which
+  assumes a strong first stage: at a partial F of 2.9 it printed [-8.19,
+  8.75] while the Anderson-Rubin set excluded no value. The result now
+  carries `robust_set`, the Anderson-Rubin confidence set at `level` in
+  closed form (an interval, two rays, one ray on the boundary, or the whole
+  line), and `robust_set_bounded`. With a weak instrument `describe()` says
+  the normal interval is not valid and gives the Anderson-Rubin set (#136).
 - GammaLSS's starting value for the shape no longer depends on the
   response's units. It is the minimum of the risk over log shapes from 0 to
   the largest response, the interval gamboostLSS searches; once the largest
@@ -478,6 +485,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the in-sample fitted values and, with `copula=True`, the sorted distinct
   training responses. Treat models frozen by 0.3.0 or earlier as containing
   the training response.
+- A Poisson `mb.gam` fit printed `Scale (fixed): 1.0000` and model-based
+  term tests with no check that the counts vary as a Poisson model assumes.
+  `GamRefit.dispersion` now gives the Pearson dispersion of a Poisson refit,
+  with prior weights in the sum and the fit's offset in the means, from
+  `mb.gam` and from `gam_refit` of a boosted model alike. `summary()`
+  reports it, and when it is above 1.5 both routes warn and the summary
+  notes that the standard errors, intervals and tests are too small by about
+  its square root, while the estimates of the mean remain consistent. On the
+  issue's gravity data the dispersion is 4.27 (#141).
 - `mb.save_model` warns when the fit's refit record holds a value the
   artifact format cannot encode and is written without it. The loaded model
   predicts but refuses refits; before, nothing said so.

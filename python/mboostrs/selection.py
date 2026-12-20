@@ -872,6 +872,34 @@ class GamRefit:
         denom = float(c @ c)
         return None if denom <= 0 else float(c[1:] @ c[:-1]) / denom
 
+    @property
+    def dispersion(self):
+        """Pearson dispersion of a Poisson refit: ``sum(w (y - mu)^2 / mu)``
+        over the rows with a positive prior weight ``w``, divided by the
+        residual degrees of freedom (those rows minus the fit's effective
+        degrees of freedom), as mgcv's Pearson scale estimate is defined.
+        Weights are prior weights, so they scale each row's variance, and
+        they enter the sum and not the row count. A Poisson fit assumes the
+        dispersion is 1; above 1 the data vary more than the mean, and the
+        model-based standard errors, intervals and term tests are too small
+        by about its square root. ``mu`` includes the fit's offset. None for
+        every other family and when the refit kept no training rows."""
+        if self.family != "Poisson" or self._y is None or self._training_data is None:
+            return None
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            mu = np.asarray(self.predict(
+                self._training_data, type="response",
+                offset=self._offset, extrapolation="allow"), dtype=float).ravel()
+        y = np.asarray(self._y, dtype=float)
+        w = (np.ones_like(y) if self._weights is None
+             else np.asarray(self._weights, dtype=float).ravel())
+        keep = np.isfinite(mu) & (mu > 0) & (w > 0)
+        residual_df = float(keep.sum()) - float(self._core.edf_total)
+        if residual_df <= 0:
+            return None
+        return float(np.sum(w[keep] * (y[keep] - mu[keep]) ** 2 / mu[keep]) / residual_df)
+
     def _imputed(self, newdata):
         if self._impute is None or newdata is None:
             return newdata
@@ -936,7 +964,13 @@ class GamRefit:
                   ("Log-likelihood", self.loglik)]
         if self.theta is not None:
             header.append(("Theta", float(self.theta)))
+        dispersion = self.dispersion
+        if dispersion is not None:
+            header.append(("Pearson dispersion", dispersion))
         notes = []
+        note = _overdispersion_note(dispersion)
+        if note:
+            notes.append(note)
         if self.held:
             notes.append(f"Held at their boosted contribution: {', '.join(self.held)}.")
         if self.conditional_on_selection:
@@ -2334,8 +2368,9 @@ def gam_refit(model, terms=None, *, which="selected", unsupported="error"):
     # not estimated; a scalar offset is the boosting start and is absorbed by
     # the refit's intercept.
     raw_offset = (bundle.get("raw_arguments") or {}).get("offset")
-    offset = (np.asarray(raw_offset, dtype=float).ravel()
-              if raw_offset is not None and np.ndim(raw_offset) > 0 else np.zeros(n))
+    row_offset = (np.asarray(raw_offset, dtype=float).ravel()
+                  if raw_offset is not None and np.ndim(raw_offset) > 0 else None)
+    offset = np.zeros(n) if row_offset is None else row_offset.copy()
     # mboostrs' Binomial predictor is half the log-odds; the refit's is the
     # log-odds, so a held term's boosted contribution is doubled.
     held_scale = 2.0 if family == "Binomial" else 1.0
@@ -2370,20 +2405,40 @@ def gam_refit(model, terms=None, *, which="selected", unsupported="error"):
         # One value per margin for a tensor term, as mgcv reports te() terms.
         smoothing[block["name"]] = (values[0] if len(values) == 1
                                     else tuple(values) if values else 0.0)
-    return GamRefit(terms=tuple(terms), edf=edf, smoothing=smoothing,
-                    sigma=float(np.sqrt(core.scale)), conditional_on_selection=conditional,
-                    link=core.link, family=family, reml_score=float(core.reml_score),
-                    convergence=dict(core.convergence()),
-                    theta=core.theta, held=tuple(refused),
-                    _blocks=tuple(blocks), _core=core,
-                    _held_model=model if held_learners else None,
-                    _held_learners=held_learners, _held_scale=held_scale,
-                    _impute=impute, _training_data=data, _weights=w,
-                    _y=np.ascontiguousarray(y, dtype=float),
-                    _offset=(np.asarray(raw_offset, dtype=float).ravel()
-                             if raw_offset is not None and np.ndim(raw_offset) > 0
-                             else None),
-                    _ranges=_training_ranges(terms, data))
+    refit = GamRefit(terms=tuple(terms), edf=edf, smoothing=smoothing,
+                     sigma=float(np.sqrt(core.scale)), conditional_on_selection=conditional,
+                     link=core.link, family=family, reml_score=float(core.reml_score),
+                     convergence=dict(core.convergence()),
+                     theta=core.theta, held=tuple(refused),
+                     _blocks=tuple(blocks), _core=core,
+                     _held_model=model if held_learners else None,
+                     _held_learners=held_learners, _held_scale=held_scale,
+                     _impute=impute, _training_data=data, _weights=w,
+                     _y=np.ascontiguousarray(y, dtype=float), _offset=row_offset,
+                     _ranges=_training_ranges(terms, data))
+    note = _overdispersion_note(refit.dispersion)
+    if note:
+        warnings.warn(f"gam_refit: {note}", UserWarning, stacklevel=3)
+    return refit
+
+
+#: Pearson dispersion of a Poisson refit above which its summary and
+#: `mb.gam` say that the model-based uncertainty is too small.
+OVERDISPERSION_THRESHOLD = 1.5
+
+
+def _overdispersion_note(dispersion):
+    """The sentence a Poisson summary adds when the Pearson dispersion is
+    above ``OVERDISPERSION_THRESHOLD``, or "" otherwise."""
+    if dispersion is None or not dispersion > OVERDISPERSION_THRESHOLD:
+        return ""
+    return (f"The Pearson dispersion is {dispersion:.3g}: the counts vary about "
+            f"{dispersion:.3g} times as much as a Poisson model assumes. The estimates "
+            "are still consistent for the mean (Poisson pseudo-likelihood), but the "
+            "standard errors, intervals and term tests use a variance equal to the "
+            f"mean, so they are about {np.sqrt(dispersion):.2g} times too small. "
+            "Multiply the standard errors by the square root of the dispersion, or "
+            "fit family='nbinomial' if the variance grows with the square of the mean.")
 
 
 #: Lag-1 residual autocorrelation, in row order, above which a refit's
