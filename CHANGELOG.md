@@ -345,7 +345,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   instrument and treatment. `describe()` names a stated estimand other than
   `"late"`. `aipw`, `effect_model` and `negative_control` refuse
   `estimand="late"` and an empty adjustment set with a message (#120).
-
 - GammaLSS's starting value for the shape no longer depends on the
   response's units. It is the minimum of the risk over log shapes from 0 to
   the largest response, the interval gamboostLSS searches; once the largest
