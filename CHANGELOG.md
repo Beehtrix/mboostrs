@@ -310,6 +310,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the inside-bounds standard error of `overlap_report` counts clusters when
   the result has them. `effect_model` keeps clusters whole in its folds but
   its effect intervals still treat rows as independent, and it warns so.
+- `GamRefit.coef()` (the table `mb.gam(...).coef()` returns) reported a
+  numeric `bols(x)` term as a weight on the refit's constrained basis, which
+  changes with where `x` lies: for `y = 3 + 2x` it read 2 with `x` centred at
+  0 and 20 with `x` centred at 10. It now reports the slope per unit of `x`,
+  labelled `x (per unit)`, and the intercept at `x = 0`, with standard errors
+  from the same linear map of the covariance. A new `units` column says which
+  rows are in original units; `coef(units="basis")` gives the old table, in
+  `vcov()` order (#121).
 - `screen_discontinuities(data, target)` accepts the target as a column
   name, as the other screens do, and leaves that column out of the
   predictors. A target that is neither a column nor numeric values now
