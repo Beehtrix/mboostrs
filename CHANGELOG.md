@@ -357,7 +357,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   kink at 49.97. The row's printed form now says whether it is flagged. A
   steep smooth rise that the slope change follows is no longer flagged
   either (#122).
-
 - `StagedBoostModel.freeze()` (and so a frozen `mb.autofit` or `mb.staged`
   model) now removes the training response from every stage model. Before,
   each stage model kept the response in its refit record and in its stored
