@@ -233,6 +233,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `insights()` labels a fitted term's finding "held-out gain of <term>"
+  instead of "effect of <term>" (#147). The number is the held-out loss the
+  term removes, in squared response units for a Gaussian fit, and was being
+  read as the term's effect: on a crossover trial "effect of
+  bols(treatment): +4.713" was taken for the treatment effect, which is 6.
+  The shape, where one was measured, follows as ", increasing effect".
 - `LogNormalLSS` is documented as the log-normal distribution for a
   positive response, with additive models for the mean and standard
   deviation of `log(y)` and quantiles from `centiles()`. Its docstring and
