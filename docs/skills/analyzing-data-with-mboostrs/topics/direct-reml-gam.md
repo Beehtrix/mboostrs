@@ -33,7 +33,8 @@ print(round(change.estimate, 3), round(change.lower, 3), round(change.upper, 3))
 ## Terms
 
 - `bbs(x, knots=k)`: a P-spline smooth. A bare numeric name `x` means
-  `bbs(x)`. The second-difference penalty leaves a straight line unpenalized,
+  `bbs(x)`, except a column with at most two values (a 0/1 indicator), which
+  means `bols(x)`. The second-difference penalty leaves a straight line unpenalized,
   so the smoothing parameter shrinks the smooth toward a line.
 - `bols(g)`: a linear term. For a categorical column it is a factor with one
   coefficient per level after the first, and no penalty. A bare categorical
