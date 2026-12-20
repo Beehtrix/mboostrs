@@ -270,6 +270,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `insights()` dropped binary and two-level columns, and could return an
+  empty list on a table with large group differences (#146). The column
+  screen's curve put a two-valued column into equal-count bins; when the
+  larger value held most rows, its tie ran from the first bin to the last row
+  and the curve explained nothing. A column with at most 20 values now gets
+  one bin per value, and the degrees-of-freedom adjustment counts the bins
+  used. Multi-level categorical columns were under-measured the same way.
 - `causal_trap_report` now finds immortal time. A column filled only for the
   treated rows with positive values is read as the treatment's start time, and
   when a follow-up column shows that treated rows never leave before their
