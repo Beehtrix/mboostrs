@@ -804,6 +804,32 @@ class GamRefit:
     #: The training response vector (used for optional heteroscedastic aleatoric
     #: variance estimation and residual misspecification checks).
     _y: object = field(repr=False, compare=False, default=None)
+    #: The caller's per-row offset of the fitting rows, or None when the fit
+    #: had none; :attr:`dispersion` adds it back to the training prediction.
+    _offset: object = field(repr=False, compare=False, default=None)
+
+    @property
+    def dispersion(self):
+        """Pearson dispersion of a Poisson refit: ``sum((y - mu)^2 / mu)``
+        divided by the residual degrees of freedom (rows minus the fit's
+        effective degrees of freedom). A Poisson fit assumes it is 1; above
+        1 the data vary more than the mean, and the model-based standard
+        errors, intervals and term tests are too small by about its square
+        root. None for every other family and when the refit kept no
+        training rows."""
+        if self.family != "Poisson" or self._y is None or self._training_data is None:
+            return None
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            mu = np.asarray(self.predict(
+                self._training_data, type="response",
+                offset=self._offset, extrapolation="allow"), dtype=float).ravel()
+        y = np.asarray(self._y, dtype=float)
+        keep = np.isfinite(mu) & (mu > 0)
+        residual_df = float(keep.sum()) - float(self._core.edf_total)
+        if residual_df <= 0:
+            return None
+        return float(np.sum((y[keep] - mu[keep]) ** 2 / mu[keep]) / residual_df)
 
     def _imputed(self, newdata):
         if self._impute is None or newdata is None:
@@ -869,7 +895,13 @@ class GamRefit:
                   ("Log-likelihood", self.loglik)]
         if self.theta is not None:
             header.append(("Theta", float(self.theta)))
+        dispersion = self.dispersion
+        if dispersion is not None:
+            header.append(("Pearson dispersion", dispersion))
         notes = []
+        note = _overdispersion_note(dispersion)
+        if note:
+            notes.append(note)
         if self.held:
             notes.append(f"Held at their boosted contribution: {', '.join(self.held)}.")
         if self.conditional_on_selection:
@@ -2147,6 +2179,25 @@ def gam_refit(model, terms=None, *, which="selected", unsupported="error"):
                     _impute=impute, _training_data=data, _weights=w,
                     _y=np.ascontiguousarray(y, dtype=float),
                     _ranges=_training_ranges(terms, data))
+
+
+#: Pearson dispersion of a Poisson refit above which its summary and
+#: `mb.gam` say that the model-based uncertainty is too small.
+OVERDISPERSION_THRESHOLD = 1.5
+
+
+def _overdispersion_note(dispersion):
+    """The sentence a Poisson summary adds when the Pearson dispersion is
+    above ``OVERDISPERSION_THRESHOLD``, or "" otherwise."""
+    if dispersion is None or not dispersion > OVERDISPERSION_THRESHOLD:
+        return ""
+    return (f"The Pearson dispersion is {dispersion:.3g}: the counts vary about "
+            f"{dispersion:.3g} times as much as a Poisson model assumes. The estimates "
+            "are still consistent for the mean (Poisson pseudo-likelihood), but the "
+            "standard errors, intervals and term tests use a variance equal to the "
+            f"mean, so they are about {np.sqrt(dispersion):.2g} times too small. "
+            "Multiply the standard errors by the square root of the dispersion, or "
+            "fit family='nbinomial' if the variance grows with the square of the mean.")
 
 
 class GamRefitBootstrap:

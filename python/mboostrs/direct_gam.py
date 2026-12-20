@@ -13,6 +13,7 @@ behave as they do for a refit.
 from __future__ import annotations
 
 import re
+import warnings
 
 import numpy as np
 
@@ -33,6 +34,7 @@ from mboostrs.selection import (
     GamRefit,
     _column,
     _frame_rows,
+    _overdispersion_note,
     _refit_parts,
     _term_columns,
     _terms,
@@ -345,14 +347,21 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
         values = [float(v) for v in block["lambda"]]
         smoothing[block["name"]] = (values[0] if len(values) == 1
                                     else tuple(values) if values else 0.0)
-    return GamRefit(
+    fit = GamRefit(
         terms=tuple(terms), edf=edf, smoothing=smoothing,
         sigma=float(np.sqrt(core.scale)), conditional_on_selection=False,
         link=core.link, family=family_name, reml_score=float(core.reml_score),
         convergence=dict(core.convergence()), theta=core.theta, held=(),
         _blocks=tuple(blocks), _core=core, _held_model=None, _held_learners=(),
         _held_scale=1.0, _impute=recipe, _training_data=data, _weights=w,
-        _y=y, _ranges=_training_ranges(terms, data))
+        _y=y, _offset=None if offset is None else off,
+        _ranges=_training_ranges(terms, data))
+    # A Poisson fit's term tests assume the variance equals the mean; counts
+    # that vary more (most real counts) make them too small without a sign.
+    note = _overdispersion_note(fit.dispersion)
+    if note:
+        warnings.warn(f"gam: {note}", UserWarning, stacklevel=3)
+    return fit
 
 
 @fit_checkpoint
