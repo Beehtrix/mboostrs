@@ -346,6 +346,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   finite at the largest response, the search now ends at the
   method-of-moments log shape plus 10. Responses whose largest value is
   below about 700 search the same interval as before.
+- `screen_discontinuities` flagged large, significant jumps on a
+  relationship that is continuous and only changes slope (a regression
+  kink): on the issue's data 15 of the 25 reported rows were flagged, at
+  z up to -5.7, because the step's background cannot bend. Each row now also
+  tests its step against a background with the best slope change in each of
+  its columns, chosen on the fit half and tested on the evaluation half
+  (`kink_x`, `jump_given_kink`, `z_given_kink`), and `flagged` needs that
+  test as well. On the issue's data no row is flagged and `kink_x` finds the
+  kink at 49.97. The row's printed form now says whether it is flagged. A
+  steep smooth rise that the slope change follows is no longer flagged
+  either (#122).
+
 - `StagedBoostModel.freeze()` (and so a frozen `mb.autofit` or `mb.staged`
   model) now removes the training response from every stage model. Before,
   each stage model kept the response in its refit record and in its stored

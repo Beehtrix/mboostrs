@@ -1070,6 +1070,16 @@ class DiscontinuityHit:
     significant gap at all -- neither is typed as a jump even though the
     global ``type_z`` may be large. ``n_above`` counts the rows on the far
     side of the boundary.
+
+    ``jump_given_kink`` and ``z_given_kink`` test the step against a
+    background that can bend: for each of the row's columns, a quadratic
+    plus a slope change ``max(0, x - knot)``, the knot being the one that
+    fits the fit half best in that column. The step is then estimated on the
+    evaluation half, as ``z`` is. ``kink_x`` is the knot of an axis row, on
+    the column's scale (``NaN`` for a diagonal row). A relationship that is
+    continuous and only changes slope, as in a regression kink design,
+    leaves a large ``z`` but a small ``z_given_kink``; a real jump keeps both
+    large.
     """
 
     kind: str
@@ -1090,15 +1100,25 @@ class DiscontinuityHit:
     type_z: float
     type_ratio: float
     type_gap_t: float
+    kink_x: float = float("nan")
+    jump_given_kink: float = float("nan")
+    z_given_kink: float = float("nan")
 
     @property
     def flagged(self) -> bool:
-        """The screen's decision rule: ``|z| >= 2`` with a positive gain.
+        """The screen's decision rule: ``|z| >= 2`` with a positive gain, and
+        ``|z_given_kink| >= 2``.
 
-        Under the null of no jump anywhere this fires on about 4.6% of
-        screens; a screen that does not flag is a first-class result that
-        finds no screened evidence for a jump in these columns."""
-        return abs(self.z) >= 2.0 and self.gain > 0.0
+        The background of ``z`` cannot follow a change of slope, so a kink
+        shows up as steps where nothing jumps. ``z_given_kink`` tests the same
+        step with the best slope change in each of the row's columns added to
+        the background, so a relationship that only bends gives it no
+        signal. Under the null of no jump
+        anywhere the rule fires on at most about 4.6% of screens; a screen
+        that does not flag is a first-class result that finds no screened
+        evidence for a jump in these columns."""
+        kink_ok = not np.isfinite(self.z_given_kink) or abs(self.z_given_kink) >= 2.0
+        return abs(self.z) >= 2.0 and self.gain > 0.0 and kink_ok
 
     @property
     def typed_jump(self) -> bool:
@@ -1121,8 +1141,13 @@ class DiscontinuityHit:
         typed = f", type_z {self.type_z:+.2f}" if np.isfinite(self.type_z) else ""
         typed += f", type_gap_t {self.type_gap_t:+.1f}" if np.isfinite(self.type_gap_t) else ""
         typed += f", ratio {self.type_ratio:.2f}" if np.isfinite(self.type_ratio) else ""
+        where = f" at {self.kink_x:.4g}" if np.isfinite(self.kink_x) else ""
+        kink = (f", with a slope change{where}: jump "
+                f"{self.jump_given_kink:+.3f} (z {self.z_given_kink:+.2f})"
+                if np.isfinite(self.z_given_kink) else "")
+        verdict = "flagged" if self.flagged else "not flagged"
         return (f"{self.line}: jump {self.jump:+.3f} (se {self.se:.3f}), "
-                f"z {self.z:+.2f}, gain {self.gain:+.4g}{typed}")
+                f"z {self.z:+.2f}, gain {self.gain:+.4g}{kink}{typed}; {verdict}")
 
 
 def _quantile_cuts(values, cells):
@@ -1585,6 +1610,41 @@ def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa
             r["type_ratio"] = float("nan")
             r["type_gap_t"] = float("nan")
 
+    # The step against a background that can bend: the axis background plus
+    # the slope change that fits the fit half best in that column, chosen on
+    # the fit half and tested on the evaluation half. A kink is a slope
+    # change, so it leaves the step nothing to explain.
+    reported = unique[:top_k] if top_k else unique
+    kink_cache = {}
+    for r in unique:
+        r["kink_x"] = r["jump_given_kink"] = r["z_given_kink"] = float("nan")
+    def knot_of(j):
+        if j not in kink_cache:
+            u_fit = Z[fit_rows, j]
+            kink_cache[j] = _best_kink(u_fit, t[fit_rows], _quantile_cuts(u_fit, 4 * K))
+        return kink_cache[j]
+
+    for r in reported:
+        cols = [index[c] for c in r["columns"]]
+        knots = [knot_of(j) for j in cols]
+        if not all(np.isfinite(k) for k in knots):
+            continue
+        if r["kind"] == "axis":
+            u = Z[:, cols[0]]
+        else:
+            theta = r["direction_deg"] * np.pi / 180
+            u = np.cos(theta) * Z[:, cols[0]] + np.sin(theta) * Z[:, cols[1]]
+        parts = [np.ones(n)]
+        for j, knot in zip(cols, knots, strict=True):
+            z_j = Z[:, j]
+            parts += [z_j, z_j * z_j, np.maximum(0.0, z_j - knot)]
+        design = np.column_stack(parts + [(u > r["threshold"]).astype(float)])
+        jump, se = _last_coefficient(design[eval_rows], t[eval_rows])
+        if np.isfinite(se) and se > 0:
+            if r["kind"] == "axis":
+                r["kink_x"] = float(mean[cols[0]] + sd[cols[0]] * knots[0])
+            r["jump_given_kink"], r["z_given_kink"] = jump, jump / se
+
     hits = [DiscontinuityHit(
         kind=r["kind"], columns=r["columns"], direction_deg=r["direction_deg"],
         threshold=r["threshold"], threshold_x=r["threshold_x"],
@@ -1593,8 +1653,40 @@ def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa
         n_above=r["n_above"], jump_fit=r["jump_fit"], t_fit=r["t_fit"],
         jump=r["jump"], se=r["se"], z=r["z"], gain=r["gain"],
         type_z=r["type_z"], type_ratio=r["type_ratio"],
-        type_gap_t=r["type_gap_t"]) for r in unique]
-    return hits[:top_k] if top_k else hits
+        type_gap_t=r["type_gap_t"], kink_x=r["kink_x"],
+        jump_given_kink=r["jump_given_kink"], z_given_kink=r["z_given_kink"])
+        for r in reported]
+    return hits
+
+
+def _best_kink(u, t, knots):
+    """The knot ``k`` whose slope change ``max(0, u - k)``, added to a
+    quadratic in ``u``, gives the smallest residual sum of squares; NaN when
+    no knot leaves at least 10 rows on each side."""
+    base = np.column_stack([np.ones(u.size), u, u * u])
+    best, best_rss = float("nan"), np.inf
+    for k in knots:
+        if (u <= k).sum() < 10 or (u > k).sum() < 10:
+            continue
+        X = np.column_stack([base, np.maximum(0.0, u - k)])
+        beta, *_ = np.linalg.lstsq(X, t, rcond=None)
+        resid = t - X @ beta
+        rss = float(resid @ resid)
+        if rss < best_rss:
+            best, best_rss = float(k), rss
+    return best
+
+
+def _last_coefficient(X, y):
+    """The last coefficient of an ordinary least squares fit and its
+    standard error; ``(nan, nan)`` for a rank-deficient design."""
+    if np.linalg.matrix_rank(X) < X.shape[1] or X.shape[0] <= X.shape[1]:
+        return float("nan"), float("nan")
+    XtX_inv = np.linalg.inv(X.T @ X)
+    beta = XtX_inv @ (X.T @ y)
+    resid = y - X @ beta
+    s2 = float(resid @ resid) / (X.shape[0] - X.shape[1])
+    return float(beta[-1]), float(np.sqrt(s2 * XtX_inv[-1, -1]))
 
 
 def _screen_missing(values, residual, names, group_names, na_action):
