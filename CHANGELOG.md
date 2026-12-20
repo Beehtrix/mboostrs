@@ -321,6 +321,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   finding is `basis="detected"`, since it is an in-sample test, and the
   fitted-value test needs `|t| > 3` and a spread ratio above 1.3, where it
   needed only `|t| > 2` and was marked as measured.
+- `effect_modifiers` claimed a covariate that only correlates with a real
+  modifier, because each test regresses the scores on one covariate alone (a
+  proxy `x3 = 0.7 x1 + noise` was claimed at adjusted p 1.6e-40). A claim now
+  also needs the covariate's test in the joint regression on all tested
+  covariates. Each record gives `joint_slope`, `joint_p`, `joint_p_adjusted`,
+  `marginal_decision` and `marginal_only`, and `describe()` states both
+  slopes. `joint=False` restores decisions on the marginal test alone (#131).
 - `insights()` on panel data smoothed over the entity id and reported the
   coefficient of a staggered treatment as a measured effect: +1.09 on the
   #95 panel, where the effect on the treated is 5.73. It now reads the design
