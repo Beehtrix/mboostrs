@@ -84,8 +84,12 @@ def test_coef_marks_unidentified_coefficients(apc):
     rows = table.filter(table["term"].is_in(list(fit.unidentified_terms)))
     assert rows.height > 0 and not rows["identified"].any()
     assert rows["estimate"].is_nan().all() and rows["se"].is_nan().all()
+    # In original units the intercept is the prediction at period = cohort = 0,
+    # which the split decides; at the centred average of every term it is not.
     intercept = table.filter(table["term"] == "(Intercept)")
-    assert intercept["identified"].all() and not intercept["estimate"].is_nan().any()
+    assert not intercept["identified"].any() and intercept["estimate"].is_nan().all()
+    basis = fit.coef(units="basis").filter(pl.col("term") == "(Intercept)")
+    assert basis["identified"].all() and not basis["estimate"].is_nan().any()
 
 
 def test_effects_are_nan_with_a_warning_and_predictions_stay(apc):
