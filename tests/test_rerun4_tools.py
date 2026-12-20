@@ -92,7 +92,8 @@ def refit():
 def test_coef_is_a_frame_in_vcov_order(refit):
     fit, _ = refit
     table = fit.coef()
-    assert list(table.columns) == ["term", "coefficient", "estimate", "se", "lower", "upper"]
+    assert list(table.columns) == ["term", "coefficient", "estimate", "se", "lower", "upper",
+                                   "identified"]
     assert table.height == fit.vcov().shape[0]
     assert table["term"][0] == "(Intercept)"
     assert table["coefficient"][-1] == "bols(z)[1]"

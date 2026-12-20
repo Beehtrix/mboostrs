@@ -37,6 +37,7 @@ from mboostrs.selection import (
     _term_columns,
     _terms,
     _training_ranges,
+    _warn_lss_dependence,
     _warn_refit_convergence,
 )
 
@@ -462,7 +463,7 @@ def gamlss(formulas, data, *, family=None, weights=None, na_action="error",
         start = int(info["start"])
         intercepts[info["name"]] = {"estimate": float(coef[start]),
                                     "se": float(np.sqrt(max(variance[start], 0.0)))}
-    return GamlssRefit(
+    refit = GamlssRefit(
         family=type(family).__name__, terms={p: tuple(chosen[p]) for p in params},
         edf=edf, smoothing=smoothing, reml_score=float(core.reml_score),
         convergence=dict(core.convergence()), conditional_on_selection=False,
@@ -471,3 +472,5 @@ def gamlss(formulas, data, *, family=None, weights=None, na_action="error",
         _blocks={p: tuple(parts[p][0]) for p in params}, _core=core,
         _replay=_Replay(recipe), _training_data=data,
         _ranges={p: _training_ranges(chosen[p], data) for p in params})
+    _warn_lss_dependence(refit, "gamlss")
+    return refit

@@ -30,10 +30,10 @@ def test_unidentified_terms_are_named(apc):
     assert set(fit.unidentified_terms) == {"bbs(age)", "bols(period)", "bols(cohort)"}
 
 
-def test_summary_gives_no_test_for_an_unidentified_linear_term(apc):
+def test_summary_gives_no_test_for_an_unidentified_term(apc):
     fit, _ = apc
     text = str(fit.summary())
-    for term in ("bols(period)", "bols(cohort)"):
+    for term in ("bbs(age)", "bols(period)", "bols(cohort)"):
         line = next(row for row in text.splitlines() if row.startswith(term))
         assert "not identified" in line and "2e-16" not in line
     assert "cannot separate the linear parts" in text
@@ -69,3 +69,77 @@ def test_an_identified_model_is_unchanged():
     assert fit.unidentified_terms == ()
     assert fit.contrast("x", 0, 1, data=data).estimate == pytest.approx(1.0, abs=0.15)
     assert "not identified" not in str(fit.summary())
+
+
+def test_tests_carry_no_statistic_for_unidentified_terms(apc):
+    fit, _ = apc
+    for term, entry in fit.tests.items():
+        assert entry["identified"] is False
+        assert np.isnan(entry["statistic"]) and np.isnan(entry["p_value"]), term
+
+
+def test_coef_marks_unidentified_coefficients(apc):
+    fit, _ = apc
+    table = fit.coef()
+    rows = table.filter(table["term"].is_in(list(fit.unidentified_terms)))
+    assert rows.height > 0 and not rows["identified"].any()
+    assert rows["estimate"].is_nan().all() and rows["se"].is_nan().all()
+    intercept = table.filter(table["term"] == "(Intercept)")
+    assert intercept["identified"].all() and not intercept["estimate"].is_nan().any()
+
+
+def test_effects_are_nan_with_a_warning_and_predictions_stay(apc):
+    fit, data = apc
+    with pytest.warns(UserWarning, match="cannot separate"):
+        effects = fit.effects(data.head(20))
+    for term in fit.unidentified_terms:
+        assert np.all(np.isnan(effects[term][0]))
+    predicted = np.asarray(fit.predict(data.head(20), type="link"), dtype=float)
+    assert np.all(np.isfinite(predicted))
+
+
+def test_contrast_refuses_when_the_dependency_cannot_be_rebuilt():
+    rng = np.random.default_rng(2)
+    n = 2000
+    age = rng.integers(20, 70, n)
+    period = rng.integers(2000, 2020, n)
+    data = pl.DataFrame({"age": age, "period": period, "cohort": period - age,
+                         "y": rng.normal(size=n)})
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fit = mb.gam("y ~ bbs(age) + bols(period) + bols(cohort)", data)
+    # Without its training frame the refit cannot rebuild the dependency.
+    object.__setattr__(fit, "_training_data", None)
+    with pytest.raises(ValueError, match="could not be rebuilt"):
+        fit.contrast("period", 2000, 2001, data=data)
+
+
+@pytest.fixture(scope="module")
+def apc_lss():
+    rng = np.random.default_rng(0)
+    n = 3000
+    age = rng.integers(20, 70, n).astype(float)
+    period = rng.integers(1990, 2020, n).astype(float)
+    data = pl.DataFrame({"age": age, "period": period, "cohort": period - age,
+                         "y": 0.02 * age + 0.01 * period + rng.normal(size=n)})
+    with pytest.warns(RuntimeWarning, match="exactly linearly dependent"):
+        fit = mb.gamlss({"mu": "y ~ bbs(age) + bols(period) + bols(cohort)",
+                         "sigma": "y ~ bols(age)"}, data, family=mb.GaussianLSS())
+    return fit, data
+
+
+def test_gamlss_names_and_masks_the_unidentified_terms(apc_lss):
+    fit, data = apc_lss
+    assert set(fit.unidentified_terms) == {"mu"}
+    assert set(fit.unidentified_terms["mu"]) == {"bbs(age)", "bols(period)", "bols(cohort)"}
+    assert "cannot separate" in str(fit.summary())
+    mu = fit.coef(parameter="mu")
+    assert not mu.filter(mu["term"] == "bols(period)")["identified"].any()
+    assert fit.coef(parameter="sigma")["identified"].all()
+    with pytest.warns(UserWarning, match="cannot separate"):
+        effects = fit.effects(data.head(10), parameter="mu")
+    assert np.all(np.isnan(effects["bols(period)"][0]))
+    with pytest.raises(ValueError, match="exactly linearly dependent"):
+        fit.contrast("period", 2000, 2001, data=data)
+    drift = fit.contrast(("period", "cohort"), (2000, 1970), (2001, 1971), data=data)
+    assert drift["mu"].estimate == pytest.approx(0.01, abs=0.005)

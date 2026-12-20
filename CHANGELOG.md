@@ -366,12 +366,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   their sum is estimated, but `summary()` then printed p < 2e-16 for
   `bols(period)` and `bols(cohort)` and `contrast("period", ...)` returned a
   precise split that the fit's constraint chose. `GamRefit.unidentified_terms`
-  names those terms; the summary prints "not identified" for a linear term
-  among them and adds a note; `contrast()` refuses a move against the exact
-  dependency of their columns and accepts one along it (period and cohort
-  together at fixed age gives the drift, -0.15 a year). `contrast()` also
-  refuses a name that no term reads and that is not a column of `data`
-  instead of returning zero (#139).
+  names those terms, and every surface that reports one of them says so:
+  `tests` gives no statistic or p-value, `coef()` marks their coefficients
+  with `identified` False and no estimate, `effects()` returns NaN with a
+  warning, and the summary prints "not identified" with a note. Predictions
+  use only the sum and are unchanged. `contrast()` refuses a move against
+  the exact dependency of their columns, and one it cannot check, and
+  accepts one along it (period and cohort together at fixed age gives the
+  drift, -0.15 a year). `GamlssRefit` gets the same treatment per
+  parameter, with a warning at fit time, since its joint refit split such
+  terms with no sign. `contrast()` also refuses a name that no term reads
+  and that is not a column of `data` instead of returning zero (#139).
 
 ## [0.3.0] - 2026-12-14
 
