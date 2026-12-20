@@ -327,7 +327,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `time_residual_check` and `acf_residuals` now accept what `mb.gam` returns,
   and `time_residual_check` names the random-walk case when the lag-1
   autocorrelation is above 0.9 (#128).
-
 - `gam` and `gamboost` gave no sign that a smooth over a time column next
   to a step or ramp in the same column absorbs the intervention: on the #96
   series `bbs(month, df=4)` refitted at 9.5 degrees of freedom and bent
