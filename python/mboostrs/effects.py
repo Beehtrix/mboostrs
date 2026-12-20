@@ -112,8 +112,14 @@ def _effective_value(value, training, variable, policy):
 
 
 def _predict(model, data, *, scale, parameter, mstop, extrapolation):
-    arguments = {"newdata": data, "type": scale, "mstop": mstop}
+    arguments = {"newdata": data, "type": scale}
     signature = inspect.signature(model.predict)
+    if "mstop" in signature.parameters:
+        arguments["mstop"] = mstop
+    elif mstop is not None:
+        raise ValueError(
+            f"mstop is only valid for a boosted model; {type(model).__name__} is not "
+            "boosted, so leave mstop unset")
     if "parameter" in signature.parameters:
         if parameter is None:
             raise ValueError("parameter is required for a distributional model contrast")

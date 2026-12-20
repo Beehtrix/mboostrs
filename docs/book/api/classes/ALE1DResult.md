@@ -27,7 +27,7 @@ ALE1DResult(
 
 A centered univariate accumulated-local-effect curve and its support.
 
-Source: [`python/mboostrs/effects.py` lines 793-881](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L793-L881)
+Source: [`python/mboostrs/effects.py` lines 799-887](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L799-L887)
 
 ## Members
 
@@ -49,7 +49,7 @@ ALE1DResult.to_frame(output='auto')
 
 One row per local interval with its effect and empirical support.
 
-Source: [`python/mboostrs/effects.py` lines 835-845](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L835-L845)
+Source: [`python/mboostrs/effects.py` lines 841-851](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L841-L851)
 
 (ale1dresult-to_dict)=
 ## `ALE1DResult.to_dict`
@@ -62,7 +62,7 @@ ALE1DResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; per-bin curves always, per-row evidence on request.
 
-Source: [`python/mboostrs/effects.py` lines 853-859](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L853-L859)
+Source: [`python/mboostrs/effects.py` lines 859-865](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L859-L865)
 
 (ale1dresult-observation_frame)=
 ## `ALE1DResult.observation_frame`
@@ -75,7 +75,7 @@ ALE1DResult.observation_frame(output='auto')
 
 One row per standardization observation and its assigned ALE value.
 
-Source: [`python/mboostrs/effects.py` lines 861-870](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L861-L870)
+Source: [`python/mboostrs/effects.py` lines 867-876](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L867-L876)
 
 (ale1dresult-describe)=
 ## `ALE1DResult.describe`
@@ -88,4 +88,4 @@ ALE1DResult.describe() -> str
 
 State scale, population, centering and the sparsest local interval.
 
-Source: [`python/mboostrs/effects.py` lines 872-881](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L872-L881)
+Source: [`python/mboostrs/effects.py` lines 878-887](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L878-L887)

@@ -327,6 +327,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the columns' values, not their names.
 - The R frontend's `bbs(a, b)` read the first column and dropped the second
   without a message.
+- `prediction_contrast`, `average_marginal_effect`, `average_elasticity`,
+  `prediction_profile` and `accumulated_local_effect` raised
+  `TypeError: GamRefit.predict() got an unexpected keyword argument 'mstop'`
+  on the refit that `mb.gam()` returns. They now pass `mstop` only to a model
+  whose `predict` takes it, and refuse an explicit `mstop` for a refit by
+  name. On the issue's trial, `prediction_contrast(fit, data, "treat", 0, 1)`
+  gives the marginal risk difference, 0.116 against 0.108 in truth (#148).
+
 - The error for a second bare column name in a learner call now names the
   spellings that fit two columns together: `bbs(a, b)`, `bspatial(a, b)`,
   `bbs(a, df=2.5) %X% bbs(b, df=2.5)`, `btree(a, b)` and `brad(a, b)`.

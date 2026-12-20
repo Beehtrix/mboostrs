@@ -29,7 +29,7 @@ MarginalEffectResult(
 
 Average and row-specific finite derivatives of the full prediction.
 
-Source: [`python/mboostrs/effects.py` lines 614-707](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L614-L707)
+Source: [`python/mboostrs/effects.py` lines 620-713](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L620-L713)
 
 ## Members
 
@@ -51,7 +51,7 @@ MarginalEffectResult.interval
 
 `(lower, upper)` of the cluster-bootstrap interval, or None.
 
-Source: [`python/mboostrs/effects.py` lines 657-662](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L657-L662)
+Source: [`python/mboostrs/effects.py` lines 663-668](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L663-L668)
 
 (marginaleffectresult-to_frame)=
 ## `MarginalEffectResult.to_frame`
@@ -64,7 +64,7 @@ MarginalEffectResult.to_frame(output='auto')
 
 One row per local finite derivative.
 
-Source: [`python/mboostrs/effects.py` lines 664-677](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L664-L677)
+Source: [`python/mboostrs/effects.py` lines 670-683](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L670-L683)
 
 (marginaleffectresult-to_dict)=
 ## `MarginalEffectResult.to_dict`
@@ -77,7 +77,7 @@ MarginalEffectResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the per-row evidence only on request.
 
-Source: [`python/mboostrs/effects.py` lines 686-693](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L686-L693)
+Source: [`python/mboostrs/effects.py` lines 692-699](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L692-L699)
 
 (marginaleffectresult-describe)=
 ## `MarginalEffectResult.describe`
@@ -90,4 +90,4 @@ MarginalEffectResult.describe() -> str
 
 State the derivative target, scale, step, population, and limits.
 
-Source: [`python/mboostrs/effects.py` lines 695-707](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L695-L707)
+Source: [`python/mboostrs/effects.py` lines 701-713](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L701-L713)
