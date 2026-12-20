@@ -330,6 +330,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `mb.causal.did` estimate and the call that reproduces it, the fitted term
   for that column says it is not the effect, and a `PanelDesignWarning` is
   raised. The reading is structural and does not depend on column names.
+- `mb.gam("y ~ bols(x)")` on two independent random walks reported
+  p < 2e-16 with no sign that its rows were dependent. `mb.gam` now warns,
+  and the refit's `summary()` adds a note, when the response residuals in row
+  order have lag-1 autocorrelation above 0.5: the p-values assume independent
+  rows, and near 1 the association may be the spurious regression of two
+  drifting series, which the note says to check on period-to-period changes.
+  `GamRefit.residuals()` gives the response residuals, so
+  `time_residual_check` and `acf_residuals` now accept what `mb.gam` returns,
+  and `time_residual_check` names the random-walk case when the lag-1
+  autocorrelation is above 0.9 (#128).
 - `gam` and `gamboost` gave no sign that a smooth over a time column next
   to a step or ramp in the same column absorbs the intervention: on the #96
   series `bbs(month, df=4)` refitted at 9.5 degrees of freedom and bent
