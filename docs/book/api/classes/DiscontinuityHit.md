@@ -27,7 +27,10 @@ DiscontinuityHit(
     type_gap_t: float,
     kink_x: float = nan,
     jump_given_kink: float = nan,
-    z_given_kink: float = nan
+    z_given_kink: float = nan,
+    kink_test: str = 'not run',
+    slope_change: float = nan,
+    slope_change_z: float = nan
 ) -> None
 ```
 
@@ -74,9 +77,13 @@ evaluation half, as `z` is. `kink_x` is the knot of an axis row, on
 the column's scale (`NaN` for a diagonal row). A relationship that is
 continuous and only changes slope, as in a regression kink design,
 leaves a large `z` but a small `z_given_kink`; a real jump keeps both
-large.
+large. For an axis row, `slope_change` and `slope_change_z` are the
+change of slope at `kink_x` and its z from the same evaluation-half
+fit, so a regression kink is estimated rather than only explained away.
+`kink_test` says whether that test ran; see `flagged` for how a
+row whose test could not run is treated.
 
-Source: [`python/mboostrs/terms.py` lines 1037-1150](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1037-L1150)
+Source: [`python/mboostrs/terms.py` lines 1037-1176](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1037-L1176)
 
 ## Members
 
@@ -95,18 +102,22 @@ DiscontinuityHit.flagged  # -> bool
 ```
 
 The screen's decision rule: `|z| >= 2` with a positive gain, and
-`|z_given_kink| >= 2`.
+the step must survive a background that can bend.
 
 The background of `z` cannot follow a change of slope, so a kink
 shows up as steps where nothing jumps. `z_given_kink` tests the same
 step with the best slope change in each of the row's columns added to
 the background, so a relationship that only bends gives it no
-signal. Under the null of no jump
-anywhere the rule fires on at most about 4.6% of screens; a screen
-that does not flag is a first-class result that finds no screened
-evidence for a jump in these columns.
+signal. With `kink_test == "computed"` the rule also needs
+`|z_given_kink| >= 2`. With `"not computable"` the row is not
+flagged: the data cannot tell its step from a bend, so the screen
+does not claim a jump. A hit built by hand (`"not run"`) is judged
+on `z` and `gain` alone. Under the null of no jump anywhere the
+rule fires on at most about 4.6% of screens; a screen that does not
+flag is a first-class result that finds no screened evidence for a
+jump in these columns.
 
-Source: [`python/mboostrs/terms.py` lines 1107-1121](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1107-L1121)
+Source: [`python/mboostrs/terms.py` lines 1121-1143](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1121-L1143)
 
 (discontinuityhit-typed_jump)=
 ## `DiscontinuityHit.typed_jump`
@@ -128,4 +139,4 @@ at all. Note the resolution limit: a smooth transition narrower
 than the small scale's span is indistinguishable from a jump (see
 the `type_ratio` discussion in `screen_discontinuities`).
 
-Source: [`python/mboostrs/terms.py` lines 1123-1138](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1123-L1138)
+Source: [`python/mboostrs/terms.py` lines 1145-1160](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1145-L1160)

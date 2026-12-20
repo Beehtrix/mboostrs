@@ -13,9 +13,10 @@ Scatterplot diagnostics of the response against each column.
 
 For each numeric, boolean or categorical column (a categorical column is
 read through its level codes), the Rust core measures how much of the
-response's variance a straight line, a curve (means in up to 20 bins of
-equal counts, adjusted for the bins' degrees of freedom) and the best
-single step each explain, the Pearson and
+response's variance a straight line, a curve (the mean at each value of
+a column with at most 20 of them, otherwise means in 20 bins of equal
+counts, adjusted for the bins' degrees of freedom) and the best single
+step each explain, the Pearson and
 Spearman correlations, the column's skewness and its distinct values.
 These are marginal: a column correlated with another carries some of its
 effect, which a model fitted to all columns separates.
@@ -36,4 +37,4 @@ Columns
 
 Returns a data frame (see `output`) sorted by `curve_r2`.
 
-Source: [`python/mboostrs/terms.py` lines 1738-1797](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1738-L1797)
+Source: [`python/mboostrs/terms.py` lines 1775-1835](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1775-L1835)

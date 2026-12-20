@@ -233,6 +233,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `insights()` labels a fitted term's finding "held-out gain of <term>"
+  instead of "effect of <term>" (#147). The number is the held-out loss the
+  term removes, in squared response units for a Gaussian fit, and was being
+  read as the term's effect: on a crossover trial "effect of
+  bols(treatment): +4.713" was taken for the treatment effect, which is 6.
+  The shape, where one was measured, follows as ", increasing effect".
 - `LogNormalLSS` is documented as the log-normal distribution for a
   positive response, with additive models for the mean and standard
   deviation of `log(y)` and quantiles from `centiles()`. Its docstring and
@@ -264,6 +270,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `insights()` dropped binary and two-level columns, and could return an
+  empty list on a table with large group differences (#146). The column
+  screen's curve put a two-valued column into equal-count bins; when the
+  larger value held most rows, its tie ran from the first bin to the last row
+  and the curve explained nothing. A column with at most 20 values now gets
+  one bin per value, and the degrees-of-freedom adjustment counts the bins
+  used. Multi-level categorical columns were under-measured the same way.
 - `causal_trap_report` now finds immortal time. A column filled only for the
   treated rows with positive values is read as the treatment's start time, and
   when a follow-up column shows that treated rows never leave before their
@@ -274,6 +287,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   counts as timing evidence, so `timing_unverifiable` is no longer raised
   beside these findings (#104).
 
+- `aipw(..., weights=w)` described a weighted estimate as the ATE over every
+  row, although weights such as `1/cluster_size` change the target to a
+  cluster-average effect. `describe()` now says that the supplied weights
+  define the target and repeats a declared `target_population`, and `n`
+  gives the total weight and the effective sample size beside the row
+  count, in `digest()` too. The sparse-arm warning calls weighted sums
+  weight, not rows (#133).
 - `aipw` treated rows as independent when treatment was assigned by group,
   so on 60 clinics of 80 patients with no true effect it reported a
   standard error of 0.066 and an interval that excluded zero (#87).
@@ -308,6 +328,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   finding is `basis="detected"`, since it is an in-sample test, and the
   fitted-value test needs `|t| > 3` and a spread ratio above 1.3, where it
   needed only `|t| > 2` and was marked as measured.
+- `effect_modifiers` claimed a covariate that only correlates with a real
+  modifier, because each test regresses the scores on one covariate alone (a
+  proxy `x3 = 0.7 x1 + noise` was claimed at adjusted p 1.6e-40). A claim now
+  also needs the covariate's test in the joint regression on all tested
+  covariates. Each record gives `joint_slope`, `joint_p`, `joint_p_adjusted`,
+  `marginal_decision` and `marginal_only`, and `describe()` states both
+  slopes. `joint=False` restores decisions on the marginal test alone (#131).
 - `insights()` on panel data smoothed over the entity id and reported the
   coefficient of a staggered treatment as a measured effect: +1.09 on the
   #95 panel, where the effect on the treated is 5.73. It now reads the design
@@ -317,6 +344,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `mb.causal.did` estimate and the call that reproduces it, the fitted term
   for that column says it is not the effect, and a `PanelDesignWarning` is
   raised. The reading is structural and does not depend on column names.
+- `mb.gam("y ~ bols(x)")` on two independent random walks reported
+  p < 2e-16 with no sign that its rows were dependent. `mb.gam` now warns,
+  and the refit's `summary()` adds a note, when the response residuals in row
+  order have lag-1 autocorrelation above 0.5: the p-values assume independent
+  rows, and near 1 the association may be the spurious regression of two
+  drifting series, which the note says to check on period-to-period changes.
+  `GamRefit.residuals()` gives the response residuals, so
+  `time_residual_check` and `acf_residuals` now accept what `mb.gam` returns,
+  and `time_residual_check` names the random-walk case when the lag-1
+  autocorrelation is above 0.9 (#128).
 - `gam` and `gamboost` gave no sign that a smooth over a time column next
   to a step or ramp in the same column absorbs the intervention: on the #96
   series `bbs(month, df=4)` refitted at 9.5 degrees of freedom and bent
