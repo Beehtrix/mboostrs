@@ -158,7 +158,8 @@ ci.lower, ci.upper
   calibration score. Unset, it is chosen from the calibration scores:
   when their recent scale exceeds the early scale by more than 15% the
   weights concentrate on the recent rows, otherwise they stay nearly
-  flat. `1.0` weights every calibration row equally. Any other method
+  flat. A value that is given is used as given, `0.99` included;
+  `1.0` weights every calibration row equally. Any other method
   refuses it, because none of them weights calibration rows.
 - `time` (str or array-like, optional): `method="adaptive"` only: a training column name, or one value per
   training row, that orders the rows in time; unset, the row order is
