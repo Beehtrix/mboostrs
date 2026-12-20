@@ -315,6 +315,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   predictors. A target that is neither a column nor numeric values now
   raises an error that says what it should be, instead of "could not
   convert string to float" (#103).
+- `mb.digest()` refused the refits that `mb.gam()`, `mb.gam_refit()` and
+  `mb.gamlss()` return. `GamRefit` and `GamlssRefit` now have `digest()`
+  cards: the family, the terms with their effective degrees of freedom and,
+  for `GamRefit`, their test p-values. A bare numeric name in a `gam`
+  formula whose column has at most two distinct values, such as a 0/1
+  treatment, now becomes `bols(name)` instead of a smooth `bbs(name)` (#111).
 - `insights()` gave three misleading statements on data with a curved
   effect, an interaction or a spread driver (#79). An effect that turns,
   such as a sine, is now labelled by its shape (`U-shaped`,

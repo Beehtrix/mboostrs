@@ -107,7 +107,10 @@ def _formula_terms(formula: str, data):
 
     A bare numeric name is ``bbs(name)``, a smooth as in `gamboost`, and a bare
     categorical name is ``bols(name)``, an unpenalized factor with one
-    coefficient per level after the first. ``brandom(name)`` is a penalized
+    coefficient per level after the first. A bare numeric name with at most
+    two distinct values, such as a 0/1 treatment, is ``bols(name)``: a smooth
+    has nothing to bend between two points, and the linear term's slope is the
+    difference between the two values' groups per unit of the column. ``brandom(name)`` is a penalized
     random effect. The intercept belongs to the fit and is not a term.
     """
     from mboostrs.transforms import _is_categorical
@@ -123,7 +126,8 @@ def _formula_terms(formula: str, data):
         if text in ("1", "0"):
             continue
         if _LSS_BARE.match(text):
-            text = f"bols({quote_name(text)})" if _is_categorical(data, text) else f"bbs({quote_name(text)})"
+            linear = _is_categorical(data, text) or _two_valued(data, text)
+            text = f"bols({quote_name(text)})" if linear else f"bbs({quote_name(text)})"
         terms.append(text)
     refused = [t for t in terms if not (_REFIT_TERM.match(t) or _REFIT_SPATIAL.match(t)
                                         or _REFIT_BRAD.match(t) or _REFIT_BMRF.match(t)
@@ -134,6 +138,18 @@ def _formula_terms(formula: str, data):
             f"cannot fit {refused}. Use mb.gamboost(...) with gam_refit(..., "
             "unsupported='hold') for those terms")
     return lhs.strip(), terms
+
+
+def _two_valued(data, name) -> bool:
+    """Whether the numeric column `name` takes at most two distinct values."""
+    from mboostrs.selection import _column
+
+    try:
+        values = np.asarray(_column(data, name), dtype=float)
+    except (KeyError, TypeError, ValueError):
+        return False
+    values = values[np.isfinite(values)]
+    return values.size > 0 and np.unique(values).size <= 2
 
 
 def _formula_columns(formula: str) -> list[str]:
@@ -235,9 +251,10 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
     formula : str
         ``"y ~ terms"`` (or ``"Surv(time, status) ~ terms"`` for ``CoxPH``).
         Supported terms: ``bbs(x, ...)``, a P-spline smooth (a bare numeric name
-        means ``bbs(name)``); ``bols(x)``, a linear term (a bare categorical
-        name means ``bols(name)``, an unpenalized factor with one coefficient
-        per level after the first); ``brandom(g)``, a penalized random effect;
+        means ``bbs(name)``, unless the column has at most two distinct values,
+        such as a 0/1 indicator, which means ``bols(name)``); ``bols(x)``, a
+        linear term (a bare categorical name means ``bols(name)``, an
+        unpenalized factor with one coefficient per level after the first); ``brandom(g)``, a penalized random effect;
         ``bspatial(x, y)``, a smooth surface; ``brad(...)``, a low-rank radial
         GP basis; ``bmrf(region, K=K)``, a Markov random field penalty resolved
         from ``env``; and ``a %X% b``, a tensor product of two smooths. A
