@@ -334,6 +334,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   weights `w` passed through `env`. Before, the missing-value check read
   `w` as a data column and stopped with `ColumnNotFoundError`. The fit
   equals `gamlss_refit` of a boosted model with the same term.
+- `CausalSpec` refused the plain IV design: `covariates=()` and
+  `estimand="late"` both raised, so a randomized instrument with no
+  covariates needed a dummy column and a complier effect was filed as
+  `"ate"`. The spec now accepts both. `iv_effect` with no covariates uses
+  training-fold means as nuisances (the cross-fitted Wald ratio), and its
+  result carries `compliers`: the intention-to-treat difference, the first
+  stage, the complier, always-taker and never-taker shares, and the
+  compliers' mean outcome with and without treatment, for a binary
+  instrument and treatment. `describe()` names a stated estimand other than
+  `"late"`. `aipw`, `effect_model` and `negative_control` refuse
+  `estimand="late"` and an empty adjustment set with a message (#120).
+
 - GammaLSS's starting value for the shape no longer depends on the
   response's units. It is the minimum of the risk over log shapes from 0 to
   the largest response, the interval gamboostLSS searches; once the largest

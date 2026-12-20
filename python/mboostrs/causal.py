@@ -473,9 +473,35 @@ def _spec_default(spec, name, value):
     return getattr(spec, name)
 
 
+def _require_adjustment(spec, owner):
+    """Refuse a spec that an adjusting estimator cannot use: an empty
+    adjustment set, or the complier estimand that only :func:`iv_effect`
+    estimates."""
+    if spec.estimand == "late":
+        raise ValueError(
+            f"{owner}: estimand='late' is the effect among compliers, which only "
+            "iv_effect estimates; state 'ate', 'att' or 'ato' for this estimator")
+    if not spec.covariates:
+        raise ValueError(
+            f"{owner} adjusts for baseline covariates and needs at least one; "
+            "covariates=() is for iv_effect with an instrument that needs no adjustment")
+
+
+#: The estimands a :class:`CausalSpec` can state. ``"late"``, the effect among
+#: compliers, is the one :func:`iv_effect` estimates; the other verbs refuse it.
+ESTIMANDS = ("ate", "att", "ato", "late")
+
+
 @dataclass(frozen=True)
 class CausalSpec:
-    """A binary-treatment causal question and its adjustment design."""
+    """A binary-treatment causal question and its adjustment design.
+
+    ``covariates`` may be empty: an instrument randomized without strata needs
+    no adjustment set, and :func:`iv_effect` accepts it. The verbs that adjust
+    for confounding (:func:`aipw`, :func:`effect_model`,
+    :func:`negative_control`) need at least one covariate and refuse an empty
+    set. ``estimand="late"`` states the complier effect, which only
+    :func:`iv_effect` estimates."""
 
     treatment: str
     outcome: str
@@ -520,7 +546,7 @@ class CausalSpec:
         if self.treatment == self.outcome:
             raise ValueError("treatment and outcome must be different columns")
         covariates = tuple(self.covariates)
-        if not covariates or any(not isinstance(name, str) or not name for name in covariates):
+        if any(not isinstance(name, str) or not name for name in covariates):
             raise ValueError("covariates must contain baseline column names")
         if len(set(covariates)) != len(covariates):
             raise ValueError("covariates must not contain duplicate columns")
@@ -532,8 +558,8 @@ class CausalSpec:
             raise ValueError(
                 f"post-treatment variables cannot enter the baseline adjustment set: {sorted(post)}"
             )
-        if self.estimand not in ("ate", "att", "ato"):
-            raise ValueError("estimand must be 'ate', 'att', or 'ato'")
+        if self.estimand not in ESTIMANDS:
+            raise ValueError("estimand must be 'ate', 'att', 'ato' or 'late'")
         if self.outcome_type not in ("continuous", "binary"):
             raise ValueError("outcome_type must be 'continuous' or 'binary'")
         if not self.time_zero or not self.follow_up:
@@ -2499,6 +2525,7 @@ def aipw(data, spec: CausalSpec, *, folds=5, repeats=1, seed=42, smooth=False, d
     """
     if not isinstance(spec, CausalSpec):
         raise TypeError("spec must be a CausalSpec")
+    _require_adjustment(spec, "aipw")
     overlap_bounds = _check_bounds(_spec_default(spec, "overlap_bounds", overlap_bounds))
     if interval not in ("influence", "bootstrap"):
         raise ValueError(
@@ -4720,6 +4747,7 @@ def effect_model(data, spec: CausalSpec, *, nuisance=None, modifiers=None, terms
 
     if not isinstance(spec, CausalSpec):
         raise TypeError("spec must be a CausalSpec")
+    _require_adjustment(spec, "effect_model")
     if terms not in ("auto", "smooth", "stumps", "joint"):
         raise ValueError("terms must be 'auto', 'smooth', 'stumps' or 'joint'")
     if learner not in _LEARNERS:
@@ -6519,6 +6547,18 @@ class IVResult:
     instrument_residual: np.ndarray
     fold: np.ndarray
     assumptions: tuple = _IV_ASSUMPTIONS
+    #: For a binary instrument and a binary treatment, the unadjusted
+    #: principal-strata summary: ``itt`` (the outcome difference by
+    #: instrument), ``first_stage`` (the treatment difference, which is the
+    #: complier share), ``share_compliers``, ``share_always_takers``,
+    #: ``share_never_takers``, and ``complier_mean_treated`` and
+    #: ``complier_mean_control`` (the compliers' mean outcome with and without
+    #: treatment). They ignore the covariates, so they describe the estimand
+    #: when the instrument was randomized without strata. None otherwise.
+    compliers: dict | None = None
+    #: The ``estimand`` the spec stated. The estimate is the complier effect
+    #: (``"late"``) whatever it says; :meth:`describe` notes a mismatch.
+    estimand: str = "late"
 
     def __post_init__(self):
         if self.n < 3:
@@ -6566,8 +6606,10 @@ class IVResult:
         lower, upper = self.interval
         text = (
             f"Partially linear IV (DML-IV) of {self.treatment} on {self.outcome}, "
-            f"instrument {self.instrument}, adjusting for {list(self.covariates)}; "
-            f"{self.n} rows, {self.folds}-fold cross-fitting. "
+            f"instrument {self.instrument}, "
+            + (f"adjusting for {list(self.covariates)}; " if self.covariates
+               else "with no adjustment set; ")
+            + f"{self.n} rows, {self.folds}-fold cross-fitting. "
             + (f"Estimand: the effect of a one-unit increase in {self.treatment}; "
                "with an effect linear in it and the same for every unit, that slope, "
                "and otherwise a weighted average of the slopes. "
@@ -6582,6 +6624,18 @@ class IVResult:
             f"First stage: partial R2 {self.first_stage_r2:.4g}, partial F "
             f"{self.first_stage_f:.4g}. "
         )
+        c = self.compliers
+        if c is not None:
+            text += (
+                f"Unadjusted strata: intention-to-treat difference {c['itt']:.6g}, first "
+                f"stage {c['first_stage']:.4g}; compliers {c['share_compliers']:.1%}, "
+                f"always-takers {c['share_always_takers']:.1%}, never-takers "
+                f"{c['share_never_takers']:.1%}; compliers' mean outcome "
+                f"{c['complier_mean_treated']:.6g} treated and "
+                f"{c['complier_mean_control']:.6g} untreated. ")
+        if self.estimand != "late" and not self.nuisance.get("continuous_treatment"):
+            text += (f"The spec states estimand={self.estimand!r}, but this estimate is the "
+                     "complier effect; state estimand='late' to label it so. ")
         if self.weak_instrument:
             text += (
                 f"WEAK INSTRUMENT: the partial F is below {self.weak_threshold:g}. "
@@ -6846,6 +6900,11 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
     # cross-fitted on the same folds as the nuisances, with the treatment and the
     # instrument as linear terms.
     response_pi = np.ones(n)
+    if use_response and not spec.covariates:
+        raise ValueError(
+            "iv_effect: outcome_missing='ipw' models the response on the covariates, the "
+            "treatment and the instrument; with covariates=() drop the rows with a "
+            "missing outcome, or state baseline covariates")
     if use_response:
         rhs_response = _rhs(spec.covariates, smooth, df, smooth_names=smooth_names,
                             linear=(spec.treatment, instrument))
@@ -6892,10 +6951,17 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
                 weights = inverse_weight[rows]
             train_data = {aliases[key]: target[rows],
                           **{name: values[name][rows] for name in spec.covariates}}
-            prediction, info = _iv_nuisance_fit(
-                aliases[key], train_data, rhs, family, test_data, smooth=smooth,
-                mstop=mstop, max_mstop=max_mstop, tune=tune, inner_folds=inner_folds,
-                seed=seed + 3 * b + k, weights=weights)
+            if spec.covariates:
+                prediction, info = _iv_nuisance_fit(
+                    aliases[key], train_data, rhs, family, test_data, smooth=smooth,
+                    mstop=mstop, max_mstop=max_mstop, tune=tune, inner_folds=inner_folds,
+                    seed=seed + 3 * b + k, weights=weights)
+            else:
+                # No adjustment set: each nuisance is the training-fold mean,
+                # and the estimate is the cross-fitted Wald ratio.
+                prediction = np.full(int(test.sum()), np.average(
+                    target[rows], weights=None if weights is None else weights))
+                info = {"model": "training-fold mean", "at_max_mstop": False}
             records[key].append(info)
             residual = target[test] - np.asarray(prediction, dtype=np.float64).ravel()
             if key == "outcome":
@@ -6920,6 +6986,8 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
             "and its interval too narrow. Use a stronger instrument, or check the "
             "first stage before reading the estimate.",
             RuntimeWarning, stacklevel=2)
+    compliers = (_complier_summary(z, d, y, observed)
+                 if binary_instrument and not continuous_treatment else None)
     any_at_max = any(info["at_max_mstop"] for stage in records.values() for info in stage)
     if any_at_max:
         warnings.warn(
@@ -6942,7 +7010,36 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
                   "response_propensity_max": float(response_pi.max()) if use_response else None},
         influence=np.asarray(influence), outcome_residual=residual_outcome,
         treatment_residual=residual_treatment, instrument_residual=residual_instrument,
-        fold=fold_of)
+        fold=fold_of, compliers=compliers, estimand=spec.estimand)
+
+
+def _complier_summary(z, d, y, observed):
+    """Unadjusted principal-strata quantities of a binary instrument and a
+    binary treatment (Angrist, Imbens and Rubin 1996), from the rows with an
+    observed outcome: the intention-to-treat difference, the first stage (the
+    complier share), the always- and never-taker shares, and the compliers'
+    mean outcome under each treatment. Valid when the instrument is randomized
+    without strata and monotonicity holds; None when a cell is empty."""
+    keep = observed == 1
+    z, d, y = z[keep], d[keep], y[keep]
+    on, off = z == 1, z == 0
+    if on.sum() == 0 or off.sum() == 0:
+        return None
+    first_stage = float(d[on].mean() - d[off].mean())
+    if first_stage <= 0:
+        return None
+    treated_mean_on, treated_mean_off = float((y * d)[on].mean()), float((y * d)[off].mean())
+    control_mean_on = float((y * (1 - d))[on].mean())
+    control_mean_off = float((y * (1 - d))[off].mean())
+    return {
+        "itt": float(y[on].mean() - y[off].mean()),
+        "first_stage": first_stage,
+        "share_compliers": first_stage,
+        "share_always_takers": float(d[off].mean()),
+        "share_never_takers": float(1.0 - d[on].mean()),
+        "complier_mean_treated": (treated_mean_on - treated_mean_off) / first_stage,
+        "complier_mean_control": (control_mean_off - control_mean_on) / first_stage,
+    }
 
 
 # At the end because effect_modifiers imports AIPWResult and helpers from this
