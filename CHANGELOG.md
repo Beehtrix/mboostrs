@@ -333,7 +333,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   difference exceeds half a standard deviation of the fitted values, naming
   `extrapolation="clip"` and a linear trend. The `pitfalls` guide topic says
   the same for forecasts (#125).
-
 - The R frontend's `bbs(a, b)` read the first column and dropped the second
   without a message.
 - The error for a second bare column name in a learner call now names the
