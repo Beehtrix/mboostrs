@@ -43,7 +43,7 @@ signatures, and the decisions it forces.
 |---|---|---|
 | Explore a table, no target | `mb.explore_table` | `explore` |
 | Predict with a formula | `mb.gamboost` + `mb.tune_mstop` | `predict` |
-| Predict without a formula | `mb.autofit(data, 'y')` | `autofit` |
+| Predict without a formula | `mb.autofit(data, 'y', surrogate='auto')` | `autofit` |
 | REML smooth regression | `mb.gam` | `reml` |
 | Location, scale and more | `mb.gamboostLSS` or `mb.gamlss` | `distributional` |
 | Counts with excess zeros | `mb.gamboostLSS` with `ZIPoLSS` | `counts` |
@@ -64,7 +64,7 @@ signatures, and the decisions it forces.
 | Bunching below a threshold | `mb.causal.bunching` | `bunching` |
 <!-- routes:end -->
 
-`mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
+`mb.autofit(..., surrogate="auto")` is the default first modelling call for a tabular target with no formula: Kumo proposes the specification when the `onceover_kumo` add-on is installed, mboostrs fits it, and `model.surrogate_used` states which route ran. Read "autofit" before using it, and never for a causal estimand. `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
 joint quantiles see `mb.quantile_boost`. `mb.fit` and `mb.autospec` were
 removed in 0.3.0.
 
@@ -100,7 +100,7 @@ references are bundled beside this file.
 
 | Need | Topics |
 |---|---|
-| First model and call conventions | "golden-path", "quick-reference" |
+| First model and call conventions | "golden-path", "autofit", "quick-reference" |
 | Data roles, missing values, categorical levels | "before-the-first-fit", "missing-data", "categoricals" |
 | Draft or inspect a formula | "screen-and-draft", "interactions-and-terms" |
 | Tune boosting and define evaluation folds | "fit-and-tune", "pitfalls" |
@@ -115,24 +115,20 @@ references are bundled beside this file.
 | Other causal estimands and designs | "causal-heterogeneity", "causal-effect-model-checks", "causal-effect-modifiers", "causal-transport", "causal-subgroups", "causal-overlap-sensitivity", "causal-instruments", "causal-panel", "causal-interrupted", "causal-spillover", "causal-discontinuity", "causal-bunching" |
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
-"example:readmissions-pitfalls", "example:pm25-reference-gap", and
-"example:disc-screening". Their measured results illustrate those datasets;
-do not copy their thresholds or conclusions onto a new analysis.
+"example:readmissions-pitfalls", "example:pm25-reference-gap",
+"example:disc-screening". Do not copy their thresholds onto a new analysis.
 
 ## Finish at the requested scope
 
-A first fit does not require every screen, stability selection, or a reference
-booster. Run a diagnostic when it answers a live question; budget expensive
-searches with the "costs" topic. A `reference_gap` or two-SE comparison is a
-predictive diagnostic, not proof of a missing mechanism or a formal effect test.
-Keep final test rows out of revisions: once their score informs a new model,
-they are validation data, and a new independent assessment is needed.
+A first fit does not require every screen or a reference booster. Run a
+diagnostic when it answers a live question; budget expensive searches with
+"costs". A `reference_gap` is a predictive diagnostic, not proof of a missing
+mechanism. Keep final test rows out of revisions.
 
-Report the formula, family, split, tuning or convergence status, measured
-performance, warnings, and limitations relevant to the user's question.
-Save a reusable model with `mb.save_model(model, path)`; verify a reload's
-predictions and retain the version, preprocessing, and evaluation record.
-Creating an analysis does not authorize posting it to an issue or other service.
+Report formula, family, split, tuning or convergence status, measured
+performance, warnings, and limitations. Save a reusable model with
+`mb.save_model(model, path)`; verify a reload's predictions and retain the
+version, preprocessing, and evaluation record.
 
 `python -m mboostrs skill install` copies this folder to `.claude/skills/`;
 `--dest DIR` picks another skills directory.
