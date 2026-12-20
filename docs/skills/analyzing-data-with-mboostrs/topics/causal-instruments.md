@@ -40,8 +40,14 @@ every unit, that effect is the estimand.
 - `iv.interval` is a normal interval at `level`, from the influence-function
   variance. It holds the nuisance predictions fixed and does not include
   variation from the choice of folds.
-- `spec` supplies the treatment, outcome and covariates. Its `estimand` field
-  is not used, because the estimand here is the complier effect.
+- `spec` supplies the treatment, outcome and covariates. State
+  `estimand="late"`, the complier effect, which is what `iv_effect` estimates;
+  `describe()` notes any other label. A randomized instrument needs no
+  adjustment set: `covariates=()` gives the cross-fitted Wald ratio.
+- `iv.compliers`, for a binary instrument and treatment, holds the
+  intention-to-treat difference, the first stage, the complier, always-taker
+  and never-taker shares, and the compliers' mean outcome with and without
+  treatment. These ignore the covariates.
 - `iv.to_frame()` gives the residuals and the influence value of each row.
 - A missing outcome is refused by default, with a message that names
   `outcome_missing="ipw"`. Pass `outcome_missing="ipw"` to keep every row: a
