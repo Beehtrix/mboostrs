@@ -315,7 +315,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   covariates. Each record gives `joint_slope`, `joint_p`, `joint_p_adjusted`,
   `marginal_decision` and `marginal_only`, and `describe()` states both
   slopes. `joint=False` restores decisions on the marginal test alone (#131).
-
 - `insights()` on panel data smoothed over the entity id and reported the
   coefficient of a staggered treatment as a measured effect: +1.09 on the
   #95 panel, where the effect on the treated is 5.73. It now reads the design
