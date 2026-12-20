@@ -28,13 +28,15 @@ IVResult(
     treatment_residual: numpy.ndarray,
     instrument_residual: numpy.ndarray,
     fold: numpy.ndarray,
-    assumptions: tuple = ('relevance: the instrument moves the probability of treatment after the covariates', 'independence: the instrument shares no unmeasured cause with the outcome, given the covariates', 'exclusion: the instrument affects the outcome only through the treatment, given the covariates', 'monotonicity: no unit is moved out of treatment by the instrument, so the units it moves all move the same way', 'consistency: each observed outcome equals the potential outcome under the observed treatment and instrument value')
+    assumptions: tuple = ('relevance: the instrument moves the probability of treatment after the covariates', 'independence: the instrument shares no unmeasured cause with the outcome, given the covariates', 'exclusion: the instrument affects the outcome only through the treatment, given the covariates', 'monotonicity: no unit is moved out of treatment by the instrument, so the units it moves all move the same way', 'consistency: each observed outcome equals the potential outcome under the observed treatment and instrument value'),
+    compliers: dict | None = None,
+    estimand: str = 'late'
 ) -> None
 ```
 
 A cross-fitted instrumental-variable estimate, its interval and its first-stage diagnostics.
 
-Source: [`python/mboostrs/causal.py` lines 6538-6647](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6538-L6647)
+Source: [`python/mboostrs/causal.py` lines 6574-6729](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6574-L6729)
 
 ## Members
 
@@ -55,7 +57,7 @@ IVResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the per-row residuals and influence values only on request.
 
-Source: [`python/mboostrs/causal.py` lines 6582-6590](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6582-L6590)
+Source: [`python/mboostrs/causal.py` lines 6633-6641](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6633-L6641)
 
 (ivresult-to_frame)=
 ## `IVResult.to_frame`
@@ -68,7 +70,7 @@ IVResult.to_frame(output='auto')
 
 One row per observation: its fold, its three residuals and its influence value.
 
-Source: [`python/mboostrs/causal.py` lines 6592-6604](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6592-L6604)
+Source: [`python/mboostrs/causal.py` lines 6643-6655](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6643-L6655)
 
 (ivresult-describe)=
 ## `IVResult.describe`
@@ -81,4 +83,4 @@ IVResult.describe() -> str
 
 The estimand, the estimate with its interval, the first stage and the assumptions.
 
-Source: [`python/mboostrs/causal.py` lines 6606-6647](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6606-L6647)
+Source: [`python/mboostrs/causal.py` lines 6657-6729](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6657-L6729)

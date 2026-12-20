@@ -99,15 +99,17 @@ def test_pure_noise_does_not_flag():
         assert not hits[0].flagged, (seed, repr(hits[0]))
 
 
-def test_steep_smooth_rise_flags_but_is_not_typed_as_a_jump():
+def test_steep_smooth_rise_is_not_flagged_or_typed_as_a_jump():
     # The sin term's steep rise is real step-beyond-[1, u, u^2] structure on
-    # the raw response, so the gate fires honestly. The typing statistic
-    # sees the smooth background absorb it and declines to call it a jump:
-    # the two statistics have different jobs.
+    # the raw response, so z is large. A background that can also change
+    # slope follows the rise, so z_given_kink is small and the row is not
+    # flagged (#122); the typing statistic declines to call it a jump too.
     cols, y = spatial_null(1000)
     hits = mb.screen_discontinuities(_frame(cols, y), y, response="y", seed=0)
     top = hits[0]
-    assert top.flagged, repr(top)
+    assert abs(top.z) >= 2.0 and top.gain > 0, repr(top)
+    assert abs(top.z_given_kink) < 2.0, repr(top)
+    assert not top.flagged, repr(top)
     assert not top.typed_jump, repr(top)
     assert abs(top.type_z) < 2.0, repr(top)
 

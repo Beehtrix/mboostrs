@@ -1451,11 +1451,12 @@ def _effective_sample_size(gamma: float, n_cal: int) -> float:
     return float((np.sum(w) ** 2) / w_sq)
 
 
-def _adaptive_gamma(scores: np.ndarray, decay: float) -> float:
+def _adaptive_gamma(scores: np.ndarray, decay: float | None) -> float:
     """Resolve effective exponential decay factor ``gamma`` in (0, 1].
 
-    When the caller leaves ``decay=0.99`` (the default), adapt ``gamma`` to the
-    calibration sample size ``n_cal`` and the observed late-vs-early scale ratio:
+    An explicit ``decay`` is used as given. When the caller leaves it unset
+    (``None``), adapt ``gamma`` to the calibration sample size ``n_cal`` and the
+    observed late-vs-early scale ratio:
     - If late scale is quieter than or comparable to early scale
       (``late_rms / early_rms <= 1.15``), keep at least half the calibration
       window effective (``gamma = 1.0`` when ``late_rms <= early_rms`` so a
@@ -1465,9 +1466,8 @@ def _adaptive_gamma(scores: np.ndarray, decay: float) -> float:
       exponentially on the recent high-volatility regime while keeping effective
       sample size ``>= min(40, 0.85 * n_cal)``.
     """
-    decay = float(decay)
-    if decay == 1.0 or decay != 0.99:
-        return decay
+    if decay is not None:
+        return float(decay)
     n_cal = int(scores.size)
     half = n_cal // 2
     if half < 5:
@@ -1599,7 +1599,7 @@ def _adaptive_conformal(
     extrapolation: str = "warn",
     score: str = "absolute",
     unseen_levels: str = "error",
-    decay: float = 0.99,
+    decay: float | None = None,
     calibration=None,
     time=None,
 ) -> ConformalInterval:
@@ -1942,7 +1942,7 @@ def conformal_interval(  # noqa: C901
     score="auto",
     count_reference="zero_inflated_poisson",
     unseen_levels=None,
-    decay=0.99,
+    decay=None,
     time=None,
 ):
     """Distribution-free prediction intervals for a fitted standard model.
@@ -1964,7 +1964,7 @@ def conformal_interval(  # noqa: C901
     level : float, default 0.9
         Nominal marginal coverage. CV+ reports its generally lower
         finite-sample bound separately when folds are balanced.
-    method : {"split", "cv+", "cqr", "distributional"}, default "split"
+    method : {"split", "cv+", "cqr", "distributional", "adaptive"}, default "split"
         See the module docstring. Use ``"cqr"`` for heteroscedastic noise,
         ``"cv+"`` when data are scarce, ``"split"`` when fits are expensive.
         ``"split"`` stays the default: its band has one width, so it warns
@@ -1980,6 +1980,12 @@ def conformal_interval(  # noqa: C901
         rows, is widened by the conformal quantile of how far calibration
         responses fell outside it. Coverage then holds even if the family is
         wrong.
+        ``"adaptive"`` is for rows ordered in time whose noise may change:
+        it calibrates on the latest rows (the last quarter at most, in the
+        order ``time`` gives) and weights each calibration score by
+        ``decay ** age``, so recent errors count most (weighted conformal for
+        non-exchangeable data, Barber et al. 2023). It is the only method that
+        reads ``decay`` and ``time``.
     seed : int, optional
         Seed for the split or fold assignment, and for the count-rank
         score's tie randomization when the default ``score="auto"`` resolves
@@ -2078,6 +2084,18 @@ def conformal_interval(  # noqa: C901
     unseen_levels : {"error", "average", "zero_effect"}, default "error"
         Policy for factor or group levels present in ``newdata`` or
         ``calibration`` that were absent from training, as in ``predict``.
+    decay : float in (0, 1], optional
+        ``method="adaptive"`` only: the weight factor per step of age of a
+        calibration score. Unset, it is chosen from the calibration scores:
+        when their recent scale exceeds the early scale by more than 15% the
+        weights concentrate on the recent rows, otherwise they stay nearly
+        flat. A value that is given is used as given, ``0.99`` included;
+        ``1.0`` weights every calibration row equally. Any other method
+        refuses it, because none of them weights calibration rows.
+    time : str or array-like, optional
+        ``method="adaptive"`` only: a training column name, or one value per
+        training row, that orders the rows in time; unset, the row order is
+        used. Any other method refuses it.
 
     Returns
     -------
@@ -2121,8 +2139,9 @@ def conformal_interval(  # noqa: C901
     repeated measurements of one unit, and time-ordered rows are not: a
     calibration row from a cluster that also appears in training understates
     the error for a new cluster, and a later time point is not drawn like an
-    earlier one. None of the methods here applies to such data, and none
-    accepts a grouping or time argument.
+    earlier one. Apart from ``method="adaptive"``, which weights recent
+    calibration rows for time-ordered data, none of the methods applies to
+    such data, and none accepts a grouping argument.
 
     CV+ needs folds of equal size for its finite-K bound. When the number of
     rows is not a multiple of ``n_folds``, the remainder (at most
@@ -2158,12 +2177,21 @@ def conformal_interval(  # noqa: C901
         if (method == "split" and not _is_lss(model)
                 and getattr(model, "_response_transform", None) is None):
             score = "count_auto"
-    if (isinstance(decay, bool)
-            or not isinstance(decay, (int, float, np.integer, np.floating))
-            or not np.isfinite(float(decay))
-            or not (0.0 < float(decay) <= 1.0)):
-        raise ValueError(f"decay must be in (0, 1], got {decay!r}")
-    decay = float(decay)
+    if method != "adaptive" and (decay is not None or time is not None):
+        given = " and ".join(name for name, value in (("decay", decay), ("time", time))
+                             if value is not None)
+        raise ValueError(
+            f"{given} {'is' if ' and ' not in given else 'are'} read only by "
+            f"method='adaptive', which weights recent calibration rows; method={method!r} "
+            "would ignore it. For rows ordered in time whose noise changes, pass "
+            "method='adaptive'; otherwise drop the argument")
+    if decay is not None:
+        if (isinstance(decay, bool)
+                or not isinstance(decay, (int, float, np.integer, np.floating))
+                or not np.isfinite(float(decay))
+                or not (0.0 < float(decay) <= 1.0)):
+            raise ValueError(f"decay must be in (0, 1], got {decay!r}")
+        decay = float(decay)
     if score not in ("absolute", "poisson_normalized", "poisson_quantile", "count_auto", "count_rank",
                       "gaussian_normalized", "local"):
         raise ValueError("score must be 'auto', 'absolute', 'poisson_normalized', 'poisson_quantile', "

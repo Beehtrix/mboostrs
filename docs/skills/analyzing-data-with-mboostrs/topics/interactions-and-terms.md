@@ -91,11 +91,13 @@ effect is `mb.causal.rd_effect` and a pile-up of units is
 
 The honesty rule is a half split. Candidates are ranked on one half of the
 rows; the reported `z` of the winner comes from the other half, which
-selection never touched, so under no jump anywhere it is a standard normal
-and `|z| >= 2` with a positive held-out `gain` (the row's `flagged`) fires
-on about 4.6% of no-jump screens. `type_ratio` separates a jump from a steep smooth crossing by scale invariance: the level gap is measured at two scales (nearest 15 vs 60 points per side); a jump's gap persists (ratio ~1), a steep crossing's gap grows with scale (ratio ~2+) and does not type as a jump (`typed_jump`). A steep rise *does* flag on the raw response —
-that is real step-beyond-smooth structure — but it does not type as a
-jump, and the residual pass after the smooth fit stays quiet.
+selection never touched, so under no jump anywhere it is a standard normal.
+A change of slope (a kink) is not in the step's background either, so each
+row also tests the step against a background with the best slope change in
+its columns (`z_given_kink`; `kink_x` is that slope change's location for
+an axis row). `flagged` needs `|z| >= 2` with a positive held-out `gain` and
+`|z_given_kink| >= 2`, and fires on at most about 4.6% of no-jump screens. A
+row with a large `z` and a small `z_given_kink` is a bend, not a jump. `type_ratio` separates a jump from a steep smooth crossing by scale invariance: the level gap is measured at two scales (nearest 15 vs 60 points per side); a jump's gap persists (ratio ~1), a steep crossing's gap grows with scale (ratio ~2+) and does not type as a jump (`typed_jump`).
 
 Decision: a `typed_jump` row proposes two candidates for the comparison —
 the boundary's step indicator (`bols` on the thresholded line) and

@@ -674,6 +674,31 @@ def _apply_range_policy(pairs, newdata, extrapolation):
     return newdata
 
 
+def _check_edge_slope(pairs, newdata, link_at, fitted_sd, stacklevel=4):
+    """Run the shared edge-slope check of :mod:`mboostrs._extrapolation` on
+    the range-checked covariates of a refit's `newdata`.
+
+    ``link_at(frame)`` is the surface's link-scale prediction at a frame,
+    without a range policy; ``fitted_sd()`` is the standard deviation of its
+    fitted linear predictor on the training rows.
+    """
+    from mboostrs._extrapolation import check_edge_slope
+
+    if not pairs:
+        return
+    rows = [row for row, _ in pairs]
+
+    def predict_at(values):
+        frame = newdata
+        for index, row in enumerate(rows):
+            if row.n_outside:
+                frame = _with_values(frame, row.variable, values[index])
+        return link_at(frame)
+
+    check_edge_slope(rows, {index: raw for index, (_, raw) in enumerate(pairs)},
+                     predict_at, fitted_sd, stacklevel=stacklevel)
+
+
 def _with_values(data, name, values):
     """A copy of `data` whose column `name` holds `values`, row by row."""
     if isinstance(data, dict):
@@ -804,6 +829,9 @@ class GamRefit:
     #: The training response vector (used for optional heteroscedastic aleatoric
     #: variance estimation and residual misspecification checks).
     _y: object = field(repr=False, compare=False, default=None)
+    #: Standard deviation of the training linear predictor, computed on first
+    #: use by the edge-slope check of :meth:`predict`.
+    _link_sd_cache: object = field(repr=False, compare=False, default=None)
     #: The caller's per-row offset of the fitting rows (zeros when none was
     #: given), which :meth:`residuals` adds back to the training prediction.
     _offset: object = field(repr=False, compare=False, default=None)
@@ -1345,8 +1373,24 @@ class GamRefit:
         B-spline margins of ``%X%``) against their training ranges. A basis
         continues linearly beyond its boundary knots, so the default
         ``"warn"`` predicts and issues one warning naming the covariate and
-        the rows outside; ``"error"`` refuses; ``"allow"`` predicts silently;
-        ``"clip"`` holds each covariate at its nearest training value.
+        the rows more than 5% of the training span outside; ``"error"``
+        refuses; ``"allow"`` predicts silently; ``"clip"`` holds each
+        covariate at its nearest training value.
+
+        Under ``"warn"``, rows outside the range by less than 5% of the span
+        get a second check, because the edge slope applies from the boundary
+        on: a forecast one step past the last training time can already move
+        a long way. Their prediction is compared with the one where each
+        covariate is held at its edge value, and an
+        :class:`~mboostrs._extrapolation.ExtrapolationWarning` is issued when
+        the largest difference exceeds ``EDGE_DISPLACEMENT`` (0.5) standard
+        deviations of the fitted linear predictor on the training rows,
+        offset included. A smaller difference is not reported: the continued
+        and the edge-held predictions then differ by less than half the
+        spread of the fitted values. The check runs row by row, so these rows
+        are checked when other rows are farther out, and it is skipped inside
+        a fold loop that collects extrapolation warnings (cross-validation,
+        conformal calibration), which issues one summary instead.
 
         ``interval=True`` returns a frame with ``estimate``, ``se``, ``lower``
         and ``upper`` for each row instead of the bare array, and
@@ -1384,6 +1428,10 @@ class GamRefit:
                               scale=(_refit_scale_label(self.family, self.link), self.family))
         pairs = _range_rows(self._ranges, newdata)
         outside = _outside_mask(pairs)
+        if extrapolation == "warn":
+            _check_edge_slope(pairs, newdata,
+                              lambda frame: self._link_at(frame, unseen_levels),
+                              self._fitted_link_sd)
         newdata = _apply_range_policy(pairs, newdata, extrapolation)
         if interval:
             return self._predict_interval(newdata, type, unseen_levels, offset, level,
@@ -1394,6 +1442,36 @@ class GamRefit:
             total = total + estimate
         eta = np.asarray(total, dtype=float)
         return eta if type == "link" else self._to_response(eta)
+
+    def _link_at(self, newdata, unseen_levels):
+        """The linear predictor at `newdata` without an offset or any range
+        policy: the intercept, the held terms and every term's effect."""
+        total = self._intercept + self._held_contribution(newdata, unseen_levels)
+        for estimate, _, _ in self.effects(newdata, unseen_levels=unseen_levels).values():
+            total = total + estimate
+        return np.asarray(total, dtype=float)
+
+    def _fitted_link_sd(self):
+        """Standard deviation of the linear predictor on the training rows,
+        the fit's offset included, cached after the first call; NaN when the
+        refit kept no training rows."""
+        cached = getattr(self, "_link_sd_cache", None)
+        if cached is not None:
+            return cached
+        value = float("nan")
+        if self._training_data is not None:
+            offset = (self._offset if self._offset is not None and np.any(self._offset)
+                      else None)
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    fitted = self.predict(self._training_data, type="link", offset=offset,
+                                          unseen_levels="average", extrapolation="allow")
+                value = float(np.std(np.asarray(fitted, dtype=float)))
+            except (ValueError, KeyError, TypeError):
+                value = float("nan")
+        object.__setattr__(self, "_link_sd_cache", value)
+        return value
 
     def _to_response(self, eta):
         if self.link == "logit":
@@ -2416,11 +2494,20 @@ class GamRefitBootstrap:
         ``extrapolation`` is applied to the spline covariates as in
         :meth:`GamRefit.predict`; the default ``"warn"`` is the same default
         and keeps the edge-slope continuation, with one warning naming the rows.
-        ``"clip"`` holds each covariate at its training range edge.
+        ``"clip"`` holds each covariate at its training range edge. The
+        edge-slope check of :meth:`GamRefit.predict` compares the draws' mean
+        prediction against the refit's fitted values.
         """
         refit = self._refit
         pairs = _range_rows(refit._ranges, newdata)
+        if extrapolation == "warn":
+            _check_edge_slope(pairs, newdata, self._draws_at, refit._fitted_link_sd)
         newdata = _apply_range_policy(pairs, newdata, extrapolation)
+        return self._draws_at(newdata)
+
+    def _draws_at(self, newdata):
+        """Every draw's linear predictor at `newdata`, without a range policy."""
+        refit = self._refit
         raws, bys, zeros = refit._design_rows(refit._imputed(newdata), "error")
         return np.asarray(self._core.linear_predictor(raws, bys, zeros), dtype=float)
 
@@ -2561,6 +2648,39 @@ class GamlssRefit:
     #: predictor is the intercept, so `intercepts` is their coefficient and
     #: `vcov()` its variance.
     intercept_only: tuple = ()
+    #: ``{parameter: standard deviation of its training linear predictor}``,
+    #: computed on first use by the edge-slope check of :meth:`predict`.
+    _link_sd_cache: object = field(repr=False, compare=False, default=None)
+
+    def _link_at(self, newdata, unseen_levels):
+        """Each parameter's linear predictor at `newdata` without any range
+        policy, as ``{parameter: array}``."""
+        newdata = self._prepared(newdata, unseen_levels)
+        effects = self._effects_prepared(newdata, None, 0.9, unseen_levels, False)
+        out = {}
+        for name in self.parameters:
+            eta = self._core.intercept(self._index(name))
+            for estimate, _, _ in effects[name].values():
+                eta = eta + np.asarray(estimate, dtype=float)
+            out[name] = np.asarray(eta, dtype=float)
+        return out
+
+    def _fitted_link_sd(self):
+        """``{parameter: standard deviation of its linear predictor on the
+        training rows}``, cached after the first call; empty when the refit
+        kept no training rows."""
+        cached = getattr(self, "_link_sd_cache", None)
+        if cached is not None:
+            return cached
+        value = {}
+        if self._training_data is not None:
+            try:
+                value = {name: float(np.std(eta)) for name, eta in
+                         self._link_at(self._training_data, "average").items()}
+            except (ValueError, KeyError, TypeError):
+                value = {}
+        object.__setattr__(self, "_link_sd_cache", value)
+        return value
 
     def _prepared(self, newdata, unseen_levels):
         if self._replay is None or newdata is None:
@@ -2700,6 +2820,10 @@ class GamlssRefit:
         if unseen_levels not in ("error", "zero_effect", "average"):
             raise ValueError("unseen_levels must be 'error', 'zero_effect' or 'average'")
         pairs = _range_rows(self._union_ranges(), newdata)
+        if extrapolation == "warn":
+            _check_edge_slope(pairs, newdata,
+                              lambda frame: self._link_at(frame, unseen_levels),
+                              self._fitted_link_sd)
         newdata = _apply_range_policy(pairs, newdata, extrapolation)
         if interval:
             return self._predict_interval(newdata, parameter, type, unseen_levels, level,

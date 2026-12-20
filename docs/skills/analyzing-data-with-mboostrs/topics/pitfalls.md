@@ -25,6 +25,11 @@
   known groups. Apply the chosen scheme to every fold-based comparison and
   state that claim in the report. For forecasting use `rolling_folds(...)`;
   merely blocking rows does not ensure training precedes evaluation.
+- **Smooth time trends in a forecast.** Past the last training time a
+  `bbs()` trend continues its end slope, so a bump at the end of the series
+  becomes a steep trend in the forecast. A better in-sample fit does not
+  mean a better forecast. Compare against `bols(time)` on `rolling_folds`,
+  or predict with `extrapolation="clip"` to hold the trend at its last value.
 - **Unseen levels.** What a prediction does with a group level the fit never
   saw is a policy, not a detail: `unseen_levels="error"` refuses;
   `"average"` predicts the row as a member of an average group (for
