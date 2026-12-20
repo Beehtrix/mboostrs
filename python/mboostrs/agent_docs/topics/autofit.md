@@ -1,0 +1,92 @@
+# Automatic model: autofit and the Kumo surrogate
+
+`mb.autofit(data, "y", surrogate="auto")` is the first modelling call when
+there is a tabular target and no formula to start from. It chooses the
+family and a staged specification by cross-validation, fits the stages to
+the real outcomes, and returns a model with `predict(newdata)`. Reserve
+evaluation rows first, as in "golden-path", and review every column's role
+before the call: autofit uses the columns it is given, including leakage
+and post-outcome columns, unless `candidates=` limits them.
+
+## The surrogate argument decides who proposes the specification
+
+- `surrogate="auto"`: use Kumo specification discovery when the
+  `onceover_kumo` add-on is installed and the table has at most 500
+  predictor columns; otherwise fit the pure-mboostrs route. Kumo
+  downloads its model weights on first use, so the first call needs
+  network access or a prepared cache.
+- `surrogate="kumo"`: require Kumo. It raises when `onceover_kumo` is not
+  installed or the table has more than 500 predictors. Use it when the
+  Kumo route is the point of the run and a fallback would hide a setup
+  failure.
+- `surrogate="none"` (the signature default): pure mboostrs, no network,
+  the same model whatever else is installed. Pass it explicitly for a
+  reproducible offline run.
+- `surrogate=<KumoModel or DgpSpec>`: reuse an already-loaded Kumo model
+  or a pre-computed specification.
+
+Install the add-on with `pip install onceover-kumo`; it is not a
+dependency of mboostrs. Because `"auto"` falls back without raising,
+always check what ran: `model.surrogate_used` is `"kumo"` or `"none"`,
+and `model.summary()` prints the fallback reason when Kumo was not used.
+Report `surrogate_used` with the result. A run that claims Kumo
+distillation and shows `surrogate_used == "none"` did not use Kumo.
+
+## What the stages are
+
+Both routes build the same shape, `main -> pairs -> surface -> tree`, and
+cross-validation gates each stage: a stage is kept only when it improves
+held-out risk. On the Kumo route, the Kumo tabular model reads the table
+and proposes the specification (which main effects, pairs and surface);
+mboostrs then fits that short distributional model to the real outcomes.
+That is the distillation: Kumo informs the specification, the reported
+model is the mboostrs fit. On the `"none"` route, mboostrs proposes the
+terms itself from screens and residual correlations. Either way,
+`model.stage_names`, `model.active_stages`, `model.summary()` and
+`model.summary_frame()` state which stages were kept, their stop counts
+and their held-out risk. There is no coefficient table or closed-form
+formula on the fitted object; read term contributions with `predict`
+and the "reading-a-fit" topic, not from a coefficient list.
+
+Pass `groups=` when evaluation must split by group and `time=` for
+rolling-origin splits; check whether those columns also enter the
+predictors. `family="auto"` chooses among Binomial, Gaussian, Poisson,
+NBinomial and GammaReg on held-out likelihood; check the family it
+chose against the response support. Distributional families
+(`family="gaussianlss"`, `"lognormallss"`, and relatives) return a
+double model for mean and spread; see "distributional-branch".
+
+## When autofit is the wrong route
+
+Autofit is predictive specification discovery. It states no estimand,
+chooses no adjustment set, and instruments nothing. For a causal effect,
+an instrument, a discontinuity, or any identification question, use the
+causal routes ("causal", "causal-roles", "causal-instruments"): a
+predictive specification that fits well can encode the exact identity or
+feedback law that makes the causal quantity unidentified, and its
+predictions do not answer the effect question. Autofit also does not
+replace a supplied formula: when the analyst states the terms, fit them
+with `gamboost`/`gam` and flag conflicts instead of searching past them.
+
+## Example
+
+```python
+import numpy as np
+import polars as pl
+import mboostrs as mb
+
+rng = np.random.default_rng(7)
+x = rng.uniform(-2, 2, 400)
+z = rng.normal(size=400)
+data = pl.DataFrame({"x": x, "z": z,
+                     "y": np.sin(x) + 0.5 * z + rng.normal(0, 0.3, 400)})
+search, test = mb.holdout(data, fraction=0.2, seed=7)
+# surrogate="auto" in real work when onceover-kumo is installed;
+# "none" here so the example runs offline with required dependencies.
+model = mb.autofit(search, "y", surrogate="none", seed=7)
+print(model.surrogate_used, model.stage_names)
+print(model.summary())
+prediction = model.predict(newdata=test)
+assert prediction.shape == (test.height,)
+assert np.isfinite(prediction).all()
+```
