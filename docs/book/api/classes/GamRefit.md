@@ -28,6 +28,7 @@ GamRefit(
     _ranges: dict = <factory>,
     _weights: object = None,
     _y: object = None,
+    _link_sd_cache: object = None,
     _offset: object = None
 ) -> None
 ```
@@ -39,7 +40,7 @@ effective degrees of freedom and REML smoothing parameter, `sigma` the
 residual standard deviation. `effects` returns each term's
 effect at new rows with a pointwise interval.
 
-Source: [`python/mboostrs/selection.py` lines 751-1454](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L751-L1454)
+Source: [`python/mboostrs/selection.py` lines 776-1532](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L776-L1532)
 
 ## Members
 
@@ -85,7 +86,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/selection.py` lines 811-831](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L811-L831)
+Source: [`python/mboostrs/selection.py` lines 839-859](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L839-L859)
 
 (gamrefit-tests)=
 ## `GamRefit.tests`
@@ -103,7 +104,7 @@ scale (Binomial, Poisson, negative binomial, Cox) and an F statistic
 (`statistic / ref_df`) when the scale is estimated. See
 `summary` for how to read the p-values.
 
-Source: [`python/mboostrs/selection.py` lines 860-881](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L860-L881)
+Source: [`python/mboostrs/selection.py` lines 888-909](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L888-L909)
 
 (gamrefit-summary)=
 ## `GamRefit.summary`
@@ -126,7 +127,7 @@ When the terms were selected on the same data
 of a model fixed in advance, and a small p-value says the kept term's
 shape is well determined rather than that selection was justified.
 
-Source: [`python/mboostrs/selection.py` lines 883-921](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L883-L921)
+Source: [`python/mboostrs/selection.py` lines 911-949](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L911-L949)
 
 (gamrefit-concurvity)=
 ## `GamRefit.concurvity`
@@ -152,7 +153,7 @@ span): `worst` over every coefficient vector of the term,
 over coefficient directions. They are computed in the core from the
 refit's model matrix, the intercept included among the other terms.
 
-Source: [`python/mboostrs/selection.py` lines 923-949](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L923-L949)
+Source: [`python/mboostrs/selection.py` lines 951-977](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L951-L977)
 
 (gamrefit-loglik)=
 ## `GamRefit.loglik`
@@ -167,7 +168,7 @@ Log-likelihood of the refit, as mgcv's `logLik.gam` computes it:
 Gaussian with the maximum-likelihood variance RSS/n, Cox the partial
 likelihood. Its degrees of freedom are `df`.
 
-Source: [`python/mboostrs/selection.py` lines 972-977](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L972-L977)
+Source: [`python/mboostrs/selection.py` lines 1000-1005](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1000-L1005)
 
 (gamrefit-df)=
 ## `GamRefit.df`
@@ -181,7 +182,7 @@ GamRefit.df
 Effective degrees of freedom of the fit, plus one for an estimated
 scale, negative binomial theta or gamma shape.
 
-Source: [`python/mboostrs/selection.py` lines 979-983](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L979-L983)
+Source: [`python/mboostrs/selection.py` lines 1007-1011](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1007-L1011)
 
 (gamrefit-aic)=
 ## `GamRefit.aic`
@@ -198,7 +199,7 @@ the degrees of freedom corrected for smoothing-parameter uncertainty
 twice that difference (0.9 on the body-fat model). It compares
 refits of the same response, not boosted models.
 
-Source: [`python/mboostrs/selection.py` lines 985-991](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L985-L991)
+Source: [`python/mboostrs/selection.py` lines 1013-1019](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1013-L1019)
 
 (gamrefit-vcov)=
 ## `GamRefit.vcov`
@@ -233,7 +234,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 993-1015](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L993-L1015)
+Source: [`python/mboostrs/selection.py` lines 1021-1043](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1021-L1043)
 
 (gamrefit-coef)=
 ## `GamRefit.coef`
@@ -279,7 +280,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 1039-1086](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1039-L1086)
+Source: [`python/mboostrs/selection.py` lines 1067-1114](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1067-L1114)
 
 (gamrefit-term_coefficients)=
 ## `GamRefit.term_coefficients`
@@ -303,7 +304,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 1088-1102](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1088-L1102)
+Source: [`python/mboostrs/selection.py` lines 1116-1130](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1116-L1130)
 
 (gamrefit-effects)=
 ## `GamRefit.effects`
@@ -360,7 +361,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 1104-1150](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1104-L1150)
+Source: [`python/mboostrs/selection.py` lines 1132-1178](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1132-L1178)
 
 (gamrefit-contrast)=
 ## `GamRefit.contrast`
@@ -389,7 +390,7 @@ values. A covariate that no term reads has a change of exactly zero with
 zero standard error. The spline covariates are checked against their
 training ranges as `predict` checks them, with a warning.
 
-Source: [`python/mboostrs/selection.py` lines 1152-1183](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1152-L1183)
+Source: [`python/mboostrs/selection.py` lines 1180-1211](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1180-L1211)
 
 (gamrefit-predict)=
 ## `GamRefit.predict`
@@ -425,8 +426,24 @@ the covariates of the spline terms (`bbs`, `bspatial` and the
 B-spline margins of `%X%`) against their training ranges. A basis
 continues linearly beyond its boundary knots, so the default
 `"warn"` predicts and issues one warning naming the covariate and
-the rows outside; `"error"` refuses; `"allow"` predicts silently;
-`"clip"` holds each covariate at its nearest training value.
+the rows more than 5% of the training span outside; `"error"`
+refuses; `"allow"` predicts silently; `"clip"` holds each
+covariate at its nearest training value.
+
+Under `"warn"`, rows outside the range by less than 5% of the span
+get a second check, because the edge slope applies from the boundary
+on: a forecast one step past the last training time can already move
+a long way. Their prediction is compared with the one where each
+covariate is held at its edge value, and an
+`mboostrs._extrapolation.ExtrapolationWarning` is issued when
+the largest difference exceeds `EDGE_DISPLACEMENT` (0.5) standard
+deviations of the fitted linear predictor on the training rows,
+offset included. A smaller difference is not reported: the continued
+and the edge-held predictions then differ by less than half the
+spread of the fitted values. The check runs row by row, so these rows
+are checked when other rows are farther out, and it is skipped inside
+a fold loop that collects extrapolation warnings (cross-validation,
+conformal calibration), which issues one summary instead.
 
 `interval=True` returns a frame with `estimate`, `se`, `lower`
 and `upper` for each row instead of the bare array, and
@@ -461,7 +478,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 1185-1251](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1185-L1251)
+Source: [`python/mboostrs/selection.py` lines 1213-1299](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1213-L1299)
 
 (gamrefit-predict_uncertainty)=
 ## `GamRefit.predict_uncertainty`
@@ -504,7 +521,7 @@ identity `std**2 == epistemic**2 + aleatoric**2`.
 - `check_misspecification=True` emits a warning if a fast CV tree
   finds residual structure that could inflate reported aleatoric noise.
 
-Source: [`python/mboostrs/selection.py` lines 1326-1375](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1326-L1375)
+Source: [`python/mboostrs/selection.py` lines 1404-1453](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1404-L1453)
 
 (gamrefit-predict_cov)=
 ## `GamRefit.predict_cov`
@@ -529,7 +546,7 @@ across the rows of `newdata` (enabling coherent sums, differences,
 and joint posterior draws). Pass `include_aleatoric=True` on a
 Gaussian refit to add `diag(aleatoric_var)`.
 
-Source: [`python/mboostrs/selection.py` lines 1377-1404](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1377-L1404)
+Source: [`python/mboostrs/selection.py` lines 1455-1482](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1455-L1482)
 
 (gamrefit-bootstrap)=
 ## `GamRefit.bootstrap`
@@ -558,7 +575,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `NotImplementedError`
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 1406-1444](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1406-L1444)
+Source: [`python/mboostrs/selection.py` lines 1484-1522](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1484-L1522)
 
 (gamrefit-to_dict)=
 ## `GamRefit.to_dict`
@@ -573,4 +590,4 @@ A JSON-safe record of the terms, their edf, smoothing parameters,
 sigma and term tests (`tests`); `include_arrays=True` adds the
 refit's coefficient vector.
 
-Source: [`python/mboostrs/selection.py` lines 1446-1454](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1446-L1454)
+Source: [`python/mboostrs/selection.py` lines 1524-1532](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1524-L1532)
