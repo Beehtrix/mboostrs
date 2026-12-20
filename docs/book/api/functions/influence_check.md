@@ -63,4 +63,4 @@ hat-matrix diagonal is available. The Student-t reference is exact for a
 linear smoother with normal errors and approximate for a boosting fit, so
 the simulated rate is the number to read, not the nominal `alpha`.
 
-Source: [`python/mboostrs/residual_checks.py` lines 523-680](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/residual_checks.py#L523-L680)
+Source: [`python/mboostrs/residual_checks.py` lines 534-691](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/residual_checks.py#L534-L691)

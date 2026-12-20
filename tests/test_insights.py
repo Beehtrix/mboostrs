@@ -223,7 +223,7 @@ def test_turning_effect_is_not_labelled_monotone(issue_79_findings):
     assert "increasing" not in x1[0].finding
     assert "decreasing" not in x1[0].finding
     assert x1[0].evidence["shape"] == "non-monotone"
-    assert "(non-monotone)" in x1[0].finding
+    assert "non-monotone effect" in x1[0].finding
 
 
 def test_spread_driver_column_is_named(issue_79_findings):
@@ -258,7 +258,7 @@ def test_u_shaped_effect_is_named(frame):
     effect = [f for f in findings
               if f.evidence.get("columns") == ["x"] and f.basis == "measured"]
     assert effect and effect[0].evidence["shape"] == "U-shaped"
-    assert "(U-shaped)" in effect[0].finding
+    assert "U-shaped effect" in effect[0].finding
     straight = [f for f in findings
                 if f.evidence.get("columns") == ["z"] and f.basis == "measured"]
     assert straight and straight[0].evidence["shape"] == "increasing"

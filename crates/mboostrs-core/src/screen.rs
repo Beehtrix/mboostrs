@@ -43,8 +43,9 @@ pub struct ColumnDiagnostics {
     pub spearman: f64,
     /// Share of the response variance a straight line explains.
     pub linear_r2: f64,
-    /// Share a curve explains: the means of the response in up to 20 bins of
-    /// equal counts of the column, adjusted for the bins' degrees of freedom
+    /// Share a curve explains: the mean of the response at each value of a
+    /// column with at most 20 values, otherwise in 20 bins of equal counts of
+    /// the column, adjusted for the bins' degrees of freedom
     /// (`1 - (1 - R^2)(n - 1)/(n - bins)`), so noise scores near zero.
     pub curve_r2: f64,
     /// Share the best single step (one split of the column) explains.
@@ -150,35 +151,37 @@ pub fn column_diagnostics(x: &[f64], y: &[f64]) -> Result<ColumnDiagnostics, Mbo
         }
     }
 
-    // Curve: means in up to 20 bins of equal counts, never splitting a tie.
-    let bins = distinct.clamp(1, 20);
+    // Curve: the mean of each value when the column has at most 20 of them,
+    // otherwise means in 20 bins of equal counts, never splitting a tie. A
+    // tie that runs past a bin's end closes that bin, so a later bin can be
+    // empty; `used` counts the bins that hold rows.
+    let target = distinct.clamp(1, 20);
     let mut rss_curve = 0.0;
+    let mut used = 0usize;
     let mut start = 0;
-    for b in 0..bins {
-        let mut end = ((b + 1) * n) / bins;
-        if b + 1 == bins {
-            end = n;
-        }
-        while end < n && end > start && x[order[end]] == x[order[end - 1]] {
+    while start < n {
+        let mut end = if distinct <= 20 {
+            start + 1
+        } else if used + 1 == target {
+            n
+        } else {
+            (((used + 1) * n) / target).max(start + 1)
+        };
+        while end < n && x[order[end]] == x[order[end - 1]] {
             end += 1;
-        }
-        if end <= start {
-            continue;
         }
         let m = order[start..end].iter().map(|&k| y[k]).sum::<f64>() / (end - start) as f64;
         rss_curve += order[start..end]
             .iter()
             .map(|&k| (y[k] - m).powi(2))
             .sum::<f64>();
+        used += 1;
         start = end;
-        if start >= n {
-            break;
-        }
     }
     // Adjusted for the bins' degrees of freedom: 20 bin means explain about
     // 19/(n-1) of pure noise.
-    let curve_r2 = if tss > 0.0 && n > bins {
-        (1.0 - (rss_curve / tss) * (nf - 1.0) / (nf - bins as f64)).max(0.0)
+    let curve_r2 = if tss > 0.0 && n > used {
+        (1.0 - (rss_curve / tss) * (nf - 1.0) / (nf - used as f64)).max(0.0)
     } else {
         0.0
     };
@@ -586,6 +589,37 @@ mod tests {
         assert!(!dc.integer_like);
         let counts: Vec<f64> = (0..400).map(|i| (i % 7) as f64).collect();
         assert!(column_diagnostics(&counts, &line).unwrap().integer_like);
+    }
+
+    #[test]
+    fn a_column_with_few_values_gets_one_bin_per_value() {
+        // A two-valued column whose larger value holds most rows: the first
+        // equal-count bin used to end inside that value's tie, run on to the
+        // last row and leave one bin, so the curve explained nothing (#146).
+        for share in [0.3, 0.5, 0.7, 0.9] {
+            let n = 1000;
+            let x: Vec<f64> = (0..n)
+                .map(|i| {
+                    if (i as f64) < share * n as f64 {
+                        1.0
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
+            let y: Vec<f64> = (0..n)
+                .map(|i| x[i] + if i % 2 == 0 { 0.5 } else { -0.5 })
+                .collect();
+            let d = column_diagnostics(&x, &y).unwrap();
+            assert!(d.curve_r2 > 0.9 * d.linear_r2, "share {share}: {d:?}");
+        }
+        // Three values: the curve is at least the line.
+        let x: Vec<f64> = (0..900).map(|i| (i % 3) as f64).collect();
+        let y: Vec<f64> = (0..900)
+            .map(|i| x[i] * x[i] + if i % 2 == 0 { 0.3 } else { -0.3 })
+            .collect();
+        let d = column_diagnostics(&x, &y).unwrap();
+        assert!(d.curve_r2 >= d.linear_r2 - 1e-3, "{d:?}");
     }
 
     #[test]
