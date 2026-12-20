@@ -2199,8 +2199,6 @@ class GAMBoostModel(ModelAPIMixin):
         selected_rust = self._selected_rust()
         coefs_rust = self._coefs_rust()
 
-        x_data, by_data = self._apply_extrapolation_policy(
-            x_data, extrapolation, by_data)
         # An offset-only model has no learner column to count rows from,
         # and multi-column learners (btree, bspatial, buser) store flattened
         # n_rows * p slices in x_data[0], so always use n_rows.
@@ -2209,13 +2207,52 @@ class GAMBoostModel(ModelAPIMixin):
             self._offset, offset, self._family, n_rows,
             requires_explicit=True)
 
-        return np.asarray(
-            store.predict_newdata_grouped(
-                effective_offset, selected_rust, coefs_rust, x_data, mstop, by_data,
-                unseen_levels=unseen_levels, n_rows=n_rows,
-            ),
-            dtype=np.float64,
-        )
+        def eta_at(xs, bys):
+            return np.asarray(
+                store.predict_newdata_grouped(
+                    effective_offset, selected_rust, coefs_rust, xs, mstop, bys,
+                    unseen_levels=unseen_levels, n_rows=n_rows,
+                ),
+                dtype=np.float64,
+            )
+
+        if extrapolation == "warn":
+            self._check_edge_slope(x_data, by_data, eta_at, mstop)
+        x_data, by_data = self._apply_extrapolation_policy(
+            x_data, extrapolation, by_data)
+        return eta_at(x_data, by_data)
+
+    def _check_edge_slope(self, x_data, by_data, eta_at, mstop):
+        """Run the shared edge-slope check of :mod:`mboostrs._extrapolation`
+        on the spline covariates and `by=` variables of new rows.
+
+        ``eta_at(x_data, by_data)`` is the link-scale prediction at the given
+        learner inputs; the scale of comparison is the standard deviation of
+        the fitted linear predictor (offset included) at `mstop`.
+        """
+        from mboostrs._extrapolation import check_edge_slope
+
+        rows, index_of = self._range_rows(x_data, by_data)
+        if not rows:
+            return
+        values = {index: np.asarray(_part_of(x_data if kind == "x" else by_data,
+                                             position, part), dtype=np.float64)
+                  for index, (kind, position, part) in index_of.items()}
+
+        def predict_at(updated):
+            out_x = list(x_data)
+            out_by = list(by_data) if by_data is not None else None
+            for index, (kind, position, part) in index_of.items():
+                if updated[index] is values[index]:
+                    continue
+                target = out_x if kind == "x" else out_by
+                target[position] = _merge_part(target[position], part, updated[index])
+            return eta_at(out_x, out_by)
+
+        def fitted_sd():
+            return float(np.std(np.asarray(self.fitted(mstop), dtype=np.float64)))
+
+        check_edge_slope(rows, values, predict_at, fitted_sd, stacklevel=5)
 
     def _prediction_contributions(
         self, *, newdata=None, mstop=None, type="link", which=None, aggregate="sum",

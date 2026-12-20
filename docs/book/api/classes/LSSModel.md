@@ -30,7 +30,7 @@ LSSModel(
 
 Fitted gamboostLSS/glmboostLSS model (one predictor per parameter).
 
-Source: [`python/mboostrs/gamlss.py` lines 3142-5775](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3142-L5775)
+Source: [`python/mboostrs/gamlss.py` lines 3142-5817](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L3142-L5817)
 
 ## Members
 
@@ -1425,7 +1425,7 @@ Columns are those of `GAMBoostModel.extrapolation_report`, with
 term. Only spline terms appear: `predict(extrapolation=)` applies to
 spline learners, and a parameter whose predictor is linear has no rows.
 
-Source: [`python/mboostrs/gamlss.py` lines 5218-5249](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5218-L5249)
+Source: [`python/mboostrs/gamlss.py` lines 5258-5289](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5258-L5289)
 
 (lssmodel-mean)=
 ## `LSSModel.mean`
@@ -1455,7 +1455,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `TypeError`
 
-Source: [`python/mboostrs/gamlss.py` lines 5313-5342](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5313-L5342)
+Source: [`python/mboostrs/gamlss.py` lines 5355-5384](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5355-L5384)
 
 (lssmodel-predict)=
 ## `LSSModel.predict`
@@ -1536,7 +1536,7 @@ ndarray or dict of ndarray
 - `ValueError`: If `type` or `extrapolation` is not one of the listed values,
 or `parameter` is combined with `type="mean"`.
 
-Source: [`python/mboostrs/gamlss.py` lines 5344-5478](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5344-L5478)
+Source: [`python/mboostrs/gamlss.py` lines 5386-5520](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5386-L5520)
 
 (lssmodel-partial_effects)=
 ## `LSSModel.partial_effects`
@@ -1579,7 +1579,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `IndexError`
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 5480-5584](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5480-L5584)
+Source: [`python/mboostrs/gamlss.py` lines 5522-5626](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5522-L5626)
 
 (lssmodel-coef)=
 ## `LSSModel.coef`
@@ -1597,7 +1597,7 @@ one parameter's mapping when `parameter` is given. Coefficients sum
 the updates after multiplying each by that parameter's learning rate;
 the intercept includes the shifts induced by centered predictors.
 
-Source: [`python/mboostrs/gamlss.py` lines 5586-5646](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5586-L5646)
+Source: [`python/mboostrs/gamlss.py` lines 5628-5688](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5628-L5688)
 
 (lssmodel-residual_kinds)=
 ## `LSSModel.residual_kinds`
@@ -1615,7 +1615,7 @@ parameter); `response` needs an uncensored univariate response and a
 response-scale `mu`; `pearson` needs a declared variance function,
 which only `GaussianLSS` and `PoissonLSS` have.
 
-Source: [`python/mboostrs/gamlss.py` lines 5648-5656](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5648-L5656)
+Source: [`python/mboostrs/gamlss.py` lines 5690-5698](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5690-L5698)
 
 (lssmodel-residuals)=
 ## `LSSModel.residuals`
@@ -1653,4 +1653,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/gamlss.py` lines 5658-5769](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5658-L5769)
+Source: [`python/mboostrs/gamlss.py` lines 5700-5811](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L5700-L5811)

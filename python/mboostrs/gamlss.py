@@ -5215,6 +5215,46 @@ class LSSModel(WeightPolicyMixin):
             target[position] = _merge_part(target[position], part, updated[row]).tolist()
         return out_x, out_by
 
+    def _check_edge_slope(self, k, learners, x_data, by_data, unseen_levels, mstop):
+        """Run the shared edge-slope check of :mod:`mboostrs._extrapolation`
+        on parameter `k`'s spline learners, against the standard deviation of
+        that parameter's fitted linear predictor at `mstop`."""
+        from dataclasses import replace
+
+        from mboostrs._extrapolation import check_edge_slope
+
+        p = self._params[k]
+        name = self.param_names[k]
+        rows, index_of = self._extrapolation_rows(learners, x_data, by_data)
+        if not rows:
+            return
+        rows = [replace(row, learner=f"{row.learner} [{name}]") for row in rows]
+        values = {index: np.asarray(_part_of(x_data if kind == "x" else by_data,
+                                             position, part), dtype=np.float64)
+                  for index, (kind, position, part) in index_of.items()}
+        store = p["learner_store"]
+        selected = list(p["selected"])
+        coefs = [np.asarray(value, dtype=np.float64).tolist() for value in p["coefs"]]
+
+        def predict_at(updated):
+            out_x = list(x_data)
+            out_by = list(by_data) if by_data is not None else None
+            for index, (kind, position, part) in index_of.items():
+                if updated[index] is values[index]:
+                    continue
+                target = out_x if kind == "x" else out_by
+                target[position] = _merge_part(target[position], part,
+                                               updated[index]).tolist()
+            return np.asarray(store.predict_newdata_grouped(
+                p["offset"], selected, coefs, out_x, mstop, out_by,
+                unseen_levels=unseen_levels), dtype=np.float64)
+
+        def fitted_sd():
+            return float(np.std(self._eta(k, None, mstop)))
+
+        check_edge_slope(rows, values, predict_at, fitted_sd, parameter=name,
+                         stacklevel=6)
+
     def extrapolation_report(self, newdata, output="auto"):
         """Terms and covariates with rows outside their training range, by parameter.
 
@@ -5279,6 +5319,8 @@ class LSSModel(WeightPolicyMixin):
                 for learner in learners
             ]
             by_data = _gamboostlss_by_data(newdata, learners)
+            if extrapolation == "warn":
+                self._check_edge_slope(k, learners, x_data, by_data, unseen_levels, mstop)
             x_data, by_data = self._extrapolation(
                 learners, x_data, by_data, extrapolation, self.param_names[k])
             # `predict_newdata_grouped` sums each learner's coefficients over the
