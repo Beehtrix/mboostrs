@@ -1,6 +1,6 @@
 # Automatic model: autofit and the Kumo surrogate
 
-`mb.autofit(data, "y", surrogate="auto")` is the first modelling call when
+`mb.autofit(data, "y")` is the first modelling call when
 there is a tabular target and no formula to start from. It chooses the
 family and a staged specification by cross-validation, fits the stages to
 the real outcomes, and returns a model with `predict(newdata)`. Reserve
@@ -10,23 +10,26 @@ and post-outcome columns, unless `candidates=` limits them.
 
 ## The surrogate argument decides who proposes the specification
 
-- `surrogate="auto"`: use Kumo specification discovery when the
-  `onceover_kumo` add-on is installed and the table has at most 500
-  predictor columns; otherwise fit the pure-mboostrs route. Kumo
-  downloads its model weights on first use, so the first call needs
-  network access or a prepared cache.
+- `surrogate="auto"` (the default): use Kumo specification discovery when
+  the `onceover_kumo` add-on is installed, its model weights are already
+  downloaded, and the table has at most 500 predictor columns; otherwise
+  fit the pure-mboostrs route. `"auto"` never downloads weights and
+  touches no network. A fallback emits a `RuntimeWarning` and records
+  the reason in `model.surrogate_note`.
 - `surrogate="kumo"`: require Kumo. It raises when `onceover_kumo` is not
-  installed or the table has more than 500 predictors. Use it when the
+  installed or the table has more than 500 predictors, and this explicit
+  request downloads the model weights on first use. Use it when the
   Kumo route is the point of the run and a fallback would hide a setup
   failure.
-- `surrogate="none"` (the signature default): pure mboostrs, no network,
-  the same model whatever else is installed. Pass it explicitly for a
-  reproducible offline run.
+- `surrogate="none"`: pure mboostrs, no network, the same model whatever
+  else is installed. Pass it explicitly for a reproducible offline run.
 - `surrogate=<KumoModel or DgpSpec>`: reuse an already-loaded Kumo model
   or a pre-computed specification.
 
 Install the add-on with `pip install onceover-kumo`; it is not a
-dependency of mboostrs. Because `"auto"` falls back without raising,
+dependency of mboostrs, and one `surrogate="kumo"` call fetches its
+weights into the local cache for later `"auto"` calls. Because `"auto"`
+falls back without raising,
 always check what ran: `model.surrogate_used` is `"kumo"` or `"none"`,
 and `model.summary()` prints the fallback reason when Kumo was not used.
 Report `surrogate_used` with the result. A run that claims Kumo
@@ -81,8 +84,8 @@ z = rng.normal(size=400)
 data = pl.DataFrame({"x": x, "z": z,
                      "y": np.sin(x) + 0.5 * z + rng.normal(0, 0.3, 400)})
 search, test = mb.holdout(data, fraction=0.2, seed=7)
-# surrogate="auto" in real work when onceover-kumo is installed;
-# "none" here so the example runs offline with required dependencies.
+# The default surrogate="auto" in real work; "none" here so the
+# example runs offline with required dependencies.
 model = mb.autofit(search, "y", surrogate="none", seed=7)
 print(model.surrogate_used, model.stage_names)
 print(model.summary())
