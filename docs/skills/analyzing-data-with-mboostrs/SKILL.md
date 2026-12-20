@@ -43,7 +43,7 @@ signatures, and the decisions it forces.
 |---|---|---|
 | Explore a table, no target | `mb.explore_table` | `explore` |
 | Predict with a formula | `mb.gamboost` + `mb.tune_mstop` | `predict` |
-| Predict without a formula | `mb.autofit(data, 'y', surrogate='auto')` | `autofit` |
+| Predict without a formula | `mb.autofit(data, 'y')` | `autofit` |
 | REML smooth regression | `mb.gam` | `reml` |
 | Location, scale and more | `mb.gamboostLSS` or `mb.gamlss` | `distributional` |
 | Counts with excess zeros | `mb.gamboostLSS` with `ZIPoLSS` | `counts` |
@@ -64,7 +64,7 @@ signatures, and the decisions it forces.
 | Bunching below a threshold | `mb.causal.bunching` | `bunching` |
 <!-- routes:end -->
 
-`mb.autofit(..., surrogate="auto")` is the default first modelling call for a tabular target with no formula: Kumo proposes the specification when the `onceover_kumo` add-on is installed, mboostrs fits it, and `model.surrogate_used` states which route ran. Read "autofit" before using it, and never for a causal estimand. `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
+`mb.autofit(...)` is the default first modelling call for a tabular target with no formula: Kumo proposes the specification when the `onceover_kumo` add-on is installed with its weights downloaded, mboostrs fits it, and `model.surrogate_used` states which route ran. Read "autofit" before using it, and never for a causal estimand. `mb.glmboost` fits linear learners; `mb.staged` adds stages by hand. For
 joint quantiles see `mb.quantile_boost`. `mb.fit` and `mb.autospec` were
 removed in 0.3.0.
 
