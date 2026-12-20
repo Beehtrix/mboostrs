@@ -6559,6 +6559,18 @@ class IVResult:
     #: The ``estimand`` the spec stated. The estimate is the complier effect
     #: (``"late"``) whatever it says; :meth:`describe` notes a mismatch.
     estimand: str = "late"
+    #: The Anderson-Rubin confidence set at ``level``: a tuple of ``(low,
+    #: high)`` pieces, with infinite ends where the set is unbounded. Its
+    #: coverage does not depend on the first stage's strength, so with a weak
+    #: instrument it is the interval to report; it is bounded only when the
+    #: first stage is itself significant at the same level.
+    robust_set: tuple = ()
+
+    @property
+    def robust_set_bounded(self) -> bool:
+        """Whether the Anderson-Rubin set is a bounded interval."""
+        return bool(self.robust_set) and all(
+            np.isfinite(v) for piece in self.robust_set for v in piece)
 
     def __post_init__(self):
         if self.n < 3:
@@ -6639,9 +6651,15 @@ class IVResult:
         if self.weak_instrument:
             text += (
                 f"WEAK INSTRUMENT: the partial F is below {self.weak_threshold:g}. "
-                "The estimate and its interval can be badly biased and the interval "
-                "too narrow; use a stronger instrument or a larger sample. "
+                "The estimate can be badly biased, and the interval above assumes a "
+                "strong instrument, so it is not valid here. "
             )
+            if self.robust_set:
+                text += (f"The Anderson-Rubin {self.level:.0%} confidence set, which "
+                         "stays valid with a weak instrument, is "
+                         f"{_set_text(self.robust_set)}. ")
+            text += "Use a stronger instrument or a larger sample. "
+
         else:
             text += (f"The partial F is at or above {self.weak_threshold:g}, the rule "
                      "of thumb for a strong instrument. ")
@@ -6689,6 +6707,66 @@ def _iv_uncertainty(influence, variance, scheme, level):
     if se is None:
         raise ValueError("iv_effect needs at least two clusters for an interval")
     return se, critical
+
+
+def _anderson_rubin_set(y_res, d_res, z_res, weights, groups, critical):
+    """The Anderson-Rubin confidence set of the IV effect, as a tuple of
+    ``(low, high)`` pieces with infinite ends where the set is unbounded.
+
+    A value ``b`` is in the set when the moment ``sum(w z (y - b d))`` is not
+    rejected as zero: ``(sum p - b sum r)^2 <= critical^2 sum_g (P_g - b
+    R_g)^2``, where ``p = w z y`` and ``r = w z d`` over the residuals and
+    ``P_g``, ``R_g`` are their sums within each cluster (each row its own
+    cluster without one). The test's size does not depend on the strength of
+    the first stage, so the set stays valid with a weak instrument; it is
+    bounded only when the first stage itself is significant at the same
+    level. Solving the quadratic in ``b`` gives the set in closed form.
+    """
+    p = np.asarray(weights) * np.asarray(z_res) * np.asarray(y_res)
+    r = np.asarray(weights) * np.asarray(z_res) * np.asarray(d_res)
+    if groups is not None:
+        _labels, inverse = np.unique(np.asarray(groups), return_inverse=True)
+        p_g = np.bincount(inverse, weights=p)
+        r_g = np.bincount(inverse, weights=r)
+    else:
+        p_g, r_g = p, r
+    c2 = float(critical) ** 2
+    sp, sr = float(p.sum()), float(r.sum())
+    a = sr * sr - c2 * float(np.dot(r_g, r_g))
+    b = -2.0 * (sp * sr - c2 * float(np.dot(p_g, r_g)))
+    c = sp * sp - c2 * float(np.dot(p_g, p_g))
+    inf = float("inf")
+    disc = b * b - 4.0 * a * c
+    scale = max(abs(a), abs(b), abs(c), 1e-300)
+    if abs(a) <= 1e-12 * scale:
+        # Linear in the value: one ray, or every value.
+        if abs(b) <= 1e-12 * scale:
+            return ((-inf, inf),)
+        root = -c / b
+        return ((-inf, root),) if b > 0 else ((root, inf),)
+    if disc < 0:
+        # a < 0: the quadratic is negative everywhere, so nothing is rejected.
+        return ((-inf, inf),) if a < 0 else ()
+    lo, hi = sorted(((-b - np.sqrt(disc)) / (2 * a), (-b + np.sqrt(disc)) / (2 * a)))
+    if a > 0:
+        return ((float(lo), float(hi)),)
+    return ((-inf, float(lo)), (float(hi), inf))
+
+
+def _set_text(pieces):
+    """The Anderson-Rubin set as words: an interval, two rays or the line."""
+    if not pieces:
+        return "empty"
+    if len(pieces) == 1 and np.isinf(pieces[0][0]) and np.isinf(pieces[0][1]):
+        return "the whole real line, so the data exclude no value of the effect"
+
+    def end(value):
+        return "-inf" if value == -np.inf else "inf" if value == np.inf else f"{value:.6g}"
+
+    text = " together with ".join(f"[{end(lo)}, {end(hi)}]" for lo, hi in pieces)
+    if any(np.isinf(v) for piece in pieces for v in piece):
+        text += ", which is unbounded"
+    return text
 
 
 def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=False, df=4,  # noqa: C901
@@ -6978,6 +7056,9 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
     standard_error, critical = _iv_uncertainty(influence, variance, scheme, level)
     interval = (float(estimate - critical * standard_error),
                 float(estimate + critical * standard_error))
+    robust_set = _anderson_rubin_set(
+        residual_outcome, residual_treatment, residual_instrument, inverse_weight,
+        scheme.groups, critical)
     weak = bool(f_stat < weak_threshold)
     if weak:
         warnings.warn(
@@ -7010,7 +7091,8 @@ def iv_effect(data, spec: CausalSpec, instrument, *, folds=5, seed=0, smooth=Fal
                   "response_propensity_max": float(response_pi.max()) if use_response else None},
         influence=np.asarray(influence), outcome_residual=residual_outcome,
         treatment_residual=residual_treatment, instrument_residual=residual_instrument,
-        fold=fold_of, compliers=compliers, estimand=spec.estimand)
+        fold=fold_of, compliers=compliers, estimand=spec.estimand,
+        robust_set=robust_set)
 
 
 def _complier_summary(z, d, y, observed):
