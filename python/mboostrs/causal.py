@@ -2186,8 +2186,8 @@ def _sparse_arm_message(report, covariates, model, interactions, requested):
     return (
         f"aipw: {len(details)} propensity bin(s) hold more than "
         f"{report['target_share']:.0%} of {share_of} but fewer than "
-        f"{report['min_rows_per_arm']} {unit} {'of' if unit == 'rows' else 'in'} an arm. The outcome model of that arm is "
-        "fitted from too few rows there and extrapolates, so the estimate and its "
+        f"{report['min_rows_per_arm']} {unit} {'of' if unit == 'rows' else 'in'} an arm. "
+        "The outcome model of that arm is fitted from too few rows there and extrapolates, so the estimate and its "
         "interval are unreliable for those rows. The fitted model is "
         f"{used}{chosen}. "
         + " ".join(f"({i}) {text}." for i, text in enumerate(details, 1))
