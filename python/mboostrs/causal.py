@@ -6562,8 +6562,11 @@ class IVResult:
     #: The Anderson-Rubin confidence set at ``level``: a tuple of ``(low,
     #: high)`` pieces, with infinite ends where the set is unbounded. Its
     #: coverage does not depend on the first stage's strength, so with a weak
-    #: instrument it is the interval to report; it is bounded only when the
-    #: first stage is itself significant at the same level.
+    #: instrument it is the interval to report. It is one interval when the
+    #: first stage is significant at the same level; otherwise two rays,
+    #: which exclude the values between them, or the whole line, which
+    #: excludes none; on the boundary between the two, a single ray. It
+    #: always contains the point estimate, so it is never empty.
     robust_set: tuple = ()
 
     @property
@@ -6659,7 +6662,6 @@ class IVResult:
                          "stays valid with a weak instrument, is "
                          f"{_set_text(self.robust_set)}. ")
             text += "Use a stronger instrument or a larger sample. "
-
         else:
             text += (f"The partial F is at or above {self.weak_threshold:g}, the rule "
                      "of thumb for a strong instrument. ")
@@ -6745,8 +6747,15 @@ def _anderson_rubin_set(y_res, d_res, z_res, weights, groups, critical):
         root = -c / b
         return ((-inf, root),) if b > 0 else ((root, inf),)
     if disc < 0:
-        # a < 0: the quadratic is negative everywhere, so nothing is rejected.
-        return ((-inf, inf),) if a < 0 else ()
+        # The quadratic is negative at the point estimate, so a negative
+        # discriminant means a < 0 and nothing is rejected. With a > 0 it
+        # would mean every value is rejected, which cannot happen because
+        # the estimate always passes; rounding is the only way there, and
+        # the estimate alone is the honest answer then.
+        if a < 0:
+            return ((-inf, inf),)
+        root = -b / (2 * a)
+        return ((float(root), float(root)),)
     lo, hi = sorted(((-b - np.sqrt(disc)) / (2 * a), (-b + np.sqrt(disc)) / (2 * a)))
     if a > 0:
         return ((float(lo), float(hi)),)
@@ -6764,7 +6773,10 @@ def _set_text(pieces):
         return "-inf" if value == -np.inf else "inf" if value == np.inf else f"{value:.6g}"
 
     text = " together with ".join(f"[{end(lo)}, {end(hi)}]" for lo, hi in pieces)
-    if any(np.isinf(v) for piece in pieces for v in piece):
+    if len(pieces) == 2:
+        text += (f", which is unbounded but excludes the values between "
+                 f"{end(pieces[0][1])} and {end(pieces[1][0])}")
+    elif any(np.isinf(v) for piece in pieces for v in piece):
         text += ", which is unbounded"
     return text
 

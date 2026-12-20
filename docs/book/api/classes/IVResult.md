@@ -37,7 +37,7 @@ IVResult(
 
 A cross-fitted instrumental-variable estimate, its interval and its first-stage diagnostics.
 
-Source: [`python/mboostrs/causal.py` lines 6524-6677](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6524-L6677)
+Source: [`python/mboostrs/causal.py` lines 6524-6679](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6524-L6679)
 
 ## Members
 
@@ -59,7 +59,7 @@ IVResult.robust_set_bounded  # -> bool
 
 Whether the Anderson-Rubin set is a bounded interval.
 
-Source: [`python/mboostrs/causal.py` lines 6569-6573](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6569-L6573)
+Source: [`python/mboostrs/causal.py` lines 6572-6576](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6572-L6576)
 
 (ivresult-to_dict)=
 ## `IVResult.to_dict`
@@ -72,7 +72,7 @@ IVResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the per-row residuals and influence values only on request.
 
-Source: [`python/mboostrs/causal.py` lines 6592-6600](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6592-L6600)
+Source: [`python/mboostrs/causal.py` lines 6595-6603](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6595-L6603)
 
 (ivresult-to_frame)=
 ## `IVResult.to_frame`
@@ -85,7 +85,7 @@ IVResult.to_frame(output='auto')
 
 One row per observation: its fold, its three residuals and its influence value.
 
-Source: [`python/mboostrs/causal.py` lines 6602-6614](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6602-L6614)
+Source: [`python/mboostrs/causal.py` lines 6605-6617](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6605-L6617)
 
 (ivresult-describe)=
 ## `IVResult.describe`
@@ -98,4 +98,4 @@ IVResult.describe() -> str
 
 The estimand, the estimate with its interval, the first stage and the assumptions.
 
-Source: [`python/mboostrs/causal.py` lines 6616-6677](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6616-L6677)
+Source: [`python/mboostrs/causal.py` lines 6619-6679](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6619-L6679)

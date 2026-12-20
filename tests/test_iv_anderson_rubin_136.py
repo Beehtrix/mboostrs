@@ -66,3 +66,34 @@ def test_a_strong_instrument_keeps_its_description():
     result = _lottery(1, 3.0)
     assert not result.weak_instrument
     assert "Anderson-Rubin" not in result.describe()
+
+
+def _shape(p, r):
+    from mboostrs.causal import _anderson_rubin_set
+    p = np.asarray(p, dtype=float)
+    r = np.asarray(r, dtype=float)
+    # With z = 1 and w = 1 the moments are y and d themselves.
+    return _anderson_rubin_set(p, r, np.ones_like(p), np.ones_like(p), None, 1.959964)
+
+
+def test_each_shape_of_the_set_and_its_reading():
+    from mboostrs.causal import _set_text
+    rng = np.random.default_rng(5)
+    n = 400
+    noise = rng.normal(size=n)
+    noise -= noise.mean()
+    weak = rng.normal(size=n)
+    weak = weak - weak.mean() + 0.01
+    # Strong first stage: one interval around the estimate.
+    interval = _shape(2.0 + noise, 1.0 + 0.1 * rng.normal(size=n))
+    assert len(interval) == 1 and np.all(np.isfinite(interval[0]))
+    # Weak first stage with a clear reduced form: two rays that exclude zero.
+    rays = _shape(0.5 + noise, weak)
+    assert len(rays) == 2 and rays[0][0] == -np.inf and rays[1][1] == np.inf
+    assert rays[0][1] < rays[1][0]
+    text = _set_text(rays)
+    assert "excludes the values between" in text and "exclude no value" not in text
+    # Weak first stage, no reduced form: the whole line.
+    line = _shape(noise, weak)
+    assert line == ((-np.inf, np.inf),)
+    assert "exclude no value" in _set_text(line)

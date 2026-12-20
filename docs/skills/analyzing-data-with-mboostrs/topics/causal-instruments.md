@@ -42,10 +42,12 @@ every unit, that effect is the estimand.
   variation from the choice of folds. It assumes a strong instrument.
 - `iv.robust_set` is the Anderson-Rubin confidence set, a tuple of
   `(low, high)` pieces. Its coverage does not depend on the first stage, so
-  report it when the instrument is weak. It is bounded only when the first
-  stage is significant at the same level; otherwise it is two rays or the
-  whole line, and the data exclude no value of the effect
-  (`iv.robust_set_bounded` is False).
+  report it when the instrument is weak. It is one interval when the first
+  stage is significant at the same level. Otherwise it is unbounded
+  (`iv.robust_set_bounded` is False): two rays, which still exclude the
+  values between them, or the whole line, which excludes no value. On the
+  boundary between the two it is a single ray. It always contains the point
+  estimate, so it is never empty.
 - `spec` supplies the treatment, outcome and covariates. State
   `estimand="late"`, the complier effect, which is what `iv_effect` estimates;
   `describe()` notes any other label. A randomized instrument needs no

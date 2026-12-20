@@ -349,9 +349,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   assumes a strong first stage: at a partial F of 2.9 it printed [-8.19,
   8.75] while the Anderson-Rubin set excluded no value. The result now
   carries `robust_set`, the Anderson-Rubin confidence set at `level` in
-  closed form (an interval, two rays or the whole line), and
-  `robust_set_bounded`. With a weak instrument `describe()` says the normal
-  interval is not valid and gives the Anderson-Rubin set (#136).
+  closed form (an interval, two rays, one ray on the boundary, or the whole
+  line), and `robust_set_bounded`. With a weak instrument `describe()` says
+  the normal interval is not valid and gives the Anderson-Rubin set (#136).
 - GammaLSS's starting value for the shape no longer depends on the
   response's units. It is the minimum of the risk over log shapes from 0 to
   the largest response, the interval gamboostLSS searches; once the largest
