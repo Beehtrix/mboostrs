@@ -31,6 +31,10 @@ TOPICS = {
                     "each with the topic to open only when it is needed"),
     "quick-reference": ("quick-reference.md",
                         "call/return conventions, formula syntax, binary prediction and save/reload"),
+    "autofit": ("autofit.md",
+                "autofit: the default first modelling call; surrogate='auto' "
+                "Kumo specification discovery (onceover_kumo), 'kumo' and "
+                "'none', surrogate_used, stages, and when not to use it"),
     "insights": ("insights.md",
                  "insights(): an optional screen, fit, diagnose and propose pass whose "
                  "findings are hypotheses to confirm"),
