@@ -338,7 +338,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   gives a mean width of 41.3 against 26.3 for split. `decay` defaults to
   `None` (0.99 under adaptive). The R frontend refuses them the same way
   (#126).
-
 - `mb.gamlss` and `mb.gam` fit `brad(..., weights=w)`, with the ARD
   weights `w` passed through `env`. Before, the missing-value check read
   `w` as a data column and stopped with `ColumnNotFoundError`. The fit
