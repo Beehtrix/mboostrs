@@ -897,7 +897,7 @@ class GamRefit:
             notes.append("p-values conditional on term selection on the same data")
         lines = [
             f"[mboostrs GamRefit] family={self.family}, link={self.link}, "
-            f"n={int(self._core.n)}",
+            f"n={int(self._core.n)}",  # type: ignore[attr-defined]
             f"fit: REML score={self.reml_score:.6g}, df={self.df:.4g}, "
             f"sigma={self.sigma:.6g}",
             f"terms: {shown}",
