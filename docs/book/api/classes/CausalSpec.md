@@ -29,7 +29,14 @@ CausalSpec(
 
 A binary-treatment causal question and its adjustment design.
 
-Source: [`python/mboostrs/causal.py` lines 480-587](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L480-L587)
+`covariates` may be empty: an instrument randomized without strata needs
+no adjustment set, and `iv_effect` accepts it. The verbs that adjust
+for confounding (`aipw`, `effect_model`,
+`negative_control`) need at least one covariate and refuse an empty
+set. `estimand="late"` states the complier effect, which only
+`iv_effect` estimates.
+
+Source: [`python/mboostrs/causal.py` lines 498-612](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L498-L612)
 
 ## Members
 
@@ -49,7 +56,7 @@ CausalSpec.to_dict(*, include_arrays=False)
 
 A JSON-safe record; every field is a small scalar or tuple.
 
-Source: [`python/mboostrs/causal.py` lines 563-569](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L563-L569)
+Source: [`python/mboostrs/causal.py` lines 588-594](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L588-L594)
 
 (causalspec-describe)=
 ## `CausalSpec.describe`
@@ -62,4 +69,4 @@ CausalSpec.describe() -> str
 
 The intervention and identification claim in plain text.
 
-Source: [`python/mboostrs/causal.py` lines 571-587](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L571-L587)
+Source: [`python/mboostrs/causal.py` lines 596-612](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L596-L612)
