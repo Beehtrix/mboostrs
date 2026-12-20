@@ -28,7 +28,7 @@ ElasticityResult(
 
 Average and row-specific finite log-response derivatives.
 
-Source: [`python/mboostrs/effects.py` lines 716-796](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L716-L796)
+Source: [`python/mboostrs/effects.py` lines 723-803](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L723-L803)
 
 ## Members
 
@@ -49,7 +49,7 @@ ElasticityResult.to_frame(output='auto')
 
 One row per finite elasticity or semi-elasticity.
 
-Source: [`python/mboostrs/effects.py` lines 754-768](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L754-L768)
+Source: [`python/mboostrs/effects.py` lines 761-775](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L761-L775)
 
 (elasticityresult-to_dict)=
 ## `ElasticityResult.to_dict`
@@ -62,7 +62,7 @@ ElasticityResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the per-row evidence only on request.
 
-Source: [`python/mboostrs/effects.py` lines 776-783](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L776-L783)
+Source: [`python/mboostrs/effects.py` lines 783-790](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L783-L790)
 
 (elasticityresult-describe)=
 ## `ElasticityResult.describe`
@@ -75,4 +75,4 @@ ElasticityResult.describe() -> str
 
 State the logarithmic derivative, averaging population, and limits.
 
-Source: [`python/mboostrs/effects.py` lines 785-796](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L785-L796)
+Source: [`python/mboostrs/effects.py` lines 792-803](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L792-L803)

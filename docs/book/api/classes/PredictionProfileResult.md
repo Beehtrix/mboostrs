@@ -23,7 +23,7 @@ PredictionProfileResult(
 
 A weighted partial-dependence curve with optional ICE predictions.
 
-Source: [`python/mboostrs/effects.py` lines 890-989](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L890-L989)
+Source: [`python/mboostrs/effects.py` lines 897-996](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L897-L996)
 
 ## Members
 
@@ -45,7 +45,7 @@ PredictionProfileResult.to_frame(output='auto')
 
 One row per grid value with its average and support diagnostic.
 
-Source: [`python/mboostrs/effects.py` lines 934-945](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L934-L945)
+Source: [`python/mboostrs/effects.py` lines 941-952](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L941-L952)
 
 (predictionprofileresult-to_dict)=
 ## `PredictionProfileResult.to_dict`
@@ -58,7 +58,7 @@ PredictionProfileResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the curve always, ICE rows only on request.
 
-Source: [`python/mboostrs/effects.py` lines 954-960](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L954-L960)
+Source: [`python/mboostrs/effects.py` lines 961-967](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L961-L967)
 
 (predictionprofileresult-ice_frame)=
 ## `PredictionProfileResult.ice_frame`
@@ -77,7 +77,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/effects.py` lines 962-979](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L962-L979)
+Source: [`python/mboostrs/effects.py` lines 969-986](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L969-L986)
 
 (predictionprofileresult-describe)=
 ## `PredictionProfileResult.describe`
@@ -90,4 +90,4 @@ PredictionProfileResult.describe() -> str
 
 State scale, population, retained rows, and support diagnostic.
 
-Source: [`python/mboostrs/effects.py` lines 981-989](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L981-L989)
+Source: [`python/mboostrs/effects.py` lines 988-996](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L988-L996)

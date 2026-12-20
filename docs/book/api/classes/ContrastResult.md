@@ -28,7 +28,7 @@ ContrastResult(
 
 A standardized full-model prediction contrast and its row contributions.
 
-Source: [`python/mboostrs/effects.py` lines 530-617](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L530-L617)
+Source: [`python/mboostrs/effects.py` lines 537-624](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L537-L624)
 
 ## Members
 
@@ -50,7 +50,7 @@ ContrastResult.interval
 
 `(lower, upper)` of the cluster-bootstrap interval, or None.
 
-Source: [`python/mboostrs/effects.py` lines 569-574](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L569-L574)
+Source: [`python/mboostrs/effects.py` lines 576-581](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L576-L581)
 
 (contrastresult-to_frame)=
 ## `ContrastResult.to_frame`
@@ -63,7 +63,7 @@ ContrastResult.to_frame(output='auto')
 
 One row per standardized prediction contrast.
 
-Source: [`python/mboostrs/effects.py` lines 576-587](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L576-L587)
+Source: [`python/mboostrs/effects.py` lines 583-594](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L583-L594)
 
 (contrastresult-to_dict)=
 ## `ContrastResult.to_dict`
@@ -76,7 +76,7 @@ ContrastResult.to_dict(*, include_arrays=False)
 
 A JSON-safe record; the per-row evidence only on request.
 
-Source: [`python/mboostrs/effects.py` lines 596-603](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L596-L603)
+Source: [`python/mboostrs/effects.py` lines 603-610](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L603-L610)
 
 (contrastresult-describe)=
 ## `ContrastResult.describe`
@@ -89,4 +89,4 @@ ContrastResult.describe() -> str
 
 State the estimand, scale, averaging population and uncertainty limit.
 
-Source: [`python/mboostrs/effects.py` lines 605-617](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L605-L617)
+Source: [`python/mboostrs/effects.py` lines 612-624](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L612-L624)

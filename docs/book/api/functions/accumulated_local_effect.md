@@ -42,4 +42,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/effects.py` lines 1425-1508](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L1425-L1508)
+Source: [`python/mboostrs/effects.py` lines 1432-1515](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L1432-L1515)
