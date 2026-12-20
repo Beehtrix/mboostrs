@@ -40,7 +40,7 @@ effective degrees of freedom and REML smoothing parameter, `sigma` the
 residual standard deviation. `effects` returns each term's
 effect at new rows with a pointwise interval.
 
-Source: [`python/mboostrs/selection.py` lines 776-1779](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L776-L1779)
+Source: [`python/mboostrs/selection.py` lines 776-1781](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L776-L1781)
 
 ## Members
 
@@ -602,7 +602,7 @@ identity `std**2 == epistemic**2 + aleatoric**2`.
 - `check_misspecification=True` emits a warning if a fast CV tree
   finds residual structure that could inflate reported aleatoric noise.
 
-Source: [`python/mboostrs/selection.py` lines 1651-1700](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1651-L1700)
+Source: [`python/mboostrs/selection.py` lines 1653-1702](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1653-L1702)
 
 (gamrefit-predict_cov)=
 ## `GamRefit.predict_cov`
@@ -627,7 +627,7 @@ across the rows of `newdata` (enabling coherent sums, differences,
 and joint posterior draws). Pass `include_aleatoric=True` on a
 Gaussian refit to add `diag(aleatoric_var)`.
 
-Source: [`python/mboostrs/selection.py` lines 1702-1729](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1702-L1729)
+Source: [`python/mboostrs/selection.py` lines 1704-1731](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1704-L1731)
 
 (gamrefit-bootstrap)=
 ## `GamRefit.bootstrap`
@@ -656,7 +656,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `NotImplementedError`
 - `ValueError`
 
-Source: [`python/mboostrs/selection.py` lines 1731-1769](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1731-L1769)
+Source: [`python/mboostrs/selection.py` lines 1733-1771](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1733-L1771)
 
 (gamrefit-to_dict)=
 ## `GamRefit.to_dict`
@@ -671,4 +671,4 @@ A JSON-safe record of the terms, their edf, smoothing parameters,
 sigma and term tests (`tests`); `include_arrays=True` adds the
 refit's coefficient vector.
 
-Source: [`python/mboostrs/selection.py` lines 1771-1779](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1771-L1779)
+Source: [`python/mboostrs/selection.py` lines 1773-1781](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L1773-L1781)

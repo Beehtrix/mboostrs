@@ -1547,9 +1547,11 @@ class GamRefit:
 
     def _link_at(self, newdata, unseen_levels):
         """The linear predictor at `newdata` without an offset or any range
-        policy: the intercept, the held terms and every term's effect."""
+        policy: the intercept, the held terms and every term's effect. The
+        terms in :attr:`unidentified_terms` enter with the fit's split, as in
+        :meth:`predict`, because only their sum matters here."""
         total = self._intercept + self._held_contribution(newdata, unseen_levels)
-        for estimate, _, _ in self.effects(newdata, unseen_levels=unseen_levels).values():
+        for estimate, _, _ in self._term_effects(newdata, unseen_levels).values():
             total = total + estimate
         return np.asarray(total, dtype=float)
 

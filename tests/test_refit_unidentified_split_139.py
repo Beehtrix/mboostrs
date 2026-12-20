@@ -147,3 +147,30 @@ def test_gamlss_names_and_masks_the_unidentified_terms(apc_lss):
         fit.contrast("period", 2000, 2001, data=data)
     drift = fit.contrast(("period", "cohort"), (2000, 1970), (2001, 1971), data=data)
     assert drift["mu"].estimate == pytest.approx(0.01, abs=0.005)
+
+
+def test_edge_slope_check_uses_the_fit_on_an_unidentified_model():
+    # The edge-slope check of predict sums the terms with the fit's split, as
+    # predict does: the masked effects() would give NaN, no edge warning and a
+    # masking warning from inside predict.
+    rng = np.random.default_rng(4)
+    n = 4000
+    age = rng.integers(20, 70, n)
+    period = rng.integers(2000, 2020, n)
+    cohort = period - age
+    y = (5 * np.maximum(0, age - 64) - 0.15 * (cohort - 1965)
+         + rng.normal(0, 1, n))
+    data = pl.DataFrame({"age": age, "period": period, "cohort": cohort, "outcome": y})
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fit = mb.gam("outcome ~ bbs(age) + bols(period) + bols(cohort)", data)
+    assert "bbs(age)" in fit.unidentified_terms
+    edge = data.filter(pl.col("age") == 69).head(5).with_columns(
+        (pl.col("age") + 2).alias("age"), (pl.col("cohort") - 2).alias("cohort"))
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        predicted = fit.predict(edge, type="link")
+    messages = [str(w.message) for w in caught]
+    assert np.all(np.isfinite(predicted))
+    assert not any("cannot separate" in m for m in messages)
+    assert any("edge value" in m for m in messages)
