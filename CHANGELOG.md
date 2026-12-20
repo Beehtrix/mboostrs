@@ -301,7 +301,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   for `GamRefit`, their test p-values. A bare numeric name in a `gam`
   formula whose column has at most two distinct values, such as a 0/1
   treatment, now becomes `bols(name)` instead of a smooth `bbs(name)` (#111).
-
 - `insights()` gave three misleading statements on data with a curved
   effect, an interaction or a spread driver (#79). An effect that turns,
   such as a sine, is now labelled by its shape (`U-shaped`,
