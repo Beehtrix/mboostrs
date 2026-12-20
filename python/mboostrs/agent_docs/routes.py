@@ -73,15 +73,19 @@ ROUTES: dict[str, Route] = {
     ),
     "autofit": Route(
         need="Predict without a formula",
-        entry="`mb.autofit(data, 'y')`",
+        entry="`mb.autofit(data, 'y', surrogate='auto')`",
         calls=("autofit",),
         decisions=(
             "Check the family it chose.",
             "Pass groups= or time= when evaluation must split by group or time, "
             "and check whether those columns also enter the predictors.",
+            "Check model.surrogate_used: 'auto' falls back to the pure "
+            "mboostrs route when onceover_kumo is absent; 'kumo' requires it.",
             "Compare model.active_stages with the column review.",
+            "Predictive specification only: no estimand, no instrument; "
+            "use the causal routes for effects.",
         ),
-        topics=("before-the-first-fit", "golden-path"),
+        topics=("before-the-first-fit", "autofit", "golden-path"),
     ),
     "reml": Route(
         need="REML smooth regression",
