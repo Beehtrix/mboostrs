@@ -342,9 +342,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   result carries `compliers`: the intention-to-treat difference, the first
   stage, the complier, always-taker and never-taker shares, and the
   compliers' mean outcome with and without treatment, for a binary
-  instrument and treatment. `describe()` names a stated estimand other than
-  `"late"`. `aipw`, `effect_model` and `negative_control` refuse
-  `estimand="late"` and an empty adjustment set with a message (#120).
+  instrument and treatment. The outcome quantities weight the observed rows
+  as the estimate does under `outcome_missing="ipw"`, which also works with
+  no covariates; with a first stage that is not positive the shares are
+  given and the complier means are not; and `describe()` says when the
+  strata ignore covariates that the estimate adjusts for. `describe()` names
+  a stated estimand other than `"late"`. `aipw`, `effect_model` and
+  `negative_control` refuse `estimand="late"` and an empty adjustment set
+  with a message (#120).
 - GammaLSS's starting value for the shape no longer depends on the
   response's units. It is the minimum of the risk over log shapes from 0 to
   the largest response, the interval gamboostLSS searches; once the largest
