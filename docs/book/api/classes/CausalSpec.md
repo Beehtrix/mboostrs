@@ -36,7 +36,7 @@ for confounding (`aipw`, `effect_model`,
 set. `estimand="late"` states the complier effect, which only
 `iv_effect` estimates.
 
-Source: [`python/mboostrs/causal.py` lines 495-609](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L495-L609)
+Source: [`python/mboostrs/causal.py` lines 498-612](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L498-L612)
 
 ## Members
 
@@ -56,7 +56,7 @@ CausalSpec.to_dict(*, include_arrays=False)
 
 A JSON-safe record; every field is a small scalar or tuple.
 
-Source: [`python/mboostrs/causal.py` lines 585-591](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L585-L591)
+Source: [`python/mboostrs/causal.py` lines 588-594](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L588-L594)
 
 (causalspec-describe)=
 ## `CausalSpec.describe`
@@ -69,4 +69,4 @@ CausalSpec.describe() -> str
 
 The intervention and identification claim in plain text.
 
-Source: [`python/mboostrs/causal.py` lines 593-609](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L593-L609)
+Source: [`python/mboostrs/causal.py` lines 596-612](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L596-L612)
