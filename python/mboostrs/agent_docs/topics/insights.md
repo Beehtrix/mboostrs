@@ -16,6 +16,7 @@ labelled by its shape (`U-shaped`, `inverted U-shaped`, `non-monotone`), not
 as increasing or decreasing. Under a Gaussian fit the residual spread is
 tested against each numeric column and the fitted value, and a column that
 moves it is named. Treat each
-finding as a hypothesis to check. Interpret predictive gains in the loss
-units, such as squared response units for a Gaussian fit. Pass `family=`
+finding as a hypothesis to check. A measured term's `effect_size` is
+its held-out gain in the loss units (squared response units for a Gaussian
+fit), not its effect on the response; read the effect from a fitted model. Pass `family=`
 explicitly for a binary or count response.
