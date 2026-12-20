@@ -1072,7 +1072,57 @@ class GamRefit:
             raise RuntimeError("the refit's coefficient labels do not match its coefficients")
         return labels
 
-    def coef(self, level=0.95, *, type="bayesian"):
+    def _linear_terms(self):
+        """``{block index: (column, value at 0, slope)}`` for each numeric
+        ``bols(x)`` term whose constrained basis is one column linear in ``x``.
+
+        The basis column is ``b(x) = b0 + a * x``: ``a`` is the change of the
+        basis per unit of ``x`` and ``b0`` its value at ``x = 0``. Both are read
+        from the effect evaluator, which maps a raw design row linearly to
+        ``(raw @ T) * beta`` for the term's one coefficient ``beta``.
+        """
+        out = {}
+        blocks = list(self._core.blocks())
+        for index, (block, (term, design, by)) in enumerate(
+                zip(blocks, self._blocks, strict=True)):
+            start = int(block["start"])
+            if by is not None or int(block["end"]) - start != 1:
+                continue
+            match = _LINEAR_BOLS.match(term.strip())
+            if match is None:
+                continue
+            column = match.group(1)
+            if self._training_data is not None:
+                try:
+                    values = np.asarray(_column(self._training_data, column))
+                except Exception:
+                    continue
+                if not np.issubdtype(values.dtype, np.number) or values.dtype == bool:
+                    continue
+            try:
+                raw = np.asarray(design.transform({column: np.array([0.0, 1.0, 2.0])}),
+                                 dtype=float)
+            except Exception:
+                continue
+            step = raw[1] - raw[0]
+            if raw.ndim != 2 or not np.allclose(raw[2] - raw[1], step):
+                continue
+            beta = float(self._coef[start])
+            probes = np.ascontiguousarray(np.vstack([raw[0], step]))
+            effect, se = (np.asarray(v, dtype=float) for v in self._core.effect(index, probes))
+            if beta != 0.0:
+                at_zero, slope = effect / beta
+            else:
+                sd = float(np.sqrt(max(self.vcov()[start, start], 0.0)))
+                if sd == 0.0:
+                    continue
+                at_zero, slope = se / sd
+            if slope == 0.0:
+                continue
+            out[index] = (column, float(at_zero), float(slope))
+        return out
+
+    def coef(self, level=0.95, *, type="bayesian", units="original"):
         """The refit's coefficients as a table, with pointwise intervals.
 
         Returns a Polars DataFrame with one row per coefficient, in the order
@@ -1082,21 +1132,36 @@ class GamRefit:
             The formula term the coefficient belongs to; ``"(Intercept)"`` for
             the intercept.
         ``coefficient``
-            The term's formula text with the 1-based position of the column in
-            its constrained basis, such as ``bbs(x, df=4)[3]`` or
-            ``bols(g)[2]``. The basis is the refit's sum-to-zero
-            reparametrization of the term's design, so one coefficient is not
-            a level difference or a slope: a factor's coefficients do not
-            compare the levels one by one. Read the effect at each row with
-            :meth:`effects`, and its interval there.
+            For a numeric linear term ``bols(x)``, ``"x (per unit)"``: its
+            slope. Otherwise the term's formula text with the 1-based position
+            of the column in its constrained basis, such as
+            ``bbs(x, df=4)[3]`` or ``bols(g)[2]``. That basis is the refit's
+            sum-to-zero reparametrization of the term's design, so such a
+            coefficient is not a level difference or a slope: a factor's
+            coefficients do not compare the levels one by one. Read the effect
+            at each row with :meth:`effects`, and its interval there.
         ``estimate``
             The coefficient.
         ``se``
-            Its standard error, the square root of the diagonal of
-            ``vcov(type)``.
+            Its standard error.
         ``lower``, ``upper``
             The interval ``estimate -/+ z * se`` at ``level``, with ``z`` the
             standard normal quantile (a normal approximation).
+        ``units``
+            ``"original"`` for a row in the covariate's own units, ``"basis"``
+            for a constrained-basis weight.
+
+        With ``units="original"`` (the default) a numeric linear term
+        ``bols(x)`` reports its slope per unit of ``x`` on the link scale, the
+        number a regression table shows, and the intercept is the linear
+        predictor where every such ``x`` is 0 and every other term is at its
+        centred average (as mgcv reports parametric terms beside centred
+        smooths). Both are a linear map ``M`` of the basis coefficients, and
+        their standard errors come from ``M vcov M'``. ``units="basis"``
+        reports every coefficient in the constrained basis, in which the
+        numbers match :meth:`vcov` entry for entry; there the intercept is the
+        prediction at the centred average of every term and a ``bols(x)``
+        weight depends on where ``x`` lies, not only on the slope.
 
         ``type`` selects the covariance as in :meth:`vcov`. The intervals are
         for the coefficients, not for an effect: an effect at a row combines
@@ -1113,28 +1178,46 @@ class GamRefit:
 
         if not 0.0 < float(level) < 1.0:
             raise ValueError(f"level must lie strictly between 0 and 1, got {level!r}")
-        estimate = np.asarray(self._coef, dtype=float)
-        se = np.sqrt(np.clip(np.diag(self.vcov(type)), 0.0, None))
-        z = NormalDist().inv_cdf(0.5 + float(level) / 2.0)
+        if units not in ("original", "basis"):
+            raise ValueError(f"units must be 'original' or 'basis', got {units!r}")
+        beta = np.asarray(self._coef, dtype=float)
+        cov = np.asarray(self.vcov(type), dtype=float)
         labels = self._coefficient_labels()
+        row_units = ["basis"] * beta.size
+        linear = self._linear_terms() if units == "original" else {}
+        if linear:
+            blocks = list(self._core.blocks())
+            M = np.eye(beta.size)
+            row_units[0] = "original"
+            for index, (column, at_zero, slope) in linear.items():
+                start = int(blocks[index]["start"])
+                M[start, start] = slope
+                M[0, start] = at_zero
+                labels[start] = (labels[start][0], f"{column} (per unit)")
+                row_units[start] = "original"
+            beta = M @ beta
+            cov = M @ cov @ M.T
+        se = np.sqrt(np.clip(np.diag(cov), 0.0, None))
+        z = NormalDist().inv_cdf(0.5 + float(level) / 2.0)
         return pl.DataFrame({
             "term": [term for term, _ in labels],
             "coefficient": [name for _, name in labels],
-            "estimate": estimate,
+            "estimate": beta,
             "se": se,
-            "lower": estimate - z * se,
-            "upper": estimate + z * se,
+            "lower": beta - z * se,
+            "upper": beta + z * se,
+            "units": row_units,
         })
 
-    def term_coefficients(self, term, level=0.95, *, type="bayesian"):
+    def term_coefficients(self, term, level=0.95, *, type="bayesian", units="original"):
         """The rows of :meth:`coef` that belong to one formula term.
 
         ``term`` is a term as written in :attr:`terms`, such as
         ``"bols(ethnicity)"`` or ``"bbs(x, df=4)"``. Raises a ValueError that
         lists the terms when the name is not one of them. Use ``"(Intercept)"``
-        for the intercept.
+        for the intercept. ``units`` is as in :meth:`coef`.
         """
-        table = self.coef(level=level, type=type)
+        table = self.coef(level=level, type=type, units=units)
         known = list(dict.fromkeys(table["term"].to_list()))
         wanted = term.strip()
         if wanted not in known:
@@ -1989,6 +2072,9 @@ def _average_contrast(refit, data, variable, reference, alternative, level):
     return estimate, estimate - z * se, estimate + z * se
 
 
+#: A ``bols`` term over one column, ``bols(x)`` or ``bols(x, ...)``, whose
+#: refit coefficient :meth:`GamRefit.coef` can report as a slope.
+_LINEAR_BOLS = re.compile(r"^bols\(\s*([A-Za-z_.][\w.]*)\s*(?:,[^()]*)?\)$")
 _CENTER_ARG = re.compile(r",\s*center\s*=\s*(TRUE|True|true|1)\b")
 _BBS_TERM = re.compile(rf"\s*bbs\(\s*({IDENT})\s*(,.*)?\)\s*$")
 _BOLS_TERM = re.compile(rf"\s*bols\(\s*({IDENT})\s*(,\s*by\s*=\s*{N}\s*)?\)\s*$")
