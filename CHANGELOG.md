@@ -376,6 +376,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `InterventionAbsorptionWarning`, naming the smooth, the step or ramp terms
   and the change point, and pointing to `mb.causal.its`. The check reads
   the columns' values, not their names.
+- `predict` gave no warning when new rows lay less than 5% of the training
+  span past the end of a `bbs()` term, although the spline continues its end
+  slope from the boundary on: 28 days past a 730-day series moved a forecast
+  by 30 a day. Under `extrapolation="warn"`, those rows are now compared with
+  the prediction at the edge value, and an `ExtrapolationWarning` is issued
+  when the difference exceeds half a standard deviation of the fitted linear
+  predictor (offset included). The check lives with the range policy in
+  `_extrapolation.py` and runs in `predict(newdata=)` of `gamboost`,
+  `gamboostLSS`, `GamRefit` (what `mb.gam` returns), `GamlssRefit` and
+  `GamRefitBootstrap`. It runs row by row, so near rows are checked when
+  other rows are farther out, and it is skipped in fold loops, which issue
+  one summary. The `pitfalls` guide topic says the same for forecasts (#125).
 - The R frontend's `bbs(a, b)` read the first column and dropped the second
   without a message.
 - `prediction_contrast`, `average_marginal_effect`, `average_elasticity`,
@@ -392,10 +404,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The error for a second bare column name in a learner call now names the
   spellings that fit two columns together: `bbs(a, b)`, `bspatial(a, b)`,
   `bbs(a, df=2.5) %X% bbs(b, df=2.5)`, `btree(a, b)` and `brad(a, b)`.
+- `conformal_interval(..., decay=, time=)` read both arguments only under
+  `method="adaptive"` and ignored them under every other method, so on a
+  series whose noise tripled `method="split", decay=0.95` gave the same width
+  as plain split. Another method now refuses them and names
+  `method="adaptive"`, which the docstring now documents: on that series it
+  gives a mean width of 41.3 against 26.3 for split. Under
+  `method="adaptive"` an explicit `decay=0.99` was itself a hidden switch
+  that chose the decay from the calibration scores; `decay` now defaults to
+  `None`, which chooses it, and a value that is given is used as given. The
+  R frontend refuses the arguments the same way, takes `decay = NULL` with
+  the same meaning, and documents `decay`, `time` and `"adaptive"` (#126).
 - `mb.gamlss` and `mb.gam` fit `brad(..., weights=w)`, with the ARD
   weights `w` passed through `env`. Before, the missing-value check read
   `w` as a data column and stopped with `ColumnNotFoundError`. The fit
   equals `gamlss_refit` of a boosted model with the same term.
+- `CausalSpec` refused the plain IV design: `covariates=()` and
+  `estimand="late"` both raised, so a randomized instrument with no
+  covariates needed a dummy column and a complier effect was filed as
+  `"ate"`. The spec now accepts both. `iv_effect` with no covariates uses
+  training-fold means as nuisances (the cross-fitted Wald ratio), and its
+  result carries `compliers`: the intention-to-treat difference, the first
+  stage, the complier, always-taker and never-taker shares, and the
+  compliers' mean outcome with and without treatment, for a binary
+  instrument and treatment. The outcome quantities weight the observed rows
+  as the estimate does under `outcome_missing="ipw"`, which also works with
+  no covariates; with a first stage that is not positive the shares are
+  given and the complier means are not; and `describe()` says when the
+  strata ignore covariates that the estimate adjusts for. `describe()` names
+  a stated estimand other than `"late"`. `aipw`, `effect_model` and
+  `negative_control` refuse `estimand="late"` and an empty adjustment set
+  with a message (#120).
 - GammaLSS's starting value for the shape no longer depends on the
   response's units. It is the minimum of the risk over log shapes from 0 to
   the largest response, the interval gamboostLSS searches; once the largest
@@ -408,6 +447,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   finite at the largest response, the search now ends at the
   method-of-moments log shape plus 10. Responses whose largest value is
   below about 700 search the same interval as before.
+- `screen_discontinuities` flagged large, significant jumps on a
+  relationship that is continuous and only changes slope (a regression
+  kink): on the issue's data 15 of the 25 reported rows were flagged, at
+  z up to -5.7, because the step's background cannot bend. Each row now also
+  tests its step against a background with the best slope change in each of
+  its columns, chosen on the fit half and tested on the evaluation half
+  (`kink_x`, `jump_given_kink`, `z_given_kink`), and `flagged` needs that
+  test as well; a row whose test cannot run (too few distinct values to
+  tell a step from a bend) is not flagged, and `kink_test` says which. An
+  axis row also reports the slope change at `kink_x` and its z
+  (`slope_change`, `slope_change_z`), so a regression kink is estimated:
+  -0.50 on the issue's data, where no row is flagged and `kink_x` is 49.97.
+  The row's printed form says whether it is flagged. A steep smooth rise
+  that the slope change follows is no longer flagged either.
+  `benches/audit_discontinuity_kink.py` records how often the top row flags
+  on a kink, a step and noise (#122).
 - `StagedBoostModel.freeze()` (and so a frozen `mb.autofit` or `mb.staged`
   model) now removes the training response from every stage model. Before,
   each stage model kept the response in its refit record and in its stored

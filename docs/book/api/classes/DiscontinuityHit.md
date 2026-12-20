@@ -24,7 +24,13 @@ DiscontinuityHit(
     gain: float,
     type_z: float,
     type_ratio: float,
-    type_gap_t: float
+    type_gap_t: float,
+    kink_x: float = nan,
+    jump_given_kink: float = nan,
+    z_given_kink: float = nan,
+    kink_test: str = 'not run',
+    slope_change: float = nan,
+    slope_change_z: float = nan
 ) -> None
 ```
 
@@ -63,13 +69,27 @@ significant gap at all -- neither is typed as a jump even though the
 global `type_z` may be large. `n_above` counts the rows on the far
 side of the boundary.
 
-Source: [`python/mboostrs/terms.py` lines 1037-1125](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1037-L1125)
+`jump_given_kink` and `z_given_kink` test the step against a
+background that can bend: for each of the row's columns, a quadratic
+plus a slope change `max(0, x - knot)`, the knot being the one that
+fits the fit half best in that column. The step is then estimated on the
+evaluation half, as `z` is. `kink_x` is the knot of an axis row, on
+the column's scale (`NaN` for a diagonal row). A relationship that is
+continuous and only changes slope, as in a regression kink design,
+leaves a large `z` but a small `z_given_kink`; a real jump keeps both
+large. For an axis row, `slope_change` and `slope_change_z` are the
+change of slope at `kink_x` and its z from the same evaluation-half
+fit, so a regression kink is estimated rather than only explained away.
+`kink_test` says whether that test ran; see `flagged` for how a
+row whose test could not run is treated.
+
+Source: [`python/mboostrs/terms.py` lines 1037-1176](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1037-L1176)
 
 ## Members
 
 | Member | Kind | Summary |
 |---|---|---|
-| `flagged` | Property | The screen's decision rule: ``\|z\| >= 2`` with a positive gain. |
+| `flagged` | Property | The screen's decision rule: ``\|z\| >= 2`` with a positive gain, and |
 | `typed_jump` | Property | A flagged row with a genuine discontinuity: ``flagged``, a |
 
 (discontinuityhit-flagged)=
@@ -81,13 +101,23 @@ Source: [`python/mboostrs/terms.py` lines 1037-1125](https://github.com/fcela/mb
 DiscontinuityHit.flagged  # -> bool
 ```
 
-The screen's decision rule: `|z| >= 2` with a positive gain.
+The screen's decision rule: `|z| >= 2` with a positive gain, and
+the step must survive a background that can bend.
 
-Under the null of no jump anywhere this fires on about 4.6% of
-screens; a screen that does not flag is a first-class result that
-finds no screened evidence for a jump in these columns.
+The background of `z` cannot follow a change of slope, so a kink
+shows up as steps where nothing jumps. `z_given_kink` tests the same
+step with the best slope change in each of the row's columns added to
+the background, so a relationship that only bends gives it no
+signal. With `kink_test == "computed"` the rule also needs
+`|z_given_kink| >= 2`. With `"not computable"` the row is not
+flagged: the data cannot tell its step from a bend, so the screen
+does not claim a jump. A hit built by hand (`"not run"`) is judged
+on `z` and `gain` alone. Under the null of no jump anywhere the
+rule fires on at most about 4.6% of screens; a screen that does not
+flag is a first-class result that finds no screened evidence for a
+jump in these columns.
 
-Source: [`python/mboostrs/terms.py` lines 1094-1101](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1094-L1101)
+Source: [`python/mboostrs/terms.py` lines 1121-1143](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1121-L1143)
 
 (discontinuityhit-typed_jump)=
 ## `DiscontinuityHit.typed_jump`
@@ -109,4 +139,4 @@ at all. Note the resolution limit: a smooth transition narrower
 than the small scale's span is indistinguishable from a jump (see
 the `type_ratio` discussion in `screen_discontinuities`).
 
-Source: [`python/mboostrs/terms.py` lines 1103-1118](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1103-L1118)
+Source: [`python/mboostrs/terms.py` lines 1145-1160](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/terms.py#L1145-L1160)

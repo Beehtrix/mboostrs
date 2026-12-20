@@ -42,9 +42,12 @@ estimate of `theta` on the covariates.
 
 The estimand is a weighted average of the effect of `D` among compliers,
 the units whose treatment the instrument switches on, under monotonicity.
-With an effect that does not vary across units it is that effect. The
-estimand is the complier effect whatever `spec.estimand` says; the field
-is not used.
+With an effect that does not vary across units it is that effect. State
+`estimand="late"` in the spec; another stated estimand is carried on the
+result and `IVResult.describe` notes that the estimate is the
+complier effect. With `covariates=()` the nuisances are the
+training-fold means, which gives the cross-fitted Wald ratio, and the
+assumptions are stated without the covariates.
 
 With `continuous_treatment=True`, `D` is a numeric column and
 `theta` is the effect of a one-unit increase in it: with an effect that
@@ -64,7 +67,8 @@ is cross-fitted on the same folds, the outcome mean is fitted on the observed
 rows weighted by `1 / pi`, and each observed row's moment is multiplied by
 `1 / pi`, where `pi` is clipped to `propensity_clip`. This assumes the
 outcome is missing at random given the covariates, the treatment and the
-instrument. Rows with a missing outcome get weight zero.
+instrument (the treatment and the instrument alone with `covariates=()`).
+Rows with a missing outcome get weight zero.
 
 Uncertainty is the sandwich variance from the influence function
 `W Z~ (Y~ - theta D~) / mean(W Z~ D~)`, with `W` the inverse response
@@ -90,8 +94,9 @@ narrow.
   be numeric; it may hold NaN or None only under `outcome_missing="ipw"`.
 - `spec` (CausalSpec): Names the treatment (binary, read through `treatment_contrast`), the
   outcome and the covariates. `adjustment_rationale`, `time_zero` and
-  `follow_up` are required as for every causal spec, and the
-  `estimand` field is not used.
+  `follow_up` are required as for every causal spec. `estimand`
+  should be `"late"`; another value is reported as a mismatch.
+  `covariates=()` declares no adjustment set.
 - `instrument` (str): The instrument column. It may be continuous or binary (0/1). A
   categorical instrument is refused.
 - `folds` (int or FoldScheme): Cross-fitting folds, stratified on the treatment, or grouped on the
@@ -130,4 +135,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `TypeError`
 - `ValueError`
 
-Source: [`python/mboostrs/causal.py` lines 6682-6987](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6682-L6987)
+Source: [`python/mboostrs/causal.py` lines 6764-7084](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/causal.py#L6764-L7084)
