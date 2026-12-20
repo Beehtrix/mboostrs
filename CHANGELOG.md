@@ -353,10 +353,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   tests its step against a background with the best slope change in each of
   its columns, chosen on the fit half and tested on the evaluation half
   (`kink_x`, `jump_given_kink`, `z_given_kink`), and `flagged` needs that
-  test as well. On the issue's data no row is flagged and `kink_x` finds the
-  kink at 49.97. The row's printed form now says whether it is flagged. A
-  steep smooth rise that the slope change follows is no longer flagged
-  either (#122).
+  test as well; a row whose test cannot run (too few distinct values to
+  tell a step from a bend) is not flagged, and `kink_test` says which. An
+  axis row also reports the slope change at `kink_x` and its z
+  (`slope_change`, `slope_change_z`), so a regression kink is estimated:
+  -0.50 on the issue's data, where no row is flagged and `kink_x` is 49.97.
+  The row's printed form says whether it is flagged. A steep smooth rise
+  that the slope change follows is no longer flagged either.
+  `benches/audit_discontinuity_kink.py` records how often the top row flags
+  on a kink, a step and noise (#122).
 - `StagedBoostModel.freeze()` (and so a frozen `mb.autofit` or `mb.staged`
   model) now removes the training response from every stage model. Before,
   each stage model kept the response in its refit record and in its stored

@@ -63,3 +63,34 @@ def test_planted_diagonal_jump_still_flags():
     top = mb.screen_discontinuities(pl.DataFrame({"s0": s0, "s1": s1}), y, seed=0)[0]
     assert top.kind == "diagonal" and top.flagged and top.typed_jump, repr(top)
     assert np.isnan(top.kink_x) and abs(top.z_given_kink) >= 2
+
+
+def test_the_slope_change_is_estimated_at_the_kink():
+    r, y = _kink(0)
+    top = mb.screen_discontinuities(pl.DataFrame({"r": r, "y": y}), y)[0]
+    assert top.kink_test == "computed"
+    assert abs(top.slope_change - (-0.5)) < 0.1
+    assert abs(top.slope_change_z) > 4
+    assert "slope change" in repr(top)
+
+
+def test_a_few_valued_column_is_not_flagged_on_an_untested_step():
+    # Four values cannot tell a step from a bend: the background that can
+    # bend is not estimable there, and the row must not flag as if it passed.
+    rng = np.random.default_rng(4)
+    x = rng.integers(0, 4, 4000).astype(float)
+    y = 1.5 * (x >= 2) + rng.normal(0, 1, 4000)
+    hits = mb.screen_discontinuities(pl.DataFrame({"x": x}), y)
+    assert hits
+    for hit in hits:
+        assert hit.kink_test == "not computable"
+        assert not hit.flagged
+    assert "cannot be told apart" in repr(hits[0])
+
+
+def test_a_hand_built_hit_keeps_the_plain_rule():
+    r, y = _kink(0)
+    hit = mb.screen_discontinuities(pl.DataFrame({"r": r}), y)[0]
+    import dataclasses
+    plain = dataclasses.replace(hit, kink_test="not run")
+    assert plain.flagged == (abs(hit.z) >= 2 and hit.gain > 0)

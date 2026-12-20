@@ -1079,7 +1079,11 @@ class DiscontinuityHit:
     the column's scale (``NaN`` for a diagonal row). A relationship that is
     continuous and only changes slope, as in a regression kink design,
     leaves a large ``z`` but a small ``z_given_kink``; a real jump keeps both
-    large.
+    large. For an axis row, ``slope_change`` and ``slope_change_z`` are the
+    change of slope at ``kink_x`` and its z from the same evaluation-half
+    fit, so a regression kink is estimated rather than only explained away.
+    ``kink_test`` says whether that test ran; see :attr:`flagged` for how a
+    row whose test could not run is treated.
     """
 
     kind: str
@@ -1103,22 +1107,40 @@ class DiscontinuityHit:
     kink_x: float = float("nan")
     jump_given_kink: float = float("nan")
     z_given_kink: float = float("nan")
+    #: ``"computed"`` when the screen tested the step against the bending
+    #: background, ``"not computable"`` when it could not (no knot with 10
+    #: rows on each side, or too few distinct values to tell a step from a
+    #: bend), and ``"not run"`` for a hit built by hand.
+    kink_test: str = "not run"
+    #: For an axis row with a computed kink test: the change of slope at
+    #: ``kink_x``, in response units per unit of the column, estimated on
+    #: the evaluation half together with the step, and its z.
+    slope_change: float = float("nan")
+    slope_change_z: float = float("nan")
 
     @property
     def flagged(self) -> bool:
         """The screen's decision rule: ``|z| >= 2`` with a positive gain, and
-        ``|z_given_kink| >= 2``.
+        the step must survive a background that can bend.
 
         The background of ``z`` cannot follow a change of slope, so a kink
         shows up as steps where nothing jumps. ``z_given_kink`` tests the same
         step with the best slope change in each of the row's columns added to
         the background, so a relationship that only bends gives it no
-        signal. Under the null of no jump
-        anywhere the rule fires on at most about 4.6% of screens; a screen
-        that does not flag is a first-class result that finds no screened
-        evidence for a jump in these columns."""
-        kink_ok = not np.isfinite(self.z_given_kink) or abs(self.z_given_kink) >= 2.0
-        return abs(self.z) >= 2.0 and self.gain > 0.0 and kink_ok
+        signal. With ``kink_test == "computed"`` the rule also needs
+        ``|z_given_kink| >= 2``. With ``"not computable"`` the row is not
+        flagged: the data cannot tell its step from a bend, so the screen
+        does not claim a jump. A hit built by hand (``"not run"``) is judged
+        on ``z`` and ``gain`` alone. Under the null of no jump anywhere the
+        rule fires on at most about 4.6% of screens; a screen that does not
+        flag is a first-class result that finds no screened evidence for a
+        jump in these columns."""
+        base = abs(self.z) >= 2.0 and self.gain > 0.0
+        if self.kink_test == "computed":
+            return base and abs(self.z_given_kink) >= 2.0
+        if self.kink_test == "not computable":
+            return False
+        return base
 
     @property
     def typed_jump(self) -> bool:
@@ -1145,6 +1167,10 @@ class DiscontinuityHit:
         kink = (f", with a slope change{where}: jump "
                 f"{self.jump_given_kink:+.3f} (z {self.z_given_kink:+.2f})"
                 if np.isfinite(self.z_given_kink) else "")
+        if np.isfinite(self.slope_change):
+            kink += f", slope change {self.slope_change:+.3g} (z {self.slope_change_z:+.2f})"
+        if self.kink_test == "not computable":
+            kink += ", step and bend cannot be told apart"
         verdict = "flagged" if self.flagged else "not flagged"
         return (f"{self.line}: jump {self.jump:+.3f} (se {self.se:.3f}), "
                 f"z {self.z:+.2f}, gain {self.gain:+.4g}{kink}{typed}; {verdict}")
@@ -1618,6 +1644,8 @@ def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa
     kink_cache = {}
     for r in unique:
         r["kink_x"] = r["jump_given_kink"] = r["z_given_kink"] = float("nan")
+        r["slope_change"] = r["slope_change_z"] = float("nan")
+        r["kink_test"] = "not computable"
     def knot_of(j):
         if j not in kink_cache:
             u_fit = Z[fit_rows, j]
@@ -1639,11 +1667,16 @@ def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa
             z_j = Z[:, j]
             parts += [z_j, z_j * z_j, np.maximum(0.0, z_j - knot)]
         design = np.column_stack(parts + [(u > r["threshold"]).astype(float)])
-        jump, se = _last_coefficient(design[eval_rows], t[eval_rows])
-        if np.isfinite(se) and se > 0:
+        beta, se = _ols(design[eval_rows], t[eval_rows])
+        if np.isfinite(se[-1]) and se[-1] > 0:
+            r["kink_test"] = "computed"
             if r["kind"] == "axis":
                 r["kink_x"] = float(mean[cols[0]] + sd[cols[0]] * knots[0])
-            r["jump_given_kink"], r["z_given_kink"] = jump, jump / se
+                # The hinge of the row's own column is the fourth column.
+                if np.isfinite(se[3]) and se[3] > 0:
+                    r["slope_change"] = float(beta[3] / sd[cols[0]])
+                    r["slope_change_z"] = float(beta[3] / se[3])
+            r["jump_given_kink"], r["z_given_kink"] = float(beta[-1]), float(beta[-1] / se[-1])
 
     hits = [DiscontinuityHit(
         kind=r["kind"], columns=r["columns"], direction_deg=r["direction_deg"],
@@ -1654,7 +1687,9 @@ def screen_discontinuities(data, target, *, response=None, columns=None,  # noqa
         jump=r["jump"], se=r["se"], z=r["z"], gain=r["gain"],
         type_z=r["type_z"], type_ratio=r["type_ratio"],
         type_gap_t=r["type_gap_t"], kink_x=r["kink_x"],
-        jump_given_kink=r["jump_given_kink"], z_given_kink=r["z_given_kink"])
+        jump_given_kink=r["jump_given_kink"], z_given_kink=r["z_given_kink"],
+        kink_test=r["kink_test"], slope_change=r["slope_change"],
+        slope_change_z=r["slope_change_z"])
         for r in reported]
     return hits
 
@@ -1677,16 +1712,18 @@ def _best_kink(u, t, knots):
     return best
 
 
-def _last_coefficient(X, y):
-    """The last coefficient of an ordinary least squares fit and its
-    standard error; ``(nan, nan)`` for a rank-deficient design."""
+def _ols(X, y):
+    """Ordinary least squares coefficients and their standard errors; NaN
+    for both when the design is rank-deficient or has no residual degrees of
+    freedom."""
     if np.linalg.matrix_rank(X) < X.shape[1] or X.shape[0] <= X.shape[1]:
-        return float("nan"), float("nan")
+        nan = np.full(X.shape[1], np.nan)
+        return nan, nan.copy()
     XtX_inv = np.linalg.inv(X.T @ X)
     beta = XtX_inv @ (X.T @ y)
     resid = y - X @ beta
     s2 = float(resid @ resid) / (X.shape[0] - X.shape[1])
-    return float(beta[-1]), float(np.sqrt(s2 * XtX_inv[-1, -1]))
+    return beta, np.sqrt(s2 * np.diag(XtX_inv))
 
 
 def _screen_missing(values, residual, names, group_names, na_action):
