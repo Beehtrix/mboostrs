@@ -16,7 +16,8 @@ effect_modifiers(
     overlap_bounds=(0.02, 0.98),
     adjust='holm',
     gate=True,
-    gate_seed=42
+    gate_seed=42,
+    joint=True
 )
 ```
 
@@ -81,6 +82,16 @@ regression on all covariates is also fit; its projection ranks rows (see
   The gate has the low power of the R-loss comparison, so a real but
   small modifier can fail it.
 - `gate_seed` (int): Seed of the gate's folds.
+- `joint` (bool): The tests above are marginal: each regresses the score on one
+  covariate alone, so a covariate that only correlates with a real
+  modifier also shows a strong slope. With `True` (the default) a
+  covariate is claimed only when its block in the joint regression on
+  all tested covariates is also significant (`joint_p_adjusted`,
+  adjusted across covariates as `adjust` says): its association with
+  the effect has to remain once the other covariates are held fixed. A
+  covariate that passes the marginal test and fails the joint one has
+  `marginal_only` True. `joint=False` decides on the marginal test
+  alone.
 
 **Returns**
 
@@ -101,4 +112,4 @@ fixed: they do not include the variability of the nuisance fits. The
 covariates are not chosen from these results, so a covariate selected after
 looking at them does not carry the nominal error rate.
 
-Source: [`python/mboostrs/effect_modifiers.py` lines 478-726](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L478-L726)
+Source: [`python/mboostrs/effect_modifiers.py` lines 507-792](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L507-L792)

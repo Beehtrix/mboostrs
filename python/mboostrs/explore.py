@@ -3244,7 +3244,7 @@ def _effects(model, data, variables, points, quantiles, parameter, log_grid=()):
             fitted = np.asarray(model.predict(
                 newdata=others, parameter=fit_parameter, type="link")).ravel()
         else:
-            fitted = np.asarray(model.predict(newdata=others)).ravel()
+            fitted = np.asarray(model.predict(newdata=others, type="link")).ravel()
         fitted = fitted - fitted.mean()
         lo, hi = np.quantile(present, quantiles)
         at = np.interp([lo, hi], axis, fitted)
