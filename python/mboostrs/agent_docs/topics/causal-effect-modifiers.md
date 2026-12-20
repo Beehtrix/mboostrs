@@ -38,6 +38,15 @@ in the same table. `method` chooses the test that sets `decision` and `direction
 across the covariates by Holm's step-down method (`adjust="holm"`), is below
 `1 - level`. The table also gives the intervals at `level`.
 
+Both tests look at one covariate at a time, so a covariate that is only
+correlated with a real modifier passes them as well. A claim therefore also
+needs the covariate's test in the joint regression of the scores on all the
+tested covariates (`joint_p_adjusted`): the change must remain with the other
+covariates held fixed. The table gives the joint slope per SD (`joint_slope`)
+beside the marginal one, and `marginal_only` is True for a covariate that
+passes the marginal test and fails the joint one. `joint=False` decides on the
+marginal test alone.
+
 ## The R-learner gate
 
 The score regressions treat the AIPW scores as fixed numbers, so their standard

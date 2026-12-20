@@ -59,4 +59,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `TypeError`
 
-Source: [`python/mboostrs/direct_gam.py` lines 375-490](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L375-L490)
+Source: [`python/mboostrs/direct_gam.py` lines 385-500](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L385-L500)

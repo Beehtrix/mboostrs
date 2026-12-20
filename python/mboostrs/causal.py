@@ -473,6 +473,10 @@ def _spec_default(spec, name, value):
     return getattr(spec, name)
 
 
+#: ``CausalSpec.target_population`` when the caller does not state one.
+_DEFAULT_TARGET_POPULATION = "sample population"
+
+
 @dataclass(frozen=True)
 class CausalSpec:
     """A binary-treatment causal question and its adjustment design."""
@@ -482,7 +486,7 @@ class CausalSpec:
     covariates: tuple[str, ...]
     estimand: str = "ate"
     outcome_type: str = "continuous"
-    target_population: str = "sample population"
+    target_population: str = _DEFAULT_TARGET_POPULATION
     unit: str = "observation"
     time_zero: str | None = None
     follow_up: str | None = None
@@ -964,13 +968,33 @@ class AIPWResult:
             return "ATO"
         return "OVERLAP-WEIGHTED ATE" if self.target == "overlap" else self.spec.estimand.upper()
 
+    def _weighting_text(self):
+        """How the caller's observation weights define the target, or "" when
+        the estimate is unweighted. The weights are part of the estimand: with
+        weights 1/cluster_size the estimate is a cluster-average effect, not a
+        row-average one."""
+        if self.weights is None:
+            return ""
+        text = ("rows weighted by the observation weights you supplied, so the target is "
+                "the population those weights define, not the rows as sampled")
+        if self.spec.target_population != _DEFAULT_TARGET_POPULATION:
+            text += f" (declared target population: {self.spec.target_population})"
+        return text
+
     def _target_text(self):
+        weighting = self._weighting_text()
         if self.target == "overlap" or self.spec.estimand == "ato":
-            return ("overlap-weighted ATE over all rows, each row weighted by e (1 - e) "
+            text = ("overlap-weighted ATE over all rows, each row weighted by e (1 - e) "
                     "with its cross-fitted propensity e; rows with propensity near 0 or 1 "
                     "count little, so this is not the ATE over every row")
+            if weighting:
+                text += "; e (1 - e) multiplies the " + weighting
+            return text
         population = "every treated row" if self.spec.estimand == "att" else "every row"
         text = f"{self.spec.estimand.upper()} over {population}"
+        if weighting:
+            treated = "treated " if self.spec.estimand == "att" else ""
+            text = f"{self.spec.estimand.upper()} over the {treated}{weighting}"
         share = (self.diagnostics["fraction_below_0_05"]
                  + self.diagnostics["fraction_above_0_95"])
         if share > 0.05:
@@ -996,7 +1020,7 @@ class AIPWResult:
                             f"bootstrap draws of the whole procedure; {boot['n_failed']} failed)")
         return (
             f"{self._label()}={self.estimate:.6g}, {uncertainty}, "
-            f"n={len(self.scores)}; propensity range "
+            f"n={self._n_text()}; propensity range "
             f"[{self.diagnostics['propensity_min']:.4g}, "
             f"{self.diagnostics['propensity_max']:.4g}].\n"
             + "Target: " + self._target_text() + ".\n"
@@ -1004,6 +1028,18 @@ class AIPWResult:
             + "Propensity: " + self._propensity_choice_text() + ".\n"
             + "Assumptions: " + "; ".join(self.spec.assumptions)
         )
+
+    def _n_text(self):
+        """The row count, and for a weighted estimate the total weight and the
+        Kish effective sample size, so a weighted sum is not read as rows."""
+        n = len(self.scores)
+        if self.weights is None:
+            return str(n)
+        w = np.asarray(self.weights, dtype=np.float64)
+        total = float(w.sum())
+        ess = total ** 2 / float((w ** 2).sum()) if total > 0 else float("nan")
+        return (f"{n} rows (weighted: total weight {total:.6g}, "
+                f"effective sample size {ess:.1f})")
 
     def _propensity_choice_text(self):
         record = self.diagnostics.get("propensity_learner")
@@ -1044,7 +1080,7 @@ class AIPWResult:
         se_text = f"{self.standard_error:.6g}" if self.standard_error is not None else "None"
         prop_choice = (d.get("propensity_learner") or {}).get("chosen", "smooth")
         lines = [
-            f"[mboostrs AIPWResult] estimand={self._label()}, n={len(self.scores)}, "
+            f"[mboostrs AIPWResult] estimand={self._label()}, n={self._n_text()}, "
             f"treatment={self.spec.treatment}, outcome={self.spec.outcome}",
             f"estimate={self.estimate:.6g}, se={se_text}, {self.level:.0%} CI={ci_text}",
             f"folds={self.nuisance.get('fold_count')} (repeats={self.nuisance.get('fold_repeats')}), "
@@ -2032,6 +2068,7 @@ def _sparse_arms(e, a, values, covariates, estimand, sample_weight):
         })
     return {
         "target": "treated rows" if estimand == "att" else "all rows",
+        "weighted": bool(np.any(w != 1.0)),
         "arms_checked": list(checked),
         "bins": bins,
         "flagged_bins": [row["bin"] for row in bins if row["sparse_arms"]],
@@ -2105,7 +2142,11 @@ def _resolve_outcome_model(requested, interactions, sparse, custom=False, n_rows
 def _sparse_arm_message(report, covariates, model, interactions, requested):
     """One warning naming each flagged bin, its propensity range, its arm counts
     and the covariate span of its rows, the outcome model that was fitted, and
-    the remedy."""
+    the remedy. With observation weights the counts are weighted sums and are
+    labelled so."""
+    unit = "units of weight" if report.get("weighted") else "rows"
+    share_of = ("the weight of " + report["target"] if report.get("weighted")
+                else report["target"])
     details = []
     for row in report["bins"]:
         if not row["sparse_arms"]:
@@ -2121,8 +2162,9 @@ def _sparse_arm_message(report, covariates, model, interactions, requested):
         details.append(
             f"bin {row['bin']} with propensity in "
             f"[{row['propensity_min']:.4g}, {row['propensity_max']:.4g}] holds "
-            f"{row['share_of_target']:.1%} of {report['target']} and only {arms} "
-            f"rows (counts: {row['n_treated']} treated, {row['n_control']} control); "
+            f"{row['share_of_target']:.1%} of {share_of} and only {arms} "
+            f"{'rows (counts' if unit == 'rows' else 'in weight (weighted counts'}: "
+            f"{row['n_treated']:.6g} treated, {row['n_control']:.6g} control); "
             f"covariates {'; '.join(spans)}")
     if model == "pooled" and interactions:
         used = ("outcome_model='pooled' with outcome_interactions=True (one model with the "
@@ -2143,9 +2185,9 @@ def _sparse_arm_message(report, covariates, model, interactions, requested):
               if requested == "auto" else "")
     return (
         f"aipw: {len(details)} propensity bin(s) hold more than "
-        f"{report['target_share']:.0%} of {report['target']} but fewer than "
-        f"{report['min_rows_per_arm']} rows of an arm. The outcome model of that arm is "
-        "fitted from too few rows there and extrapolates, so the estimate and its "
+        f"{report['target_share']:.0%} of {share_of} but fewer than "
+        f"{report['min_rows_per_arm']} {unit} {'of' if unit == 'rows' else 'in'} an arm. "
+        "The outcome model of that arm is fitted from too few rows there and extrapolates, so the estimate and its "
         "interval are unreliable for those rows. The fitted model is "
         f"{used}{chosen}. "
         + " ".join(f"({i}) {text}." for i, text in enumerate(details, 1))

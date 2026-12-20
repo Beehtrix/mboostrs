@@ -13,6 +13,7 @@ behave as they do for a refit.
 from __future__ import annotations
 
 import re
+import warnings
 
 import numpy as np
 
@@ -34,6 +35,7 @@ from mboostrs.selection import (
     _column,
     _frame_rows,
     _refit_parts,
+    _serial_dependence_note,
     _term_columns,
     _terms,
     _training_ranges,
@@ -362,14 +364,22 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
         values = [float(v) for v in block["lambda"]]
         smoothing[block["name"]] = (values[0] if len(values) == 1
                                     else tuple(values) if values else 0.0)
-    return GamRefit(
+    fit = GamRefit(
         terms=tuple(terms), edf=edf, smoothing=smoothing,
         sigma=float(np.sqrt(core.scale)), conditional_on_selection=False,
         link=core.link, family=family_name, reml_score=float(core.reml_score),
         convergence=dict(core.convergence()), theta=core.theta, held=(),
         _blocks=tuple(blocks), _core=core, _held_model=None, _held_learners=(),
         _held_scale=1.0, _impute=recipe, _training_data=data, _weights=w,
-        _y=y, _ranges=_training_ranges(terms, data))
+        _y=y, _offset=None if offset is None else off,
+        _ranges=_training_ranges(terms, data))
+    # The term tests assume independent rows. Strong residual autocorrelation
+    # in row order (two trending series, a time-ordered panel) breaks that, and
+    # the summary alone does not show it.
+    note = _serial_dependence_note(fit._row_order_autocorrelation())
+    if note:
+        warnings.warn(f"gam: {note}", UserWarning, stacklevel=3)
+    return fit
 
 
 @fit_checkpoint
