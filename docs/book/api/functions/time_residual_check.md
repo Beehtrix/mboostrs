@@ -54,4 +54,4 @@ A time term already in the formula is noted in the revision text, because
 a remaining dependence then points at the error process rather than at
 a missing smooth.
 
-Source: [`python/mboostrs/residual_checks.py` lines 384-515](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/residual_checks.py#L384-L515)
+Source: [`python/mboostrs/residual_checks.py` lines 384-526](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/residual_checks.py#L384-L526)

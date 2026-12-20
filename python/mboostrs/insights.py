@@ -70,6 +70,12 @@ class Finding:
     detected signal says something is there; it does not say which learner
     will capture it.
 
+    For a fitted term, ``effect_size`` is the held-out loss the term
+    removes, in the family's loss (squared response units for a Gaussian
+    fit), not the size of the term's effect on the response: a term
+    that moves the response by 6 can earn 4.7 or 0.05 depending on the
+    noise. Read the effect itself from the fitted model.
+
     ``uncertainty`` is the standard error of ``effect_size`` where one was
     measured, and None where none was: a detection, a spread or dispersion
     check, or a fold set too small to give one.
@@ -582,7 +588,7 @@ def insights(data, response, *, top_mains=8, top_pairs=5, seed=0,
             action += (f"; the term predicts, but it is not the effect of "
                        f"{cols[0]}: see the design finding")
         findings.append(Finding(
-            finding=f"effect of {term}" + (f" ({shape})" if shape else ""),
+            finding=f"held-out gain of {term}" + (f", {shape} effect" if shape else ""),
             effect_size=float(earned),
             uncertainty=_measured(se),
             basis="measured",

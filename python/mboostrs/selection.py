@@ -804,9 +804,45 @@ class GamRefit:
     #: The training response vector (used for optional heteroscedastic aleatoric
     #: variance estimation and residual misspecification checks).
     _y: object = field(repr=False, compare=False, default=None)
-    #: The caller's per-row offset of the fitting rows, or None when the fit
-    #: had none; :attr:`dispersion` adds it back to the training prediction.
+    #: The caller's per-row offset of the fitting rows (zeros when none was
+    #: given), which :meth:`residuals` adds back to the training prediction.
     _offset: object = field(repr=False, compare=False, default=None)
+
+    def residuals(self, type="response"):
+        """Response residuals ``y - fitted`` of the fitting rows, in row order.
+
+        The fitted values are :meth:`predict` on the training rows on the
+        response scale, with the fit's offset. Only ``type="response"`` is
+        available. A Cox refit has no response residual and raises."""
+        if type != "response":
+            raise ValueError(f"GamRefit.residuals supports type='response' only; got {type!r}")
+        if self.family == "CoxPH":
+            raise NotImplementedError(
+                "a Cox refit has no response residual: its outcome is a survival time "
+                "and a status")
+        if self._y is None or self._training_data is None:
+            raise ValueError("this refit kept no training rows, so it has no residuals")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fitted = np.asarray(self.predict(
+                self._training_data, type="response",
+                offset=self._offset if self._offset is not None and np.any(self._offset)
+                else None, extrapolation="allow"), dtype=float).ravel()
+        return np.asarray(self._y, dtype=float) - fitted
+
+    def _row_order_autocorrelation(self):
+        """Lag-1 autocorrelation of the response residuals in row order, or None
+        when it cannot be computed (Cox, fewer than 20 rows, no residuals)."""
+        try:
+            r = self.residuals()
+        except (ValueError, NotImplementedError, TypeError):
+            return None
+        r = r[np.isfinite(r)]
+        if r.size < 20:
+            return None
+        c = r - r.mean()
+        denom = float(c @ c)
+        return None if denom <= 0 else float(c[1:] @ c[:-1]) / denom
 
     @property
     def dispersion(self):
@@ -913,7 +949,38 @@ class GamRefit:
             notes.append("The terms were selected on the same data, so the p-values are "
                          "conditional on that selection and smaller than those of a "
                          "model fixed in advance.")
+        serial = _serial_dependence_note(self._row_order_autocorrelation())
+        if serial:
+            notes.append(serial)
         return Summary("Penalized refit (REML)", header, [table], notes)
+
+    def digest(self) -> str:
+        """Return a concise, deterministic summary card of this refit: the
+        family, the number of rows, each term with its effective degrees of
+        freedom and test p-value, and what the p-values are conditional on."""
+        def p_text(p):
+            return "<2e-16" if p < 2.2e-16 else f"{p:.3g}"
+
+        tests = self.tests
+        shown = ", ".join(
+            f"{term}(edf={self.edf.get(term, tests.get(term, {}).get('edf', float('nan'))):.2f}"
+            + (f", p={p_text(tests[term]['p_value'])}" if term in tests else "") + ")"
+            for term in self.terms) or "none"
+        notes = []
+        if self.held:
+            notes.append(f"held at boosted contribution: {', '.join(self.held)}")
+        if self.conditional_on_selection:
+            notes.append("p-values conditional on term selection on the same data")
+        lines = [
+            f"[mboostrs GamRefit] family={self.family}, link={self.link}, "
+            f"n={int(self._core.n)}",  # type: ignore[attr-defined]
+            f"fit: REML score={self.reml_score:.6g}, df={self.df:.4g}, "
+            f"sigma={self.sigma:.6g}",
+            f"terms: {shown}",
+        ]
+        if notes:
+            lines.append("notes: " + "; ".join(notes))
+        return "\n".join(lines)
 
     def concurvity(self, output="auto"):
         """mgcv's concurvity of each term against the rest of the model.
@@ -2210,6 +2277,30 @@ def _overdispersion_note(dispersion):
             "fit family='nbinomial' if the variance grows with the square of the mean.")
 
 
+#: Lag-1 residual autocorrelation, in row order, above which a refit's
+#: summary and `mb.gam` say that its p-values assume independent rows.
+SERIAL_NOTE_THRESHOLD = 0.5
+
+
+def _serial_dependence_note(lag_one):
+    """The sentence a summary adds when residuals in row order are strongly
+    autocorrelated, or "" when they are not (or the value is unknown)."""
+    if lag_one is None or not lag_one > SERIAL_NOTE_THRESHOLD:
+        return ""
+    text = (f"Residuals in row order have lag-1 autocorrelation {lag_one:.2f}. The "
+            "p-values and intervals assume independent rows, so if the rows are ordered "
+            "in time they are too small.")
+    if lag_one > 0.9:
+        text += (" Autocorrelation this close to 1 is what two unrelated trending series "
+                 "(random walks) give, and their regression shows a strong association "
+                 "that is not there: refit on the period-to-period changes of the response "
+                 "and the predictors before reading the p-values.")
+    else:
+        text += (" Check with mb.time_residual_check(fit, time) and, for prediction, "
+                 "evaluate on time-ordered folds.")
+    return text
+
+
 class GamRefitBootstrap:
     """The REML refits of a row bootstrap, one per draw, of a :class:`GamRefit`.
 
@@ -2705,6 +2796,20 @@ class GamlssRefit:
         return Summary("Distributional penalized refit (REML)", header, [table],
                        ["Effective degrees of freedom and REML smoothing parameters "
                         "as estimated by the joint refit."])
+
+    def digest(self) -> str:
+        """Return a concise, deterministic summary card of this refit: the
+        family and, for each distribution parameter, its terms with their
+        effective degrees of freedom."""
+        lines = [f"[mboostrs GamlssRefit] family={self.family}, "
+                 f"parameters={', '.join(self.parameters)}, REML score={self.reml_score:.6g}"]
+        for parameter in self.parameters:
+            edf = self.edf.get(parameter, {})
+            shown = ", ".join(f"{term}(edf={value:.2f})" for term, value in edf.items())
+            lines.append(f"{parameter}: {shown or 'intercept only'}")
+        if self.conditional_on_selection:
+            lines.append("notes: intervals conditional on term selection on the same data")
+        return "\n".join(lines)
 
     def to_dict(self, *, include_arrays=False):
         """A JSON-safe record of the terms, edf and smoothing parameters per
