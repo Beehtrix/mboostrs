@@ -948,6 +948,34 @@ class GamRefit:
             notes.append(serial)
         return Summary("Penalized refit (REML)", header, [table], notes)
 
+    def digest(self) -> str:
+        """Return a concise, deterministic summary card of this refit: the
+        family, the number of rows, each term with its effective degrees of
+        freedom and test p-value, and what the p-values are conditional on."""
+        def p_text(p):
+            return "<2e-16" if p < 2.2e-16 else f"{p:.3g}"
+
+        tests = self.tests
+        shown = ", ".join(
+            f"{term}(edf={self.edf.get(term, tests.get(term, {}).get('edf', float('nan'))):.2f}"
+            + (f", p={p_text(tests[term]['p_value'])}" if term in tests else "") + ")"
+            for term in self.terms) or "none"
+        notes = []
+        if self.held:
+            notes.append(f"held at boosted contribution: {', '.join(self.held)}")
+        if self.conditional_on_selection:
+            notes.append("p-values conditional on term selection on the same data")
+        lines = [
+            f"[mboostrs GamRefit] family={self.family}, link={self.link}, "
+            f"n={int(self._core.n)}",  # type: ignore[attr-defined]
+            f"fit: REML score={self.reml_score:.6g}, df={self.df:.4g}, "
+            f"sigma={self.sigma:.6g}",
+            f"terms: {shown}",
+        ]
+        if notes:
+            lines.append("notes: " + "; ".join(notes))
+        return "\n".join(lines)
+
     def concurvity(self, output="auto"):
         """mgcv's concurvity of each term against the rest of the model.
 
@@ -2837,6 +2865,20 @@ class GamlssRefit:
         return Summary("Distributional penalized refit (REML)", header, [table],
                        ["Effective degrees of freedom and REML smoothing parameters "
                         "as estimated by the joint refit."])
+
+    def digest(self) -> str:
+        """Return a concise, deterministic summary card of this refit: the
+        family and, for each distribution parameter, its terms with their
+        effective degrees of freedom."""
+        lines = [f"[mboostrs GamlssRefit] family={self.family}, "
+                 f"parameters={', '.join(self.parameters)}, REML score={self.reml_score:.6g}"]
+        for parameter in self.parameters:
+            edf = self.edf.get(parameter, {})
+            shown = ", ".join(f"{term}(edf={value:.2f})" for term, value in edf.items())
+            lines.append(f"{parameter}: {shown or 'intercept only'}")
+        if self.conditional_on_selection:
+            lines.append("notes: intervals conditional on term selection on the same data")
+        return "\n".join(lines)
 
     def to_dict(self, *, include_arrays=False):
         """A JSON-safe record of the terms, edf and smoothing parameters per
