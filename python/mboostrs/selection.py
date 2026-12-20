@@ -857,9 +857,15 @@ class GamRefit:
         from mboostrs.summary import Summary, SummaryTable
 
         f_test = self._core.residual_df is not None
-        # Below machine precision a tail probability is reported as R does.
-        rows = [[term, t["edf"], t["ref_df"], t["statistic"],
-                 "< 2e-16" if t["p_value"] < 2.2e-16 else t["p_value"]]
+        unidentified = set(self.unidentified_terms)
+        # Below machine precision a tail probability is reported as R does. A
+        # term whose whole effect is a linear part the data cannot separate
+        # from other terms has no test of its own.
+        rows = [[term, t["edf"], t["ref_df"],
+                 "not identified" if term in unidentified and _LINEAR_ONLY.match(term)
+                 else t["statistic"],
+                 "not identified" if term in unidentified and _LINEAR_ONLY.match(term)
+                 else ("< 2e-16" if t["p_value"] < 2.2e-16 else t["p_value"])]
                 for term, t in self.tests.items()]
         table = SummaryTable(None, ["term", "edf", "ref_df",
                                     "F" if f_test else "chi_sq", "p_value"], rows)
@@ -870,6 +876,13 @@ class GamRefit:
         if self.theta is not None:
             header.append(("Theta", float(self.theta)))
         notes = []
+        if unidentified:
+            notes.append(
+                f"The data cannot separate the linear parts of {sorted(unidentified)}: "
+                "their sum is estimated, and the split between them is a constraint of "
+                "the fit. A linear term among them has no test of its own, and a test of "
+                "a smooth among them is a test of its whole curve with an arbitrary "
+                "linear part. contrast() refuses a move that would read the split.")
         if self.held:
             notes.append(f"Held at their boosted contribution: {', '.join(self.held)}.")
         if self.conditional_on_selection:
@@ -1107,6 +1120,50 @@ class GamRefit:
         )
         return out
 
+    @property
+    def unidentified_terms(self):
+        """The terms whose unpenalized parts the data cannot separate, as the
+        refit's warning named them: their sum is estimated and the split
+        between them is a constraint of the fit, not an estimate. Empty when
+        every term is identified."""
+        if not int(self.convergence.get("unidentified_directions", 0) or 0):
+            return ()
+        named = set(self.convergence.get("unidentified_terms", ()))
+        return tuple(t for t in self.terms if t in named)
+
+    def _null_directions(self):
+        """``(columns, N)``: the numeric columns that the unidentified terms
+        read, and an orthonormal basis ``N`` (one column per direction) of the
+        exact linear dependencies among them and the intercept on the fitting
+        rows, such as ``age - period + cohort = 0``. A move ``delta`` of those
+        columns changes the prediction by an identified amount only when
+        ``N' delta`` is zero. ``((), None)`` when there is none to report."""
+        if not self.unidentified_terms or self._training_data is None:
+            return (), None
+        columns = []
+        for term in self.unidentified_terms:
+            for name in _term_margins(term):
+                if name not in columns:
+                    columns.append(name)
+        values = []
+        for name in columns:
+            try:
+                column = np.asarray(_column(self._training_data, name), dtype=float)
+            except (KeyError, TypeError, ValueError):
+                return (), None
+            values.append(column)
+        X = np.column_stack(values)
+        X = X - X.mean(axis=0)
+        scale = np.linalg.norm(X, axis=0)
+        if X.shape[1] < 2 or np.any(scale == 0):
+            return (), None
+        _, singular, vt = np.linalg.svd(X / scale, full_matrices=False)
+        null = vt[singular < 1e-8 * singular[0]]
+        if null.shape[0] == 0:
+            return (), None
+        # Back to the columns' own units: a dependency on standardized columns.
+        return tuple(columns), (null / scale).T
+
     def contrast(self, variable, from_value, to_value, *, data, level=0.9):
         """The average change in the link-scale prediction when covariates move.
 
@@ -1123,10 +1180,47 @@ class GamRefit:
         ``to_value`` (a factor's level labels work too), or a sequence of names
         moved together, such as ``("latitude", "longitude")``, with sequences of
         values. A covariate that no term reads has a change of exactly zero with
-        zero standard error. The spline covariates are checked against their
-        training ranges as :meth:`predict` checks them, with a warning.
+        zero standard error; a name that is neither read by a term nor a column
+        of `data` is refused, since it is most likely a misspelling. The spline
+        covariates are checked against their training ranges as
+        :meth:`predict` checks them, with a warning.
+
+        When some terms are not identified (see :attr:`unidentified_terms`),
+        a move that changes their columns against the exact dependency among
+        them is refused: in an age-period-cohort model, moving ``period``
+        alone at fixed ``age`` and ``cohort`` has no answer in the data, and
+        the number the fit would give is the split its constraint chose.
+        Moving the columns along the dependency, such as ``("period",
+        "cohort")`` by one year each at fixed ``age``, is identified.
         """
         names, lo_values, hi_values = _contrast_values(variable, from_value, to_value)
+        read = {name for term in self.terms for name in _term_margins(term)}
+        from mboostrs.transforms import _has_column
+
+        for name in names:
+            if name not in read and not _has_column(data, name):
+                raise ValueError(
+                    f"no term of this refit reads {name!r} and it is not a column of data; "
+                    f"the refit's terms read {sorted(read)}")
+        columns, null = self._null_directions()
+        if null is not None and set(names) & set(columns):
+            delta = np.zeros(len(columns))
+            for name, lo, hi in zip(names, lo_values, hi_values, strict=True):
+                if name in columns:
+                    try:
+                        delta[columns.index(name)] = float(hi) - float(lo)
+                    except (TypeError, ValueError):
+                        delta[:] = np.nan
+            along = null.T @ delta if np.all(np.isfinite(delta)) else np.array([np.inf])
+            if np.linalg.norm(along) > 1e-6 * max(np.linalg.norm(delta), 1e-300):
+                raise ValueError(
+                    f"this contrast moves {list(names)}, which enter "
+                    f"{list(self.unidentified_terms)}; on the fitting rows the columns "
+                    f"{list(columns)} are exactly linearly dependent, so the data cannot say "
+                    "how a change in one of them alone splits between those terms, and the "
+                    "estimate would be the split the fit's constraint chose. Move the columns "
+                    "together along the dependency (for example two that differ by a third "
+                    "held fixed), or ask a question about their sum")
         base = self._imputed(data)
         n = _frame_rows(base)
         lo = _moved(base, names, lo_values, n)
@@ -2147,6 +2241,10 @@ def gam_refit(model, terms=None, *, which="selected", unsupported="error"):
                     _impute=impute, _training_data=data, _weights=w,
                     _y=np.ascontiguousarray(y, dtype=float),
                     _ranges=_training_ranges(terms, data))
+
+
+#: A linear term over one column, ``bols(x)`` or ``bols(x, ...)``.
+_LINEAR_ONLY = re.compile(r"^bols\(\s*[A-Za-z_.][\w.]*\s*(?:,[^()]*)?\)$")
 
 
 class GamRefitBootstrap:
