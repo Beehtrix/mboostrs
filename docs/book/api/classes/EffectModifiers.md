@@ -18,7 +18,8 @@ EffectModifiers(
     joint: tuple,
     _core: dict,
     diagnostics: dict = <factory>,
-    message: str = ''
+    message: str = '',
+    joint_check: bool = True
 ) -> None
 ```
 
@@ -50,8 +51,17 @@ Per-covariate tests of effect modification, with a joint projection.
   `"decreases"` along a numeric covariate, `"differs by level"` for a
   categorical one). `gates_top` and `gates_bottom` name the groups of
   the contrast.
-* `test_decision`: True when the adjusted p-value of the method's test is
-  below `1 - level`.
+* `joint_slope`, `joint_se`: for a numeric covariate, its coefficient
+  (per SD) in the joint regression of the score on all tested covariates,
+  the change in the effect with the other covariates held fixed; `None`
+  for a categorical one. `joint_p` is the test of the covariate's block
+  there and `joint_p_adjusted` that p-value adjusted across covariates.
+* `marginal_decision`: True when the adjusted p-value of the method's
+  (marginal) test is below `1 - level`. `marginal_only` is True when
+  that holds but the joint test does not: the covariate tracks the effect
+  only through its correlation with the other covariates.
+* `test_decision`: the decision from the score tests: the marginal test
+  and, with `joint=True`, the joint test.
 * `decision`: `test_decision` when the gate passed or was not run, and False
   for every covariate when the gate failed.
 
@@ -61,7 +71,7 @@ out-of-fold `gain` over a constant effect and its standard error
 used, the seconds it took and the rule. `message` states the reason when
 it failed.
 
-Source: [`python/mboostrs/effect_modifiers.py` lines 328-475](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L328-L475)
+Source: [`python/mboostrs/effect_modifiers.py` lines 328-504](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L328-L504)
 
 ## Members
 
@@ -85,7 +95,7 @@ EffectModifiers.table(output='auto')
 
 One row per covariate; see the `records` description.
 
-Source: [`python/mboostrs/effect_modifiers.py` lines 385-387](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L385-L387)
+Source: [`python/mboostrs/effect_modifiers.py` lines 397-399](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L397-L399)
 
 (effectmodifiers-joint_table)=
 ## `EffectModifiers.joint_table`
@@ -103,7 +113,7 @@ One row per design column of the joint regression on all covariates.
 categorical one. A column dropped as collinear has NaN coefficients and
 `collinear` set to True.
 
-Source: [`python/mboostrs/effect_modifiers.py` lines 389-396](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L389-L396)
+Source: [`python/mboostrs/effect_modifiers.py` lines 401-408](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L401-L408)
 
 (effectmodifiers-selected)=
 ## `EffectModifiers.selected`
@@ -116,7 +126,7 @@ EffectModifiers.selected()
 
 The covariates whose decision is True, in the order given.
 
-Source: [`python/mboostrs/effect_modifiers.py` lines 398-400](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L398-L400)
+Source: [`python/mboostrs/effect_modifiers.py` lines 410-412](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L410-L412)
 
 (effectmodifiers-projection)=
 ## `EffectModifiers.projection`
@@ -139,7 +149,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/effect_modifiers.py` lines 402-440](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L402-L440)
+Source: [`python/mboostrs/effect_modifiers.py` lines 414-452](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L414-L452)
 
 (effectmodifiers-to_dict)=
 ## `EffectModifiers.to_dict`
@@ -152,7 +162,7 @@ EffectModifiers.to_dict(*, include_arrays=False)
 
 A JSON-safe record of the tests and the joint regression.
 
-Source: [`python/mboostrs/effect_modifiers.py` lines 442-445](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L442-L445)
+Source: [`python/mboostrs/effect_modifiers.py` lines 454-457](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L454-L457)
 
 (effectmodifiers-describe)=
 ## `EffectModifiers.describe`
@@ -165,4 +175,4 @@ EffectModifiers.describe() -> str
 
 Each covariate's point estimate, adjusted p-value and decision.
 
-Source: [`python/mboostrs/effect_modifiers.py` lines 451-475](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L451-L475)
+Source: [`python/mboostrs/effect_modifiers.py` lines 463-504](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effect_modifiers.py#L463-L504)
