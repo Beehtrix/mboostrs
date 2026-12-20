@@ -235,9 +235,13 @@ proba = clf.predict(newdata=binary, type="response")  # P(hit = 1)
 and `staged` ([guide](https://github.com/fcela/mboostrs/blob/main/docs/book/usage/staged_and_autofit.ipynb))
 chain learners in sequential stages on the link scale (`main -> pairs -> surface -> tree`)
 using fold-local out-of-fold offsets, tuning each stage's `mstop` and skipping
-any stage that does not clear its cross-validation gate. `autofit` runs purely
-on CPU by default (`surrogate="none"`); pass `surrogate="auto"` or
-`surrogate="kumo"` to use an optional `onceover_kumo` surrogate when installed.
+any stage that does not clear its cross-validation gate. `autofit` defaults to `surrogate="auto"`: it uses an optional
+`onceover_kumo` surrogate when that add-on is installed with its model
+weights already downloaded, and otherwise falls back to the pure-CPU
+mboostrs route with a warning and the reason in `model.surrogate_note`.
+`"auto"` never downloads weights; `surrogate="kumo"` requires the add-on
+and fetches weights on first use, and `surrogate="none"` selects the
+offline pure-mboostrs route directly.
 [`discover`](https://github.com/fcela/mboostrs/blob/main/docs/book/api/functions/discover.md)
 runs rule-driven structure discovery when you want a compact logged report of
 main effects, interactions, and heteroscedastic scale terms.

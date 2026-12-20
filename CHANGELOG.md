@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `autofit` now defaults to `surrogate="auto"` instead of `"none"`. When
+  the optional `onceover_kumo` add-on is installed with its model weights
+  already downloaded and the table has at most 500 predictors, Kumo
+  proposes the specification and mboostrs fits it; otherwise the
+  pure-mboostrs route runs, with a `RuntimeWarning` and the reason in
+  `model.surrogate_note`. `"auto"` never downloads weights or touches the
+  network; `surrogate="kumo"` remains the explicit request that fetches
+  weights on first use, and `surrogate="none"` selects the offline route
+  directly. `discover`, `explore_table`, and `check_declarations` keep
+  `surrogate="none"` by default: there the surrogate only adds evidence
+  alongside a fit it does not choose (#212, #213).
+
 ### Deprecated
 
 - `copula=True` in `staged` and `autofit` now emits a `FutureWarning`.
