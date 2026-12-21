@@ -90,7 +90,7 @@ StagedBoostModel.stage_names  # -> list[str]
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 1217-1218](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1217-L1218)
+Source: [`python/mboostrs/staged.py` lines 1216-1218](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1216-L1218)
 
 (stagedboostmodel-active_stages)=
 ## `StagedBoostModel.active_stages`
@@ -103,7 +103,7 @@ StagedBoostModel.active_stages  # -> list[FittedStage]
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 1221-1222](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1221-L1222)
+Source: [`python/mboostrs/staged.py` lines 1220-1222](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1220-L1222)
 
 (stagedboostmodel-cv_risk)=
 ## `StagedBoostModel.cv_risk`
@@ -116,7 +116,7 @@ StagedBoostModel.cv_risk  # -> float
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/staged.py` lines 1225-1229](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1225-L1229)
+Source: [`python/mboostrs/staged.py` lines 1224-1229](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1224-L1229)
 
 (stagedboostmodel-cv_risk_note)=
 ## `StagedBoostModel.cv_risk_note`
@@ -137,7 +137,7 @@ choice favours what scores well on those rows, so `cv_risk`,
 are selection diagnostics. For a held-out estimate, refit on training
 rows (`m.refit(train)`) and score rows that took no part in the fit.
 
-Source: [`python/mboostrs/staged.py` lines 1232-1255](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1232-L1255)
+Source: [`python/mboostrs/staged.py` lines 1231-1255](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1231-L1255)
 
 (stagedboostmodel-recipe)=
 ## `StagedBoostModel.recipe`
@@ -150,7 +150,7 @@ StagedBoostModel.recipe  # -> list[StageSpec]
 
 Pure declarative stage specs reusable across datasets or CV splits.
 
-Source: [`python/mboostrs/staged.py` lines 1268-1270](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1268-L1270)
+Source: [`python/mboostrs/staged.py` lines 1267-1270](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1267-L1270)
 
 (stagedboostmodel-refit_recipe)=
 ## `StagedBoostModel.refit_recipe`
@@ -291,7 +291,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `RuntimeError`
 - `ValueError`
 
-Source: [`python/mboostrs/staged.py` lines 1037-1062](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1037-L1062)
+Source: [`python/mboostrs/staged.py` lines 1570-1649](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1570-L1649)
 
 (stagedboostmodel-decompose)=
 ## `StagedBoostModel.decompose`
