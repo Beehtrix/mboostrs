@@ -111,8 +111,21 @@ def _effective_value(value, training, variable, policy):
     }
 
 
+def _with_mstop(model, arguments, mstop):
+    """`arguments` with ``mstop`` added when the model's predict takes it. A
+    refit or a direct REML fit has no boosting steps, so an explicit mstop for
+    one is refused by name rather than dropped."""
+    if "mstop" in inspect.signature(model.predict).parameters:
+        return {**arguments, "mstop": mstop}
+    if mstop is not None:
+        raise ValueError(
+            f"mstop is only valid for a boosted model; {type(model).__name__} is not "
+            "boosted, so leave mstop unset")
+    return arguments
+
+
 def _predict(model, data, *, scale, parameter, mstop, extrapolation):
-    arguments = {"newdata": data, "type": scale, "mstop": mstop}
+    arguments = _with_mstop(model, {"newdata": data, "type": scale}, mstop)
     signature = inspect.signature(model.predict)
     if "parameter" in signature.parameters:
         if parameter is None:
@@ -147,7 +160,7 @@ def _distribution_quantity(model, data, quantity, value, mstop):
     signature = inspect.signature(model.predict)
     if "parameter" not in signature.parameters:
         raise ValueError("distributional_contrast requires an LSS model")
-    params = model.predict(newdata=data, type="response", mstop=mstop)
+    params = model.predict(**_with_mstop(model, {"newdata": data, "type": "response"}, mstop))
     if not isinstance(params, dict):
         raise ValueError("distributional model prediction did not return parameter arrays")
     family = getattr(model, "_family", None)
