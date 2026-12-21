@@ -28,6 +28,7 @@ This index lists every case in the book's case-study part under one task and one
 - [](growth_centiles.ipynb) — Introductory
 - [](munich_rents_distributional.ipynb) — Introductory
 - [](motorcycle_variance.ipynb) — Introductory
+- [](cold_storage_operations.ipynb) — Advanced
 - [](distributional_comparison.ipynb) — Advanced
 
 ### Model selection and specification search
@@ -161,6 +162,7 @@ This index lists every case in the book's case-study part under one task and one
 - [](deposit_saturation.ipynb) — Shape constraints and causal checks
 - [](fdic_deposit_passthrough.ipynb) — Model selection and specification search
 - [](desk_ops_exceptions.ipynb) — Classification, counts and forecasting
+- [](cold_storage_operations.ipynb) — Distributional regression
 - [](cz_inequality.ipynb) — Spatial and grouped data
 - [](cz_known_variance.ipynb) — Spatial and grouped data
 - [](county_positive_deviance.ipynb) — Spatial and grouped data

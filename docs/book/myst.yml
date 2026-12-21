@@ -126,6 +126,7 @@ project:
             - file: cases/deposit_saturation.ipynb
             - file: cases/fdic_deposit_passthrough.ipynb
             - file: cases/desk_ops_exceptions.ipynb
+            - file: cases/cold_storage_operations.ipynb
             - file: cases/cz_inequality.ipynb
             - file: cases/cz_known_variance.ipynb
             - file: cases/county_positive_deviance.ipynb
