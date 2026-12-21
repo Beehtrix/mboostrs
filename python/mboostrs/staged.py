@@ -966,6 +966,124 @@ class FittedStage:
     fold_models: tuple[Any, ...] = field(default=(), repr=False, compare=False)
 
 
+
+class _StageBudget:
+    """``autofit``'s cooperative time budget and progress reporting.
+
+    The budget is checked between stages, never inside one: a stage that has
+    started runs to completion, and the main stage and the family-selection
+    probes always run, as ``discover`` always fits its final model. An
+    optional stage (pairs, surface, tree) that would start after the budget
+    is spent is recorded as ``"skipped"`` with the budget in its note, the
+    model returned so far is the partial result, and a ``RuntimeWarning``
+    names what was skipped. Without this, a wide table could spend many
+    minutes in optional stages with no progress, no partial result and no
+    disclosure of which stage was consuming the time.
+
+    ``progress`` is a callable receiving one dict per event:
+    ``{"stage": name, "status": "started" | "kept" | "skipped" | "failed",
+    "elapsed_seconds": float, "budget_seconds": float | None}``, with
+    ``seconds`` and ``cv_risk`` on a finished stage and ``note`` on a
+    skipped one. A ``"setup"`` event carries ``n`` and ``p``.
+    """
+
+    def __init__(self, budget_seconds=None, progress=None):
+        if budget_seconds is not None:
+            if not isinstance(budget_seconds, (int, float)) or budget_seconds < 0:
+                raise ValueError(
+                    "budget_seconds must be zero or positive; pass None for "
+                    f"no budget, got {budget_seconds!r}")
+            budget_seconds = float(budget_seconds)
+        if progress is not None and not callable(progress):
+            raise ValueError(
+                "progress must be a callable receiving one event dict, or "
+                f"None, got {type(progress).__name__}")
+        self.budget_seconds = budget_seconds
+        self.progress = progress
+        self.started = _time.perf_counter()
+        self.skipped: list[str] = []
+        self.phase_seconds: dict[str, float] = {}
+        self._phase_started: dict[str, float] = {}
+
+    @property
+    def active(self) -> bool:
+        return self.budget_seconds is not None or self.progress is not None
+
+    def elapsed(self) -> float:
+        return _time.perf_counter() - self.started
+
+    def expired(self) -> bool:
+        return (self.budget_seconds is not None
+                and self.elapsed() >= self.budget_seconds)
+
+    def event(self, stage: str, status: str, **fields) -> None:
+        # Phase timing is recorded whether or not anyone is listening:
+        # the summary must account for the whole call, surrogate discovery
+        # included, not only the stages.
+        if status == "started" and stage in (
+                "setup", "family_selection", "surrogate_discovery"):
+            self._phase_started[stage] = self.elapsed()
+        elif stage == "screening" and status == "finished":
+            start = self._phase_started.pop("setup", 0.0)
+            self.phase_seconds["screening"] = round(self.elapsed() - start, 3)
+        elif status in ("finished", "kept") and stage in self._phase_started:
+            start = self._phase_started.pop(stage)
+            self.phase_seconds[stage] = round(self.elapsed() - start, 3)
+        if self.progress is not None:
+            self.progress({"stage": stage, "status": status,
+                           "elapsed_seconds": round(self.elapsed(), 3),
+                           "budget_seconds": self.budget_seconds, **fields})
+
+    def boost(self, model, rhs, *, name, optional=False, **kwargs):
+        """``model.boost(rhs, name=name, ...)``, or a recorded skip when the
+        budget is already spent and the stage is optional."""
+        if optional and self.expired():
+            note = (f"skipped: budget_seconds={self.budget_seconds:g} spent "
+                    f"({self.elapsed():.1f} s elapsed) before this stage started")
+            self.skipped.append(name)
+            self.event(name, "skipped", note=note)
+            spec = StageSpec(name=name, rhs=_normalize_rhs(rhs),
+                             max_mstop=kwargs.get("max_mstop", 2000),
+                             nu=kwargs.get("nu", 0.1),
+                             gate=kwargs.get("gate", "cv"),
+                             env=kwargs.get("env"), optional=True)
+            skipped = FittedStage(spec=spec, status="skipped", mstop=0,
+                                  cv_risk=model.cv_risk,
+                                  prev_cv_risk=model.cv_risk,
+                                  delta_cv_pct=0.0, seconds=0.0, model=None,
+                                  note=note)
+            return model._with_stage(skipped, model._eta_full, model._fold_eta)
+        self.event(name, "started")
+        grown = model.boost(rhs, name=name, optional=optional, **kwargs)
+        stage = grown.stages[-1]
+        self.phase_seconds[name] = round(stage.seconds, 3)
+        self.event(name, stage.status, seconds=stage.seconds,
+                   cv_risk=stage.cv_risk, mstop=stage.mstop)
+        return grown
+
+    def finish(self, model):
+        """Record the budget outcome on ``model`` and warn about skips.""" 
+        total = self.elapsed()
+        accounted = sum(self.phase_seconds.values())
+        model.phase_seconds = {
+            **self.phase_seconds,
+            "other": round(max(total - accounted, 0.0), 3),
+            "total": round(total, 3),
+        }
+        if self.skipped:
+            names = ", ".join(self.skipped)
+            model.budget_note = (
+                f"budget_seconds={self.budget_seconds:g} spent after "
+                f"{self.elapsed():.1f} s; optional stage(s) skipped: {names}. "
+                f"The returned model is the partial result fitted within "
+                f"the budget; raise budget_seconds to search further.")
+            warnings.warn(f"autofit: {model.budget_note}",
+                          RuntimeWarning, stacklevel=3)
+        self.event("autofit", "finished",
+                   skipped_stages=list(self.skipped))
+        return model
+
+
 class StagedBoostModel:
     """Immutable multi-stage boosted model with exact fold-local OOF CV.
 
@@ -989,6 +1107,15 @@ class StagedBoostModel:
     #: surrogate specification that named neither column (``from_spec``):
     #: ``("pair", left, right)`` and ``("main", column, "")`` entries.
     spec_rescue: tuple[tuple[str, str, str], ...] = ()
+    #: What ``autofit(budget_seconds=...)`` skipped to stay within its
+    #: budget, or None. The skipped stages are also in ``stages`` with
+    #: status ``"skipped"`` and the budget in their note.
+    budget_note: str | None = None
+    #: Wall seconds by phase of the ``autofit`` call that fitted this model
+    #: (setup/screening, family selection, surrogate discovery, each stage,
+    #: and the total), so the summary's times account for the call instead
+    #: of only the stages. Empty for a hand-built ``staged()`` chain.
+    phase_seconds: dict[str, float] = {}
 
     def __init__(
         self,
@@ -1133,6 +1260,8 @@ class StagedBoostModel:
         m.selection_choices = self.selection_choices
         m.search_constraints = self.search_constraints
         m.spec_rescue = self.spec_rescue
+        m.budget_note = self.budget_note
+        m.phase_seconds = dict(self.phase_seconds)
         return m
 
     @property
@@ -2113,6 +2242,16 @@ class StagedBoostModel:
         lines = [header]
         if self.surrogate_note:
             lines.append(f"Surrogate: {self.surrogate_note}")
+        if self.budget_note:
+            lines.append(f"Budget: {self.budget_note}")
+        if self.phase_seconds:
+            phases = ", ".join(
+                f"{name} {seconds:.1f}s"
+                for name, seconds in self.phase_seconds.items()
+                if name != "total")
+            lines.append(
+                f"Phase seconds: {phases}; total "
+                f"{self.phase_seconds.get('total', 0.0):.1f}s")
         lines += [
             f"  0  {'null':14s} {'base':7s} {'0':>5s} {'—':>5s}  {self.null_cv_risk:10.4g} {'—':>8s} {'—':>6s}",
         ]
@@ -2635,6 +2774,7 @@ class _StagedEntryPoint:
         weights: np.ndarray | None = None,
         _search_rules: dict[str, Any] | None = None,
         _max_pairs: int | None = None,
+        _budget: _StageBudget | None = None,
     ) -> StagedBoostModel:
         """Build and fit a CV-gated multi-stage model from a DGP specification.
 
@@ -2705,6 +2845,9 @@ class _StagedEntryPoint:
         eff_max = min(max_mstop, 1500 if n >= 20000 else (2500 if n >= 10000 else max_mstop))
         tree_max = min(max_mstop, 1000 if n >= 20000 else (1500 if n >= 10000 else 2000))
 
+        budget = _budget if _budget is not None else _StageBudget()
+        budget.event("screening", "finished", n=n, p=raw_df.width - 1,
+                     route="spec")
         for st_name, st_rhs, st_env in stage_defs:
             if st_name == "surface":
                 if is_log_link:
@@ -2721,8 +2864,8 @@ class _StagedEntryPoint:
             else:
                 st_nu = base_nu
                 st_max = eff_max
-            m = m.boost(
-                st_rhs,
+            m = budget.boost(
+                m, st_rhs,
                 name=st_name,
                 max_mstop=st_max,
                 nu=st_nu,
@@ -3326,6 +3469,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
     screen_df: pl.DataFrame | None = None,
     weights: np.ndarray | None = None,
     search_rules: dict[str, Any] | None = None,
+    budget: _StageBudget | None = None,
 ) -> StagedBoostModel:
     """4-stage pure-mboostrs pipeline (zero GPU/Kumo dependency, works for any p).
 
@@ -3339,6 +3483,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
 
     from mboostrs._constraints import autofit_term_allowed, missing_mains
     from mboostrs._fast_screen import fast_radar
+
+    budget = budget if budget is not None else _StageBudget()
 
     san_raw = pre_transform(screen_df if screen_df is not None else raw_df)
     is_auto_fam = isinstance(family, str) and family.strip().lower() == "auto"
@@ -3398,6 +3544,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
 
     main_terms = list(term_by_col.values())
     main_rhs = " + ".join(main_terms)
+    budget.event("screening", "finished", n=n, p=len(term_by_col),
+                 route="pure")
 
     def admits(term: str) -> bool:
         return search_rules is None or autofit_term_allowed(term, set(term_by_col), search_rules)
@@ -3412,6 +3560,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
     chosen_fam: Any = fam_inf
     reusable_stage1: StagedBoostModel | None = None
     if is_auto_fam and not is_binary_inf:
+        budget.event("family_selection", "started")
         chosen_fam, family_evidence, reusable_stage1 = _select_family_auto(
             raw_df,
             s_target,
@@ -3425,6 +3574,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
             transform=_pure_tf,
             weights=weights,
         )
+        budget.event("family_selection", "finished",
+                     family=type(chosen_fam).__name__)
 
     fam_name = type(chosen_fam).__name__
     is_binary = fam_name == "Binomial"
@@ -3438,6 +3589,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
 
     # Stage 1: Main effects (reuse Stage-1 fit from family selection when available).
     if reusable_stage1 is not None and not retain_fold_models:
+        budget.event("main", "kept", note="reused from family selection")
         m = reusable_stage1
         m.surrogate_used = "none"
         m.family_evidence = family_evidence
@@ -3459,7 +3611,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
         )
         m.surrogate_used = "none"
         m.family_evidence = family_evidence
-        m = m.boost(main_rhs, name="main", max_mstop=eff_max, nu=base_nu, gate=None)
+        m = budget.boost(m, main_rhs, name="main", max_mstop=eff_max, nu=base_nu, gate=None)
 
     # Empirical ARD weights from Stage 1's risk-reduction importance + OOF residual correlations
     clean_df = m._data
@@ -3610,8 +3762,9 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 chosen_pairs.append(term)
         chosen_pairs = [term for term in chosen_pairs if admits(term)]
         if chosen_pairs:
-            m = m.boost(" + ".join(chosen_pairs), name="pairs", max_mstop=eff_max, nu=base_nu,
-                        gate=gate, optional=True)
+            m = budget.boost(m, " + ".join(chosen_pairs), name="pairs",
+                             max_mstop=eff_max, nu=base_nu, gate=gate,
+                             optional=True)
 
     # Stage 3: Empirical-ARD Matern-3/2 radial surface over top numeric features
     if include_radial:
@@ -3643,8 +3796,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 rad_base = min(eff_max, 1600) if is_binary else eff_max
                 rad_max = max(200, int(round(rad_base * (base_nu / rad_nu))))
             if admits(rad_rhs):
-                m = m.boost(
-                    rad_rhs, name="surface", max_mstop=rad_max, nu=rad_nu,
+                m = budget.boost(
+                    m, rad_rhs, name="surface", max_mstop=rad_max, nu=rad_nu,
                     gate=gate, env={"ard": ard_dict}, optional=True,
                 )
 
@@ -3662,8 +3815,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
         tree_cols = tree_cols[:16]
         tree_rhs = f"btree({', '.join(tree_cols)}, maxdepth={tree_maxdepth}, random_seed={int(seed)})"
         if len(tree_cols) >= 2 and admits(tree_rhs):
-            m = m.boost(
-                tree_rhs,
+            m = budget.boost(
+                m, tree_rhs,
                 name="tree",
                 max_mstop=tree_max,
                 nu=base_nu,
@@ -3674,7 +3827,9 @@ def _pure_mboostrs_autofit(  # noqa: C901
     # The later stage formulas come from the main stage's variable importance
     # and out-of-fold residuals and the radar, all computed on these rows.
     m.selection_choices = _autofit_selection_choices(
-        m.family_evidence, [s.spec.name for s in m.stages[1:] if s.status != "failed"])
+        m.family_evidence,
+        [s.spec.name for s in m.stages[1:]
+         if s.status != "failed" and not s.note.startswith("skipped: budget")])
     return m
 
 
@@ -3776,6 +3931,8 @@ def autofit(  # noqa: C901
     mandatory_terms=(),
     heredity="none",
     forbidden_pairs=(),
+    budget_seconds: float | None = None,
+    progress: Callable[[dict], None] | None = None,
 ) -> StagedBoostModel | DoubleModel:
     """Discover and fit a CV-gated staged model or a distributional double model.
 
@@ -3860,6 +4017,25 @@ def autofit(  # noqa: C901
     interaction, and ``"weak"`` requires one. Give each rule as a mapping
     keyed by ``"mu"`` and ``"sigma"`` to constrain distributional searches.
 
+    ``budget_seconds`` bounds the optional stages, cooperatively: it is
+    checked between stages, never inside one, and the main stage and the
+    family-selection probes always run, as ``discover`` always fits its
+    final model. An optional stage (pairs, surface, tree) that would start
+    after the budget is spent is recorded in ``model.stages`` with status
+    ``"skipped"`` and the budget in its note, a ``RuntimeWarning`` names
+    what was skipped, ``model.budget_note`` records it, and the model fitted
+    so far is returned as the partial result. It is not a hard timeout: a
+    stage already running, the main stage, family selection and surrogate
+    specification discovery are not interrupted, so a wide table's main
+    stage can still take longer than the budget. ``None`` (the default)
+    runs every stage. ``progress`` is a callable receiving one dict per
+    event -- ``{"stage", "status", "elapsed_seconds", "budget_seconds"}``,
+    with ``n`` and ``p`` on the setup event and ``seconds``/``cv_risk`` on a
+    finished stage -- so a long fit can log which stage is consuming the
+    time instead of running silent. Neither argument is supported with a
+    distributional (LSS) family, whose search has no optional stages to
+    skip; passing either there raises.
+
     Each stage picks its number of steps by predicting its held-out folds at a
     grid of steps, all in one pass. Setting the environment variable
     ``MBOOSTRS_SLOW_STAGE_SCORING=1`` predicts them one step at a time instead,
@@ -3882,7 +4058,15 @@ def autofit(  # noqa: C901
         raw_df, target, lss_name, candidates=candidates, mandatory_terms=mandatory_terms,
         heredity=heredity, forbidden_pairs=forbidden_pairs)
 
+    budget = _StageBudget(budget_seconds, progress)
+    budget.event("setup", "started", n=raw_df.height, p=raw_df.width - 1)
     if lss_name is not None:
+        if budget.active:
+            raise ValueError(
+                "budget_seconds and progress are not supported with a "
+                "distributional (LSS) family: that search has no optional "
+                "stages to skip within a budget. Pass neither, or fit a "
+                "scalar family.")
         from mboostrs._double_search import search_double_model
 
         return search_double_model(
@@ -3947,9 +4131,10 @@ def autofit(  # noqa: C901
             weights=weights,
             _search_rules=mapped_rules,
             _max_pairs=max_pairs if max_pairs != 6 or mapped_rules is not None else None,
+            _budget=budget,
         )
         m_spec.search_constraints = mean_rules
-        return m_spec
+        return budget.finish(m_spec)
 
     # Check if we should run Kumo surrogate discovery
     want_kumo = (
@@ -4011,6 +4196,7 @@ def autofit(  # noqa: C901
                         if t_map:
                             _probe_tf = _ThenAsLevels(_sanitize_tf, tuple(c_str))
 
+                            budget.event("family_selection", "started")
                             fam, fam_ev, _ = _select_family_auto(
                                 raw_df,
                                 s_target,
@@ -4024,6 +4210,8 @@ def autofit(  # noqa: C901
                                 transform=_probe_tf,
                                 weights=weights,
                             )
+                            budget.event("family_selection", "finished",
+                                         family=type(fam).__name__)
 
                     spec_df = target_fn(san_df) if target_fn is not None else san_df
                     if weights is not None:
@@ -4046,7 +4234,10 @@ def autofit(  # noqa: C901
                         )
                     else:
                         spec_df = spec_df.with_columns(pl.col(s_target).cast(pl.Float64))
+                    budget.event("surrogate_discovery", "started",
+                                 n=spec_df.height, p=spec_df.width - 1)
                     dgp_spec = kumo_model.discover_dgp_spec(spec_df, s_target, seed=seed)
+                    budget.event("surrogate_discovery", "finished")
                     m_kumo = staged.from_spec(
                         raw_df,
                         dgp_spec,
@@ -4070,11 +4261,12 @@ def autofit(  # noqa: C901
                         weights=weights,
                         _search_rules=mapped_rules,
                         _max_pairs=max_pairs if max_pairs != 6 or mapped_rules is not None else None,
+                        _budget=budget,
                     )
                     m_kumo.search_constraints = mean_rules
                     # discover_dgp_spec read every row, the response included.
                     m_kumo.selection_choices = _autofit_selection_choices(fam_ev, (), kumo=True)
-                    return m_kumo
+                    return budget.finish(m_kumo)
                 except (OSError, *_RECOVERABLE_STAGE_ERRORS) as exc:
                     if require_kumo:
                         raise
@@ -4102,7 +4294,9 @@ def autofit(  # noqa: C901
         screen_df=screen_df,
         weights=weights,
         search_rules=mapped_rules,
+        budget=budget,
     )
+    budget.finish(m_pure)
     m_pure.search_constraints = mean_rules
     m_pure.surrogate_note = (
         f"Kumo not used: {fallback}; the mboostrs route was fitted" if fallback else None)

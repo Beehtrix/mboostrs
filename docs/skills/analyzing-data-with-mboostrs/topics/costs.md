@@ -33,6 +33,27 @@ The fit counts are:
 | `gam_refit`, `gamlss_refit` | 1 REML fit; its cost grows with the cube of the total number of coefficients, so a `bspatial` or `%X%` surface dominates |
 | `confint(method="bootstrap", B=b)` | b, plus `B_mstop` tuning fits each |
 
+`autofit` takes `budget_seconds=` and `progress=`. The budget is
+cooperative: checked between stages, never inside one, with the main stage
+and the family-selection probes always running. An optional stage (pairs,
+surface, tree) that would start after the budget is spent is recorded in
+`model.stages` as `"skipped"` with the budget in its note, a
+`RuntimeWarning` names what was skipped, `model.budget_note` records it,
+and the partial model is returned. It is not a hard timeout: a stage
+already running, the main stage, family selection and surrogate
+specification discovery are not interrupted, so on a wide table the main
+stage alone can exceed the budget. `progress=` is a callable receiving one
+dict per event (`stage`, `status`, `elapsed_seconds`, `budget_seconds`,
+with `n`/`p` on setup and `seconds`/`cv_risk` on a finished stage), which
+is how a long fit logs which stage is consuming the time.
+`model.phase_seconds` and the summary's phase line account for the whole
+call -- screening, family selection, surrogate discovery, each stage, and
+the total -- so a surrogate phase that dominates the wall time is named
+and timed instead of invisible. On a wide table,
+set a budget and a progress logger first; the stage seconds in
+`model.summary()` then say where the time went. Neither argument works
+with a distributional (LSS) family.
+
 Ways to cut a run down:
 
 - Use `split_method="histogram"` on multi-column `btree(...)` terms to avoid

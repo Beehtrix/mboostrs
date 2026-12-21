@@ -42,6 +42,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `autofit(..., budget_seconds=..., progress=...)`: a cooperative time
+  budget and per-stage progress events for the staged search. The budget is
+  checked between stages, never inside one; the main stage and the
+  family-selection probes always run. An optional stage (pairs, surface,
+  tree) that would start after the budget is spent is recorded in
+  `model.stages` with status `"skipped"` and the budget in its note, a
+  `RuntimeWarning` names what was skipped, `model.budget_note` records it,
+  and the model fitted so far is returned as the partial result instead of
+  the call running silent for many minutes. `progress` is a callable
+  receiving one dict per event (`stage`, `status`, `elapsed_seconds`,
+  `budget_seconds`, with `n`/`p` on setup and `seconds`/`cv_risk` on a
+  finished stage). `model.phase_seconds` and the summary's phase line
+  account for the whole call -- screening, family selection, surrogate
+  discovery, each stage, and the total -- instead of only the stages.
+  Neither argument is supported with a distributional
+  (LSS) family, whose search has no optional stages to skip; passing
+  either there raises (#218).
+
 - `mb.survey_mean(data, outcome, weights=, strata=, psu=, by=)` and
   `mb.survey_regression(data, outcome, covariates, weights=, strata=, psu=)`
   give design-based estimates for a weighted, stratified, clustered sample:
