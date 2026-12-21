@@ -85,4 +85,4 @@ The intervals are Bayesian pointwise intervals conditional on the
 smoothing parameters, as `GamRefit.effects` describes. The
 smoothing parameters are estimated from the same rows the intervals use.
 
-Source: [`python/mboostrs/direct_gam.py` lines 234-388](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L234-L388)
+Source: [`python/mboostrs/direct_gam.py` lines 235-389](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L235-L389)
