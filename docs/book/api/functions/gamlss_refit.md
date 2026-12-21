@@ -47,4 +47,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/selection.py` lines 3338-3475](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L3338-L3475)
+Source: [`python/mboostrs/selection.py` lines 3393-3530](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/selection.py#L3393-L3530)
