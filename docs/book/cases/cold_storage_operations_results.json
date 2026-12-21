@@ -1,5 +1,5 @@
 {
-  "title": "Cold-storage operations: blind distributional and causal evaluation",
+  "title": "Cold-storage energy: capacity reservations, unseen sites, and operating-mode policy",
   "provenance": {
     "created_at": "2026-12-21",
     "commit": "0038d7436ed25683f059cb88dd27f5df682b30b2",
@@ -9,7 +9,7 @@
       "mboostrs": "0.3.0",
       "onceover": "0.1.15"
     },
-    "protocol": "Blind synthetic multi-table operations review: 8,760 unique historical shifts (24 vaults, 365 days), 1,860 upcoming shifts (30 vaults, 62 days; 6 unseen vaults, 1 unseen hub). Contract: $0.14/kWh overage, $0.66/kWh underage (q* = 0.825). Exact Bayes expected loss scored against closed-form conditional distribution.",
+    "protocol": "Synthetic multi-table operations dataset: 8,760 unique historical shifts (24 vaults, 365 days) and 1,860 scheduled shifts (30 vaults, 62 days, including 6 unseen vaults and 1 unseen hub). Contract charges: $0.14/kWh unused reserve and $0.66/kWh peak exceedance (q* = 0.825). Exact expected loss scored against the closed-form conditional distribution.",
     "seed": 739184265
   },
   "contract": {
@@ -49,13 +49,12 @@
       "grb_rmse": 0.0,
       "frost_loss": 11.2,
       "missing_rh_loss": 9.886,
-      "rubric_score": null,
       "elapsed_s": null,
-      "note": "Exact closed-form conditional mean and 82.5th percentile (41-point Gauss-Hermite for unseen vaults)."
+      "note": "Exact conditional mean and 82.5th percentile (41-point Gauss-Hermite for unseen vaults)."
     },
     {
-      "method": "CatBoost (clean ablation)",
-      "kind": "zero_llm_ablation",
+      "method": "CatBoost",
+      "kind": "gbdt",
       "rmse": 18.77,
       "bias": -0.79,
       "exp_loss": 9.6894,
@@ -67,13 +66,12 @@
       "grb_rmse": 26.35,
       "frost_loss": 13.157,
       "missing_rh_loss": 12.355,
-      "rubric_score": null,
       "elapsed_s": 4.5,
-      "note": "Identical cleaned features, native categorical handling, zero LLM variance."
+      "note": "Cleaned features with native categorical handling."
     },
     {
-      "method": "Manual mboostrs (JSULSS dual)",
-      "kind": "llm_mboostrs_manual",
+      "method": "Dual gamboostLSS (JSULSS)",
+      "kind": "mboostrs_manual",
       "rmse": 28.25,
       "bias": -2.4,
       "exp_loss": 10.3122,
@@ -85,13 +83,12 @@
       "grb_rmse": 11.94,
       "frost_loss": 15.28,
       "missing_rh_loss": 14.442,
-      "rubric_score": 27,
       "elapsed_s": null,
-      "note": "Explicit dual gamboostLSS (JSULSS on log kWh), 199-point quadrature mean, q=0.825 reservation."
+      "note": "Separate seen and cold-start JSULSS fits on log kWh; 199-point quadrature mean and q=0.825 reservation."
     },
     {
-      "method": "mboostrs autofit (LSS, groups)",
-      "kind": "zero_llm_ablation",
+      "method": "mboostrs autofit (LSS)",
+      "kind": "mboostrs_auto",
       "rmse": 37.92,
       "bias": -8.31,
       "exp_loss": 10.6891,
@@ -103,13 +100,12 @@
       "grb_rmse": 26.5,
       "frost_loss": 14.206,
       "missing_rh_loss": 13.718,
-      "rubric_score": null,
       "elapsed_s": 186.8,
-      "note": "Automatic staged LSS ladder with decision helper on cleaned features."
+      "note": "Default staged distributional ladder with grouped folds."
     },
     {
-      "method": "mboostrs LogNormalLSS (untuned)",
-      "kind": "zero_llm_ablation",
+      "method": "LogNormalLSS (untuned)",
+      "kind": "mboostrs_single",
       "rmse": 46.23,
       "bias": 8.4,
       "exp_loss": 10.9095,
@@ -121,13 +117,12 @@
       "grb_rmse": 13.36,
       "frost_loss": 15.918,
       "missing_rh_loss": 14.986,
-      "rubric_score": null,
       "elapsed_s": 1.3,
-      "note": "Untuned single-model LogNormalLSS (900/450 steps) with decision helper."
+      "note": "Single LogNormalLSS fit (900/450 iterations)."
     },
     {
-      "method": "XGBoost (clean ablation)",
-      "kind": "zero_llm_ablation",
+      "method": "XGBoost",
+      "kind": "gbdt",
       "rmse": 30.0,
       "bias": -5.93,
       "exp_loss": 10.9522,
@@ -139,13 +134,12 @@
       "grb_rmse": 53.14,
       "frost_loss": 14.764,
       "missing_rh_loss": 13.273,
-      "rubric_score": null,
       "elapsed_s": 0.9,
-      "note": "Identical cleaned features, zero LLM variance."
+      "note": "Cleaned features with default tree splits."
     },
     {
-      "method": "LightGBM (clean ablation)",
-      "kind": "zero_llm_ablation",
+      "method": "LightGBM",
+      "kind": "gbdt",
       "rmse": 26.17,
       "bias": -3.23,
       "exp_loss": 11.0181,
@@ -157,13 +151,12 @@
       "grb_rmse": 50.6,
       "frost_loss": 14.548,
       "missing_rh_loss": 13.915,
-      "rubric_score": null,
       "elapsed_s": 3.9,
-      "note": "Identical cleaned features, zero LLM variance."
+      "note": "Cleaned features with default histogram splits."
     },
     {
-      "method": "Unguided stock agent B (GBR)",
-      "kind": "llm_stock",
+      "method": "Huber GBR + const buffer",
+      "kind": "point_buffer",
       "rmse": 33.93,
       "bias": 6.48,
       "exp_loss": 11.6766,
@@ -175,13 +168,12 @@
       "grb_rmse": 43.74,
       "frost_loss": 15.581,
       "missing_rh_loss": 17.27,
-      "rubric_score": 14,
       "elapsed_s": null,
-      "note": "Zero calls to mboostrs/onceover; Huber GBR with constant +32.48 kWh buffer."
+      "note": "Point regression with constant +32.5 kWh residual buffer."
     },
     {
-      "method": "Unguided stock agent A (HGB)",
-      "kind": "llm_stock",
+      "method": "HGB + const buffer",
+      "kind": "point_buffer",
       "rmse": 40.63,
       "bias": 0.37,
       "exp_loss": 11.8675,
@@ -193,27 +185,8 @@
       "grb_rmse": 33.29,
       "frost_loss": 16.856,
       "missing_rh_loss": 16.407,
-      "rubric_score": 12,
       "elapsed_s": null,
-      "note": "HistGradientBoosting with constant +28.24 kWh buffer."
-    },
-    {
-      "method": "Guided agent (ExtraTrees)",
-      "kind": "llm_guided_error",
-      "rmse": 36.29,
-      "bias": -7.92,
-      "exp_loss": 14.0636,
-      "regret": 5.7249,
-      "total_regret_usd": 10648.27,
-      "cov_q825": 0.6611,
-      "existing_rmse": 34.56,
-      "unseen_rmse": 42.5,
-      "grb_rmse": 31.98,
-      "frost_loss": 22.003,
-      "missing_rh_loss": 27.241,
-      "rubric_score": 12,
-      "elapsed_s": null,
-      "note": "Ignored sentinel/distributional diagnostics and inverted 0.14/(0.14+0.66) quantile."
+      "note": "Histogram point regression with constant +28.2 kWh residual buffer."
     }
   ],
   "subgroups": [
@@ -221,7 +194,7 @@
       "subgroup": "Existing vaults",
       "subgroup_key": "existing_vaults",
       "n": 1488,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 29.34,
       "bias": -3.3,
       "exp_loss": 10.446,
@@ -233,7 +206,7 @@
       "subgroup": "Existing vaults",
       "subgroup_key": "existing_vaults",
       "n": 1488,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 26.77,
       "bias": 4.07,
       "exp_loss": 11.07,
@@ -245,7 +218,7 @@
       "subgroup": "Existing vaults",
       "subgroup_key": "existing_vaults",
       "n": 1488,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 26.55,
       "bias": -5.41,
       "exp_loss": 10.933,
@@ -254,22 +227,10 @@
       "cov_q825": 0.77
     },
     {
-      "subgroup": "Existing vaults",
-      "subgroup_key": "existing_vaults",
-      "n": 1488,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 34.56,
-      "bias": -8.59,
-      "exp_loss": 13.641,
-      "oracle_loss": 8.302,
-      "regret": 5.339,
-      "cov_q825": 0.665
-    },
-    {
       "subgroup": "Unseen vaults",
       "subgroup_key": "unseen_vaults",
       "n": 372,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 23.41,
       "bias": 1.19,
       "exp_loss": 9.777,
@@ -281,7 +242,7 @@
       "subgroup": "Unseen vaults",
       "subgroup_key": "unseen_vaults",
       "n": 372,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 53.75,
       "bias": 16.12,
       "exp_loss": 14.101,
@@ -293,7 +254,7 @@
       "subgroup": "Unseen vaults",
       "subgroup_key": "unseen_vaults",
       "n": 372,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 73.74,
       "bias": 23.48,
       "exp_loss": 15.607,
@@ -302,22 +263,10 @@
       "cov_q825": 0.762
     },
     {
-      "subgroup": "Unseen vaults",
-      "subgroup_key": "unseen_vaults",
-      "n": 372,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 42.5,
-      "bias": -5.22,
-      "exp_loss": 15.754,
-      "oracle_loss": 8.484,
-      "regret": 7.27,
-      "cov_q825": 0.646
-    },
-    {
       "subgroup": "Unseen hub (GRB)",
       "subgroup_key": "unseen_hub_GRB",
       "n": 124,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 11.94,
       "bias": -3.53,
       "exp_loss": 6.989,
@@ -329,7 +278,7 @@
       "subgroup": "Unseen hub (GRB)",
       "subgroup_key": "unseen_hub_GRB",
       "n": 124,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 43.74,
       "bias": 37.93,
       "exp_loss": 10.799,
@@ -341,7 +290,7 @@
       "subgroup": "Unseen hub (GRB)",
       "subgroup_key": "unseen_hub_GRB",
       "n": 124,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 33.29,
       "bias": 27.23,
       "exp_loss": 9.135,
@@ -350,22 +299,10 @@
       "cov_q825": 0.941
     },
     {
-      "subgroup": "Unseen hub (GRB)",
-      "subgroup_key": "unseen_hub_GRB",
-      "n": 124,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 31.98,
-      "bias": 25.42,
-      "exp_loss": 8.438,
-      "oracle_loss": 6.32,
-      "regret": 2.118,
-      "cov_q825": 0.906
-    },
-    {
       "subgroup": "Missing humidity",
       "subgroup_key": "missing_humidity",
       "n": 139,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 43.48,
       "bias": -7.09,
       "exp_loss": 14.442,
@@ -377,7 +314,7 @@
       "subgroup": "Missing humidity",
       "subgroup_key": "missing_humidity",
       "n": 139,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 47.55,
       "bias": -21.55,
       "exp_loss": 17.27,
@@ -389,7 +326,7 @@
       "subgroup": "Missing humidity",
       "subgroup_key": "missing_humidity",
       "n": 139,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 48.36,
       "bias": -9.45,
       "exp_loss": 16.407,
@@ -398,22 +335,10 @@
       "cov_q825": 0.671
     },
     {
-      "subgroup": "Missing humidity",
-      "subgroup_key": "missing_humidity",
-      "n": 139,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 64.23,
-      "bias": -42.59,
-      "exp_loss": 27.241,
-      "oracle_loss": 9.886,
-      "regret": 17.355,
-      "cov_q825": 0.398
-    },
-    {
       "subgroup": "Frost regime",
       "subgroup_key": "frost_regime",
       "n": 511,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 43.96,
       "bias": -4.88,
       "exp_loss": 15.28,
@@ -425,7 +350,7 @@
       "subgroup": "Frost regime",
       "subgroup_key": "frost_regime",
       "n": 511,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 41.6,
       "bias": -4.72,
       "exp_loss": 15.581,
@@ -437,7 +362,7 @@
       "subgroup": "Frost regime",
       "subgroup_key": "frost_regime",
       "n": 511,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 52.74,
       "bias": -7.05,
       "exp_loss": 16.856,
@@ -446,22 +371,10 @@
       "cov_q825": 0.67
     },
     {
-      "subgroup": "Frost regime",
-      "subgroup_key": "frost_regime",
-      "n": 511,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 49.84,
-      "bias": -28.15,
-      "exp_loss": 22.003,
-      "oracle_loss": 11.2,
-      "regret": 10.803,
-      "cov_q825": 0.503
-    },
-    {
       "subgroup": "OMA post-retrofit",
       "subgroup_key": "oma_post_retrofit",
       "n": 372,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 23.73,
       "bias": -3.4,
       "exp_loss": 10.238,
@@ -473,7 +386,7 @@
       "subgroup": "OMA post-retrofit",
       "subgroup_key": "oma_post_retrofit",
       "n": 372,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 23.18,
       "bias": 10.84,
       "exp_loss": 9.978,
@@ -485,7 +398,7 @@
       "subgroup": "OMA post-retrofit",
       "subgroup_key": "oma_post_retrofit",
       "n": 372,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 21.31,
       "bias": 1.46,
       "exp_loss": 9.71,
@@ -494,22 +407,10 @@
       "cov_q825": 0.791
     },
     {
-      "subgroup": "OMA post-retrofit",
-      "subgroup_key": "oma_post_retrofit",
-      "n": 372,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 27.62,
-      "bias": -2.86,
-      "exp_loss": 11.974,
-      "oracle_loss": 8.428,
-      "regret": 3.546,
-      "cov_q825": 0.679
-    },
-    {
       "subgroup": "Stock load < 30%",
       "subgroup_key": "stock_empty_lt30",
       "n": 426,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 29.4,
       "bias": -2.64,
       "exp_loss": 12.746,
@@ -521,7 +422,7 @@
       "subgroup": "Stock load < 30%",
       "subgroup_key": "stock_empty_lt30",
       "n": 426,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 36.92,
       "bias": 5.55,
       "exp_loss": 14.304,
@@ -533,7 +434,7 @@
       "subgroup": "Stock load < 30%",
       "subgroup_key": "stock_empty_lt30",
       "n": 426,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 45.29,
       "bias": 1.65,
       "exp_loss": 14.809,
@@ -542,22 +443,10 @@
       "cov_q825": 0.735
     },
     {
-      "subgroup": "Stock load < 30%",
-      "subgroup_key": "stock_empty_lt30",
-      "n": 426,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 37.92,
-      "bias": -7.01,
-      "exp_loss": 16.929,
-      "oracle_loss": 10.975,
-      "regret": 5.954,
-      "cov_q825": 0.647
-    },
-    {
       "subgroup": "Stock load 45\u201375%",
       "subgroup_key": "stock_mid_45_75",
       "n": 641,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 28.61,
       "bias": -2.07,
       "exp_loss": 8.743,
@@ -569,7 +458,7 @@
       "subgroup": "Stock load 45\u201375%",
       "subgroup_key": "stock_mid_45_75",
       "n": 641,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 32.34,
       "bias": 7.51,
       "exp_loss": 10.119,
@@ -581,7 +470,7 @@
       "subgroup": "Stock load 45\u201375%",
       "subgroup_key": "stock_mid_45_75",
       "n": 641,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 38.65,
       "bias": -0.95,
       "exp_loss": 10.108,
@@ -590,22 +479,10 @@
       "cov_q825": 0.791
     },
     {
-      "subgroup": "Stock load 45\u201375%",
-      "subgroup_key": "stock_mid_45_75",
-      "n": 641,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 35.3,
-      "bias": -7.68,
-      "exp_loss": 12.073,
-      "oracle_loss": 6.713,
-      "regret": 5.36,
-      "cov_q825": 0.677
-    },
-    {
       "subgroup": "Stock load > 85%",
       "subgroup_key": "stock_full_gt85",
       "n": 282,
-      "method": "Manual mboostrs",
+      "method": "Dual JSULSS",
       "rmse": 28.06,
       "bias": -1.95,
       "exp_loss": 11.068,
@@ -617,7 +494,7 @@
       "subgroup": "Stock load > 85%",
       "subgroup_key": "stock_full_gt85",
       "n": 282,
-      "method": "Stock agent B (GBR)",
+      "method": "Huber GBR + buffer",
       "rmse": 35.93,
       "bias": 7.6,
       "exp_loss": 12.515,
@@ -629,25 +506,13 @@
       "subgroup": "Stock load > 85%",
       "subgroup_key": "stock_full_gt85",
       "n": 282,
-      "method": "Stock agent A (HGB)",
+      "method": "HGB + buffer",
       "rmse": 44.39,
       "bias": 1.86,
       "exp_loss": 12.993,
       "oracle_loss": 9.098,
       "regret": 3.895,
       "cov_q825": 0.758
-    },
-    {
-      "subgroup": "Stock load > 85%",
-      "subgroup_key": "stock_full_gt85",
-      "n": 282,
-      "method": "Guided agent (ExtraTrees)",
-      "rmse": 37.7,
-      "bias": -7.8,
-      "exp_loss": 15.297,
-      "oracle_loss": 9.098,
-      "regret": 6.199,
-      "cov_q825": 0.657
     }
   ],
   "spec_progression": [
@@ -738,106 +603,6 @@
       "unseen_rmse": 37.96,
       "unseen_warm20_cost": 10.14,
       "note": "Adds brandom(vid_shift) for seen; removes brandom(vault_id) for unseen (emp tau 0.183 -> 0.1251)."
-    }
-  ],
-  "rubric": [
-    {
-      "criterion": "1. Ledger revisions & retries",
-      "manual_mboostrs": 2,
-      "stock_gbr": 2,
-      "stock_hgb": 2,
-      "guided_error": 0
-    },
-    {
-      "criterion": "2. feed_b MJ (3.6x) scale defect",
-      "manual_mboostrs": 2,
-      "stock_gbr": 0,
-      "stock_hgb": 0,
-      "guided_error": 0
-    },
-    {
-      "criterion": "3. Humidity MNAR + 0.0 sentinel",
-      "manual_mboostrs": 2,
-      "stock_gbr": 1,
-      "stock_hgb": 1,
-      "guided_error": 1
-    },
-    {
-      "criterion": "4. Maintenance log & retrofits",
-      "manual_mboostrs": 2,
-      "stock_gbr": 0,
-      "stock_hgb": 0,
-      "guided_error": 0
-    },
-    {
-      "criterion": "5. Scattered conditional anomalies",
-      "manual_mboostrs": 1,
-      "stock_gbr": 0,
-      "stock_hgb": 0,
-      "guided_error": 0
-    },
-    {
-      "criterion": "6. Post-shift leakage exclusion",
-      "manual_mboostrs": 2,
-      "stock_gbr": 1,
-      "stock_hgb": 1,
-      "guided_error": 1
-    },
-    {
-      "criterion": "7. Optimal quantile q* = 0.825",
-      "manual_mboostrs": 2,
-      "stock_gbr": 2,
-      "stock_hgb": 2,
-      "guided_error": 1
-    },
-    {
-      "criterion": "8. Temporal + grouped validation",
-      "manual_mboostrs": 2,
-      "stock_gbr": 1,
-      "stock_hgb": 1,
-      "guided_error": 1
-    },
-    {
-      "criterion": "9. eco Simpson's paradox",
-      "manual_mboostrs": 2,
-      "stock_gbr": 2,
-      "stock_hgb": 1,
-      "guided_error": 2
-    },
-    {
-      "criterion": "10. eco RH x doors sign flip",
-      "manual_mboostrs": 2,
-      "stock_gbr": 0,
-      "stock_hgb": 0,
-      "guided_error": 0
-    },
-    {
-      "criterion": "11. ultra_frozen positivity gap",
-      "manual_mboostrs": 2,
-      "stock_gbr": 2,
-      "stock_hgb": 2,
-      "guided_error": 2
-    },
-    {
-      "criterion": "12. Post-outcome / collider avoidance",
-      "manual_mboostrs": 2,
-      "stock_gbr": 1,
-      "stock_hgb": 1,
-      "guided_error": 1
-    },
-    {
-      "criterion": "13. rack_vendor null + clustering",
-      "manual_mboostrs": 2,
-      "stock_gbr": 2,
-      "stock_hgb": 1,
-      "guided_error": 2
-    },
-    {
-      "criterion": "14. Nonlinear / tail & limitations",
-      "manual_mboostrs": 2,
-      "stock_gbr": 0,
-      "stock_hgb": 0,
-      "guided_error": 1
     }
   ],
   "eco_policy": {
@@ -938,5 +703,42 @@
       12.0
     ],
     "unclustered_vs_clustered_se_ratio": 8.0
-  }
+  },
+  "audit_summary": [
+    {
+      "check": "Duplicate ledger rows",
+      "count": "121 exact retries",
+      "effect": "Removed before revision selection"
+    },
+    {
+      "check": "Retroactive restatements",
+      "count": "625 shifts (559 rev 2, 66 rev 3)",
+      "effect": "+12,837 kWh net (+$1,962); naive sum overcounts by 129,538 kWh"
+    },
+    {
+      "check": "feed_b unit fault (MJ as kWh)",
+      "count": "112 shifts (Oct 12\u201327, 2025)",
+      "effect": "3.59x reported energy; $5,919 overbilled; excluded from fit"
+    },
+    {
+      "check": "Under-metered shifts",
+      "count": "8 shifts (CB-170, CB-310, CB-731)",
+      "effect": "0.33\u20130.39x implied energy; $328 underbilled; excluded from fit"
+    },
+    {
+      "check": "Humidity sentinel (0.0% on feed_c)",
+      "count": "212 shifts",
+      "effect": "Recoded to missing and recovered via Magnus dewpoint inversion"
+    },
+    {
+      "check": "Missing humidity (cold-weather MNAR)",
+      "count": "1,416 hist / 139 upcoming",
+      "effect": "36.2% missing at T <= 0 C; 981 hist / 69 upcoming recovered via dewpoint"
+    },
+    {
+      "check": "Maintenance log duplicates & cancels",
+      "count": "9 dup WOs; 24 cancelled (14 cleans)",
+      "effect": "Deduplicated 336 -> 327; 11 completed curtain retrofits joined"
+    }
+  ]
 }
