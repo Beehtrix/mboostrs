@@ -201,7 +201,7 @@ def _fit_python(spec: CompareSpec, data: dict[str, np.ndarray]) -> dict[str, Any
         return {
             "fitted": np.asarray(mod.fitted_, dtype=np.float64),
             "risk": np.asarray(mod.risk_, dtype=np.float64),
-            "coef": mod.coef(),
+            "coef": _quiet_coef(mod),
             "offset": float(mod.offset_),
         }
 
@@ -213,7 +213,7 @@ def _fit_python(spec: CompareSpec, data: dict[str, np.ndarray]) -> dict[str, Any
         return {
             "fitted": np.asarray(mod.fitted_, dtype=np.float64),
             "risk": np.asarray(mod.risk_, dtype=np.float64),
-            "coef": mod.coef(),
+            "coef": _quiet_coef(mod),
             "offset": float(mod.offset_),
         }
 
@@ -513,3 +513,12 @@ def compare_to_r(
     else:
         report.status = "ok"
     return report
+
+
+def _quiet_coef(model):
+    """The model's coefficients, read without the half log-odds warning: this
+    comparison reads them for its own table, not for a caller."""
+    from mboostrs.families import quiet_coef_scale
+
+    with quiet_coef_scale():
+        return model.coef()

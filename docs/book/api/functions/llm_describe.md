@@ -86,4 +86,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 ... )
 ```
 
-Source: [`python/mboostrs/explain.py` lines 1319-1453](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/explain.py#L1319-L1453)
+Source: [`python/mboostrs/explain.py` lines 1322-1456](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/explain.py#L1322-L1456)

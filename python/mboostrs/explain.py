@@ -652,7 +652,10 @@ def _effect_values(model, index, name, n_points):  # noqa: ARG001
 def _glm_effect_block(model, name, index, importance, n_points):
     """A glmboost term: one coefficient, so the effect is the coefficient."""
     del n_points
-    coefficients = model.coef()
+    from mboostrs.families import quiet_coef_scale
+
+    with quiet_coef_scale():
+        coefficients = model.coef()
     coefficient = float(coefficients.get(name, 0.0))
     x = _column(model, name)
     contributions = coefficient * x

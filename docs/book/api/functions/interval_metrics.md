@@ -28,4 +28,4 @@ comparing width alone favors intervals that cover nothing. The empirical
 coverage and lower/upper miss rates describe these observations and are not
 a future-coverage guarantee. `weights` define the evaluation population.
 
-Source: [`python/mboostrs/diagnostics.py` lines 896-946](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L896-L946)
+Source: [`python/mboostrs/diagnostics.py` lines 899-949](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L899-L949)

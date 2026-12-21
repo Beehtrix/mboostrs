@@ -21,4 +21,4 @@ a less direct interpretation — the `tau`-expectile is not the
 
 - `tau` (float): The expectile to fit, in (0, 1). `0.5` recovers the mean.
 
-Source: [`python/mboostrs/families.py` lines 183-199](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L183-L199)
+Source: [`python/mboostrs/families.py` lines 185-201](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L185-L201)

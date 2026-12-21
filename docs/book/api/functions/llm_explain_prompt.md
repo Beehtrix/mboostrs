@@ -83,4 +83,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 >>> fit.llm_describe(dataset_description="...")   # doctest: +SKIP
 ```
 
-Source: [`python/mboostrs/explain.py` lines 1060-1207](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/explain.py#L1060-L1207)
+Source: [`python/mboostrs/explain.py` lines 1063-1210](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/explain.py#L1063-L1210)

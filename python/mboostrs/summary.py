@@ -426,7 +426,10 @@ def _selection_table(model, mstop=None, title="Base learners"):
 # ---------------------------------------------------------------------------
 
 def _glm_summary(model, cv=None):
-    coefs = model.coef()
+    from mboostrs.families import quiet_coef_scale
+
+    with quiet_coef_scale():
+        coefs = model.coef()
     counts, _ = _selection_counts(model)
     n_selected = len(counts)
     header = _common_header(model, "glmboost", len(model._learner_names), n_selected)

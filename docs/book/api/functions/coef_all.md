@@ -11,4 +11,4 @@ coef_all(model, output='auto')
 
 Return one coefficient row per learner, boosting step and component.
 
-Source: [`python/mboostrs/diagnostics.py` lines 109-147](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L109-L147)
+Source: [`python/mboostrs/diagnostics.py` lines 109-150](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L109-L150)

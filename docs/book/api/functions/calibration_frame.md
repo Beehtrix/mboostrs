@@ -50,4 +50,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `NotImplementedError`
 
-Source: [`python/mboostrs/diagnostics.py` lines 732-815](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L732-L815)
+Source: [`python/mboostrs/diagnostics.py` lines 735-818](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L735-L818)

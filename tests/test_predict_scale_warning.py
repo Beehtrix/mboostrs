@@ -162,7 +162,7 @@ def test_gamlss_refit_coef_per_parameter(gamlss_refit):
     fit, _ = gamlss_refit
     coef = fit.coef()
     assert coef.columns == ["parameter", "term", "coefficient", "estimate",
-                            "se", "lower", "upper"]
+                            "se", "lower", "upper", "identified"]
     assert coef.height == fit.vcov().shape[0]
     assert set(coef["parameter"].to_list()) == {"mu", "sigma"}
     sigma = fit.coef(parameter="sigma")

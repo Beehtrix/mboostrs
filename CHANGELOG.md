@@ -332,6 +332,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   from the same linear map of the covariance. A new `units` column says which
   rows are in original units; `coef(units="basis")` gives the old table, in
   `vcov()` order (#121).
+- A boosted `Binomial` fit's `coef()` (`glmboost`, `gamboost`) returned
+  half the log-odds, following mboost's -1/+1 coding of the response, and
+  nothing in the result said so: exponentiating a coefficient gave the square
+  root of the odds ratio (1.73 for a true 3.09). The numbers keep mboost's
+  scale, and the first read of them on such a model, through `coef()`,
+  `coefficients_` or `coef_path()`, now warns that twice a coefficient is the
+  log-odds ratio. `AdaExp` is on the same scale and warns too. The package's
+  own reads (summaries, plots, model comparison and the bootstrap of
+  `confint()`) do not warn (#121).
 - `screen_discontinuities(data, target)` accepts the target as a column
   name, as the other screens do, and leaves that column out of the
   predictors. A target that is neither a column nor numeric values now
@@ -508,6 +517,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `mb.save_model` warns when the fit's refit record holds a value the
   artifact format cannot encode and is written without it. The loaded model
   predicts but refuses refits; before, nothing said so.
+- With exactly collinear terms, such as `bbs(age) + bols(period) +
+  bols(cohort)` where `cohort = period - age`, `mb.gam` warned that only
+  their sum is estimated, but `summary()` then printed p < 2e-16 for
+  `bols(period)` and `bols(cohort)` and `contrast("period", ...)` returned a
+  precise split that the fit's constraint chose. `GamRefit.unidentified_terms`
+  names those terms, and every surface that reports one of them says so:
+  `tests` gives no statistic or p-value, `coef()` marks their coefficients
+  with `identified` False and no estimate (and the intercept too, when it is
+  the prediction at zero of such a `bols(x)`), `effects()` returns NaN with a
+  warning, and the summary prints "not identified" with a note. Predictions
+  use only the sum and are unchanged. `contrast()` refuses a move against
+  the exact dependency of their columns, and one it cannot check, and
+  accepts one along it (period and cohort together at fixed age gives the
+  drift, -0.15 a year). `GamlssRefit` gets the same treatment per
+  parameter, with a warning at fit time, since its joint refit split such
+  terms with no sign. `contrast()` also refuses a name that no term reads
+  and that is not a column of `data` instead of returning zero (#139).
 
 ## [0.3.0] - 2026-12-14
 

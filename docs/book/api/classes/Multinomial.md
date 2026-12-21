@@ -27,4 +27,4 @@ multi-class fit.
 - `n_classes` (int, optional): Number of classes, at least 3. Inferred from the response when
   omitted, on the `gamboost` path.
 
-Source: [`python/mboostrs/families.py` lines 386-411](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L386-L411)
+Source: [`python/mboostrs/families.py` lines 388-413](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L388-L413)

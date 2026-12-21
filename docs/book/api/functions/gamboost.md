@@ -141,4 +141,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 glmboost : linear terms only, one coefficient each.
 gamboostLSS : one additive predictor per distribution parameter.
 
-Source: [`python/mboostrs/gamboost.py` lines 5026-5739](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamboost.py#L5026-L5739)
+Source: [`python/mboostrs/gamboost.py` lines 5037-5750](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamboost.py#L5037-L5750)
