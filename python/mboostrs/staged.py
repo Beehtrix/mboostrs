@@ -31,7 +31,8 @@ Interactive exploration and branching::
 
 One-line automatic staged fitting (with optional surrogate such as Kumo)::
 
-    m = mb.autofit(train, "charges", folds=5)                # pure mboostrs (CPU)
+    m = mb.autofit(train, "charges", folds=5)                # surrogate="auto" (default)
+    m = mb.autofit(train, "charges", surrogate="none")       # pure mboostrs (CPU, offline)
     m = mb.autofit(train, "charges", surrogate="kumo")       # Kumo DGP spec -> 4 stages
     preds = m.predict(test)
     m.decompose(test)                                        # per-row stage attribution
@@ -3526,7 +3527,7 @@ def autofit(  # noqa: C901
     target: str,
     *,
     family: str | Any = "auto",
-    surrogate: str | Any = "none",
+    surrogate: str | Any = "auto",
     folds: int | FoldScheme = 5,
     groups: str | Sequence[str] | None = None,
     time: str | None = None,
@@ -3562,16 +3563,21 @@ def autofit(  # noqa: C901
     Supports both surrogate-guided specification discovery (e.g. ``onceover_kumo``)
     and a pure-``mboostrs`` CPU fallback:
 
-    - ``surrogate="none"`` *(default)*: pure-``mboostrs`` 4-stage pipeline
+    - ``surrogate="auto"`` *(default)*: uses ``onceover_kumo`` specification
+      discovery when the add-on is installed, its model weights are already
+      downloaded, and the table is eligible ($p \\le 500$). Otherwise it
+      falls back to the pure-``mboostrs`` pipeline below, with a
+      ``RuntimeWarning`` and the reason recorded in
+      ``model.surrogate_note``; ``model.surrogate_used`` states which route
+      ran. ``"auto"`` never downloads weights and touches no network.
+    - ``surrogate="none"``: pure-``mboostrs`` 4-stage pipeline
       (auto-typed 1D main effects, empirical Stage-1 ARD weights,
       OOF-residual screened pairs, ARD Matérn-3/2 ``brad``, and CV-gated
       residual ``btree``). The same call gives the same model whatever else
       is installed, and touches no network.
-    - ``surrogate="auto"``: uses ``onceover_kumo`` when installed and
-      eligible ($p \\le 500$), otherwise falls back to ``surrogate="none"``.
-      ``onceover_kumo`` downloads its model weights on first use.
     - ``surrogate="kumo"``: requires ``onceover_kumo`` and runs
       ``discover_dgp_spec`` to construct ``main -> pairs -> surface -> tree``.
+      This explicit request downloads the model weights on first use.
     - ``surrogate=<KumoModel or DgpSpec>``: reuses an already-loaded Kumo model
       or pre-computed DGP specification directly.
 
@@ -3738,21 +3744,16 @@ def autofit(  # noqa: C901
         if hasattr(surrogate, "discover_dgp_spec"):
             kumo_model = surrogate
         else:
+            from mboostrs._surrogate_evidence import SurrogateUnavailable, load_kumo_model
+
             try:
-                ok = importlib.import_module("onceover_kumo")
-            except ImportError as exc:
+                kumo_model = load_kumo_model("kumo" if require_kumo else "auto")
+            except SurrogateUnavailable as exc:
                 if require_kumo:
                     raise ImportError(
                         "surrogate='kumo' requires `onceover_kumo` to be installed."
                     ) from exc
-                fallback = "onceover_kumo is not installed"
-            else:
-                try:
-                    kumo_model = ok.KumoModel(task="regression")
-                except (OSError, *_RECOVERABLE_STAGE_ERRORS) as exc:
-                    if require_kumo:
-                        raise
-                    fallback = f"onceover_kumo could not load its model ({type(exc).__name__}: {exc})"
+                fallback = exc.reason
 
         if kumo_model is not None:
             if p > 500:
@@ -3849,10 +3850,6 @@ def autofit(  # noqa: C901
                     if require_kumo:
                         raise
                     fallback = f"the Kumo route failed ({type(exc).__name__}: {exc})"
-                    warnings.warn(
-                        f"autofit(surrogate='auto'): {fallback}; fitting the mboostrs route "
-                        f"instead. Pass surrogate='kumo' to raise the error.",
-                        RuntimeWarning, stacklevel=2)
 
     m_pure = _pure_mboostrs_autofit(
         raw_df,
@@ -3880,4 +3877,10 @@ def autofit(  # noqa: C901
     m_pure.search_constraints = mean_rules
     m_pure.surrogate_note = (
         f"Kumo not used: {fallback}; the mboostrs route was fitted" if fallback else None)
+    if fallback:
+        warnings.warn(
+            f"autofit(surrogate='auto'): Kumo not used: {fallback}; fitting the "
+            f"mboostrs route instead. Pass surrogate='kumo' to raise the error, "
+            f"or surrogate='none' to choose the mboostrs route directly.",
+            RuntimeWarning, stacklevel=2)
     return m_pure

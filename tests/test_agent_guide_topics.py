@@ -157,3 +157,13 @@ def test_command_line_guide_and_install(tmp_path):
                          check=True).stdout
     assert (dest / "analyzing-data-with-mboostrs" / "SKILL.md").is_file()
     assert "analyzing-data-with-mboostrs" in out
+
+
+def test_autofit_surrogate_route_is_discoverable():
+    # The default modelling route must be named where agents read (#213):
+    # autofit, the surrogate modes, and the surrogate_used check.
+    skill = mboostrs.agent.agent_guide()
+    topic = mboostrs.agent.agent_guide("autofit")
+    for term in ("autofit", "surrogate", "onceover_kumo", "surrogate_used"):
+        assert term in skill, f"SKILL.md does not mention {term!r}"
+        assert term in topic, f"autofit topic does not mention {term!r}"

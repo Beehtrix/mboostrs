@@ -643,9 +643,71 @@ def test_autofit_auto_records_why_it_did_not_use_kumo(monkeypatch):
     assert "Surrogate: Kumo not used" in m.summary()
 
     monkeypatch.setitem(sys.modules, "onceover_kumo", None)  # import raises ImportError
-    m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
-                   include_tree=False, max_pairs=0)
+    with pytest.warns(RuntimeWarning, match="onceover_kumo is not installed"):
+        m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
+                       include_tree=False, max_pairs=0)
+    assert m.surrogate_used == "none"
     assert m.surrogate_note == "Kumo not used: onceover_kumo is not installed; the mboostrs route was fitted"
+
+
+def test_autofit_defaults_to_surrogate_auto_and_fallback_is_visible(monkeypatch):
+    import inspect
+    import sys
+
+    assert inspect.signature(mb.autofit).parameters["surrogate"].default == "auto"
+    monkeypatch.setitem(sys.modules, "onceover_kumo", None)  # import raises ImportError
+    d = _outcome_frame()
+    with pytest.warns(RuntimeWarning, match="Kumo not used: onceover_kumo is not installed"):
+        m = mb.autofit(d, "y", folds=3, max_mstop=100, include_radial=False,
+                       include_tree=False, max_pairs=0)
+    assert m.surrogate_used == "none"
+    assert "onceover_kumo is not installed" in m.surrogate_note
+    assert "Surrogate: Kumo not used" in m.summary()
+
+
+def test_autofit_auto_does_not_download_weights(monkeypatch):
+    import os
+    import sys
+    import types
+
+    class LocalEntryNotFoundError(Exception):
+        pass
+
+    seen = {}
+
+    class _UncachedKumo:
+        def __init__(self, task):
+            seen["offline"] = os.environ.get("HF_HUB_OFFLINE")
+            raise LocalEntryNotFoundError("weights are not in the local cache")
+
+    fake = types.ModuleType("onceover_kumo")
+    fake.KumoModel = _UncachedKumo
+    monkeypatch.setitem(sys.modules, "onceover_kumo", fake)
+    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+    d = _outcome_frame()
+    with pytest.warns(RuntimeWarning, match="model weights are not downloaded"):
+        m = mb.autofit(d, "y", folds=3, max_mstop=100, include_radial=False,
+                       include_tree=False, max_pairs=0)
+    assert seen["offline"] == "1"  # auto forbids the download
+    assert "HF_HUB_OFFLINE" not in os.environ  # and restores the environment
+    assert m.surrogate_used == "none"
+    assert "model weights are not downloaded" in m.surrogate_note
+    assert "surrogate='kumo'" in m.surrogate_note
+
+
+def test_autofit_kumo_reports_a_load_failure_as_itself(monkeypatch):
+    import sys
+    import types
+
+    class _BrokenKumo:
+        def __init__(self, task):
+            raise OSError("checkpoint download returned 403")
+
+    fake = types.ModuleType("onceover_kumo")
+    fake.KumoModel = _BrokenKumo
+    monkeypatch.setitem(sys.modules, "onceover_kumo", fake)
+    with pytest.raises(OSError, match="403"):
+        mb.autofit(_outcome_frame(), "y", surrogate="kumo", folds=3, max_mstop=100)
 
 
 def _float_hits(blob: bytes, values: np.ndarray) -> int:
@@ -724,8 +786,9 @@ def test_the_surrogate_note_survives_boost_refit_slicing_and_freeze(monkeypatch)
 
     monkeypatch.setitem(sys.modules, "onceover_kumo", None)
     d = _outcome_frame()
-    m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
-                   include_tree=False, max_pairs=0)
+    with pytest.warns(RuntimeWarning, match="Kumo not used"):
+        m = mb.autofit(d, "y", surrogate="auto", folds=3, max_mstop=100, include_radial=False,
+                       include_tree=False, max_pairs=0)
     assert m.surrogate_note is not None
     for other in (m.boost("bols(x)", name="extra", max_mstop=20), m.refit(d), m[:1], m.freeze()):
         assert other.surrogate_note == m.surrogate_note
