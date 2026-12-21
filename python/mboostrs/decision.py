@@ -133,7 +133,11 @@ class DecisionReport:
             f"at median {float(np.mean(self.expected_loss_at_median)):.4f} "
             f"(savings vs mean: {float(np.mean(self.expected_loss_at_mean - self.expected_loss)):.4f}/row)",
         ]
-        if self.realized_loss is not None and self.realized_exceedance_rate is not None:
+        if (
+            self.realized_loss is not None
+            and self.realized_loss_at_mean is not None
+            and self.realized_exceedance_rate is not None
+        ):
             lines.append(
                 f"  realized loss per row: optimal {float(np.mean(self.realized_loss)):.4f} | "
                 f"at mean {float(np.mean(self.realized_loss_at_mean)):.4f} | "
