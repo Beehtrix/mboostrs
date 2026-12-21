@@ -850,7 +850,7 @@ def quiet_coef_scale():
         _coef_scale_quiet.reset(token)
 
 
-def maybe_warn_coef_scale(model, method="coef"):
+def maybe_warn_coef_scale(model, surface="coef()"):
     """Warn once per fitted model that its coefficients are half log-odds.
 
     A boosted ``Binomial`` (or ``AdaExp``) fit follows mboost's -1/+1 coding
@@ -858,8 +858,10 @@ def maybe_warn_coef_scale(model, method="coef"):
     half the log-odds. A coefficient read as a log-odds ratio gives the square
     root of the odds ratio. The coefficients stay on mboost's scale, for
     parity with R; this names the scale and the conversion the first time a
-    caller reads them. The REML refits (``mb.gam``) are on the full log-odds
-    scale and do not call this.
+    caller reads them, through ``coef()``, ``coefficients_`` or
+    ``coef_path()``; `surface` names the one read. The flag is per model, so
+    the first of the three warns and the others stay quiet. The REML refits
+    (``mb.gam``) are on the full log-odds scale and do not call this.
     """
     if _coef_scale_quiet.get() or getattr(model, "_mboostrs_coef_scale_warned", False):
         return
@@ -872,7 +874,7 @@ def maybe_warn_coef_scale(model, method="coef"):
     except AttributeError:
         object.__setattr__(model, "_mboostrs_coef_scale_warned", True)
     warnings.warn(
-        f"{method}() for {family_name} returns coefficients on the half log-odds "
+        f"{surface} for {family_name} returns coefficients on the half log-odds "
         "scale (mboost's -1/+1 coding of the response): twice a coefficient is the "
         "log-odds ratio, and exp(2 * coefficient) the odds ratio.",
         UserWarning,

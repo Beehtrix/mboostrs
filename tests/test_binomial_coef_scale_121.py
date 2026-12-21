@@ -76,3 +76,30 @@ def test_gaussian_and_refit_coefficients_are_silent(exposure):
         refit = mb.gam("y ~ bols(exposed)", exposure, family="binomial")
     _, caught = _call(refit.coef)
     assert caught == []
+
+
+@pytest.mark.parametrize("surface", ["coefficients_", "coef_path"])
+def test_each_coefficient_surface_names_its_scale_once(exposure, surface):
+    model = _glm(exposure, mb.Binomial())
+
+    def read():
+        return model.coefficients_ if surface == "coefficients_" else model.coef_path()
+
+    values, caught = _call(read)
+    assert len(caught) == 1
+    assert caught[0].filename == __file__
+    final = values["exposed"] if surface == "coefficients_" else values["exposed"][-1]
+    assert final != 0.0
+    _, again = _call(read)
+    assert again == []
+    # One warning per model, whichever surface reads first.
+    _, after = _call(model.coef)
+    assert after == []
+
+
+def test_confint_bootstrap_reads_quietly(exposure):
+    model = _glm(exposure.head(600), mb.Binomial())
+    _, caught = _call(lambda: model.confint(B=4, B_mstop=0, seed=1))
+    assert caught == []
+    _, caught = _call(lambda: model.confint(B=4, B_mstop=0, seed=1, n_jobs=2))
+    assert caught == []

@@ -163,6 +163,17 @@ class GLMBoostModel(GAMBoostModel):
 
     @property
     def coefficients_(self) -> dict[str, float]:
+        """The summed coefficient of each selected predictor, without the
+        centering correction of :meth:`coef`.
+
+        For ``Binomial`` the values are on mboost's half log-odds scale (its
+        -1/+1 coding of the response): twice a value is the log-odds ratio.
+        The first read of a model's coefficients, here, in :meth:`coef` or in
+        :meth:`coef_path`, says so in a ``UserWarning``.
+        """
+        from mboostrs.families import maybe_warn_coef_scale
+
+        maybe_warn_coef_scale(self, "coefficients_")
         coefs: dict[str, float] = {}
         for name in self._learner_names:
             coefs[name] = 0.0
@@ -246,6 +257,11 @@ class GLMBoostModel(GAMBoostModel):
         from mboostrs.families import maybe_warn_coef_scale
 
         maybe_warn_coef_scale(self)
+        return self._coef(which, off2int, aggregate)
+
+    def _coef(self, which=None, off2int=False, aggregate="sum"):
+        """:meth:`coef` without the scale warning, for the package's own
+        reads (the bootstrap of :meth:`confint` runs it on each replicate)."""
         names = self._learner_names
         if aggregate != "sum":
             # Single pass: build per-learner lists from one scan
@@ -328,7 +344,14 @@ class GLMBoostModel(GAMBoostModel):
         dict
             Mapping predictor name -> 1D array of cumulative coefficients
             over iterations 0..mstop.
+
+        For ``Binomial`` the paths are on mboost's half log-odds scale, as
+        :meth:`coef` is: twice a value is the log-odds ratio. The first read
+        of a model's coefficients says so in a ``UserWarning``.
         """
+        from mboostrs.families import maybe_warn_coef_scale
+
+        maybe_warn_coef_scale(self, "coef_path()")
         mstop = self.mstop
         names = self._learner_names
 
@@ -494,7 +517,7 @@ class GLMBoostModel(GAMBoostModel):
                             np.linalg.LinAlgError) as exc:
                         # The replicate still contributes, at the outer mstop.
                         tally.mark(b, UNTUNED, exc)
-                coefs_b = mod_b.coef(off2int=True)
+                coefs_b = mod_b._coef(off2int=True)
                 return np.array([coefs_b.get(names[idx], 0.0) for idx in which_indices])
             except (ValueError, RuntimeError, KeyError,
                     np.linalg.LinAlgError) as exc:
