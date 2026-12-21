@@ -1,9 +1,67 @@
 """Read-only evidence from an optional Kumo specification."""
 from __future__ import annotations
 
+import contextlib
 import importlib
+import os
+import warnings
 
 _RECOVERABLE = (ImportError, OSError, RuntimeError, ValueError, ArithmeticError)
+
+
+class SurrogateUnavailable(RuntimeError):
+    """The Kumo route cannot run; ``reason`` states why, for the record."""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+@contextlib.contextmanager
+def _hub_offline():
+    """Forbid Hub downloads while Kumo loads.
+
+    ``surrogate="auto"`` is a default, so it must not fetch model weights
+    unprompted: it uses Kumo only when the add-on is installed and its
+    weights are already in the local cache. ``surrogate="kumo"`` is the
+    explicit request and may download on first use.
+    """
+    previous = os.environ.get("HF_HUB_OFFLINE")
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("HF_HUB_OFFLINE", None)
+        else:
+            os.environ["HF_HUB_OFFLINE"] = previous
+
+
+def load_kumo_model(mode, task="regression"):
+    """Load ``onceover_kumo.KumoModel`` for ``mode`` in {"auto", "kumo"}.
+
+    Raises :class:`SurrogateUnavailable` with a recorded reason when the
+    add-on is missing, and under ``"auto"`` also when its weights are not
+    cached or the model cannot load. Under ``"kumo"`` a load failure other
+    than a missing add-on propagates as itself, so a download or
+    environment error is never reported as a missing install.
+    """
+    try:
+        module = importlib.import_module("onceover_kumo")
+    except ImportError as exc:
+        raise SurrogateUnavailable("onceover_kumo is not installed") from exc
+    if mode == "kumo":
+        return module.KumoModel(task=task)
+    try:
+        with _hub_offline():
+            return module.KumoModel(task=task)
+    except Exception as exc:
+        if type(exc).__name__ == "LocalEntryNotFoundError":
+            reason = ("onceover_kumo is installed but its model weights are not "
+                      "downloaded; pass surrogate='kumo' once to fetch them")
+        else:
+            reason = f"onceover_kumo could not load its model ({type(exc).__name__}: {exc})"
+        raise SurrogateUnavailable(reason) from exc
 
 
 def find_surrogate_spec(surrogate, frame, target, seed, *, features=None):
@@ -18,12 +76,26 @@ def find_surrogate_spec(surrogate, frame, target, seed, *, features=None):
         try:
             if frame.width - 1 > 500 and (features is None or len(features) > 500):
                 raise ValueError("Kumo accepts at most 500 candidate predictors")
-            model = importlib.import_module("onceover_kumo").KumoModel(task="regression")
+            model = load_kumo_model(mode)
             kwargs = {} if features is None else {"features": list(features)}
             return model.discover_dgp_spec(frame, target, seed=seed, **kwargs), "kumo", None
+        except SurrogateUnavailable as exc:
+            if mode == "kumo":
+                raise ImportError(
+                    "surrogate='kumo' requires `onceover_kumo` to be installed."
+                ) from exc
+            warnings.warn(
+                f"surrogate='auto': Kumo not used: {exc.reason}; "
+                "pass surrogate='kumo' to raise the error.",
+                RuntimeWarning, stacklevel=3)
+            return None, "none", exc.reason
         except _RECOVERABLE as exc:
             if mode == "kumo":
                 raise
+            warnings.warn(
+                f"surrogate='auto': Kumo not used: the Kumo route failed "
+                f"({type(exc).__name__}: {exc}); pass surrogate='kumo' to raise the error.",
+                RuntimeWarning, stacklevel=3)
             return None, "none", str(exc)
     if hasattr(surrogate, "discover_dgp_spec"):
         kwargs = {} if features is None else {"features": list(features)}

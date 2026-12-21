@@ -79,9 +79,14 @@ ROUTES: dict[str, Route] = {
             "Check the family it chose.",
             "Pass groups= or time= when evaluation must split by group or time, "
             "and check whether those columns also enter the predictors.",
+            "Check model.surrogate_used: the default 'auto' falls back to "
+            "the pure mboostrs route, with a warning, when onceover_kumo "
+            "or its weights are absent; 'kumo' requires it.",
             "Compare model.active_stages with the column review.",
+            "Predictive specification only: no estimand, no instrument; "
+            "use the causal routes for effects.",
         ),
-        topics=("before-the-first-fit", "golden-path"),
+        topics=("before-the-first-fit", "autofit", "golden-path"),
     ),
     "reml": Route(
         need="REML smooth regression",

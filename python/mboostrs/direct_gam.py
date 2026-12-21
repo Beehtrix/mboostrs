@@ -34,6 +34,7 @@ from mboostrs.selection import (
     GamRefit,
     _column,
     _frame_rows,
+    _overdispersion_note,
     _refit_parts,
     _serial_dependence_note,
     _term_columns,
@@ -373,6 +374,11 @@ def gam(formula, data, *, family="gaussian", weights=None, offset=None,
         _held_scale=1.0, _impute=recipe, _training_data=data, _weights=w,
         _y=y, _offset=None if offset is None else off,
         _ranges=_training_ranges(terms, data))
+    # A Poisson fit's term tests assume the variance equals the mean; counts
+    # that vary more (most real counts) make them too small without a sign.
+    note = _overdispersion_note(fit.dispersion)
+    if note:
+        warnings.warn(f"gam: {note}", UserWarning, stacklevel=3)
     # The term tests assume independent rows. Strong residual autocorrelation
     # in row order (two trending series, a time-ordered panel) breaks that, and
     # the summary alone does not show it.
