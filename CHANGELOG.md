@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The surrogate-specification route (`autofit` with Kumo, and
+  `staged.from_spec`) now runs the same held-out-validated interaction
+  radar as the pure-mboostrs route before fitting the stages. A column the
+  specification names in no stage can no longer be silently
+  unrepresentable: interaction pairs the radar validates (a pure
+  interaction has no marginal signal for specification discovery to see)
+  are added to the pairs stage, and a dropped main effect with a large
+  held-out score (a symmetric effect has no linear correlation) is added
+  to the main stage. The added terms still face the stage CV gates, search
+  rules and an explicit `max_pairs` cap bind them, and the model records
+  them in `spec_rescue` and names them in `summary()` (#237).
+
 ### Changed
 
 - `autofit` now defaults to `surrogate="auto"` instead of `"none"`. When
