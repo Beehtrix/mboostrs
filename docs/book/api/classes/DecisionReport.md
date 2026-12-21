@@ -28,7 +28,7 @@ DecisionReport(
 
 Result of `decision_from_distribution`.
 
-Source: [`python/mboostrs/decision.py` lines 83-148](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L83-L148)
+Source: [`python/mboostrs/decision.py` lines 83-155](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L83-L155)
 
 ## Members
 
@@ -43,12 +43,18 @@ Source: [`python/mboostrs/decision.py` lines 83-148](https://github.com/fcela/mb
 *Method* of `DecisionReport`
 
 ```python
-DecisionReport.to_frame() -> DataFrame
+DecisionReport.to_frame(output: str = 'polars') -> Any
 ```
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/decision.py` lines 104-118](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L104-L118)
+**Exceptions raised in the body**
+
+Found by reading the function's `raise` statements; conditions are in the source.
+
+- `ValueError`
+
+Source: [`python/mboostrs/decision.py` lines 104-125](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L104-L125)
 
 (decisionreport-digest)=
 ## `DecisionReport.digest`
@@ -61,4 +67,4 @@ DecisionReport.digest() -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/decision.py` lines 120-148](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L120-L148)
+Source: [`python/mboostrs/decision.py` lines 127-155](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L127-L155)

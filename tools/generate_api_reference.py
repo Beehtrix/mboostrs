@@ -129,7 +129,8 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "survey_mean", "SurveyMean", "survey_regression", "SurveyRegression",
          "scale_absorption", "ScaleAbsorption",
          "shrink_effects", "ShrunkEffects",
-         "sample_selection", "SampleSelectionResult")),
+         "sample_selection", "SampleSelectionResult",
+         "decision_from_distribution", "DecisionReport")),
     ("Choosing a specification", "Compare candidate families and terms using the specified folds and scoring rules.",
      lambda name, _obj: name in (
          "check_declarations", "DeclarationCheck", "classify_columns", "column_screen", "insights", "Finding",
@@ -508,6 +509,12 @@ EXAMPLES: dict[str, str] = {
                   'fit.unavailable_operations()',
     "conformal_interval": 'interval = mb.conformal_interval(fit, level=0.9)\n'
                           'interval.lower[:3]',
+    "decision_from_distribution": (
+        'report = mb.decision_from_distribution((mean, std), underage_cost=0.66,\n'
+        '                                       overage_cost=0.14)\n'
+        'report.quantity[:3]'
+    ),
+    "DecisionReport": 'report.critical_fractile, report.to_frame()',
     "quantile_boost": 'mq = mb.quantile_boost("y ~ bbs(x1) + bbs(x2)", df, quantiles=(0.1, 0.5, 0.9))\n'
                       'mq.predict(new_df).predictions',
     "MultiQuantileModel": 'mq.optimal_mstop, mq.predict_interval(new_df, level=0.8)',

@@ -101,7 +101,7 @@ class DecisionReport:
     subgroup_summary: pl.DataFrame | None = None
     warnings: tuple[str, ...] = ()
 
-    def to_frame(self) -> pl.DataFrame:
+    def to_frame(self, output: str = "polars") -> Any:
         cols: dict[str, Any] = {
             "mean": self.mean,
             "median": self.median,
@@ -115,7 +115,14 @@ class DecisionReport:
             cols["realized_loss"] = self.realized_loss
         if self.realized_loss_at_mean is not None:
             cols["realized_loss_at_mean"] = self.realized_loss_at_mean
-        return pl.DataFrame(cols)
+        frame = pl.DataFrame(cols)
+        if output == "polars":
+            return frame
+        if output == "pandas":
+            return frame.to_pandas()
+        if output == "records":
+            return frame.to_dicts()
+        raise ValueError(f"output must be 'polars', 'pandas', or 'records'; got {output!r}")
 
     def digest(self) -> str:
         u = f" {self.unit}" if self.unit else ""
