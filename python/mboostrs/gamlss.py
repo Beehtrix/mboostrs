@@ -5254,8 +5254,9 @@ class LSSModel(WeightPolicyMixin):
         def fitted_sd():
             return float(np.std(self._eta(k, None, mstop)))
 
+        # stacklevel counts the collecting_missingness decorator frame
         check_edge_slope(rows, values, predict_at, fitted_sd, parameter=name,
-                         stacklevel=6)
+                         stacklevel=7)
 
     def extrapolation_report(self, newdata, output="auto"):
         """Terms and covariates with rows outside their training range, by parameter.

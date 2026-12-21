@@ -48,20 +48,16 @@ policies are built in, for `gamboost`, `glmboost`, `gamboostLSS` and
   so the data passed to them needs only the original column `<x>`.
 
 Deployment missingness the fit never saw is announced, not silent. A
-predictor that was complete in training still carries a recorded fill under
-`"impute"` (and under the `autofit`/`staged` default, which is `"impute"`):
-the training median for a numeric column, the training mode for a label. No
-missing-value effect could be estimated for it, so a prediction row missing
-that column is predicted at the fill, and `predict` emits one
-`MissingnessWarning` naming each such column and its missing fraction. That
-fill is not a prediction given the observed columns: a proxy column that
-predicts the missing one is not used for those rows. Fill the values
-yourself before predicting (for example from the proxy), refit on training
-data in which the column is sometimes missing so the fill and its indicator
-are estimated, or drop the missing rows. There is no declared
-deployment-missingness route that marginalises over the missing column
-given its proxy. `validate(model, newdata)` reports the same case in its
-`na` record before you predict.
+predictor complete in training still carries a recorded fill under
+`"impute"` (the `autofit`/`staged` default): the training median, or the
+mode for a label. No missing-value effect could be estimated, so a row
+missing that column is predicted at the fill and `predict` emits one
+`MissingnessWarning` naming each such column and its missing fraction.
+That fill is not a prediction given the observed columns: a proxy that
+predicts the missing column is not used for those rows. Fill the values
+yourself first, refit with the missingness present, or drop the rows;
+no route marginalises over the missing column given its proxy.
+`validate(model, newdata)` reports the case in its `na` record.
 
 The indicator term is an ordinary learner: it appears in `selected`,
 `varimp()` and the refits (`gam_refit`, `gamlss_refit`,

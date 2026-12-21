@@ -107,9 +107,9 @@ class _Recipe:
     imputed: frozenset
     #: imputed columns that were complete in training, so their fill has no
     #: estimated missing-value effect and predict warns about it
-    untrained: frozenset
+    untrained: frozenset = frozenset()
     #: the recipe's factor steps
-    factors: tuple
+    factors: tuple = ()
 
 
 def validate(model, newdata, *, offset=None, output="auto"):

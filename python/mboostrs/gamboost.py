@@ -2260,7 +2260,8 @@ class GAMBoostModel(ModelAPIMixin):
         def fitted_sd():
             return float(np.std(np.asarray(self.fitted(mstop), dtype=np.float64)))
 
-        check_edge_slope(rows, values, predict_at, fitted_sd, stacklevel=5)
+        # stacklevel counts the collecting_missingness decorator frame
+        check_edge_slope(rows, values, predict_at, fitted_sd, stacklevel=6)
 
     def _prediction_contributions(
         self, *, newdata=None, mstop=None, type="link", which=None, aggregate="sum",

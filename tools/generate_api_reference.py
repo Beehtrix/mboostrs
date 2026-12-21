@@ -120,7 +120,7 @@ SECTIONS: list[tuple[str, str, Any]] = [
          "rearrange_quantiles", "RearrangedQuantiles",
          "heteroscedasticity", "interval_metrics", "evaluate_distribution",
          "cluster_residual_check", "time_residual_check", "influence_check",
-         "imputation_diagnostics",
+         "imputation_diagnostics", "MissingnessWarning",
          "revision_checks", "RevisionFinding", "InfluenceFinding", "RevisionReport",
          "DistributionEvaluationResult", "validate",
          "evaluate_survival", "SurvivalEvaluationResult",
@@ -204,6 +204,13 @@ EXAMPLES: dict[str, str] = {
     "validate": (
         'issues = mb.validate(model, test, output="records")\n'
         'refused = [issue for issue in issues if issue["severity"] == "error"]'
+    ),
+    "MissingnessWarning": (
+        'import warnings\n'
+        'with warnings.catch_warnings(record=True) as caught:\n'
+        '    warnings.simplefilter("always", mb.MissingnessWarning)\n'
+        '    pred = model.predict(new_df)\n'
+        '[w.message.rows for w in caught]'
     ),
     "ConformalReliabilityWarning": (
         'import warnings\n'
