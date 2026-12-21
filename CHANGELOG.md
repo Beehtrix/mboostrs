@@ -6,6 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `autofit(family="auto")` now reports residual shape when its support-keyed
+  family probe keeps Gaussian on strongly skewed or heteroscedastic
+  out-of-fold residuals: a `RuntimeWarning`, the diagnostic in
+  `model.shape_note` and `summary()`, and the routes that model shape and
+  spread (`family="auto_lss"`, `gamboostLSS` with `JSULSS()`). The family
+  sentence no longer claims no non-Gaussian probe was needed; it states the
+  support screen ran and residual shape was not probed. `StagedBoostModel`
+  also gains `prediction_interval(newdata, level=)`, the conformal-calibrated
+  interval from `predict_uncertainty` in the `DoubleModel` column shape
+  (#241).
+
 ### Changed
 
 - `autofit` now defaults to `surrogate="auto"` instead of `"none"`. When

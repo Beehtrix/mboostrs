@@ -843,3 +843,50 @@ def test_autofit_kumo_route_takes_weights_and_kumo_reads_only_positive_weight_ro
     b = mb.autofit(d.with_columns(pl.Series("y", y)), "y", surrogate=kumo.spec,
                    weights=weights, folds=3, max_mstop=100)
     np.testing.assert_allclose(b.predict(d), a.predict(d), rtol=0, atol=1e-10)
+
+
+def test_autofit_gaussian_on_skewed_heteroscedastic_response_warns_and_names_shape_routes():
+    rng = np.random.default_rng(20261221)
+    n = 900
+    X = rng.normal(size=(n, 8))
+    mu = 1 + 1.1 * np.sin(1.4 * X[:, 0]) + 0.5 * X[:, 3]
+    sigma = np.exp(-0.35 + 0.45 * X[:, 1])
+    tau = 0.15 + 0.55 / (1 + np.exp(-X[:, 2]))
+    z = rng.normal(size=n)
+    e = (np.exp(tau * z) - np.exp(tau**2 / 2)) / np.sqrt(
+        np.exp(tau**2) * (np.exp(tau**2) - 1)
+    )
+    df = pl.DataFrame({f"x{j + 1}": X[:, j] for j in range(8)} | {"y": mu + sigma * e})
+    with pytest.warns(RuntimeWarning, match="residual skewness"):
+        m = mb.autofit(
+            df, "y", surrogate="none", folds=3, max_mstop=200,
+            include_tree=False, include_radial=False,
+        )
+    assert type(m.family).__name__ == "Gaussian"
+    assert m.shape_note is not None
+    assert "no shape family was a candidate" in m.shape_note
+    assert "auto_lss" in m.shape_note and "JSULSS" in m.shape_note
+    assert "Residual shape:" in m.summary()
+    assert "no non-Gaussian probe needed" not in m.summary()
+    assert m.freeze().shape_note == m.shape_note
+    # The interval the default route used to lack, in the DoubleModel shape.
+    pi = m.prediction_interval(df.drop("y").head(20), level=0.9)
+    assert pi.columns == ["index", "lower", "mean", "upper", "level", "lower_prob", "upper_prob"]
+    assert pi.height == 20
+    assert bool(((pi["lower"] <= pi["mean"]) & (pi["mean"] <= pi["upper"])).all())
+    with pytest.raises(ValueError, match="level must be in"):
+        m.prediction_interval(df.drop("y").head(5), level=1.5)
+
+
+def test_autofit_gaussian_on_symmetric_homoscedastic_response_has_no_shape_note():
+    rng = np.random.default_rng(5)
+    n = 600
+    x = rng.normal(size=n)
+    df = pl.DataFrame({"x": x, "z": rng.normal(size=n),
+                       "y": np.sin(x) + rng.normal(0, 0.4, n)})
+    m = mb.autofit(
+        df, "y", surrogate="none", folds=3, max_mstop=150,
+        include_tree=False, include_radial=False,
+    )
+    assert m.shape_note is None
+    assert "Residual shape:" not in m.summary()
