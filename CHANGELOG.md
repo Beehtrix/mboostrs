@@ -332,6 +332,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   from the same linear map of the covariance. A new `units` column says which
   rows are in original units; `coef(units="basis")` gives the old table, in
   `vcov()` order (#121).
+- A boosted `Binomial` fit's `coef()` (`glmboost`, `gamboost`) returned
+  half the log-odds, following mboost's -1/+1 coding of the response, and
+  nothing in the result said so: exponentiating a coefficient gave the square
+  root of the odds ratio (1.73 for a true 3.09). The numbers keep mboost's
+  scale, and the first read of them on such a model, through `coef()`,
+  `coefficients_` or `coef_path()`, now warns that twice a coefficient is the
+  log-odds ratio. `AdaExp` is on the same scale and warns too. The package's
+  own reads (summaries, plots, model comparison and the bootstrap of
+  `confint()`) do not warn (#121).
 - `screen_discontinuities(data, target)` accepts the target as a column
   name, as the other screens do, and leaves that column out of the
   predictors. A target that is neither a column nor numeric values now

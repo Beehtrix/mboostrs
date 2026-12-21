@@ -20,4 +20,4 @@ cost or price, use `LogNormalLSS`, which models the mean and the
 standard deviation of `log(y)` and gives conditional quantiles, or
 `mb.autofit(data, "y", family="lognormallss")`.
 
-Source: [`python/mboostrs/families.py` lines 347-358](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L347-L358)
+Source: [`python/mboostrs/families.py` lines 349-360](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L349-L360)

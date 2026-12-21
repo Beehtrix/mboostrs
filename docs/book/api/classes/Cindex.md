@@ -25,4 +25,4 @@ raw fitted values match R directly -- no centering deviation.
 - `sigma` (float): Width of the sigmoid smoothing of the (otherwise non-differentiable)
   pairwise concordance indicator. Default 0.1, matching R.
 
-Source: [`python/mboostrs/families.py` lines 444-466](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L444-L466)
+Source: [`python/mboostrs/families.py` lines 446-468](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/families.py#L446-L468)

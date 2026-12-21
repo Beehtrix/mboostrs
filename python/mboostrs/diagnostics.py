@@ -114,7 +114,10 @@ def coef_all(model, output="auto"):
         output = "auto"
     if _is_lss(model):
         return model.coef_all(output=output)
-    result = model.coef(aggregate="none")
+    from mboostrs.families import quiet_coef_scale
+
+    with quiet_coef_scale():
+        result = model.coef(aggregate="none")
     rows = []
     # GLMBoostModel.coef returns a dict {name: [coefs...]}; GAMBoostModel similar
     if isinstance(result, dict):

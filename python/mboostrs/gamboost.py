@@ -3310,7 +3310,15 @@ class GAMBoostModel(ModelAPIMixin):
         aggregate: "sum" (default) sums per-step coefs; "none" returns raw per-step lists.
         Returns dict mapping learner name -> coefficient value or array.
         The offset is always included as result["(offset)"].
+
+        For ``Binomial`` the coefficients are on mboost's half log-odds scale
+        (its -1/+1 coding of the response): twice a coefficient is the change
+        in log-odds. The first call on such a model says so in a
+        ``UserWarning``.
         """
+        from mboostrs.families import maybe_warn_coef_scale
+
+        maybe_warn_coef_scale(self)
         if off2int:
             warnings.warn(
                 "Argument off2int is unknown for gamboost (ignored), "
@@ -4698,7 +4706,10 @@ class GAMBoostModel(ModelAPIMixin):
             name = self._learner_names[s]
             freq[name] = freq.get(name, 0) + 1
 
-        coefs = self.coef()
+        from mboostrs.families import quiet_coef_scale
+
+        with quiet_coef_scale():
+            coefs = self.coef()
         nonzero = {}
         for k, v in coefs.items():
             # A tree learner's entry is its decoded per-step node records,

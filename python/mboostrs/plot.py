@@ -1712,7 +1712,10 @@ def _plot_confint_glm(model, parm, level, B, seed, interval=None):
     names = list(ci["lower"].keys())
     lowers = [ci["lower"][n] for n in names]
     uppers = [ci["upper"][n] for n in names]
-    coefs_dict = model.coef()
+    from mboostrs.families import quiet_coef_scale
+
+    with quiet_coef_scale():
+        coefs_dict = model.coef()
     points = [coefs_dict.get(n, 0.0) for n in names]
 
     df = pl.DataFrame({
