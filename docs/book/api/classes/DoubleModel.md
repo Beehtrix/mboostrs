@@ -33,7 +33,7 @@ constant degrees of freedom and returns the t scale as `sigma`.
 `joint_refit` records the paired held-out scores and selected method.
 Predictions use `joint_model` when the comparison selected one.
 
-Source: [`python/mboostrs/double_model.py` lines 288-495](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L288-L495)
+Source: [`python/mboostrs/double_model.py` lines 289-498](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L289-L498)
 
 ## Members
 
@@ -63,7 +63,7 @@ DoubleModel.joint_model
 
 The fitted joint model when cross-validation selected it.
 
-Source: [`python/mboostrs/double_model.py` lines 327-330](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L327-L330)
+Source: [`python/mboostrs/double_model.py` lines 328-331](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L328-L331)
 
 (doublemodel-joint_formulas)=
 ## `DoubleModel.joint_formulas`
@@ -76,7 +76,7 @@ DoubleModel.joint_formulas  # -> dict[str, str] | None
 
 The parameter formulas used by the accepted joint fit.
 
-Source: [`python/mboostrs/double_model.py` lines 332-335](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L332-L335)
+Source: [`python/mboostrs/double_model.py` lines 333-336](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L333-L336)
 
 (doublemodel-recipe)=
 ## `DoubleModel.recipe`
@@ -89,7 +89,7 @@ DoubleModel.recipe()
 
 Export the final staged and joint fit calls for independent replay.
 
-Source: [`python/mboostrs/double_model.py` lines 337-349](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L337-L349)
+Source: [`python/mboostrs/double_model.py` lines 338-350](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L338-L350)
 
 (doublemodel-cv_risk_note)=
 ## `DoubleModel.cv_risk_note`
@@ -107,7 +107,7 @@ models it carries were discovered by `autofit` searches that read
 all labels, so their risks are conditional and optimistic in the same
 way; this is the text `autofit` warns with when it returns one.
 
-Source: [`python/mboostrs/double_model.py` lines 351-362](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L351-L362)
+Source: [`python/mboostrs/double_model.py` lines 352-363](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L352-L363)
 
 (doublemodel-family_name)=
 ## `DoubleModel.family_name`
@@ -120,7 +120,7 @@ DoubleModel.family_name  # -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/double_model.py` lines 364-366](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L364-L366)
+Source: [`python/mboostrs/double_model.py` lines 365-367](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L365-L367)
 
 (doublemodel-formulas)=
 ## `DoubleModel.formulas`
@@ -133,7 +133,7 @@ DoubleModel.formulas  # -> dict[str, str]
 
 The kept stages' right-hand sides, joined, for `mu` and `sigma`.
 
-Source: [`python/mboostrs/double_model.py` lines 368-373](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L368-L373)
+Source: [`python/mboostrs/double_model.py` lines 369-374](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L369-L374)
 
 (doublemodel-params)=
 ## `DoubleModel.params`
@@ -146,7 +146,7 @@ DoubleModel.params(newdata: Any) -> dict[str, numpy.ndarray]
 
 Distribution parameters per row of `newdata`, on the family's scale.
 
-Source: [`python/mboostrs/double_model.py` lines 375-386](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L375-L386)
+Source: [`python/mboostrs/double_model.py` lines 376-388](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L376-L388)
 
 (doublemodel-predict)=
 ## `DoubleModel.predict`
@@ -165,7 +165,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/double_model.py` lines 400-414](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L400-L414)
+Source: [`python/mboostrs/double_model.py` lines 402-417](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L402-L417)
 
 (doublemodel-quantile)=
 ## `DoubleModel.quantile`
@@ -184,7 +184,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/double_model.py` lines 416-422](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L416-L422)
+Source: [`python/mboostrs/double_model.py` lines 419-425](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L419-L425)
 
 (doublemodel-prediction_interval)=
 ## `DoubleModel.prediction_interval`
@@ -203,7 +203,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/double_model.py` lines 424-441](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L424-L441)
+Source: [`python/mboostrs/double_model.py` lines 427-444](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L427-L444)
 
 (doublemodel-log_density)=
 ## `DoubleModel.log_density`
@@ -218,7 +218,7 @@ Log density per row on the original response scale.
 
 `y` defaults to the response column of `newdata`.
 
-Source: [`python/mboostrs/double_model.py` lines 443-453](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L443-L453)
+Source: [`python/mboostrs/double_model.py` lines 446-456](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L446-L456)
 
 (doublemodel-summary)=
 ## `DoubleModel.summary`
@@ -231,4 +231,4 @@ DoubleModel.summary() -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/double_model.py` lines 455-491](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L455-L491)
+Source: [`python/mboostrs/double_model.py` lines 458-494](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/double_model.py#L458-L494)

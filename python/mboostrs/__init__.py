@@ -241,7 +241,7 @@ from mboostrs.terms import (
     screen_interactions,
     suggest_terms,
 )
-from mboostrs.transforms import imputation_diagnostics
+from mboostrs.transforms import MissingnessWarning, imputation_diagnostics
 from mboostrs.uncertainty import EmpiricalCopulaWarp
 
 
@@ -446,6 +446,7 @@ __all__ = [
     "method_capabilities",
     "validation_capabilities",
     "ConformalReliabilityWarning",
+    "MissingnessWarning",
     "load_model",
     "save_model",
     "adaptive_conformal_stream",

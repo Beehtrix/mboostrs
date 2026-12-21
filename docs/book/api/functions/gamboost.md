@@ -90,7 +90,12 @@ them is the point.
   coverage of one effect interval from 0.90 to 0.60. If the data already has a column named
   `<x>_missing`, the indicator is named `<x>_missing_` instead. The indicator is built
   from `<x>` at prediction time, so prediction data and
-  `sensitivity` need only `<x>`.
+  `sensitivity` need only `<x>`. A predictor that was complete in
+  training carries the median (or mode) fill alone, with no indicator
+  effect estimated; predicting a row that is missing such a column
+  fills it at the training median and emits a `MissingnessWarning`
+  naming the column and the missing fraction, because that fill is
+  not a prediction given the observed columns.
 - `bins` (int, optional): Global quantile-bin count for supported continuous `bols`/`bbs`
   learners and per-axis count for `bspatial`. A learner's explicit
   `bins=` value takes precedence. Random-intercept learners are always
@@ -141,4 +146,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 glmboost : linear terms only, one coefficient each.
 gamboostLSS : one additive predictor per distribution parameter.
 
-Source: [`python/mboostrs/gamboost.py` lines 5037-5750](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamboost.py#L5037-L5750)
+Source: [`python/mboostrs/gamboost.py` lines 5046-5764](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamboost.py#L5046-L5764)

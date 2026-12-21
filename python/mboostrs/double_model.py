@@ -33,6 +33,7 @@ import numpy as np
 import polars as pl
 
 from mboostrs.folds import FoldScheme
+from mboostrs.transforms import collecting_missingness
 
 if TYPE_CHECKING:
     from mboostrs._double_search import JointFit
@@ -372,6 +373,7 @@ class DoubleModel:
             return " + ".join(s.spec.rhs for s in m.active_stages) or "1"
         return {"mu": rhs(self.mean_model), "sigma": rhs(self.spread_model)}
 
+    @collecting_missingness()
     def params(self, newdata: Any) -> dict[str, np.ndarray]:
         """Distribution parameters per row of ``newdata``, on the family's scale."""
         from mboostrs.staged import _to_polars
@@ -397,6 +399,7 @@ class DoubleModel:
             disp = disp * (self._df - 2.0) / self._df
         return np.sqrt(disp)
 
+    @collecting_missingness()
     def predict(self, newdata: Any, *, parameter: str = "mu") -> np.ndarray:
         """One distribution parameter per row, by default ``"mu"``."""
         if parameter not in self.family.param_names:

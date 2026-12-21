@@ -47,6 +47,17 @@ policies are built in, for `gamboost`, `glmboost`, `gamboostLSS` and
   shows that name. Prediction and `sensitivity` build the indicator from `<x>`,
   so the data passed to them needs only the original column `<x>`.
 
+Deployment missingness the fit never saw is announced, not silent. A
+predictor complete in training still carries a fill under `"impute"`
+(the `autofit`/`staged` default): the training median, or mode for a
+label. No missing-value effect could be estimated, so a row missing
+that column is predicted at the fill and `predict` emits one
+`MissingnessWarning` naming each such column and its missing fraction.
+The fill is not a prediction given the observed columns: a proxy is not
+used for those rows. Fill the values yourself, refit with the
+missingness present, or drop the rows. `validate(model, newdata)`
+reports the case in its `na` record.
+
 The indicator term is an ordinary learner: it appears in `selected`,
 `varimp()` and the refits (`gam_refit`, `gamlss_refit`,
 `confint(method="refit")`), and an indicator that boosting never selects

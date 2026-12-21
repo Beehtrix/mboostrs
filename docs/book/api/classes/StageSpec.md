@@ -21,4 +21,4 @@ StageSpec(
 
 Declarative specification of one boosting stage.
 
-Source: [`python/mboostrs/staged.py` lines 948-962](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L948-L962)
+Source: [`python/mboostrs/staged.py` lines 949-963](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L949-L963)

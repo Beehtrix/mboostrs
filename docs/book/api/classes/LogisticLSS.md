@@ -16,7 +16,7 @@ Heavier-tailed than Gaussian at the same scale, so it is the usual drop-in
 when residuals are symmetric but mildly outlier-prone. Note `sigma` is the
 logistic scale, not the standard deviation: `sd = sigma * pi / sqrt(3)`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2179-2227](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2179-L2227)
+Source: [`python/mboostrs/gamlss.py` lines 2180-2228](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2180-L2228)
 
 ## Members
 
@@ -45,7 +45,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2192-2198](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2192-L2198)
+Source: [`python/mboostrs/gamlss.py` lines 2193-2199](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2193-L2199)
 
 (logisticlss-mean)=
 ## `LogisticLSS.mean`
@@ -58,7 +58,7 @@ LogisticLSS.mean(params) -> ndarray
 
 Conditional response mean.
 
-Source: [`python/mboostrs/gamlss.py` lines 2200-2202](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2200-L2202)
+Source: [`python/mboostrs/gamlss.py` lines 2201-2203](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2201-L2203)
 
 (logisticlss-pdf)=
 ## `LogisticLSS.pdf`
@@ -77,7 +77,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2204-2211](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2204-L2211)
+Source: [`python/mboostrs/gamlss.py` lines 2205-2212](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2205-L2212)
 
 (logisticlss-cdf)=
 ## `LogisticLSS.cdf`
@@ -96,7 +96,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2213-2223](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2213-L2223)
+Source: [`python/mboostrs/gamlss.py` lines 2214-2224](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2214-L2224)
 
 (logisticlss-quantile)=
 ## `LogisticLSS.quantile`
@@ -109,4 +109,4 @@ LogisticLSS.quantile(p, params) -> ndarray
 
 Logistic quantile, `mu + sigma * log(p / (1 - p))`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2225-2227](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2225-L2227)
+Source: [`python/mboostrs/gamlss.py` lines 2226-2228](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2226-L2228)

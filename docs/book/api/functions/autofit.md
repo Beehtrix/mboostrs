@@ -119,6 +119,16 @@ pairs. `heredity="strong"` requires main effects for all columns in an
 interaction, and `"weak"` requires one. Give each rule as a mapping
 keyed by `"mu"` and `"sigma"` to constrain distributional searches.
 
+Missing predictor values are imputed (`na_action="impute"` in the
+stages): a column missing in training is filled at its training median
+with a missing-value indicator term. A column that was complete in
+training carries the median fill alone, so predicting rows in which it
+is missing -- deployment missingness the fit never saw -- fills those
+rows at the training median and emits a `MissingnessWarning` naming
+the column and the missing fraction. That fill does not use a proxy
+column for the missing values; fill them yourself before predicting, or
+refit on data in which the column is sometimes missing.
+
 The returned model's `cv_risk` is conditional on the specification the
 search discovered using all labels, so it is optimistic as an estimate of
 predictive performance; `autofit` warns about this on every call and
@@ -160,4 +170,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `ImportError`
 
-Source: [`python/mboostrs/staged.py` lines 4080-4491](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L4080-L4491)
+Source: [`python/mboostrs/staged.py` lines 4082-4503](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L4082-L4503)

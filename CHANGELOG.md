@@ -33,6 +33,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Predicting rows whose missing values the fit never saw in training now
+  emits a `MissingnessWarning` naming each such column and its missing
+  fraction. Under `na_action="impute"` (the `autofit`/`staged` default) a
+  predictor that was complete in training carries a recorded training-median
+  (or training-mode) fill with no estimated missing-value effect, and the
+  replay used to apply it silently, so deployment missingness returned
+  finite predictions with nothing saying missingness was seen. The fill
+  itself is unchanged; a column that was missing in training keeps its
+  declared fill-plus-indicator semantics and does not warn. `validate()`
+  reports the same case in its `na` record. There is still no declared
+  deployment-missingness route that marginalises over a missing column
+  given its proxy (#244).
+
 - `autofit` now warns on every fit that `cv_risk` is conditional on the
   specification discovered using all labels and is optimistic as an
   estimate of predictive performance: it must not be compared against
