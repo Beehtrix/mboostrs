@@ -502,5 +502,5 @@ def gamlss(formulas, data, *, family=None, weights=None, na_action="error",
         intercepts=intercepts,
         intercept_only=tuple(p for p in params if not chosen[p]),
         _blocks={p: tuple(parts[p][0]) for p in params}, _core=core,
-        _replay=_Replay(recipe), _training_data=data,
+        _replay=_Replay(recipe), _training_data=data, _family=family,
         _ranges={p: _training_ranges(chosen[p], data) for p in params})

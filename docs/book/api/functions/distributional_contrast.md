@@ -57,4 +57,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/effects.py` lines 1316-1403](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L1316-L1403)
+Source: [`python/mboostrs/effects.py` lines 1329-1416](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/effects.py#L1329-L1416)
