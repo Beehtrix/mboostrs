@@ -45,6 +45,7 @@ ZERO_ROW_CLASSES = (
     "ContrastResult",
     "CumulativeIncidence",
     "CvRiskResult",
+    "DecisionReport",
     "DiDResult",
     "ITSResult",
     "DistributionEvaluationResult",
@@ -151,6 +152,9 @@ def full_results():
         "ScoreAudit": mb.score_audit(
             {"y": (data["x1"] > 0).astype(float),
              "p": 1 / (1 + np.exp(-data["x1"]))}, "y", "p", fp_cost=1, fn_cost=5),
+        "DecisionReport": mb.decision_from_distribution(
+            (data["y"], np.full(n, 0.5)), underage_cost=0.66, overage_cost=0.14,
+            actual=data["y"]),
         "ShrunkEffects": mb.shrink_effects(
             {"estimate": np.r_[np.zeros(20), np.full(5, 4.0)]
              + np.random.default_rng(6).normal(size=25), "standard_error": np.ones(25)}),
