@@ -12,6 +12,7 @@ weights, and pickling and determinism; and `staged` with groups, time, a
 from __future__ import annotations
 
 import pickle
+import warnings
 
 import numpy as np
 import polars as pl
@@ -493,3 +494,91 @@ def test_autofit_weights_change_the_fit_and_are_checked():
         mb.autofit(data, "y", weights=np.ones(n), copula=True, **FAST)
     with pytest.raises(ValueError, match="weights=None"):
         weighted.refit(data)
+
+
+def _cv_risk_warnings(record):
+    return [w for w in record if "cv_risk is conditional" in str(w.message)]
+
+
+def test_autofit_warns_cv_risk_is_conditional_and_records_the_note():
+    data = _family_frames()["Gaussian"].drop("eta")
+    with pytest.warns(
+        UserWarning, match="conditional on the specification discovered using all labels"
+    ) as record:
+        model = mb.autofit(data, "y", **FAST)
+    # Exactly one such warning per call, however many stages were searched.
+    (warning,) = _cv_risk_warnings(record)
+    text = str(warning.message)
+    for phrase in (
+        "optimistic as an estimate of predictive performance",
+        "Do not compare it against honest cross-validation",
+        "use it to weight an ensemble",
+        "nested cross-validation (rerun the whole autofit search inside each outer fold)",
+        "an untouched holdout",
+    ):
+        assert phrase in text
+    # The caveat is recorded on the model and printed next to the number;
+    # the attribute itself keeps its name and value.
+    assert np.isfinite(model.cv_risk)
+    assert "optimistic" in model.cv_risk_note
+    assert "Do not compare it against honest cross-validation" in model.cv_risk_note
+    assert "nested cross-validation" in model.cv_risk_note
+    for printed in (model.summary(), repr(model)):
+        assert "Final CV risk (conditional, selection diagnostic):" in printed
+        assert model.cv_risk_note in printed
+
+
+class _FakeDgpSpec:
+    """The duck-typed specification the ``surrogate=<DgpSpec>`` route reads."""
+
+    target = "y"
+    ard_weights = {"x1": 1.0, "x2": 1.0}
+    selected_features = ["x1", "x2"]
+    features = None
+    fidelity: dict = {}
+
+    def apply_transforms(self, frame, include_indices=True):
+        return frame
+
+    def to_mboostrs_formula(self, **kwargs):
+        return "bbs(x1, df=4) + bbs(x2, df=4)"
+
+
+def test_autofit_warns_on_the_supplied_specification_route():
+    data = _family_frames()["Gaussian"].drop("eta")
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        model = mb.autofit(
+            data, "y", surrogate=_FakeDgpSpec(), folds=3, seed=0, max_mstop=100,
+            include_radial=False, include_tree=False,
+        )
+    assert model.surrogate_used == "kumo"
+    assert len(_cv_risk_warnings(record)) == 1
+
+
+def test_autofit_distributional_route_warns_once_and_records_the_note():
+    # The mean and spread searches call autofit internally; the user call
+    # still warns exactly once, and the double model records the caveat.
+    data = _family_frames()["Gaussian"].drop("eta")
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        model = mb.autofit(
+            data, "y", family="gaussianlss", surrogate="none", joint_refit="none",
+            folds=3, seed=0, max_mstop=100, include_radial=False,
+            include_tree=False, max_pairs=0,
+        )
+    (warning,) = _cv_risk_warnings(record)
+    assert model.cv_risk_note == str(warning.message)
+    assert model.cv_risk_note in model.summary()
+
+
+def test_a_fixed_staged_fit_does_not_warn_and_keeps_the_plain_label():
+    # Nothing was selected on these rows: no warning, no note, plain label.
+    data = _family_frames()["Gaussian"].drop("eta")
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        model = mb.staged(data, "y", "bbs(x1, df=4)", folds=3, seed=0, mstop=30, gate=None)
+    assert _cv_risk_warnings(record) == []
+    assert model.cv_risk_note is None
+    assert "Final CV risk:" in model.summary()
+    assert "conditional" not in model.summary()

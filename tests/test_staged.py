@@ -765,11 +765,15 @@ def test_cv_risk_is_labelled_with_what_the_same_rows_chose():
     assert later == ["pairs", "surface"]
     assert m.selection_choices == ("the formulas of the pairs and surface stages",)
     assert m.cv_risk_note == (
-        "CV risk is a selection diagnostic: the rows it is computed on also chose the stopping "
-        "iterations, which stages to keep and the formulas of the pairs and surface stages. For a "
-        "held-out estimate, refit on training rows and score rows the fit never saw."
+        "CV risk is a selection diagnostic, conditional on the stopping iterations, which "
+        "stages to keep and the formulas of the pairs and surface stages chosen using all "
+        "labels, so it is optimistic as an estimate of predictive performance. Do not "
+        "compare it against honest cross-validation or use it to weight an ensemble. Use "
+        "nested cross-validation (rerun the whole fitting procedure inside each outer "
+        "fold) or an untouched holdout for an honest estimate."
     )
     assert m.cv_risk_note in m.summary()
+    assert "Final CV risk (conditional, selection diagnostic):" in m.summary()
     # A chain on the same rows keeps the label; a refit keeps the formulas fixed.
     for same_rows in (m.boost("bols(x)", name="extra", max_mstop=20), m[:2], m.freeze(), m.drop("surface")):
         assert same_rows.selection_choices == m.selection_choices

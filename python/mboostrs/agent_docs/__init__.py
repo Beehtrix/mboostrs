@@ -35,6 +35,11 @@ TOPICS = {
                 "autofit: the default first modelling call; surrogate='auto' "
                 "Kumo specification discovery (onceover_kumo), 'kumo' and "
                 "'none', surrogate_used, stages, and when not to use it"),
+    "intelligent-use": ("intelligent-use.md",
+                        "the playbook: declare the estimand, explore before fitting, "
+                        "probe the family, fit a candidate set never autofit alone, "
+                        "compare honestly (nested CV; cv_risk is conditional and "
+                        "optimistic), check deployment, interpret, budget"),
     "insights": ("insights.md",
                  "insights(): an optional screen, fit, diagnose and propose pass whose "
                  "findings are hypotheses to confirm"),

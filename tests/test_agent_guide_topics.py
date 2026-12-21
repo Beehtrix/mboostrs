@@ -46,6 +46,7 @@ def test_unknown_topic_names_the_topics():
 # with a python block must not be listed here, and a topic listed here must not
 # gain one without being removed from this set.
 PROSE_TOPICS = {
+    "intelligent-use",
     "insights", "before-the-first-fit", "screen-and-draft", "fit-and-tune",
     "interactions-and-terms", "specification-search", "distributional-branch",
     "sensitivity-and-contrasts", "explain", "pitfalls", "interpretation",
@@ -167,3 +168,62 @@ def test_autofit_surrogate_route_is_discoverable():
     for term in ("autofit", "surrogate", "onceover_kumo", "surrogate_used"):
         assert term in skill, f"SKILL.md does not mention {term!r}"
         assert term in topic, f"autofit topic does not mention {term!r}"
+
+
+def _flat(text):
+    """Guide text with line wraps collapsed, for phrase assertions."""
+    return re.sub(r"\s+", " ", text)
+
+
+def test_intelligent_use_playbook_is_registered_routed_and_in_the_skill():
+    # The playbook topic must be discoverable from every entry surface:
+    # the registry/index, the autofit and predict routes, and SKILL.md's
+    # spine paragraph (which also carries the cv_risk caveat).
+    from mboostrs.agent_docs.routes import ROUTES
+
+    assert "intelligent-use" in TOPICS
+    assert TOPICS["intelligent-use"][0] == "intelligent-use.md"
+    assert "intelligent-use" in mboostrs.agent.agent_guide("index")
+    for route in ("autofit", "predict"):
+        assert "intelligent-use" in ROUTES[route].topics, route
+    skill = _flat(mboostrs.agent.agent_guide())
+    assert '"intelligent-use"' in skill
+    for term in ("estimand", "candidate set", "never `autofit` alone",
+                 "nested CV", "cv_risk"):
+        assert term in skill, f"SKILL.md spine does not mention {term!r}"
+    topic = _flat(mboostrs.agent.agent_guide("intelligent-use"))
+    for term in ("Declare the estimand", "Explore before fitting",
+                 "support *and* shape", "candidate set",
+                 "never `autofit` alone", "nested CV", "change-SE",
+                 "deployment", "out-of-fold", "calibrat", "budget",
+                 "Anti-patterns"):
+        assert term in topic, f"intelligent-use topic lacks {term!r}"
+    assert len(mboostrs.agent.agent_guide("intelligent-use")) <= GUIDE_LIMIT
+
+
+def test_cv_risk_caveat_is_stated_where_agents_read():
+    # cv_risk is conditional on a spec discovered using all labels and
+    # optimistic; every surface that names it must say so, and forbid
+    # comparing it with honest CV and weighting ensembles by it.
+    surfaces = {
+        "SKILL.md": mboostrs.agent.agent_guide(),
+        "autofit": mboostrs.agent.agent_guide("autofit"),
+        "golden-path": mboostrs.agent.agent_guide("golden-path"),
+        "quick-reference": mboostrs.agent.agent_guide("quick-reference"),
+        "intelligent-use": mboostrs.agent.agent_guide("intelligent-use"),
+    }
+    for name, text in surfaces.items():
+        flat = _flat(text)
+        assert "cv_risk" in flat, f"{name} does not mention cv_risk"
+        assert "conditional" in flat, f"{name} does not call cv_risk conditional"
+        assert "discovered using all" in flat, (
+            f"{name} does not say the spec was discovered using all labels")
+        assert "optimistic" in flat, f"{name} does not call cv_risk optimistic"
+        assert "nested CV" in flat, f"{name} does not require nested CV"
+        assert "ensemble" in flat, f"{name} does not forbid ensemble weighting"
+    # The autofit topic carries the full statement, including the note
+    # the fitted model itself exposes.
+    autofit = _flat(surfaces["autofit"])
+    assert "cv_risk_note" in autofit
+    assert "selection diagnostic" in autofit
+    assert "honest CV" in autofit

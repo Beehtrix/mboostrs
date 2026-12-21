@@ -39,6 +39,7 @@ One-line automatic staged fitting (with optional surrogate such as Kumo)::
 """
 from __future__ import annotations
 
+import contextvars
 import functools
 import importlib
 import math
@@ -80,6 +81,27 @@ _gm = importlib.import_module("mboostrs.gamboost")
 
 # Marks a keyword argument the caller did not pass (``None`` is a valid value).
 _UNSET: Any = object()
+
+#: Issued once by every outermost ``autofit`` call, on every route (pure,
+#: Kumo, a supplied ``DgpSpec``, and the distributional double model), and
+#: recorded on the result as ``cv_risk_note``. The specification search reads
+#: every label before the fold risks are computed, so those risks are
+#: conditional on a specification the same labels chose; a supplied
+#: ``DgpSpec`` warns too, because autofit cannot tell which rows it was
+#: discovered on.
+AUTOFIT_CV_RISK_WARNING = (
+    "autofit: cv_risk is conditional on the specification discovered using all "
+    "labels, so it is optimistic as an estimate of predictive performance. Do "
+    "not compare it against honest cross-validation or use it to weight an "
+    "ensemble. Use nested cross-validation (rerun the whole autofit search "
+    "inside each outer fold) or an untouched holdout for an honest estimate."
+)
+
+# Depth of nested ``autofit`` calls. The distributional search fits its mean
+# and spread (and its fold comparisons) by calling ``autofit`` internally;
+# only the outermost call warns, so one user call gives one warning.
+_AUTOFIT_DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar(
+    "mboostrs_autofit_depth", default=0)
 
 # Setting MBOOSTRS_SLOW_STAGE_SCORING=1 makes each stage score its held-out
 # folds with one `predict` call per evaluated step. The pairs and surface
@@ -1106,8 +1128,10 @@ class StagedBoostModel:
         ``autofit`` also the choices in ``selection_choices``. Each such
         choice favours what scores well on those rows, so ``cv_risk``,
         ``oof_predictions()`` and ``residuals(oof=True)`` are optimistic and
-        are selection diagnostics. For a held-out estimate, refit on training
-        rows (``m.refit(train)``) and score rows that took no part in the fit.
+        are selection diagnostics: they must not be compared against honest
+        cross-validation or used to weight an ensemble. For an honest
+        estimate, rerun the whole fitting procedure inside each outer fold
+        (nested cross-validation) or score an untouched holdout.
         """
         choices = []
         if any(s.spec.mstop is None and s.status != "failed" for s in self.stages):
@@ -1119,8 +1143,11 @@ class StagedBoostModel:
             return None
         listed = choices[0] if len(choices) == 1 else ", ".join(choices[:-1]) + " and " + choices[-1]
         return (
-            f"CV risk is a selection diagnostic: the rows it is computed on also chose {listed}. "
-            f"For a held-out estimate, refit on training rows and score rows the fit never saw."
+            f"CV risk is a selection diagnostic, conditional on {listed} chosen using "
+            f"all labels, so it is optimistic as an estimate of predictive performance. "
+            f"Do not compare it against honest cross-validation or use it to weight an "
+            f"ensemble. Use nested cross-validation (rerun the whole fitting procedure "
+            f"inside each outer fold) or an untouched holdout for an honest estimate."
         )
 
     def _carry_notes(self, m: StagedBoostModel) -> StagedBoostModel:
@@ -2120,12 +2147,17 @@ class StagedBoostModel:
                 f"  {idx}  {s.spec.name:14s} {s.status:7s} {s.mstop:5d} {s.spec.nu:5.2f}  "
                 f"{s.cv_risk:10.4g} {dlt:>8s} {sh:>6s}  [{s.seconds:.1f}s]{note}"
             )
+        # The label carries the caveat next to the number itself; the
+        # ``cv_risk`` attribute keeps its name and value. A fit that selected
+        # nothing on these rows (fixed stopping, no gate, caller-written
+        # formulas) has no note and keeps the plain label.
+        conditional = " (conditional, selection diagnostic)" if self.cv_risk_note else ""
         extra = ""
         if fam_name in ("Gaussian", "GaussReg"):
-            extra = f" | CV RMSE: {math.sqrt(max(self.cv_risk, 0.0)):.4g}"
+            extra = f" | CV RMSE{conditional}: {math.sqrt(max(self.cv_risk, 0.0)):.4g}"
         lines.append(
             f"Active stages: {len(self.active_stages)}/{len(self.stages)} | "
-            f"Final CV risk: {self.cv_risk:.4g}{extra}"
+            f"Final CV risk{conditional}: {self.cv_risk:.4g}{extra}"
         )
         if self.cv_risk_note:
             lines.append(self.cv_risk_note)
@@ -3183,7 +3215,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
         # The radar only proposes pairs; the residual pair screen still runs.
         warnings.warn(f"autofit: the interaction radar failed ({type(exc).__name__}: {exc}); "
                       f"pairs are proposed by the residual screen alone", RuntimeWarning,
-                      stacklevel=3)
+                      stacklevel=5)
         radar = None
 
     main_terms = list(term_by_col.values())
@@ -3278,7 +3310,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
             # The surface weights fall back to residual correlations alone.
             warnings.warn(f"autofit: variable importance of the main stage failed "
                           f"({type(exc).__name__}: {exc}); the radial surface weights use "
-                          f"residual correlations only", RuntimeWarning, stacklevel=3)
+                          f"residual correlations only", RuntimeWarning, stacklevel=5)
             var_red = {}
 
     # Score every non-group predictor by sqrt(risk reduction) + small residual correlation floor
@@ -3539,6 +3571,33 @@ def _formulas_chosen_here(function):
     return wrapper
 
 
+def _autofit_cv_risk_warning(function):
+    """Warn once, on return, that the fit's ``cv_risk`` is conditional.
+
+    Every route out of ``autofit`` (pure, Kumo, a supplied ``DgpSpec``, the
+    distributional double model) returns a ``cv_risk`` conditional on a
+    specification chosen with access to all labels -- for a supplied spec,
+    autofit cannot tell which rows discovered it -- so the warning belongs
+    to the call, not to a route. Nested
+    ``autofit`` calls made by the distributional search itself (its mean and
+    spread searches and fold comparisons) do not warn again: the outermost
+    call warns once. A call that raises warns not at all.
+    """
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        if _AUTOFIT_DEPTH.get():
+            return function(*args, **kwargs)
+        token = _AUTOFIT_DEPTH.set(1)
+        try:
+            result = function(*args, **kwargs)
+        finally:
+            _AUTOFIT_DEPTH.reset(token)
+        warnings.warn(AUTOFIT_CV_RISK_WARNING, UserWarning, stacklevel=2)
+        return result
+    return wrapper
+
+
+@_autofit_cv_risk_warning
 @_formulas_chosen_here
 def autofit(  # noqa: C901
     data: Any,
@@ -3649,6 +3708,14 @@ def autofit(  # noqa: C901
     pairs. ``heredity="strong"`` requires main effects for all columns in an
     interaction, and ``"weak"`` requires one. Give each rule as a mapping
     keyed by ``"mu"`` and ``"sigma"`` to constrain distributional searches.
+
+    The returned model's ``cv_risk`` is conditional on the specification the
+    search discovered using all labels, so it is optimistic as an estimate of
+    predictive performance; ``autofit`` warns about this on every call and
+    records the caveat in ``model.cv_risk_note``. Do not compare ``cv_risk``
+    against honest cross-validation or use it to weight an ensemble: use
+    nested cross-validation (rerun the whole ``autofit`` search inside each
+    outer fold) or an untouched holdout for an honest estimate.
 
     Each stage picks its number of steps by predicting its held-out folds at a
     grid of steps, all in one pass. Setting the environment variable
@@ -3901,5 +3968,5 @@ def autofit(  # noqa: C901
             f"autofit(surrogate='auto'): Kumo not used: {fallback}; fitting the "
             f"mboostrs route instead. Pass surrogate='kumo' to raise the error, "
             f"or surrogate='none' to choose the mboostrs route directly.",
-            RuntimeWarning, stacklevel=2)
+            RuntimeWarning, stacklevel=4)
     return m_pure

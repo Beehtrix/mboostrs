@@ -59,6 +59,25 @@ chose against the response support. Distributional families
 (`family="gaussianlss"`, `"lognormallss"`, and relatives) return a
 double model for mean and spread; see "distributional-branch".
 
+## `cv_risk` is conditional, not an honest estimate
+
+`model.cv_risk` is the cross-validated risk of the specification that
+the search selected, and that specification was discovered using all
+the labels. The number is therefore conditional on the discovered spec
+and optimistic as an estimate of the search procedure: the rows behind
+it also chose the stopping iterations, which stages to keep, and the
+family and specification choices (`model.cv_risk_note` states exactly
+what they chose, and `model.summary()` prints it). Treat `cv_risk` as
+a selection diagnostic only. Never compare it against an honest CV
+estimate or an untouched-holdout score, never use it to weight an
+ensemble, and never report it as the headline generalization number.
+An honest estimate of a searched spec requires nested CV, with the
+whole search rerun inside each outer fold, or scoring on rows that
+took no part in the search. The same caution applies to
+`oof_predictions()` and `residuals(oof=True)`, which come from the
+same selection rows. See "intelligent-use" for the candidate-set and
+comparison discipline around this.
+
 ## When autofit is the wrong route
 
 Autofit is predictive specification discovery. It states no estimand,
