@@ -1103,6 +1103,11 @@ class StagedBoostModel:
     #: was fitted on.
     selection_choices: tuple[str, ...] = ()
     search_constraints: dict[str, Any] | None = None
+    #: Residual-shape diagnostic when ``autofit(family="auto")`` kept a
+    #: Gaussian family on strongly skewed or heteroscedastic out-of-fold
+    #: residuals, or None. The family probe keys on the response's support;
+    #: this note is where shape is reported.
+    shape_note: str | None = None
     #: Interaction pairs and main effects the interaction radar added to a
     #: surrogate specification that named neither column (``from_spec``):
     #: ``("pair", left, right)`` and ``("main", column, "")`` entries.
@@ -1259,6 +1264,7 @@ class StagedBoostModel:
         m.surrogate_note = self.surrogate_note
         m.selection_choices = self.selection_choices
         m.search_constraints = self.search_constraints
+        m.shape_note = self.shape_note
         m.spec_rescue = self.spec_rescue
         m.budget_note = self.budget_note
         m.phase_seconds = dict(self.phase_seconds)
@@ -2063,6 +2069,34 @@ class StagedBoostModel:
             output=output,
         )
 
+    def prediction_interval(self, newdata: Any, level: float = 0.9) -> pl.DataFrame:
+        """Central ``level`` prediction interval per row, as ``DoubleModel`` gives it.
+
+        Delegates to :meth:`predict_uncertainty` with its conformal
+        calibration, so the interval is the staged Gaussian model's
+        interval widened to its out-of-fold coverage. It is not a
+        shape-model interval: on strongly skewed or heteroscedastic
+        residuals (see ``shape_note``) a distributional fit
+        (``autofit(..., family="auto_lss")`` or ``gamboostLSS`` with
+        ``JSULSS()``) models the shape this interval assumes away.
+        Columns are ``index``, ``lower``, ``mean``, ``upper``, ``level``,
+        ``lower_prob`` and ``upper_prob``.
+        """
+        level = float(level)
+        if not 0.0 < level < 1.0:
+            raise ValueError("level must be in (0, 1)")
+        unc = self.predict_uncertainty(newdata, level=level, output="polars")
+        alpha = (1.0 - level) / 2.0
+        return pl.DataFrame({
+            "index": np.arange(unc.height),
+            "lower": unc["pred_lower"].to_numpy(),
+            "mean": unc["mean"].to_numpy(),
+            "upper": unc["pred_upper"].to_numpy(),
+            "level": np.full(unc.height, level),
+            "lower_prob": np.full(unc.height, alpha),
+            "upper_prob": np.full(unc.height, 1.0 - alpha),
+        })
+
     def predict_cov(
         self,
         newdata: Any,
@@ -2273,6 +2307,8 @@ class StagedBoostModel:
         )
         if self.cv_risk_note:
             lines.append(self.cv_risk_note)
+        if self.shape_note:
+            lines.append(f"Residual shape: {self.shape_note}")
         if self.spec_rescue:
             rescued = ", ".join(
                 f"{a} x {b}" if kind == "pair" else a for kind, a, b in self.spec_rescue
@@ -3098,7 +3134,10 @@ def _select_family_auto(
                 chosen="Gaussian",
                 candidates=("Gaussian",),
                 n_scored=int(obs.size),
-                sentence="unbounded or narrow-spread response: Gaussian (no non-Gaussian probe needed)",
+                sentence=(
+                    "unbounded or narrow-spread response: Gaussian "
+                    "(support screen only; residual shape not probed)"
+                ),
             ),
             None,
         )
@@ -3891,6 +3930,82 @@ def _autofit_rules_by_parameter(data, target, lss_name, **controls):
             or rules["forbidden_pairs"] or rules["heredity"] != "none"}
 
 
+def _residual_shape_note(model: StagedBoostModel) -> str | None:
+    """Skew/heteroscedasticity diagnostic on out-of-fold residuals.
+
+    The ``family="auto"`` probe keys on the response's support (bounded,
+    zero mass, counts), so an unbounded skewed, heteroscedastic response
+    keeps Gaussian with no shape family ever a candidate. This diagnostic
+    is the honest label for that gap: it measures the shape the probe did
+    not, on held-out residuals, and names the routes that model it. It
+    does not change the fit.
+    """
+    if type(model.family).__name__ != "Gaussian" or model._y is None:
+        return None
+    try:
+        resid = np.asarray(model.residuals(oof=True), dtype=np.float64)
+    except (RuntimeError, ValueError):
+        return None
+    y = np.asarray(model._y_raw if model._y_raw is not None else model._y, dtype=np.float64)
+    fin = np.isfinite(resid) & np.isfinite(y)
+    if model._weights is not None:
+        fin &= model._weights > 0.0
+    n = int(np.sum(fin))
+    if n < 100:
+        return None
+    r = resid[fin]
+    fitted = y[fin] - r
+    lo_q, hi_q = np.quantile(r, [0.005, 0.995])
+    rw = np.clip(r, lo_q, hi_q)
+    rw_c = rw - float(np.mean(rw))
+    sd = float(np.std(rw_c))
+    if sd <= 1e-12:
+        return None
+    skew = float(np.mean((rw_c / sd) ** 3))
+    findings = []
+    if abs(skew) >= 0.8:
+        findings.append(f"out-of-fold residual skewness {skew:+.2f}")
+    log_r2 = np.log(np.maximum(r * r, (1e-3 * sd) ** 2))
+    scale_floor = max(0.15, 5.0 / math.sqrt(n))
+    scale_corr = abs(_wcorr(log_r2, fitted, None))
+    scale_where = "the fitted value"
+    if model._data is not None:
+        for col in model._data.columns:
+            if col == model.target or not model._data[col].dtype.is_numeric():
+                continue
+            arr = model._data[col].cast(pl.Float64).to_numpy()[fin]
+            ok = np.isfinite(arr)
+            if int(np.sum(ok)) < 100:
+                continue
+            corr = abs(_wcorr(log_r2[ok], arr[ok], None))
+            if corr > scale_corr:
+                scale_corr, scale_where = corr, col
+    if scale_corr >= scale_floor:
+        findings.append(
+            f"residual scale moves with {scale_where} "
+            f"(|corr(log residual^2, {scale_where})| = {scale_corr:.2f})"
+        )
+    if not findings:
+        return None
+    return (
+        "; ".join(findings)
+        + ". The family probe keys on the response's support, so no shape "
+        "family was a candidate and the Gaussian interval assumes this shape "
+        "away. For a modelled shape and spread, use "
+        "autofit(..., family='auto_lss') or gamboostLSS with JSULSS()."
+    )
+
+
+def _attach_shape_note(model: StagedBoostModel, family: Any) -> StagedBoostModel:
+    """Record and warn on residual shape when ``family="auto"`` kept Gaussian."""
+    if isinstance(family, str) and family.strip().lower() == "auto":
+        note = _residual_shape_note(model)
+        if note is not None:
+            model.shape_note = note
+            warnings.warn(f"autofit: {note}", RuntimeWarning, stacklevel=3)
+    return model
+
+
 def _formulas_chosen_here(function):
     """Run `function` with the factor ``by=`` check off in the fits it makes.
 
@@ -4134,7 +4249,7 @@ def autofit(  # noqa: C901
             _budget=budget,
         )
         m_spec.search_constraints = mean_rules
-        return budget.finish(m_spec)
+        return _attach_shape_note(budget.finish(m_spec), family)
 
     # Check if we should run Kumo surrogate discovery
     want_kumo = (
@@ -4266,7 +4381,7 @@ def autofit(  # noqa: C901
                     m_kumo.search_constraints = mean_rules
                     # discover_dgp_spec read every row, the response included.
                     m_kumo.selection_choices = _autofit_selection_choices(fam_ev, (), kumo=True)
-                    return budget.finish(m_kumo)
+                    return _attach_shape_note(budget.finish(m_kumo), family)
                 except (OSError, *_RECOVERABLE_STAGE_ERRORS) as exc:
                     if require_kumo:
                         raise
@@ -4306,4 +4421,4 @@ def autofit(  # noqa: C901
             f"mboostrs route instead. Pass surrogate='kumo' to raise the error, "
             f"or surrogate='none' to choose the mboostrs route directly.",
             RuntimeWarning, stacklevel=2)
-    return m_pure
+    return _attach_shape_note(m_pure, family)
