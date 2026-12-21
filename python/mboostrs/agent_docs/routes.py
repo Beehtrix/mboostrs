@@ -69,7 +69,7 @@ ROUTES: dict[str, Route] = {
             "Use the tuned .model and check .at_boundary before trusting mstop.",
             "Predict with type='response' for means or probabilities.",
         ),
-        topics=("golden-path", "fit-and-tune", "pitfalls"),
+        topics=("golden-path", "intelligent-use", "fit-and-tune", "pitfalls"),
     ),
     "autofit": Route(
         need="Predict without a formula",
@@ -85,8 +85,12 @@ ROUTES: dict[str, Route] = {
             "Compare model.active_stages with the column review.",
             "Predictive specification only: no estimand, no instrument; "
             "use the causal routes for effects.",
+            "model.cv_risk is conditional on a spec discovered using all "
+            "labels and optimistic: never compare it with honest CV or "
+            "weight an ensemble by it; nested CV or untouched rows give "
+            "the honest estimate.",
         ),
-        topics=("before-the-first-fit", "autofit", "golden-path"),
+        topics=("before-the-first-fit", "autofit", "intelligent-use", "golden-path"),
     ),
     "reml": Route(
         need="REML smooth regression",

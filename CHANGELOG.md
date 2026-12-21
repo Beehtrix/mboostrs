@@ -33,6 +33,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `autofit` now warns on every fit that `cv_risk` is conditional on the
+  specification discovered using all labels and is optimistic as an
+  estimate of predictive performance: it must not be compared against
+  honest cross-validation or used to weight an ensemble; nested
+  cross-validation or an untouched holdout gives the honest estimate.
+  `cv_risk_note` states the same on the fitted model (including
+  `DoubleModel`), and the summary labels the number "conditional,
+  selection diagnostic" when it applies. The `cv_risk` attribute is
+  unchanged. New guide topic `intelligent-use` states the candidate-set
+  workflow around `autofit` (#236).
+
 - `autofit` now defaults to `surrogate="auto"` instead of `"none"`. When
   the optional `onceover_kumo` add-on is installed with its model weights
   already downloaded and the table has at most 500 predictors, Kumo

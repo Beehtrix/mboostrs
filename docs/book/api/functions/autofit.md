@@ -119,6 +119,14 @@ pairs. `heredity="strong"` requires main effects for all columns in an
 interaction, and `"weak"` requires one. Give each rule as a mapping
 keyed by `"mu"` and `"sigma"` to constrain distributional searches.
 
+The returned model's `cv_risk` is conditional on the specification the
+search discovered using all labels, so it is optimistic as an estimate of
+predictive performance; `autofit` warns about this on every call and
+records the caveat in `model.cv_risk_note`. Do not compare `cv_risk`
+against honest cross-validation or use it to weight an ensemble: use
+nested cross-validation (rerun the whole `autofit` search inside each
+outer fold) or an untouched holdout for an honest estimate.
+
 `budget_seconds` bounds the optional stages, cooperatively: it is
 checked between stages, never inside one, and the main stage and the
 family-selection probes always run, as `discover` always fits its
@@ -152,4 +160,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `ImportError`
 
-Source: [`python/mboostrs/staged.py` lines 4022-4424](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L4022-L4424)
+Source: [`python/mboostrs/staged.py` lines 4080-4491](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L4080-L4491)
