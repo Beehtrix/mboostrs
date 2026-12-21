@@ -28,7 +28,7 @@ DecisionReport(
 
 Result of `decision_from_distribution`.
 
-Source: [`python/mboostrs/decision.py` lines 83-155](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L83-L155)
+Source: [`python/mboostrs/decision.py` lines 83-154](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L83-L154)
 
 ## Members
 
@@ -54,7 +54,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/decision.py` lines 104-125](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L104-L125)
+Source: [`python/mboostrs/decision.py` lines 104-124](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L104-L124)
 
 (decisionreport-digest)=
 ## `DecisionReport.digest`
@@ -67,4 +67,4 @@ DecisionReport.digest() -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/decision.py` lines 127-155](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L127-L155)
+Source: [`python/mboostrs/decision.py` lines 126-154](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L126-L154)

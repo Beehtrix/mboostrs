@@ -102,7 +102,7 @@ class DecisionReport:
     warnings: tuple[str, ...] = ()
 
     def to_frame(self, output: str = "polars") -> Any:
-        cols: dict[str, Any] = {
+        cols: dict[str, np.ndarray] = {
             "mean": self.mean,
             "median": self.median,
             "optimal_quantity": self.quantity,
@@ -115,13 +115,12 @@ class DecisionReport:
             cols["realized_loss"] = self.realized_loss
         if self.realized_loss_at_mean is not None:
             cols["realized_loss_at_mean"] = self.realized_loss_at_mean
-        frame = pl.DataFrame(cols)
-        if output == "polars":
-            return frame
-        if output == "pandas":
-            return frame.to_pandas()
+        if output in ("polars", "pandas"):
+            from mboostrs.datasets import _frame
+
+            return _frame(cols, output)
         if output == "records":
-            return frame.to_dicts()
+            return pl.DataFrame(cols).to_dicts()
         raise ValueError(f"output must be 'polars', 'pandas', or 'records'; got {output!r}")
 
     def digest(self) -> str:
