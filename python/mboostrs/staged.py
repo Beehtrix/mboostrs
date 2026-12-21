@@ -559,6 +559,22 @@ def _check_stage_options(*, radial_kernel: str, tree_maxdepth: int, max_pairs: i
         raise ValueError(f"nu must be in (0, 1], got {nu!r}")
 
 
+def _validate_target_values(df: pl.DataFrame, target: str, caller: str) -> None:
+    """Reject missing or non-finite target values before family probing or CV."""
+    col = df[target]
+    n_null = int(col.null_count())
+    n_non_finite = (
+        int((~col.is_finite()).fill_null(False).sum()) if col.dtype.is_float() else 0
+    )
+    n_bad = n_null + n_non_finite
+    if n_bad > 0:
+        raise ValueError(
+            f"{caller}: target column {target!r} contains {n_bad} missing/non-finite "
+            f"value(s) out of {df.height} rows (expected a finite response); drop or "
+            f"filter rows with missing targets before fitting."
+        )
+
+
 def _refuse_survival_target(target: str, columns: Sequence[str]) -> None:
     """A `Surv(time, event)` target names two columns; say so instead of
     reporting a missing column."""
@@ -2286,6 +2302,8 @@ class _StagedEntryPoint:
         """
         raw_df = _to_polars(data)
         df_t = transform(raw_df) if transform is not None else raw_df
+        if target in df_t.columns:
+            _validate_target_values(df_t, target, "staged()")
         if copula:
             _check_copula_inputs(df_t, target, family)
             warnings.warn(
@@ -3648,6 +3666,7 @@ def autofit(  # noqa: C901
     method = _joint_refit_method(joint_refit, lss_name)
     if target not in raw_df.columns:
         raise KeyError(f"Target column {target!r} not found in data.")
+    _validate_target_values(raw_df, target, "autofit()")
     weights = _autofit_weights(weights, raw_df.height, copula)
     constraints = _autofit_rules_by_parameter(
         raw_df, target, lss_name, candidates=candidates, mandatory_terms=mandatory_terms,
