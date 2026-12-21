@@ -985,6 +985,10 @@ class StagedBoostModel:
     #: was fitted on.
     selection_choices: tuple[str, ...] = ()
     search_constraints: dict[str, Any] | None = None
+    #: Interaction pairs and main effects the interaction radar added to a
+    #: surrogate specification that named neither column (``from_spec``):
+    #: ``("pair", left, right)`` and ``("main", column, "")`` entries.
+    spec_rescue: tuple[tuple[str, str, str], ...] = ()
 
     def __init__(
         self,
@@ -1128,6 +1132,7 @@ class StagedBoostModel:
         m.surrogate_note = self.surrogate_note
         m.selection_choices = self.selection_choices
         m.search_constraints = self.search_constraints
+        m.spec_rescue = self.spec_rescue
         return m
 
     @property
@@ -2129,6 +2134,14 @@ class StagedBoostModel:
         )
         if self.cv_risk_note:
             lines.append(self.cv_risk_note)
+        if self.spec_rescue:
+            rescued = ", ".join(
+                f"{a} x {b}" if kind == "pair" else a for kind, a, b in self.spec_rescue
+            )
+            lines.append(
+                f"Specification rescue: the interaction radar added {rescued}, "
+                f"which the surrogate specification did not name in any stage."
+            )
         if self.family_evidence is not None and self.family_evidence.sentence:
             lines.append(f"Family selection: {self.family_evidence.sentence}")
         return "\n".join(lines)
@@ -2254,6 +2267,190 @@ def stages_from_spec(
                 )
             )
     return stages, ard_full
+
+
+def _rescue_pair_term(
+    left: str, right: str, col_kinds: dict[str, str], col_nunique: dict[str, int]
+) -> str | None:
+    """The tensor or varying-coefficient term for a rescued pair, or None."""
+    k_left, k_right = col_kinds[left], col_kinds[right]
+    if k_left == "num" and k_right == "num":
+        k_1 = min(7, max(4, col_nunique[left] // 4))
+        k_2 = min(7, max(4, col_nunique[right] // 4))
+        return (
+            f"bbs({left}, knots={k_1}, knot_placement='quantile', center=TRUE) "
+            f"%X% bbs({right}, knots={k_2}, knot_placement='quantile', center=TRUE)"
+        )
+    if (k_left == "num" and k_right == "cat") or (k_left == "cat" and k_right == "num"):
+        num_col, cat_col = (left, right) if k_left == "num" else (right, left)
+        n_lvl = col_nunique[cat_col]
+        if not 2 <= n_lvl <= 8:
+            return None
+        min_df = max(6, 2 * (n_lvl - 1) + 2)
+        k_n = min(10, max(4, col_nunique[num_col] // 4))
+        return f"bbs({num_col}, by={cat_col}, df={min_df}, knots={k_n}, knot_placement='quantile')"
+    return None
+
+
+def _insert_rescue_terms(stage_defs, main_terms, pair_terms):
+    """Stage definitions with rescued main and pair terms inserted."""
+    out: list[tuple[str, str, dict[str, Any] | None]] = []
+    inserted_pairs = False
+    for name, rhs, env in stage_defs:
+        if name == "main" and main_terms:
+            rhs = " + ".join([rhs, *main_terms]) if rhs.strip() else " + ".join(main_terms)
+        if name == "pairs" and pair_terms:
+            rhs = " + ".join([rhs, *pair_terms]) if rhs.strip() else " + ".join(pair_terms)
+            inserted_pairs = True
+        out.append((name, rhs, env))
+        if name == "main" and pair_terms and not any(n == "pairs" for n, _, _ in stage_defs):
+            out.append(("pairs", " + ".join(pair_terms), None))
+            inserted_pairs = True
+    if pair_terms and not inserted_pairs:
+        out.insert(0, ("pairs", " + ".join(pair_terms), None))
+    if main_terms and not any(n == "main" for n, _, _ in stage_defs):
+        out.insert(0, ("main", " + ".join(main_terms), None))
+    return out
+
+
+def _spec_rescue_terms(
+    pre_df: pl.DataFrame,
+    target: str,
+    stage_defs: list[tuple[str, str, dict[str, Any] | None]],
+    *,
+    groups: tuple[str, ...],
+    time_col: str | None,
+    is_binary: bool,
+    seed: int,
+    weights: np.ndarray | None,
+    search_rules: dict[str, Any] | None,
+    max_pairs: int | None,
+) -> tuple[list[tuple[str, str, dict[str, Any] | None]], tuple[tuple[str, str, str], ...]]:
+    """Add radar-found terms for columns a surrogate specification dropped.
+
+    Specification discovery screens on marginal signal, so a variable that
+    acts only through a product interaction, or through a symmetric main
+    effect with no linear correlation, can be absent from every stage
+    formula; no later stage can then represent it. The pure-mboostrs route
+    already runs the interaction radar before proposing pairs. Run the same
+    held-out-validated radar here and add, for columns the specification
+    names in no stage, the interaction pairs it validates and any main
+    effect it keeps with a large held-out score. The added terms still face
+    the stage CV gates. Search rules (candidates, forbidden pairs, heredity)
+    and an explicit ``max_pairs`` cap bind the rescue as they bind the
+    specification's own pairs.
+    """
+    from types import SimpleNamespace
+
+    from mboostrs._fast_screen import fast_radar
+
+    if target not in pre_df.columns:
+        return stage_defs, ()
+    clean = _prepare_clean_frame(pre_df, target)
+    _, term_by_col, col_kinds, col_nunique = _build_pure_main_terms(
+        clean, target, n_folds=5, group_cols=groups
+    )
+    excluded = set(groups) | ({time_col} if time_col else set())
+    radar_cols = [
+        SimpleNamespace(
+            name=c,
+            kind=(
+                "categorical"
+                if col_kinds[c] == "cat"
+                else ("boolean" if col_kinds[c] == "binary_num" else "numeric")
+            ),
+        )
+        for c in term_by_col
+        if col_kinds[c] != "group" and c not in excluded
+    ]
+    if len(radar_cols) < 2:
+        return stage_defs, ()
+    try:
+        radar = fast_radar(
+            clean if weights is None else clean.filter(pl.Series(weights > 0.0)),
+            target,
+            radar_cols,
+            is_binary=is_binary,
+            seed=seed,
+            max_rows=2000,
+        )
+    except _RECOVERABLE_STAGE_ERRORS as exc:
+        warnings.warn(
+            f"autofit: the interaction radar failed ({type(exc).__name__}: {exc}); "
+            f"the surrogate specification is fitted without a rescue screen",
+            RuntimeWarning, stacklevel=3)
+        return stage_defs, ()
+    if radar is None:
+        return stage_defs, ()
+
+    used: set[str] = set()
+    for _, rhs, _ in stage_defs:
+        used.update(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", rhs))
+    used |= {c[4:] for c in list(used) if c.startswith("log_")}
+
+    def admits(term: str) -> bool:
+        if search_rules is None:
+            return True
+        from mboostrs._constraints import autofit_term_allowed, main_columns
+
+        mains = set()
+        for name, rhs, _ in stage_defs:
+            if name == "main":
+                mains = main_columns(_split_top_level_terms(rhs))
+        return autofit_term_allowed(term, mains, search_rules)
+
+    rescue: list[tuple[str, str, str]] = []
+    pair_terms: list[str] = []
+    existing_pairs = sum(
+        len(_split_top_level_terms(rhs)) for name, rhs, _ in stage_defs if name == "pairs"
+    )
+    for left, right in radar.interaction_pairs:
+        if max_pairs is not None and existing_pairs + len(pair_terms) >= max_pairs:
+            break
+        if left in used and right in used:
+            continue
+        if left not in col_kinds or right not in col_kinds:
+            continue
+        if left in excluded or right in excluded:
+            continue
+        term = _rescue_pair_term(left, right, col_kinds, col_nunique)
+        if term is None:
+            continue
+        if admits(term):
+            pair_terms.append(term)
+            rescue.append(("pair", left, right))
+
+    main_terms: list[str] = []
+    # A symmetric main effect has no linear correlation for a marginal screen
+    # to see. The radar's held-out permutation score does see it; rescue only
+    # a large score, and only where its weeding was active (wide table), so
+    # a narrow table's dropped noise columns stay dropped.
+    if len(radar_cols) > 8 and clean.height >= 250:
+        absent_scores = [
+            radar.column_scores.get(col, 0.0)
+            for col in radar.kept_columns
+            if col not in used and col not in excluded and col in term_by_col
+        ]
+        # Permutation scores on a small validation slice are noisy: a noise
+        # column can reach a few percent. Require a large absolute score and
+        # one comparable with the strongest absent column, so the rescue
+        # adds the missed effect and not the noise around it.
+        floor = max(0.05, 0.4 * max(absent_scores, default=0.0))
+        for col in radar.kept_columns:
+            if col in used or col in excluded or col not in term_by_col:
+                continue
+            if radar.column_scores.get(col, 0.0) < floor:
+                continue
+            if any(col in (a, b) for _, a, b in rescue):
+                continue
+            term = term_by_col[col]
+            if admits(term):
+                main_terms.append(term)
+                rescue.append(("main", col, ""))
+
+    if not pair_terms and not main_terms:
+        return stage_defs, ()
+    return _insert_rescue_terms(stage_defs, main_terms, pair_terms), tuple(rescue)
 
 
 # ---------------------------------------------------------------------------
@@ -2486,9 +2683,22 @@ class _StagedEntryPoint:
         elif _max_pairs is not None:
             stage_defs = [(name, " + ".join(_split_top_level_terms(rhs)[:_max_pairs]) if name == "pairs" else rhs, env)
                           for name, rhs, env in stage_defs if name != "pairs" or _max_pairs > 0]
+        stage_defs, rescue = _spec_rescue_terms(
+            pre_df,
+            spec.target,
+            stage_defs,
+            groups=norm_groups,
+            time_col=time_col,
+            is_binary=is_binary,
+            seed=seed,
+            weights=weights,
+            search_rules=_search_rules,
+            max_pairs=_max_pairs,
+        )
         m.surrogate_used = surrogate_used
         m.surrogate_spec = spec
         m.family_evidence = family_evidence
+        m.spec_rescue = rescue
 
         n = raw_df.height
         base_nu = _effective_family_nu(fam_name, nu)
