@@ -13,7 +13,7 @@ Normal location-scale family: `mu` (identity link), `sigma` (log link).
 
 Matches R `gamboostLSS::GaussianLSS()`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1126-1183](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1126-L1183)
+Source: [`python/mboostrs/gamlss.py` lines 1127-1184](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1127-L1184)
 
 ## Members
 
@@ -44,7 +44,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1136-1142](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1136-L1142)
+Source: [`python/mboostrs/gamlss.py` lines 1137-1143](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1137-L1143)
 
 (gaussianlss-mean)=
 ## `GaussianLSS.mean`
@@ -57,7 +57,7 @@ GaussianLSS.mean(params) -> ndarray
 
 Conditional response mean.
 
-Source: [`python/mboostrs/gamlss.py` lines 1144-1146](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1144-L1146)
+Source: [`python/mboostrs/gamlss.py` lines 1145-1147](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1145-L1147)
 
 (gaussianlss-pdf)=
 ## `GaussianLSS.pdf`
@@ -76,7 +76,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1148-1156](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1148-L1156)
+Source: [`python/mboostrs/gamlss.py` lines 1149-1157](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1149-L1157)
 
 (gaussianlss-cdf)=
 ## `GaussianLSS.cdf`
@@ -95,7 +95,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1158-1165](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1158-L1165)
+Source: [`python/mboostrs/gamlss.py` lines 1159-1166](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1159-L1166)
 
 (gaussianlss-quantile)=
 ## `GaussianLSS.quantile`
@@ -108,7 +108,7 @@ GaussianLSS.quantile(p, params) -> ndarray
 
 Normal quantile for probabilities `p`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1167-1169](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1167-L1169)
+Source: [`python/mboostrs/gamlss.py` lines 1168-1170](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1168-L1170)
 
 (gaussianlss-simulate)=
 ## `GaussianLSS.simulate`
@@ -127,7 +127,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1171-1178](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1171-L1178)
+Source: [`python/mboostrs/gamlss.py` lines 1172-1179](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1172-L1179)
 
 (gaussianlss-deviance_increment)=
 ## `GaussianLSS.deviance_increment`
@@ -140,4 +140,4 @@ GaussianLSS.deviance_increment(y, params) -> ndarray
 
 Per-observation deviance contribution, `-2 * log(pdf(y))`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1180-1183](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1180-L1183)
+Source: [`python/mboostrs/gamlss.py` lines 1181-1184](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1181-L1184)

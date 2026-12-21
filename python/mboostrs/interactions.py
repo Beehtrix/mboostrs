@@ -437,7 +437,9 @@ def _with_training_fill(marginal: _Marginal, data, na_action: str) -> _Marginal:
     if present.size == 0:
         return marginal
     return _Marginal(marginal.kind, marginal.column,
-                     {**marginal.params, "impute_value": _median(present)})
+                     {**marginal.params, "impute_value": _median(present),
+                      "impute_train_missing_fraction":
+                          float((~np.isfinite(values)).mean())})
 
 
 def _margin_values(marginal: _Marginal, data) -> np.ndarray:
@@ -453,6 +455,13 @@ def _margin_values(marginal: _Marginal, data) -> np.ndarray:
     if not missing.any():
         return values
     fill = marginal.params.get("impute_value")
+    if fill is not None and marginal.params.get(
+            "impute_train_missing_fraction") == 0.0:
+        from mboostrs.transforms import record_untrained_missingness
+
+        record_untrained_missingness(marginal.column, int(missing.sum()),
+                                     int(missing.size), "training median",
+                                     stacklevel=4)
     if fill is None:
         first = int(np.flatnonzero(missing)[0])
         raise MboostrsValueError(
@@ -617,7 +626,14 @@ def _level_codes(marginal: _Marginal, data, *, unseen: str = "error") -> np.ndar
             and new_levels == [_MISSING_LEVEL]
         ):
             # Training had no missing values in this margin, but na_action='impute'
-            # was active; treat unseen missing values as the average group (0 code).
+            # was active; treat unseen missing values as the average group (0 code),
+            # and say so: no missing-level effect was estimated.
+            from mboostrs.transforms import record_untrained_missingness
+
+            record_untrained_missingness(
+                marginal.column, int(sum(1 for v in listed
+                                         if v == _MISSING_LEVEL)),
+                len(listed), "average group", stacklevel=4)
             return np.asarray([float(index.get(v, 0)) for v in listed])
         raise ValueError(
             f"column {marginal.column!r} has level(s) {new_levels} not seen at "

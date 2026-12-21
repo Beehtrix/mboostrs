@@ -103,6 +103,7 @@ from mboostrs.report import ExecutionReport, lss_path_rows, path_rows_output
 from mboostrs.transforms import (
     TransformRecipe,
     apply_recipe,
+    collecting_missingness,
     encode_factors,
     expand_factor_dummies,
     extract_transforms,
@@ -3338,6 +3339,7 @@ class LSSModel(WeightPolicyMixin):
             seen[k] += 1
         return output_frame(rows, output)
 
+    @collecting_missingness()
     def predict_parameters(self, newdata=None, type=_TYPE_DEFAULT,
                            extrapolation=None, unseen_levels=None) -> dict:
         """Return response-scale predictions by distribution parameter.
@@ -5383,6 +5385,7 @@ class LSSModel(WeightPolicyMixin):
         )
         return np.asarray(self._family.mean(predicted), dtype=np.float64)
 
+    @collecting_missingness()
     def predict(
         self,
         newdata=None,

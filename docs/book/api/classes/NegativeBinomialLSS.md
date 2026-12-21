@@ -16,7 +16,7 @@ has no family of this name; its `NBinomialLSS` (`NBinomialLSS`
 here) is the same distribution with `sigma` naming the size
 `1/sigma`. Requires non-negative integer counts.
 
-Source: [`python/mboostrs/gamlss.py` lines 1937-2023](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1937-L2023)
+Source: [`python/mboostrs/gamlss.py` lines 1938-2024](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1938-L2024)
 
 ## Members
 
@@ -48,7 +48,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1953-1957](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1953-L1957)
+Source: [`python/mboostrs/gamlss.py` lines 1954-1958](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1954-L1958)
 
 (negativebinomiallss-mean)=
 ## `NegativeBinomialLSS.mean`
@@ -61,7 +61,7 @@ NegativeBinomialLSS.mean(params) -> ndarray
 
 Conditional count mean `mu`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1959-1961](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1959-L1961)
+Source: [`python/mboostrs/gamlss.py` lines 1960-1962](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1960-L1962)
 
 (negativebinomiallss-pmf)=
 ## `NegativeBinomialLSS.pmf`
@@ -79,7 +79,7 @@ parameterization. It used the size `sigma` instead of `1/sigma`,
 the NBinomialLSS parameterization, so mass, CDF, quantiles and draws
 described a different distribution from the one the fit estimates.
 
-Source: [`python/mboostrs/gamlss.py` lines 1963-1971](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1963-L1971)
+Source: [`python/mboostrs/gamlss.py` lines 1964-1972](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1964-L1972)
 
 (negativebinomiallss-cdf)=
 ## `NegativeBinomialLSS.cdf`
@@ -98,7 +98,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1973-1980](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1973-L1980)
+Source: [`python/mboostrs/gamlss.py` lines 1974-1981](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1974-L1981)
 
 (negativebinomiallss-quantile)=
 ## `NegativeBinomialLSS.quantile`
@@ -111,7 +111,7 @@ NegativeBinomialLSS.quantile(p, params) -> ndarray
 
 NBI quantile for probabilities `p` (size `1/sigma`).
 
-Source: [`python/mboostrs/gamlss.py` lines 1982-1984](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1982-L1984)
+Source: [`python/mboostrs/gamlss.py` lines 1983-1985](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1983-L1985)
 
 (negativebinomiallss-simulate)=
 ## `NegativeBinomialLSS.simulate`
@@ -130,7 +130,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1986-1994](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1986-L1994)
+Source: [`python/mboostrs/gamlss.py` lines 1987-1995](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1987-L1995)
 
 (negativebinomiallss-deviance_increment)=
 ## `NegativeBinomialLSS.deviance_increment`
@@ -143,7 +143,7 @@ NegativeBinomialLSS.deviance_increment(y, params) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1996-1998](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1996-L1998)
+Source: [`python/mboostrs/gamlss.py` lines 1997-1999](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1997-L1999)
 
 (negativebinomiallss-pdf)=
 ## `NegativeBinomialLSS.pdf`
@@ -168,4 +168,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2000-2023](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2000-L2023)
+Source: [`python/mboostrs/gamlss.py` lines 2001-2024](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2001-L2024)

@@ -75,6 +75,7 @@ from mboostrs.interactions import (
     warn_factor_by_without_main,
 )
 from mboostrs.learners import Buser
+from mboostrs.transforms import collecting_missingness
 
 _gm = importlib.import_module("mboostrs.gamboost")
 
@@ -1838,6 +1839,7 @@ class StagedBoostModel:
             df = self.transform(df)
         return _prepare_clean_frame(df, self.target if self.target in df.columns else None)
 
+    @collecting_missingness()
     def decompose(self, newdata: Any) -> pl.DataFrame:
         """Per-row link contribution of intercept and each stage, plus total eta & response."""
         df = self._prepare_newdata(newdata)
@@ -3649,6 +3651,16 @@ def autofit(  # noqa: C901
     pairs. ``heredity="strong"`` requires main effects for all columns in an
     interaction, and ``"weak"`` requires one. Give each rule as a mapping
     keyed by ``"mu"`` and ``"sigma"`` to constrain distributional searches.
+
+    Missing predictor values are imputed (``na_action="impute"`` in the
+    stages): a column missing in training is filled at its training median
+    with a missing-value indicator term. A column that was complete in
+    training carries the median fill alone, so predicting rows in which it
+    is missing -- deployment missingness the fit never saw -- fills those
+    rows at the training median and emits a ``MissingnessWarning`` naming
+    the column and the missing fraction. That fill does not use a proxy
+    column for the missing values; fill them yourself before predicting, or
+    refit on data in which the column is sometimes missing.
 
     Each stage picks its number of steps by predicting its held-out folds at a
     grid of steps, all in one pass. Setting the environment variable

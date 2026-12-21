@@ -46,4 +46,4 @@ The range checks of `predict` do not cover `btree`, `bkernel`,
 `buser` and `brad` terms, because those have no training-range
 boundary. `validate` lists each of them as `not_range_checked`.
 
-Source: [`python/mboostrs/_preflight.py` lines 110-243](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_preflight.py#L110-L243)
+Source: [`python/mboostrs/_preflight.py` lines 115-258](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/_preflight.py#L115-L258)

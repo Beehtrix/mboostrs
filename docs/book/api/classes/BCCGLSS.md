@@ -14,7 +14,7 @@ Box-Cox-Cole-Green family: `mu` (log link, median), `sigma`
 Matches R `gamboostLSS::BCCGLSS()` (wrapping gamlss.dist `BCCG`).
 Requires `y > 0`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2435-2513](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2435-L2513)
+Source: [`python/mboostrs/gamlss.py` lines 2436-2514](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2436-L2514)
 
 ## Members
 
@@ -42,7 +42,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `IndexError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2446-2453](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2446-L2453)
+Source: [`python/mboostrs/gamlss.py` lines 2447-2454](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2447-L2454)
 
 (bccglss-cdf)=
 ## `BCCGLSS.cdf`
@@ -64,7 +64,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2455-2476](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2455-L2476)
+Source: [`python/mboostrs/gamlss.py` lines 2456-2477](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2456-L2477)
 
 (bccglss-quantile)=
 ## `BCCGLSS.quantile`
@@ -77,7 +77,7 @@ BCCGLSS.quantile(p, params) -> ndarray
 
 Box-Cox-Cole-Green quantile. Matches `gamlss.dist::qBCCG`.
 
-Source: [`python/mboostrs/gamlss.py` lines 2478-2480](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2478-L2480)
+Source: [`python/mboostrs/gamlss.py` lines 2479-2481](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2479-L2481)
 
 (bccglss-pdf)=
 ## `BCCGLSS.pdf`
@@ -99,4 +99,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 2482-2513](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2482-L2513)
+Source: [`python/mboostrs/gamlss.py` lines 2483-2514](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L2483-L2514)

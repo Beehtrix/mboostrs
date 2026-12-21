@@ -13,7 +13,7 @@ GeometricLSS(stabilization: str = 'L2')
 mean). Matches R `gamboostLSS::GeometricLSS()` (wrapping gamlss.dist
 `GEOM`). Requires non-negative integer counts.
 
-Source: [`python/mboostrs/gamlss.py` lines 1780-1855](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1780-L1855)
+Source: [`python/mboostrs/gamlss.py` lines 1781-1856](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1781-L1856)
 
 ## Members
 
@@ -39,7 +39,7 @@ GeometricLSS.response(k: int, eta: numpy.ndarray) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1793-1794](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1793-L1794)
+Source: [`python/mboostrs/gamlss.py` lines 1794-1795](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1794-L1795)
 
 (geometriclss-mean)=
 ## `GeometricLSS.mean`
@@ -52,7 +52,7 @@ GeometricLSS.mean(params) -> ndarray
 
 Mean failures before the first success, `mu`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1796-1798](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1796-L1798)
+Source: [`python/mboostrs/gamlss.py` lines 1797-1799](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1797-L1799)
 
 (geometriclss-pmf)=
 ## `GeometricLSS.pmf`
@@ -72,7 +72,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1800-1810](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1800-L1810)
+Source: [`python/mboostrs/gamlss.py` lines 1801-1811](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1801-L1811)
 
 (geometriclss-cdf)=
 ## `GeometricLSS.cdf`
@@ -91,7 +91,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1812-1824](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1812-L1824)
+Source: [`python/mboostrs/gamlss.py` lines 1813-1825](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1813-L1825)
 
 (geometriclss-quantile)=
 ## `GeometricLSS.quantile`
@@ -104,7 +104,7 @@ GeometricLSS.quantile(p, params) -> ndarray
 
 Geometric quantile: smallest `k` with `CDF(k) >= p`.
 
-Source: [`python/mboostrs/gamlss.py` lines 1826-1828](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1826-L1828)
+Source: [`python/mboostrs/gamlss.py` lines 1827-1829](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1827-L1829)
 
 (geometriclss-simulate)=
 ## `GeometricLSS.simulate`
@@ -123,7 +123,7 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1830-1837](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1830-L1837)
+Source: [`python/mboostrs/gamlss.py` lines 1831-1838](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1831-L1838)
 
 (geometriclss-deviance_increment)=
 ## `GeometricLSS.deviance_increment`
@@ -136,7 +136,7 @@ GeometricLSS.deviance_increment(y, params) -> ndarray
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/gamlss.py` lines 1839-1841](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1839-L1841)
+Source: [`python/mboostrs/gamlss.py` lines 1840-1842](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1840-L1842)
 
 (geometriclss-pdf)=
 ## `GeometricLSS.pdf`
@@ -156,4 +156,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/gamlss.py` lines 1843-1855](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1843-L1855)
+Source: [`python/mboostrs/gamlss.py` lines 1844-1856](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/gamlss.py#L1844-L1856)

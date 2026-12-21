@@ -40,7 +40,6 @@ from mboostrs.conformal import (
 )
 from mboostrs.cost import estimate_cost
 from mboostrs.cvrisk import cv_weights, make_grid, weighted_median
-from mboostrs.decision import DecisionReport, decision_from_distribution
 from mboostrs.declarations import check_declarations
 from mboostrs.diagnostics import (
     acf_residuals,
@@ -241,7 +240,7 @@ from mboostrs.terms import (
     screen_interactions,
     suggest_terms,
 )
-from mboostrs.transforms import imputation_diagnostics
+from mboostrs.transforms import MissingnessWarning, imputation_diagnostics
 from mboostrs.uncertainty import EmpiricalCopulaWarp
 
 
@@ -446,6 +445,7 @@ __all__ = [
     "method_capabilities",
     "validation_capabilities",
     "ConformalReliabilityWarning",
+    "MissingnessWarning",
     "load_model",
     "save_model",
     "adaptive_conformal_stream",
@@ -578,8 +578,6 @@ __all__ = [
     "StagedBoostModel",
     "DoubleModel",
     "StageSpec",
-    "DecisionReport",
-    "decision_from_distribution",
     "EmpiricalCopulaWarp",
     "validate",
     "compare_models",

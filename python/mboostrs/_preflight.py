@@ -19,7 +19,9 @@ Issue kinds
     ``levels`` lists the unseen labels and ``count`` the rows that carry one.
 ``na`` (error, or warning when the fit imputes the column)
     A column a term reads has missing values. ``count`` is the number of
-    missing rows.
+    missing rows. When the column was complete in training, the warning says
+    so: predict fills those rows at the training median or mode with no
+    missing-value effect estimated, and emits a ``MissingnessWarning``.
 ``extra_column`` (warning)
     Columns no term reads, and that are not the response. predict ignores
     them. All of them are one issue: the message lists the names and ``count``
@@ -103,6 +105,9 @@ class _Recipe:
     sources: dict
     #: raw columns the fit imputes (``na_action='impute'``)
     imputed: frozenset
+    #: imputed columns that were complete in training, so their fill has no
+    #: estimated missing-value effect and predict warns about it
+    untrained: frozenset
     #: the recipe's factor steps
     factors: tuple
 
@@ -200,7 +205,17 @@ def validate(model, newdata, *, offset=None, output="auto"):
         if not n_missing:
             continue
         labels = ", ".join(term.label for term in _unique_terms(readers[column]))
-        if column in recipe.imputed:
+        if column in recipe.untrained:
+            add("na", "warning", column=column, term=labels, count=n_missing,
+                message=f"column {column!r} has {n_missing} missing value(s) in {n_rows} rows "
+                        "and was complete in training; predict fills them at the "
+                        "training median or mode with no missing-value effect "
+                        "estimated, and warns (MissingnessWarning)",
+                suggested_policy="fill the values yourself before predicting (for "
+                                 "example from a proxy column), refit on training "
+                                 "data in which the column is sometimes missing, "
+                                 "or drop the missing rows")
+        elif column in recipe.imputed:
             add("na", "warning", column=column, term=labels, count=n_missing,
                 message=f"column {column!r} has {n_missing} missing value(s) in {n_rows} rows; "
                         "the fit imputes this column",
@@ -296,13 +311,18 @@ def _recipe(model):
         tensor_names[interaction.derived] = interaction.name
     recipe = getattr(model, "_transform_recipe", None)
     steps = recipe.steps if recipe else ()
-    sources, imputed = {}, set()
+    sources, imputed, untrained = {}, set(), set()
+    from mboostrs.transforms import _train_missing_fraction
+
     for step in steps:
         sources.setdefault(step.name, tuple(step.sources))
         if step.kind in ("impute", "impute_model", "impute_level"):
             imputed.add(step.source)
+            if recipe is not None and _train_missing_fraction(step, recipe) == 0.0:
+                untrained.add(step.source)
     factors = tuple(step for step in steps if step.kind == "factor")
-    return _Recipe(tensor_inputs, tensor_names, sources, frozenset(imputed), factors)
+    return _Recipe(tensor_inputs, tensor_names, sources, frozenset(imputed),
+                   frozenset(untrained), factors)
 
 
 def _resolve(name, recipe):

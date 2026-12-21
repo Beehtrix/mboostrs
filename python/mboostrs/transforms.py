@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import re
 import warnings
+from contextlib import ContextDecorator
 from dataclasses import dataclass
 from typing import Any
 
@@ -34,8 +35,12 @@ from mboostrs._names import NAME_SRC as N
 from mboostrs._names import partition_tilde, quote_name, unquote_name
 
 __all__ = [
+    "MissingnessRow",
+    "MissingnessWarning",
     "TransformRecipe",
     "apply_recipe",
+    "collecting_missingness",
+    "record_untrained_missingness",
     "display_names",
     "encode_factors",
     "expand_factor_dummies",
@@ -151,6 +156,133 @@ class TransformRecipe:
             }
             for s in self.steps
         ]
+
+
+@dataclass(frozen=True)
+class MissingnessRow:
+    """One column whose missing values at prediction time were never seen in
+    training: ``count`` of ``n_rows`` new rows are missing, and those rows are
+    predicted at ``fill`` (the training median, the training mode, or the
+    average group), with no missing-value effect estimated for them."""
+
+    column: str
+    count: int
+    n_rows: int
+    fill: str
+
+
+class MissingnessWarning(Warning):
+    """Predicting rows whose missing values the fit never saw in training.
+
+    Under ``na_action="impute"`` (the ``autofit``/``staged`` default) a column
+    that was complete in training still carries a recorded fill, so a new row
+    missing it is predicted at the training median (or mode) with no
+    missing-value indicator effect: none could be estimated, because no
+    training row was missing. That is not a prediction given the observed
+    columns, and at a large missing fraction it can be far from one, so it is
+    announced rather than silent. A direct subclass of ``Warning``, not of
+    ``UserWarning``, for the same reason as ``ExtrapolationWarning``: a
+    blanket ``filterwarnings("ignore", category=UserWarning)`` must not
+    silence it. ``.rows`` holds the :class:`MissingnessRow` objects.
+    """
+
+    def __init__(self, message, rows=None):
+        super().__init__(message)
+        self.rows = list(rows) if rows else []
+
+
+#: While a :func:`collecting_missingness` block is open, untrained-missingness
+#: rows accumulate here instead of warning per recipe replay, so a predict
+#: call that replays several stage recipes warns once, naming every column.
+_missingness_rows: list | None = None
+
+
+class collecting_missingness(ContextDecorator):
+    """Collect untrained-missingness rows in the block; warn once at exit.
+
+    Nested blocks join the outer one, so a staged predict whose stages each
+    predict (and collect) still emits a single summary. Usable as a context
+    manager or as a decorator on a predict method. ``stacklevel`` is counted
+    from the caller of the block (or of the decorated method).
+    """
+
+    def __init__(self, stacklevel: int = 3, emit: bool = True):
+        self.stacklevel = stacklevel
+        #: False for a measurement replay (``validate``, a range report):
+        #: the rows are collected and dropped, because that call reports
+        #: the missingness itself instead of predicting through it. Inside
+        #: an outer collecting block the rows still join it.
+        self.emit = emit
+        self._outer = False
+        self.rows: list = []
+
+    def _recreate_cm(self):
+        # A decorated predict that calls itself (type="class" re-enters
+        # predict) needs a fresh collector per call, not this instance.
+        return collecting_missingness(self.stacklevel, emit=self.emit)
+
+    def __enter__(self):
+        global _missingness_rows
+        self._outer = _missingness_rows is not None
+        if self._outer:
+            self.rows = _missingness_rows
+        else:
+            self.rows = _missingness_rows = []
+        return self.rows
+
+    def __exit__(self, *exc):
+        global _missingness_rows
+        if self._outer:
+            return False
+        rows, _missingness_rows = _missingness_rows, None
+        if exc[0] is None and self.emit:
+            warning = _missingness_summary(rows or [])
+            if warning is not None:
+                warnings.warn(warning, stacklevel=self.stacklevel)
+        return False
+
+
+def _missingness_summary(rows) -> MissingnessWarning | None:
+    """One warning for ``rows``, identical rows (the same column replayed by
+    several stages on the same new data) counted once."""
+    unique = list(dict.fromkeys(rows))
+    if not unique:
+        return None
+    described = "; ".join(
+        f"column {row.column!r} is missing in {row.count} of {row.n_rows} rows "
+        f"({row.count / row.n_rows:.1%}) and was complete in training, so those "
+        f"rows are predicted at the {row.fill} with no missing-value effect "
+        f"estimated"
+        for row in unique)
+    return MissingnessWarning(
+        f"Missing values the fit never saw: {described}. This fill is not a "
+        f"prediction given the observed columns: a proxy or other covariate "
+        f"that predicts the missing column is not used for those rows. Fill "
+        f"the values yourself before predicting (for example from a proxy "
+        f"column), refit on training data in which the column is sometimes "
+        f"missing so the fill and its indicator are estimated "
+        f"(na_action='impute_model' fills from the other predictors), or drop "
+        f"the missing rows. There is no declared deployment-missingness route "
+        f"that marginalises over the missing column given its proxy.",
+        rows=unique)
+
+
+def record_untrained_missingness(column: str, count: int, n_rows: int,
+                                 fill: str, *, stacklevel: int = 3) -> None:
+    """Announce ``count`` missing values in ``column`` that training never
+    showed, predicted at ``fill``. Inside :func:`collecting_missingness` the
+    row is recorded for the block's single summary; otherwise it warns now.
+    """
+    if count <= 0 or n_rows <= 0:
+        return
+    row = MissingnessRow(column=column, count=int(count), n_rows=int(n_rows),
+                         fill=fill)
+    if _missingness_rows is not None:
+        _missingness_rows.append(row)
+        return
+    warning = _missingness_summary([row])
+    if warning is not None:
+        warnings.warn(warning, stacklevel=stacklevel)
 
 
 def display_names(recipe, names):
@@ -593,6 +725,58 @@ def refuse_unfilled_missing(model, recipe, data) -> None:
                 f"predicting.")
 
 
+def _train_missing_fraction(step, recipe) -> float | None:
+    """The fraction of training rows missing ``step``'s column, as recorded
+    in the step's second parameter, or ``None`` for a recipe recorded before
+    that parameter existed. For those, an ``impute`` step with no
+    missing-indicator step beside it, and an ``impute_level`` step whose fill
+    is not the missing level, were complete in training: read as 0.0. A
+    trained fill of either kind reads as ``None`` here, which the caller
+    treats as trained (no warning), since its exact fraction is unknown."""
+    if len(step.params) > 1 and isinstance(step.params[1], (int, float)):
+        return float(step.params[1])
+    if step.kind == "impute":
+        indicated = {s.source for s in recipe.steps
+                     if s.kind == "missing_indicator"}
+        return None if step.source in indicated else 0.0
+    if step.kind == "impute_level":
+        return None if str(step.params[0]).startswith("(missing)") else 0.0
+    return None
+
+
+def _warn_untrained_fills(recipe, data) -> None:
+    """Announce missing values a recorded fill was never trained on.
+
+    A fill step for a column that was complete in training (training missing
+    fraction 0) predicts a new missing row at the training median or mode
+    with no missing-value effect estimated. That deployment missingness is
+    announced with :class:`MissingnessWarning`, naming the column and the
+    missing fraction, instead of passing silently. A column that was
+    missing in training has an estimated indicator (or missing level) and
+    does not warn: its fill is the declared ``na_action`` semantics.
+    """
+    for step in recipe.steps:
+        if step.kind not in ("impute", "impute_level"):
+            continue
+        if _train_missing_fraction(step, recipe) != 0.0:
+            continue
+        if not _has_column(data, step.source):
+            continue
+        if step.kind == "impute":
+            values = np.asarray(_column(data, step.source), dtype=float)
+            missing = np.isnan(values)
+            fill = "training median"
+        else:
+            raw = data[step.source]
+            raw = np.asarray(raw.to_numpy() if hasattr(raw, "to_numpy") else raw,
+                             dtype=object)
+            missing = _missing_labels(raw)
+            fill = "training mode"
+        if missing.any():
+            record_untrained_missingness(step.source, int(missing.sum()),
+                                         int(missing.size), fill, stacklevel=5)
+
+
 def apply_recipe(recipe: TransformRecipe, data, *, unseen_level_columns=frozenset(),
                  unseen_levels="error"):
     """Return `data` plus one derived column per recipe step.
@@ -605,6 +789,8 @@ def apply_recipe(recipe: TransformRecipe, data, *, unseen_level_columns=frozense
     """
     if not recipe:
         return data
+
+    _warn_untrained_fills(recipe, data)
 
     # Model-based fills are computed from the columns as they were passed in,
     # before any step writes a filled column back: a column imputed from
@@ -927,7 +1113,12 @@ def impute_missing(formula: str, data, *, learner: str = "bols",
     predicts rows with missing values. A numeric predictor with no missing
     value in `data` gets the median step alone: a new row missing it is
     predicted at the training median, with no indicator effect, since none
-    could be estimated. This is the missing-indicator method:
+    could be estimated; predicting such a row emits a
+    :class:`MissingnessWarning` naming the column and the missing fraction,
+    because deployment missingness the fit never saw is not a prediction
+    given the observed columns. Each fill step records the column's training
+    missing fraction as its second parameter, which is how the replay tells
+    a trained fill from an untrained one. This is the missing-indicator method:
     unbiased for prediction when missingness is unrelated to the unobserved
     value, and a working approximation otherwise.
 
@@ -974,7 +1165,7 @@ def impute_missing(formula: str, data, *, learner: str = "bols",
                         counts[v] = counts.get(v, 0) + 1
                     mode_label = max(counts, key=lambda k: (counts[k], str(k)))
                     steps.append(_Step(name=column, kind="impute_level", sources=(column,),
-                                       expression=column, params=(mode_label,)))
+                                       expression=column, params=(mode_label, 0.0)))
                 continue
             # A categorical column gets a level of its own for a missing
             # value; the level's effect is the indicator's.
@@ -983,7 +1174,8 @@ def impute_missing(formula: str, data, *, learner: str = "bols",
             while label in observed_levels:
                 label += "_"
             steps.append(_Step(name=column, kind="impute_level", sources=(column,),
-                               expression=column, params=(label,)))
+                               expression=column,
+                               params=(label, float(missing.mean()))))
             continue
         if values.dtype.kind not in "fiu":
             continue
@@ -993,7 +1185,7 @@ def impute_missing(formula: str, data, *, learner: str = "bols",
             if values.size:
                 steps.append(_Step(name=column, kind="impute", sources=(column,),
                                    expression=column,
-                                   params=(_median(values),)))
+                                   params=(_median(values), 0.0)))
             continue
         present = values[~np.isnan(values)]
         if present.size == 0:
@@ -1021,7 +1213,9 @@ def impute_missing(formula: str, data, *, learner: str = "bols",
             steps.append(_fit_imputation_model(column, data, predictor_columns))
         else:
             steps.append(_Step(name=column, kind="impute", sources=(column,),
-                               expression=column, params=(_median(present),)))
+                               expression=column,
+                               params=(_median(present),
+                                       float(np.isnan(values).mean()))))
         # Without an intercept the term is zero for an observed value, so its
         # coefficient is the difference between a missing row and a row at the
         # median.

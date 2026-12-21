@@ -117,6 +117,16 @@ pairs. `heredity="strong"` requires main effects for all columns in an
 interaction, and `"weak"` requires one. Give each rule as a mapping
 keyed by `"mu"` and `"sigma"` to constrain distributional searches.
 
+Missing predictor values are imputed (`na_action="impute"` in the
+stages): a column missing in training is filled at its training median
+with a missing-value indicator term. A column that was complete in
+training carries the median fill alone, so predicting rows in which it
+is missing -- deployment missingness the fit never saw -- fills those
+rows at the training median and emits a `MissingnessWarning` naming
+the column and the missing fraction. That fill does not use a proxy
+column for the missing values; fill them yourself before predicting, or
+refit on data in which the column is sometimes missing.
+
 Each stage picks its number of steps by predicting its held-out folds at a
 grid of steps, all in one pass. Setting the environment variable
 `MBOOSTRS_SLOW_STAGE_SCORING=1` predicts them one step at a time instead,
@@ -131,4 +141,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `ImportError`
 
-Source: [`python/mboostrs/staged.py` lines 3542-3905](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L3542-L3905)
+Source: [`python/mboostrs/staged.py` lines 3544-3917](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L3544-L3917)

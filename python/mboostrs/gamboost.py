@@ -102,6 +102,7 @@ from mboostrs.report import ExecutionReport, path_rows_output, standard_path_row
 from mboostrs.transforms import (
     TransformRecipe,
     apply_recipe,
+    collecting_missingness,
     encode_factors,
     extract_transforms,
     factor_term_labels,
@@ -1533,11 +1534,17 @@ class GAMBoostModel(ModelAPIMixin):
             # Raw new data goes through the fit's transforms and interaction
             # recipes first, as in predict; read straight from the frame, a
             # categorical column failed as "not numbers".
-            newdata, buser_newdata = _replay_interactions(
-                self, newdata, None, stage="raw", unseen_levels="average")
-            newdata = _replay_transforms(self, newdata, "average")
-            newdata, buser_newdata = _replay_interactions(
-                self, newdata, buser_newdata, stage="encoded", unseen_levels="average")
+            # A range measurement, not a prediction: collect any
+            # untrained-missingness rows and drop them here. validate()
+            # reports that missingness as a record, and predict() warns
+            # from its own replay.
+            with collecting_missingness(emit=False):
+                newdata, buser_newdata = _replay_interactions(
+                    self, newdata, None, stage="raw", unseen_levels="average")
+                newdata = _replay_transforms(self, newdata, "average")
+                newdata, buser_newdata = _replay_interactions(
+                    self, newdata, buser_newdata, stage="encoded",
+                    unseen_levels="average")
         source = self._data if newdata is None else newdata
         x_data, by_data = self._replay_slices(source, buser_newdata)
         rows, _index = self._range_rows(x_data, by_data)
@@ -1975,6 +1982,7 @@ class GAMBoostModel(ModelAPIMixin):
 
 
 
+    @collecting_missingness()
     def predict(self, newdata=None, *, mstop=None, type=_TYPE_DEFAULT, which=None,
                 aggregate="sum", buser_newdata=None, extrapolation="warn",
                 unseen_levels=None, offset=None):
@@ -5130,7 +5138,12 @@ def gamboost(  # noqa: C901
         coverage of one effect interval from 0.90 to 0.60. If the data already has a column named
         ``<x>_missing``, the indicator is named ``<x>_missing_`` instead. The indicator is built
         from ``<x>`` at prediction time, so prediction data and
-        ``sensitivity`` need only ``<x>``.
+        ``sensitivity`` need only ``<x>``. A predictor that was complete in
+        training carries the median (or mode) fill alone, with no indicator
+        effect estimated; predicting a row that is missing such a column
+        fills it at the training median and emits a ``MissingnessWarning``
+        naming the column and the missing fraction, because that fill is
+        not a prediction given the observed columns.
     bins : int, optional
         Global quantile-bin count for supported continuous ``bols``/``bbs``
         learners and per-axis count for ``bspatial``. A learner's explicit

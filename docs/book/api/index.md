@@ -47,7 +47,6 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`cv_weights`](functions/cv_weights.md) | Generate cross-validation fold weights. |
 | [`cvrisk_gamboostLSS`](functions/cvrisk_gamboostLSS.md) | Cross-validated risk for a mixed structured ``gamboostLSS`` model. |
 | [`cvrisk_glmboostLSS`](functions/cvrisk_glmboostLSS.md) | Cross-validated risk for a linear GAMLSS over a grid of per-parameter |
-| [`decision_from_distribution`](functions/decision_from_distribution.md) | Compute optimal asymmetric-loss commitments from a predictive distribution. |
 | [`density_overlay_data`](functions/density_overlay_data.md) | Observed and average fitted response distributions on one grid. |
 | [`deselect`](functions/deselect.md) | Drop base learners with a small share of the risk reduction, then refit. |
 | [`deviance_increment`](functions/deviance_increment.md) | Per-observation deviance contributions. |
@@ -215,7 +214,6 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`results.CumulativeIncidence`](classes/CumulativeIncidence.md) | Cumulative incidence of each cause, by group, at stated times. |
 | [`results.CvReport`](classes/CvReport.md) | Summary of a cross-validation run for standard and distributional models. |
 | [`results.CvRiskResult`](classes/CvRiskResult.md) | Cross-validated risk along the boosting path. |
-| [`DecisionReport`](classes/DecisionReport.md) | Result of :func:`decision_from_distribution`. |
 | [`results.DeclarationCheck`](classes/DeclarationCheck.md) | The test of one declaration against the fit. |
 | [`results.Deselection`](classes/Deselection.md) | The terms :func:`deselect` kept and dropped, and the refitted model. |
 | [`causal.DiDResult`](classes/DiDResult.md) | Group-time ATTs under staggered adoption and their averages. |
@@ -277,6 +275,7 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`MboostrsRuntimeError`](classes/MboostrsRuntimeError.md) | A numerical or solver failure in the Rust engine. |
 | [`MboostrsValueError`](classes/MboostrsValueError.md) | A failed validation: a bad argument, shape, parameter, or response. |
 | [`causal.MeasurementErrorResult`](classes/MeasurementErrorResult.md) | A slope corrected for measurement error in the exposure. |
+| [`MissingnessWarning`](classes/MissingnessWarning.md) | Predicting rows whose missing values the fit never saw in training. |
 | [`results.MstopTuning`](classes/MstopTuning.md) | A cross-validated step count, and whether the grid grew to find it. |
 | [`MultiQuantileModel`](classes/MultiQuantileModel.md) | Simultaneously fitted conditional quantile models sharing one learner basis. |
 | [`Multinomial`](classes/Multinomial.md) | Multinomial logistic likelihood for an unordered K-class response. |
