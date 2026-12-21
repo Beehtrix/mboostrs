@@ -570,8 +570,8 @@ def _validate_target_values(df: pl.DataFrame, target: str, caller: str) -> None:
     if n_bad > 0:
         raise ValueError(
             f"{caller}: target column {target!r} contains {n_bad} missing/non-finite "
-            f"value(s) out of {df.height} rows; drop or filter rows with missing "
-            f"targets before fitting."
+            f"value(s) out of {df.height} rows (expected a finite response); drop or "
+            f"filter rows with missing targets before fitting."
         )
 
 
