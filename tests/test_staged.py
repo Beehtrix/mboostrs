@@ -890,3 +890,51 @@ def test_autofit_gaussian_on_symmetric_homoscedastic_response_has_no_shape_note(
     )
     assert m.shape_note is None
     assert "Residual shape:" not in m.summary()
+
+class _DroppingSpec:
+    """A surrogate specification that names only x1, as a marginal screen
+    that dropped pure-interaction and symmetric-main columns would."""
+
+    target = "y"
+    ard_weights: dict = {}
+
+    def apply_transforms(self, frame, include_indices=False):
+        return frame
+
+    def to_mboostrs_stages(self, **kwargs):
+        return {"main": "bbs(x1, df=4)"}
+
+
+def test_from_spec_rescues_a_pure_interaction_the_specification_dropped():
+    rng = np.random.default_rng(7)
+    n = 900
+    x = rng.standard_normal((n, 12))
+    eta = 1.05 * np.sin(1.3 * x[:, 0]) + 0.9 * x[:, 3] * x[:, 4]
+    y = (rng.random(n) < 1 / (1 + np.exp(-eta))).astype(int)
+    d = pl.DataFrame({**{f"x{i + 1}": x[:, i] for i in range(12)}, "y": y})
+    m = mb.staged.from_spec(
+        d, _DroppingSpec(), folds=3, max_mstop=200,
+        include_radial=False, include_tree=False,
+    )
+    assert ("pair", "x4", "x5") in m.spec_rescue
+    pairs = [s for s in m.stages if s.spec.name == "pairs"]
+    assert pairs and "x4" in pairs[0].spec.rhs and "x5" in pairs[0].spec.rhs
+    assert "Specification rescue" in m.summary()
+    assert m.freeze().spec_rescue == m.spec_rescue
+    assert m[:1].spec_rescue == m.spec_rescue
+
+
+def test_from_spec_rescues_a_symmetric_main_effect_the_specification_dropped():
+    rng = np.random.default_rng(11)
+    n = 900
+    x = rng.standard_normal((n, 12))
+    eta = 0.8 * np.sin(1.2 * x[:, 0]) + 0.7 * (x[:, 2] ** 2 - 1)
+    y = (rng.random(n) < 1 / (1 + np.exp(-eta))).astype(int)
+    d = pl.DataFrame({**{f"x{i + 1}": x[:, i] for i in range(12)}, "y": y})
+    m = mb.staged.from_spec(
+        d, _DroppingSpec(), folds=3, max_mstop=200,
+        include_radial=False, include_tree=False,
+    )
+    assert m.spec_rescue == (("main", "x3", ""),)
+    main = [s for s in m.stages if s.spec.name == "main"][0]
+    assert "x3" in main.spec.rhs
