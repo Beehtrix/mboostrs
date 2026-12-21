@@ -9,15 +9,20 @@ behind a single pooled average.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from statistics import NormalDist
 from typing import Any
 
 import numpy as np
 import polars as pl
-from scipy.stats import norm
 
 from mboostrs.staged import _to_polars
+
+_SQRT2 = math.sqrt(2.0)
+_INV_SQRT_2PI = 1.0 / math.sqrt(2.0 * math.pi)
+_STD_NORMAL = NormalDist()
 
 
 def _as_1d(arr: Any, name: str) -> np.ndarray:
@@ -39,8 +44,12 @@ def _gaussian_expected_loss(
 ) -> np.ndarray:
     safe_std = np.maximum(std, 1e-12)
     z = (commit - mean) / safe_std
-    phi = norm.pdf(z)
-    cdf = norm.cdf(z)
+    phi = np.exp(-0.5 * z * z) * _INV_SQRT_2PI
+    cdf = np.fromiter(
+        (0.5 * (1.0 + math.erf(float(v) / _SQRT2)) for v in z),
+        dtype=np.float64,
+        count=z.size,
+    )
     e_over = (commit - mean) * cdf + safe_std * phi
     e_under = (mean - commit) * (1.0 - cdf) + safe_std * phi
     return np.where(std <= 0.0, _asymmetric_loss(mean, commit, c_u, c_o), c_o * e_over + c_u * e_under)
@@ -222,7 +231,7 @@ def decision_from_distribution(
         if np.any(std < 0.0):
             raise ValueError("std must be non-negative")
         median = mean.copy()
-        qty = mean + std * float(norm.ppf(q_star))
+        qty = mean + std * _STD_NORMAL.inv_cdf(q_star)
         el_opt = _gaussian_expected_loss(mean, std, qty, c_u, c_o)
         el_mean = _gaussian_expected_loss(mean, std, mean, c_u, c_o)
         el_med = el_mean.copy()
@@ -264,7 +273,7 @@ def decision_from_distribution(
         if np.any(std < 0.0):
             raise ValueError("std must be non-negative")
         median = mean.copy()
-        qty = mean + std * float(norm.ppf(q_star))
+        qty = mean + std * _STD_NORMAL.inv_cdf(q_star)
         el_opt = _gaussian_expected_loss(mean, std, qty, c_u, c_o)
         el_mean = _gaussian_expected_loss(mean, std, mean, c_u, c_o)
         el_med = el_mean.copy()
