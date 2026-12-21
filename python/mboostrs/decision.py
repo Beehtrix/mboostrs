@@ -101,7 +101,12 @@ class DecisionReport:
     subgroup_summary: pl.DataFrame | None = None
     warnings: tuple[str, ...] = ()
 
-    def to_frame(self, output: str = "polars") -> Any:
+    def to_frame(self, output: str = "auto") -> Any:
+        """Per-row decision table; ``output`` is ``"auto"`` (the default,
+        polars when available), ``"polars"``, ``"pandas"``, or ``"records"``,
+        matching the other result classes."""
+        from mboostrs._output import output_frame
+
         cols: dict[str, np.ndarray] = {
             "mean": self.mean,
             "median": self.median,
@@ -115,13 +120,11 @@ class DecisionReport:
             cols["realized_loss"] = self.realized_loss
         if self.realized_loss_at_mean is not None:
             cols["realized_loss_at_mean"] = self.realized_loss_at_mean
-        if output in ("polars", "pandas"):
-            from mboostrs.datasets import _frame
-
-            return _frame(cols, output)
-        if output == "records":
-            return pl.DataFrame(cols).to_dicts()
-        raise ValueError(f"output must be 'polars', 'pandas', or 'records'; got {output!r}")
+        records = [
+            {name: float(values[i]) for name, values in cols.items()}
+            for i in range(self.quantity.size)
+        ]
+        return output_frame(records, output, columns=tuple(cols))
 
     def digest(self) -> str:
         u = f" {self.unit}" if self.unit else ""
@@ -219,6 +222,14 @@ def decision_from_distribution(
     - Tuple ``(mean, std)`` for a Gaussian predictive distribution.
     - Polars/pandas DataFrame containing ``mean`` and ``std`` columns (such as
       ``StagedBoostModel.predict_uncertainty`` output).
+
+    A quantile mapping must bracket both ``q*`` and ``0.5``: outside the
+    supplied range the optimal quantity and the median would be clamped to
+    the nearest supplied quantile rather than interpolated, so such a map
+    raises ``ValueError`` instead of reporting a clamped value under either
+    name. ``groups=`` requires ``actual=`` — subgroup exceedance diagnostics
+    compare realized outcomes against the optimal quantity — and passing
+    ``groups=`` alone raises ``ValueError`` rather than being ignored.
     """
     c_u = float(underage_cost)
     c_o = float(overage_cost)
@@ -228,6 +239,12 @@ def decision_from_distribution(
         raise ValueError(f"overage_cost must be finite and > 0, got {overage_cost!r}")
     if n_quad < 25:
         raise ValueError(f"n_quad must be >= 25, got {n_quad!r}")
+    if groups is not None and actual is None:
+        raise ValueError(
+            "groups= requires actual=: subgroup exceedance diagnostics compare "
+            "realized outcomes against the optimal quantity, so pass actual= "
+            "alongside groups= or drop groups=."
+        )
 
     q_star = c_u / (c_u + c_o)
     target_exc = 1.0 - q_star
@@ -256,6 +273,12 @@ def decision_from_distribution(
             raise ValueError(
                 f"critical fractile q*={q_star:.4f} lies outside supplied quantile range "
                 f"[{ps[0]:.4f}, {ps[-1]:.4f}]; include bounding quantiles to avoid extrapolation."
+            )
+        if ps[0] > 0.5 or ps[-1] < 0.5:
+            raise ValueError(
+                f"quantile map [{ps[0]:.4f}, {ps[-1]:.4f}] does not cover the median "
+                "(0.5); include quantiles bracketing 0.5 so the reported median is "
+                "interpolated, not clamped to the nearest supplied quantile."
             )
         rows_q = np.vstack([_as_1d(source[k], f"quantile[{k}]") for k in sorted(source.keys(), key=float)])
         n_rows = rows_q.shape[1]

@@ -118,3 +118,70 @@ def test_input_validation_errors():
         mb.decision_from_distribution({0.2: [1.0], 0.5: [2.0]}, underage_cost=0.66, overage_cost=0.14)
     with pytest.raises(ValueError, match="newdata is required"):
         mb.decision_from_distribution(object(), underage_cost=0.66, overage_cost=0.14)
+
+
+def test_quantile_map_must_cover_median():
+    # Regression: a map starting above 0.5 used to report the clamped
+    # 0.6-quantile (10.0) as the median and price expected_loss_at_median
+    # at it. q* = 0.75 is inside the map, so only the median is uncovered.
+    with pytest.raises(ValueError, match="does not cover the median"):
+        mb.decision_from_distribution(
+            {0.6: [10.0], 0.75: [12.0], 0.9: [20.0]},
+            underage_cost=3.0,
+            overage_cost=1.0,
+        )
+    # Symmetric case: a map ending below 0.5 clamped the median to its
+    # highest supplied quantile. q* = 0.25 is inside the map.
+    with pytest.raises(ValueError, match="does not cover the median"):
+        mb.decision_from_distribution(
+            {0.1: [1.0], 0.25: [2.0], 0.4: [3.0]},
+            underage_cost=1.0,
+            overage_cost=3.0,
+        )
+    # A map bracketing 0.5 without supplying it exactly interpolates.
+    rep = mb.decision_from_distribution(
+        {0.25: [8.0], 0.75: [12.0]},
+        underage_cost=3.0,
+        overage_cost=1.0,
+    )
+    assert rep.median[0] == pytest.approx(10.0)
+    assert rep.quantity[0] == pytest.approx(12.0)
+
+
+def test_groups_without_actual_raises():
+    # Regression: groups= without actual= used to be silently ignored,
+    # returning subgroup_summary=None with no warning.
+    with pytest.raises(ValueError, match=r"groups= requires actual="):
+        mb.decision_from_distribution(
+            (np.array([10.0, 11.0]), np.array([1.0, 1.0])),
+            underage_cost=3.0,
+            overage_cost=1.0,
+            groups=["a", "b"],
+        )
+    # The same call with actual= produces the subgroup summary.
+    rep = mb.decision_from_distribution(
+        (np.array([10.0, 11.0]), np.array([1.0, 1.0])),
+        underage_cost=3.0,
+        overage_cost=1.0,
+        actual=np.array([10.5, 9.0]),
+        groups=["a", "b"],
+    )
+    assert rep.subgroup_summary is not None
+    assert rep.subgroup_summary.height == 2
+
+
+def test_to_frame_accepts_auto_output():
+    rep = mb.decision_from_distribution(
+        (np.array([10.0, 11.0]), np.array([1.0, 2.0])),
+        underage_cost=3.0,
+        overage_cost=1.0,
+    )
+    # "auto" is the sibling result classes' default; polars is available.
+    auto = rep.to_frame(output="auto")
+    assert isinstance(auto, pl.DataFrame)
+    assert auto.height == 2
+    assert rep.to_frame().height == 2
+    records = rep.to_frame(output="records")
+    assert records[0]["median"] == pytest.approx(10.0)
+    with pytest.raises(ValueError, match="output must be"):
+        rep.to_frame(output="bogus")
