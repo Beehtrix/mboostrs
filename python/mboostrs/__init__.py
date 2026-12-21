@@ -40,6 +40,7 @@ from mboostrs.conformal import (
 )
 from mboostrs.cost import estimate_cost
 from mboostrs.cvrisk import cv_weights, make_grid, weighted_median
+from mboostrs.decision import DecisionReport, decision_from_distribution
 from mboostrs.declarations import check_declarations
 from mboostrs.diagnostics import (
     acf_residuals,
@@ -577,6 +578,8 @@ __all__ = [
     "StagedBoostModel",
     "DoubleModel",
     "StageSpec",
+    "DecisionReport",
+    "decision_from_distribution",
     "EmpiricalCopulaWarp",
     "validate",
     "compare_models",
