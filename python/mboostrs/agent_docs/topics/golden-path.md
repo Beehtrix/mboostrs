@@ -52,8 +52,14 @@ Its default `surrogate="auto"` lets Kumo propose the specification when
 the `onceover_kumo` add-on is installed with its weights downloaded,
 and mboostrs fits it; check
 `model.surrogate_used` to see which route ran. Read "autofit" for the
-surrogate modes and when autofit is the wrong route. The explicit path
-above exposes the folds, stopping search, and evaluation.
+surrogate modes and when autofit is the wrong route, and
+"intelligent-use" for the candidate set autofit belongs in. Its
+`model.cv_risk` is conditional on a specification discovered using
+all labels and optimistic: never compare it with honest CV or an
+untouched-holdout score, and never weight an ensemble by it; an
+honest estimate of a searched spec requires nested CV or untouched
+rows. The explicit path above exposes the folds, stopping search, and
+evaluation.
 
 ## Adapt the example before running on real data
 

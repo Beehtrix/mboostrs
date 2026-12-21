@@ -14,6 +14,7 @@ unfamiliar call. These conventions differ from sklearn and from R's mboost.
 | Screen columns | `mb.column_screen(data, "y")` returns a Polars frame; screening is exploratory, not a test of adjusted effects |
 | Predict means/probabilities | `model.predict(newdata=rows, type="response")` for boosted models returns a NumPy array |
 | Term contribution | `model.predict(newdata=rows, which=learner_name, type="link")`; choose a name from `model.base_learner_names()` |
+| CV risk of a searched spec | `model.cv_risk` (autofit/staged) is conditional on a specification discovered using all labels and optimistic; `model.cv_risk_note` states what its rows also chose. Never compare it with honest CV or an untouched-holdout score, never weight an ensemble by it, never headline it; nested CV or untouched rows give the honest estimate. Read "autofit" and "intelligent-use" |
 | Persist boosted models | `mb.save_model(model, path)` returns a path; `mb.load_model(path)` returns a fitted model |
 
 ## Family starting points

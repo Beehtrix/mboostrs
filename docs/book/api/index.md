@@ -277,8 +277,8 @@ Frequently used entries: [`gamboost`](functions/gamboost.md), [`glmboost`](funct
 | [`MboostrsRuntimeError`](classes/MboostrsRuntimeError.md) | A numerical or solver failure in the Rust engine. |
 | [`MboostrsValueError`](classes/MboostrsValueError.md) | A failed validation: a bad argument, shape, parameter, or response. |
 | [`causal.MeasurementErrorResult`](classes/MeasurementErrorResult.md) | A slope corrected for measurement error in the exposure. |
-| [`results.MstopTuning`](classes/MstopTuning.md) | A cross-validated step count, and whether the grid grew to find it. |
 | [`MissingnessWarning`](classes/MissingnessWarning.md) | Predicting rows whose missing values the fit never saw in training. |
+| [`results.MstopTuning`](classes/MstopTuning.md) | A cross-validated step count, and whether the grid grew to find it. |
 | [`MultiQuantileModel`](classes/MultiQuantileModel.md) | Simultaneously fitted conditional quantile models sharing one learner basis. |
 | [`Multinomial`](classes/Multinomial.md) | Multinomial logistic likelihood for an unordered K-class response. |
 | [`NBinomial`](classes/NBinomial.md) | Negative binomial log-likelihood with a log link, for overdispersed counts. |

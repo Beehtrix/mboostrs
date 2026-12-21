@@ -350,6 +350,19 @@ class DoubleModel:
                           joint_refit=self.joint_refit))
 
     @property
+    def cv_risk_note(self) -> str:
+        """The caveat on the mean and spread models' ``cv_risk`` values.
+
+        A double model has no single ``cv_risk`` of its own, but both staged
+        models it carries were discovered by ``autofit`` searches that read
+        all labels, so their risks are conditional and optimistic in the same
+        way; this is the text ``autofit`` warns with when it returns one.
+        """
+        from mboostrs.staged import AUTOFIT_CV_RISK_WARNING
+
+        return AUTOFIT_CV_RISK_WARNING
+
+    @property
     def family_name(self) -> str:
         return type(self.family).__name__
 
@@ -458,6 +471,7 @@ class DoubleModel:
             f"  sigma = {scale}",
             f"  rounds: {len(self.rounds)}; terms "
             + ("repeated (converged)" if self.converged else "still changing at the last round"),
+            f"  {self.cv_risk_note}",
         ]
         for r in self.rounds:
             lines.append(f"    round {r['round']}: {len(r['mean_terms'])} mean terms, "

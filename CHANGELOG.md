@@ -6,6 +6,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `autofit(family="auto")` now reports residual shape when its support-keyed
+  family probe keeps Gaussian on strongly skewed or heteroscedastic
+  out-of-fold residuals: a `RuntimeWarning`, the diagnostic in
+  `model.shape_note` and `summary()`, and the routes that model shape and
+  spread (`family="auto_lss"`, `gamboostLSS` with `JSULSS()`). The family
+  sentence no longer claims no non-Gaussian probe was needed; it states the
+  support screen ran and residual shape was not probed. `StagedBoostModel`
+  also gains `prediction_interval(newdata, level=)`, the conformal-calibrated
+  interval from `predict_uncertainty` in the `DoubleModel` column shape
+  (#241).
+
+- The surrogate-specification route (`autofit` with Kumo, and
+  `staged.from_spec`) now runs the same held-out-validated interaction
+  radar as the pure-mboostrs route before fitting the stages. A column the
+  specification names in no stage can no longer be silently
+  unrepresentable: interaction pairs the radar validates (a pure
+  interaction has no marginal signal for specification discovery to see)
+  are added to the pairs stage, and a dropped main effect with a large
+  held-out score (a symmetric effect has no linear correlation) is added
+  to the main stage. The added terms still face the stage CV gates, search
+  rules and an explicit `max_pairs` cap bind them, and the model records
+  them in `spec_rescue` and names them in `summary()` (#237).
+
 ### Changed
 
 - Predicting rows whose missing values the fit never saw in training now
@@ -20,6 +45,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reports the same case in its `na` record. There is still no declared
   deployment-missingness route that marginalises over a missing column
   given its proxy (#244).
+
+- `autofit` now warns on every fit that `cv_risk` is conditional on the
+  specification discovered using all labels and is optimistic as an
+  estimate of predictive performance: it must not be compared against
+  honest cross-validation or used to weight an ensemble; nested
+  cross-validation or an untouched holdout gives the honest estimate.
+  `cv_risk_note` states the same on the fitted model (including
+  `DoubleModel`), and the summary labels the number "conditional,
+  selection diagnostic" when it applies. The `cv_risk` attribute is
+  unchanged. New guide topic `intelligent-use` states the candidate-set
+  workflow around `autofit` (#236).
 
 - `autofit` now defaults to `surrogate="auto"` instead of `"none"`. When
   the optional `onceover_kumo` add-on is installed with its model weights
@@ -40,6 +76,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   distributional family for predictive intervals.
 
 ### Added
+
+- `autofit(..., budget_seconds=..., progress=...)`: a cooperative time
+  budget and per-stage progress events for the staged search. The budget is
+  checked between stages, never inside one; the main stage and the
+  family-selection probes always run. An optional stage (pairs, surface,
+  tree) that would start after the budget is spent is recorded in
+  `model.stages` with status `"skipped"` and the budget in its note, a
+  `RuntimeWarning` names what was skipped, `model.budget_note` records it,
+  and the model fitted so far is returned as the partial result instead of
+  the call running silent for many minutes. `progress` is a callable
+  receiving one dict per event (`stage`, `status`, `elapsed_seconds`,
+  `budget_seconds`, with `n`/`p` on setup and `seconds`/`cv_risk` on a
+  finished stage). `model.phase_seconds` and the summary's phase line
+  account for the whole call -- screening, family selection, surrogate
+  discovery, each stage, and the total -- instead of only the stages.
+  Neither argument is supported with a distributional
+  (LSS) family, whose search has no optional stages to skip; passing
+  either there raises (#218).
 
 - `mb.survey_mean(data, outcome, weights=, strata=, psu=, by=)` and
   `mb.survey_regression(data, outcome, covariates, weights=, strata=, psu=)`

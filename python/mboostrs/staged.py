@@ -39,6 +39,7 @@ One-line automatic staged fitting (with optional surrogate such as Kumo)::
 """
 from __future__ import annotations
 
+import contextvars
 import functools
 import importlib
 import math
@@ -81,6 +82,27 @@ _gm = importlib.import_module("mboostrs.gamboost")
 
 # Marks a keyword argument the caller did not pass (``None`` is a valid value).
 _UNSET: Any = object()
+
+#: Issued once by every outermost ``autofit`` call, on every route (pure,
+#: Kumo, a supplied ``DgpSpec``, and the distributional double model), and
+#: recorded on the result as ``cv_risk_note``. The specification search reads
+#: every label before the fold risks are computed, so those risks are
+#: conditional on a specification the same labels chose; a supplied
+#: ``DgpSpec`` warns too, because autofit cannot tell which rows it was
+#: discovered on.
+AUTOFIT_CV_RISK_WARNING = (
+    "autofit: cv_risk is conditional on the specification discovered using all "
+    "labels, so it is optimistic as an estimate of predictive performance. Do "
+    "not compare it against honest cross-validation or use it to weight an "
+    "ensemble. Use nested cross-validation (rerun the whole autofit search "
+    "inside each outer fold) or an untouched holdout for an honest estimate."
+)
+
+# Depth of nested ``autofit`` calls. The distributional search fits its mean
+# and spread (and its fold comparisons) by calling ``autofit`` internally;
+# only the outermost call warns, so one user call gives one warning.
+_AUTOFIT_DEPTH: contextvars.ContextVar[int] = contextvars.ContextVar(
+    "mboostrs_autofit_depth", default=0)
 
 # Setting MBOOSTRS_SLOW_STAGE_SCORING=1 makes each stage score its held-out
 # folds with one `predict` call per evaluated step. The pairs and surface
@@ -967,6 +989,124 @@ class FittedStage:
     fold_models: tuple[Any, ...] = field(default=(), repr=False, compare=False)
 
 
+
+class _StageBudget:
+    """``autofit``'s cooperative time budget and progress reporting.
+
+    The budget is checked between stages, never inside one: a stage that has
+    started runs to completion, and the main stage and the family-selection
+    probes always run, as ``discover`` always fits its final model. An
+    optional stage (pairs, surface, tree) that would start after the budget
+    is spent is recorded as ``"skipped"`` with the budget in its note, the
+    model returned so far is the partial result, and a ``RuntimeWarning``
+    names what was skipped. Without this, a wide table could spend many
+    minutes in optional stages with no progress, no partial result and no
+    disclosure of which stage was consuming the time.
+
+    ``progress`` is a callable receiving one dict per event:
+    ``{"stage": name, "status": "started" | "kept" | "skipped" | "failed",
+    "elapsed_seconds": float, "budget_seconds": float | None}``, with
+    ``seconds`` and ``cv_risk`` on a finished stage and ``note`` on a
+    skipped one. A ``"setup"`` event carries ``n`` and ``p``.
+    """
+
+    def __init__(self, budget_seconds=None, progress=None):
+        if budget_seconds is not None:
+            if not isinstance(budget_seconds, (int, float)) or budget_seconds < 0:
+                raise ValueError(
+                    "budget_seconds must be zero or positive; pass None for "
+                    f"no budget, got {budget_seconds!r}")
+            budget_seconds = float(budget_seconds)
+        if progress is not None and not callable(progress):
+            raise ValueError(
+                "progress must be a callable receiving one event dict, or "
+                f"None, got {type(progress).__name__}")
+        self.budget_seconds = budget_seconds
+        self.progress = progress
+        self.started = _time.perf_counter()
+        self.skipped: list[str] = []
+        self.phase_seconds: dict[str, float] = {}
+        self._phase_started: dict[str, float] = {}
+
+    @property
+    def active(self) -> bool:
+        return self.budget_seconds is not None or self.progress is not None
+
+    def elapsed(self) -> float:
+        return _time.perf_counter() - self.started
+
+    def expired(self) -> bool:
+        return (self.budget_seconds is not None
+                and self.elapsed() >= self.budget_seconds)
+
+    def event(self, stage: str, status: str, **fields) -> None:
+        # Phase timing is recorded whether or not anyone is listening:
+        # the summary must account for the whole call, surrogate discovery
+        # included, not only the stages.
+        if status == "started" and stage in (
+                "setup", "family_selection", "surrogate_discovery"):
+            self._phase_started[stage] = self.elapsed()
+        elif stage == "screening" and status == "finished":
+            start = self._phase_started.pop("setup", 0.0)
+            self.phase_seconds["screening"] = round(self.elapsed() - start, 3)
+        elif status in ("finished", "kept") and stage in self._phase_started:
+            start = self._phase_started.pop(stage)
+            self.phase_seconds[stage] = round(self.elapsed() - start, 3)
+        if self.progress is not None:
+            self.progress({"stage": stage, "status": status,
+                           "elapsed_seconds": round(self.elapsed(), 3),
+                           "budget_seconds": self.budget_seconds, **fields})
+
+    def boost(self, model, rhs, *, name, optional=False, **kwargs):
+        """``model.boost(rhs, name=name, ...)``, or a recorded skip when the
+        budget is already spent and the stage is optional."""
+        if optional and self.expired():
+            note = (f"skipped: budget_seconds={self.budget_seconds:g} spent "
+                    f"({self.elapsed():.1f} s elapsed) before this stage started")
+            self.skipped.append(name)
+            self.event(name, "skipped", note=note)
+            spec = StageSpec(name=name, rhs=_normalize_rhs(rhs),
+                             max_mstop=kwargs.get("max_mstop", 2000),
+                             nu=kwargs.get("nu", 0.1),
+                             gate=kwargs.get("gate", "cv"),
+                             env=kwargs.get("env"), optional=True)
+            skipped = FittedStage(spec=spec, status="skipped", mstop=0,
+                                  cv_risk=model.cv_risk,
+                                  prev_cv_risk=model.cv_risk,
+                                  delta_cv_pct=0.0, seconds=0.0, model=None,
+                                  note=note)
+            return model._with_stage(skipped, model._eta_full, model._fold_eta)
+        self.event(name, "started")
+        grown = model.boost(rhs, name=name, optional=optional, **kwargs)
+        stage = grown.stages[-1]
+        self.phase_seconds[name] = round(stage.seconds, 3)
+        self.event(name, stage.status, seconds=stage.seconds,
+                   cv_risk=stage.cv_risk, mstop=stage.mstop)
+        return grown
+
+    def finish(self, model):
+        """Record the budget outcome on ``model`` and warn about skips.""" 
+        total = self.elapsed()
+        accounted = sum(self.phase_seconds.values())
+        model.phase_seconds = {
+            **self.phase_seconds,
+            "other": round(max(total - accounted, 0.0), 3),
+            "total": round(total, 3),
+        }
+        if self.skipped:
+            names = ", ".join(self.skipped)
+            model.budget_note = (
+                f"budget_seconds={self.budget_seconds:g} spent after "
+                f"{self.elapsed():.1f} s; optional stage(s) skipped: {names}. "
+                f"The returned model is the partial result fitted within "
+                f"the budget; raise budget_seconds to search further.")
+            warnings.warn(f"autofit: {model.budget_note}",
+                          RuntimeWarning, stacklevel=3)
+        self.event("autofit", "finished",
+                   skipped_stages=list(self.skipped))
+        return model
+
+
 class StagedBoostModel:
     """Immutable multi-stage boosted model with exact fold-local OOF CV.
 
@@ -986,6 +1126,24 @@ class StagedBoostModel:
     #: was fitted on.
     selection_choices: tuple[str, ...] = ()
     search_constraints: dict[str, Any] | None = None
+    #: Residual-shape diagnostic when ``autofit(family="auto")`` kept a
+    #: Gaussian family on strongly skewed or heteroscedastic out-of-fold
+    #: residuals, or None. The family probe keys on the response's support;
+    #: this note is where shape is reported.
+    shape_note: str | None = None
+    #: Interaction pairs and main effects the interaction radar added to a
+    #: surrogate specification that named neither column (``from_spec``):
+    #: ``("pair", left, right)`` and ``("main", column, "")`` entries.
+    spec_rescue: tuple[tuple[str, str, str], ...] = ()
+    #: What ``autofit(budget_seconds=...)`` skipped to stay within its
+    #: budget, or None. The skipped stages are also in ``stages`` with
+    #: status ``"skipped"`` and the budget in their note.
+    budget_note: str | None = None
+    #: Wall seconds by phase of the ``autofit`` call that fitted this model
+    #: (setup/screening, family selection, surrogate discovery, each stage,
+    #: and the total), so the summary's times account for the call instead
+    #: of only the stages. Empty for a hand-built ``staged()`` chain.
+    phase_seconds: dict[str, float] = {}
 
     def __init__(
         self,
@@ -1107,8 +1265,10 @@ class StagedBoostModel:
         ``autofit`` also the choices in ``selection_choices``. Each such
         choice favours what scores well on those rows, so ``cv_risk``,
         ``oof_predictions()`` and ``residuals(oof=True)`` are optimistic and
-        are selection diagnostics. For a held-out estimate, refit on training
-        rows (``m.refit(train)``) and score rows that took no part in the fit.
+        are selection diagnostics: they must not be compared against honest
+        cross-validation or used to weight an ensemble. For an honest
+        estimate, rerun the whole fitting procedure inside each outer fold
+        (nested cross-validation) or score an untouched holdout.
         """
         choices = []
         if any(s.spec.mstop is None and s.status != "failed" for s in self.stages):
@@ -1120,8 +1280,11 @@ class StagedBoostModel:
             return None
         listed = choices[0] if len(choices) == 1 else ", ".join(choices[:-1]) + " and " + choices[-1]
         return (
-            f"CV risk is a selection diagnostic: the rows it is computed on also chose {listed}. "
-            f"For a held-out estimate, refit on training rows and score rows the fit never saw."
+            f"CV risk is a selection diagnostic, conditional on {listed} chosen using "
+            f"all labels, so it is optimistic as an estimate of predictive performance. "
+            f"Do not compare it against honest cross-validation or use it to weight an "
+            f"ensemble. Use nested cross-validation (rerun the whole fitting procedure "
+            f"inside each outer fold) or an untouched holdout for an honest estimate."
         )
 
     def _carry_notes(self, m: StagedBoostModel) -> StagedBoostModel:
@@ -1129,6 +1292,10 @@ class StagedBoostModel:
         m.surrogate_note = self.surrogate_note
         m.selection_choices = self.selection_choices
         m.search_constraints = self.search_constraints
+        m.shape_note = self.shape_note
+        m.spec_rescue = self.spec_rescue
+        m.budget_note = self.budget_note
+        m.phase_seconds = dict(self.phase_seconds)
         return m
 
     @property
@@ -1931,6 +2098,34 @@ class StagedBoostModel:
             output=output,
         )
 
+    def prediction_interval(self, newdata: Any, level: float = 0.9) -> pl.DataFrame:
+        """Central ``level`` prediction interval per row, as ``DoubleModel`` gives it.
+
+        Delegates to :meth:`predict_uncertainty` with its conformal
+        calibration, so the interval is the staged Gaussian model's
+        interval widened to its out-of-fold coverage. It is not a
+        shape-model interval: on strongly skewed or heteroscedastic
+        residuals (see ``shape_note``) a distributional fit
+        (``autofit(..., family="auto_lss")`` or ``gamboostLSS`` with
+        ``JSULSS()``) models the shape this interval assumes away.
+        Columns are ``index``, ``lower``, ``mean``, ``upper``, ``level``,
+        ``lower_prob`` and ``upper_prob``.
+        """
+        level = float(level)
+        if not 0.0 < level < 1.0:
+            raise ValueError("level must be in (0, 1)")
+        unc = self.predict_uncertainty(newdata, level=level, output="polars")
+        alpha = (1.0 - level) / 2.0
+        return pl.DataFrame({
+            "index": np.arange(unc.height),
+            "lower": unc["pred_lower"].to_numpy(),
+            "mean": unc["mean"].to_numpy(),
+            "upper": unc["pred_upper"].to_numpy(),
+            "level": np.full(unc.height, level),
+            "lower_prob": np.full(unc.height, alpha),
+            "upper_prob": np.full(unc.height, 1.0 - alpha),
+        })
+
     def predict_cov(
         self,
         newdata: Any,
@@ -2110,6 +2305,16 @@ class StagedBoostModel:
         lines = [header]
         if self.surrogate_note:
             lines.append(f"Surrogate: {self.surrogate_note}")
+        if self.budget_note:
+            lines.append(f"Budget: {self.budget_note}")
+        if self.phase_seconds:
+            phases = ", ".join(
+                f"{name} {seconds:.1f}s"
+                for name, seconds in self.phase_seconds.items()
+                if name != "total")
+            lines.append(
+                f"Phase seconds: {phases}; total "
+                f"{self.phase_seconds.get('total', 0.0):.1f}s")
         lines += [
             f"  0  {'null':14s} {'base':7s} {'0':>5s} {'—':>5s}  {self.null_cv_risk:10.4g} {'—':>8s} {'—':>6s}",
         ]
@@ -2122,15 +2327,30 @@ class StagedBoostModel:
                 f"  {idx}  {s.spec.name:14s} {s.status:7s} {s.mstop:5d} {s.spec.nu:5.2f}  "
                 f"{s.cv_risk:10.4g} {dlt:>8s} {sh:>6s}  [{s.seconds:.1f}s]{note}"
             )
+        # The label carries the caveat next to the number itself; the
+        # ``cv_risk`` attribute keeps its name and value. A fit that selected
+        # nothing on these rows (fixed stopping, no gate, caller-written
+        # formulas) has no note and keeps the plain label.
+        conditional = " (conditional, selection diagnostic)" if self.cv_risk_note else ""
         extra = ""
         if fam_name in ("Gaussian", "GaussReg"):
-            extra = f" | CV RMSE: {math.sqrt(max(self.cv_risk, 0.0)):.4g}"
+            extra = f" | CV RMSE{conditional}: {math.sqrt(max(self.cv_risk, 0.0)):.4g}"
         lines.append(
             f"Active stages: {len(self.active_stages)}/{len(self.stages)} | "
-            f"Final CV risk: {self.cv_risk:.4g}{extra}"
+            f"Final CV risk{conditional}: {self.cv_risk:.4g}{extra}"
         )
         if self.cv_risk_note:
             lines.append(self.cv_risk_note)
+        if self.shape_note:
+            lines.append(f"Residual shape: {self.shape_note}")
+        if self.spec_rescue:
+            rescued = ", ".join(
+                f"{a} x {b}" if kind == "pair" else a for kind, a, b in self.spec_rescue
+            )
+            lines.append(
+                f"Specification rescue: the interaction radar added {rescued}, "
+                f"which the surrogate specification did not name in any stage."
+            )
         if self.family_evidence is not None and self.family_evidence.sentence:
             lines.append(f"Family selection: {self.family_evidence.sentence}")
         return "\n".join(lines)
@@ -2256,6 +2476,190 @@ def stages_from_spec(
                 )
             )
     return stages, ard_full
+
+
+def _rescue_pair_term(
+    left: str, right: str, col_kinds: dict[str, str], col_nunique: dict[str, int]
+) -> str | None:
+    """The tensor or varying-coefficient term for a rescued pair, or None."""
+    k_left, k_right = col_kinds[left], col_kinds[right]
+    if k_left == "num" and k_right == "num":
+        k_1 = min(7, max(4, col_nunique[left] // 4))
+        k_2 = min(7, max(4, col_nunique[right] // 4))
+        return (
+            f"bbs({left}, knots={k_1}, knot_placement='quantile', center=TRUE) "
+            f"%X% bbs({right}, knots={k_2}, knot_placement='quantile', center=TRUE)"
+        )
+    if (k_left == "num" and k_right == "cat") or (k_left == "cat" and k_right == "num"):
+        num_col, cat_col = (left, right) if k_left == "num" else (right, left)
+        n_lvl = col_nunique[cat_col]
+        if not 2 <= n_lvl <= 8:
+            return None
+        min_df = max(6, 2 * (n_lvl - 1) + 2)
+        k_n = min(10, max(4, col_nunique[num_col] // 4))
+        return f"bbs({num_col}, by={cat_col}, df={min_df}, knots={k_n}, knot_placement='quantile')"
+    return None
+
+
+def _insert_rescue_terms(stage_defs, main_terms, pair_terms):
+    """Stage definitions with rescued main and pair terms inserted."""
+    out: list[tuple[str, str, dict[str, Any] | None]] = []
+    inserted_pairs = False
+    for name, rhs, env in stage_defs:
+        if name == "main" and main_terms:
+            rhs = " + ".join([rhs, *main_terms]) if rhs.strip() else " + ".join(main_terms)
+        if name == "pairs" and pair_terms:
+            rhs = " + ".join([rhs, *pair_terms]) if rhs.strip() else " + ".join(pair_terms)
+            inserted_pairs = True
+        out.append((name, rhs, env))
+        if name == "main" and pair_terms and not any(n == "pairs" for n, _, _ in stage_defs):
+            out.append(("pairs", " + ".join(pair_terms), None))
+            inserted_pairs = True
+    if pair_terms and not inserted_pairs:
+        out.insert(0, ("pairs", " + ".join(pair_terms), None))
+    if main_terms and not any(n == "main" for n, _, _ in stage_defs):
+        out.insert(0, ("main", " + ".join(main_terms), None))
+    return out
+
+
+def _spec_rescue_terms(
+    pre_df: pl.DataFrame,
+    target: str,
+    stage_defs: list[tuple[str, str, dict[str, Any] | None]],
+    *,
+    groups: tuple[str, ...],
+    time_col: str | None,
+    is_binary: bool,
+    seed: int,
+    weights: np.ndarray | None,
+    search_rules: dict[str, Any] | None,
+    max_pairs: int | None,
+) -> tuple[list[tuple[str, str, dict[str, Any] | None]], tuple[tuple[str, str, str], ...]]:
+    """Add radar-found terms for columns a surrogate specification dropped.
+
+    Specification discovery screens on marginal signal, so a variable that
+    acts only through a product interaction, or through a symmetric main
+    effect with no linear correlation, can be absent from every stage
+    formula; no later stage can then represent it. The pure-mboostrs route
+    already runs the interaction radar before proposing pairs. Run the same
+    held-out-validated radar here and add, for columns the specification
+    names in no stage, the interaction pairs it validates and any main
+    effect it keeps with a large held-out score. The added terms still face
+    the stage CV gates. Search rules (candidates, forbidden pairs, heredity)
+    and an explicit ``max_pairs`` cap bind the rescue as they bind the
+    specification's own pairs.
+    """
+    from types import SimpleNamespace
+
+    from mboostrs._fast_screen import fast_radar
+
+    if target not in pre_df.columns:
+        return stage_defs, ()
+    clean = _prepare_clean_frame(pre_df, target)
+    _, term_by_col, col_kinds, col_nunique = _build_pure_main_terms(
+        clean, target, n_folds=5, group_cols=groups
+    )
+    excluded = set(groups) | ({time_col} if time_col else set())
+    radar_cols = [
+        SimpleNamespace(
+            name=c,
+            kind=(
+                "categorical"
+                if col_kinds[c] == "cat"
+                else ("boolean" if col_kinds[c] == "binary_num" else "numeric")
+            ),
+        )
+        for c in term_by_col
+        if col_kinds[c] != "group" and c not in excluded
+    ]
+    if len(radar_cols) < 2:
+        return stage_defs, ()
+    try:
+        radar = fast_radar(
+            clean if weights is None else clean.filter(pl.Series(weights > 0.0)),
+            target,
+            radar_cols,
+            is_binary=is_binary,
+            seed=seed,
+            max_rows=2000,
+        )
+    except _RECOVERABLE_STAGE_ERRORS as exc:
+        warnings.warn(
+            f"autofit: the interaction radar failed ({type(exc).__name__}: {exc}); "
+            f"the surrogate specification is fitted without a rescue screen",
+            RuntimeWarning, stacklevel=3)
+        return stage_defs, ()
+    if radar is None:
+        return stage_defs, ()
+
+    used: set[str] = set()
+    for _, rhs, _ in stage_defs:
+        used.update(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", rhs))
+    used |= {c[4:] for c in list(used) if c.startswith("log_")}
+
+    def admits(term: str) -> bool:
+        if search_rules is None:
+            return True
+        from mboostrs._constraints import autofit_term_allowed, main_columns
+
+        mains = set()
+        for name, rhs, _ in stage_defs:
+            if name == "main":
+                mains = main_columns(_split_top_level_terms(rhs))
+        return autofit_term_allowed(term, mains, search_rules)
+
+    rescue: list[tuple[str, str, str]] = []
+    pair_terms: list[str] = []
+    existing_pairs = sum(
+        len(_split_top_level_terms(rhs)) for name, rhs, _ in stage_defs if name == "pairs"
+    )
+    for left, right in radar.interaction_pairs:
+        if max_pairs is not None and existing_pairs + len(pair_terms) >= max_pairs:
+            break
+        if left in used and right in used:
+            continue
+        if left not in col_kinds or right not in col_kinds:
+            continue
+        if left in excluded or right in excluded:
+            continue
+        term = _rescue_pair_term(left, right, col_kinds, col_nunique)
+        if term is None:
+            continue
+        if admits(term):
+            pair_terms.append(term)
+            rescue.append(("pair", left, right))
+
+    main_terms: list[str] = []
+    # A symmetric main effect has no linear correlation for a marginal screen
+    # to see. The radar's held-out permutation score does see it; rescue only
+    # a large score, and only where its weeding was active (wide table), so
+    # a narrow table's dropped noise columns stay dropped.
+    if len(radar_cols) > 8 and clean.height >= 250:
+        absent_scores = [
+            radar.column_scores.get(col, 0.0)
+            for col in radar.kept_columns
+            if col not in used and col not in excluded and col in term_by_col
+        ]
+        # Permutation scores on a small validation slice are noisy: a noise
+        # column can reach a few percent. Require a large absolute score and
+        # one comparable with the strongest absent column, so the rescue
+        # adds the missed effect and not the noise around it.
+        floor = max(0.05, 0.4 * max(absent_scores, default=0.0))
+        for col in radar.kept_columns:
+            if col in used or col in excluded or col not in term_by_col:
+                continue
+            if radar.column_scores.get(col, 0.0) < floor:
+                continue
+            if any(col in (a, b) for _, a, b in rescue):
+                continue
+            term = term_by_col[col]
+            if admits(term):
+                main_terms.append(term)
+                rescue.append(("main", col, ""))
+
+    if not pair_terms and not main_terms:
+        return stage_defs, ()
+    return _insert_rescue_terms(stage_defs, main_terms, pair_terms), tuple(rescue)
 
 
 # ---------------------------------------------------------------------------
@@ -2440,6 +2844,7 @@ class _StagedEntryPoint:
         weights: np.ndarray | None = None,
         _search_rules: dict[str, Any] | None = None,
         _max_pairs: int | None = None,
+        _budget: _StageBudget | None = None,
     ) -> StagedBoostModel:
         """Build and fit a CV-gated multi-stage model from a DGP specification.
 
@@ -2488,15 +2893,31 @@ class _StagedEntryPoint:
         elif _max_pairs is not None:
             stage_defs = [(name, " + ".join(_split_top_level_terms(rhs)[:_max_pairs]) if name == "pairs" else rhs, env)
                           for name, rhs, env in stage_defs if name != "pairs" or _max_pairs > 0]
+        stage_defs, rescue = _spec_rescue_terms(
+            pre_df,
+            spec.target,
+            stage_defs,
+            groups=norm_groups,
+            time_col=time_col,
+            is_binary=is_binary,
+            seed=seed,
+            weights=weights,
+            search_rules=_search_rules,
+            max_pairs=_max_pairs,
+        )
         m.surrogate_used = surrogate_used
         m.surrogate_spec = spec
         m.family_evidence = family_evidence
+        m.spec_rescue = rescue
 
         n = raw_df.height
         base_nu = _effective_family_nu(fam_name, nu)
         eff_max = min(max_mstop, 1500 if n >= 20000 else (2500 if n >= 10000 else max_mstop))
         tree_max = min(max_mstop, 1000 if n >= 20000 else (1500 if n >= 10000 else 2000))
 
+        budget = _budget if _budget is not None else _StageBudget()
+        budget.event("screening", "finished", n=n, p=raw_df.width - 1,
+                     route="spec")
         for st_name, st_rhs, st_env in stage_defs:
             if st_name == "surface":
                 if is_log_link:
@@ -2513,8 +2934,8 @@ class _StagedEntryPoint:
             else:
                 st_nu = base_nu
                 st_max = eff_max
-            m = m.boost(
-                st_rhs,
+            m = budget.boost(
+                m, st_rhs,
                 name=st_name,
                 max_mstop=st_max,
                 nu=st_nu,
@@ -2747,7 +3168,10 @@ def _select_family_auto(
                 chosen="Gaussian",
                 candidates=("Gaussian",),
                 n_scored=int(obs.size),
-                sentence="unbounded or narrow-spread response: Gaussian (no non-Gaussian probe needed)",
+                sentence=(
+                    "unbounded or narrow-spread response: Gaussian "
+                    "(support screen only; residual shape not probed)"
+                ),
             ),
             None,
         )
@@ -3118,6 +3542,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
     screen_df: pl.DataFrame | None = None,
     weights: np.ndarray | None = None,
     search_rules: dict[str, Any] | None = None,
+    budget: _StageBudget | None = None,
 ) -> StagedBoostModel:
     """4-stage pure-mboostrs pipeline (zero GPU/Kumo dependency, works for any p).
 
@@ -3131,6 +3556,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
 
     from mboostrs._constraints import autofit_term_allowed, missing_mains
     from mboostrs._fast_screen import fast_radar
+
+    budget = budget if budget is not None else _StageBudget()
 
     san_raw = pre_transform(screen_df if screen_df is not None else raw_df)
     is_auto_fam = isinstance(family, str) and family.strip().lower() == "auto"
@@ -3185,11 +3612,13 @@ def _pure_mboostrs_autofit(  # noqa: C901
         # The radar only proposes pairs; the residual pair screen still runs.
         warnings.warn(f"autofit: the interaction radar failed ({type(exc).__name__}: {exc}); "
                       f"pairs are proposed by the residual screen alone", RuntimeWarning,
-                      stacklevel=3)
+                      stacklevel=5)
         radar = None
 
     main_terms = list(term_by_col.values())
     main_rhs = " + ".join(main_terms)
+    budget.event("screening", "finished", n=n, p=len(term_by_col),
+                 route="pure")
 
     def admits(term: str) -> bool:
         return search_rules is None or autofit_term_allowed(term, set(term_by_col), search_rules)
@@ -3204,6 +3633,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
     chosen_fam: Any = fam_inf
     reusable_stage1: StagedBoostModel | None = None
     if is_auto_fam and not is_binary_inf:
+        budget.event("family_selection", "started")
         chosen_fam, family_evidence, reusable_stage1 = _select_family_auto(
             raw_df,
             s_target,
@@ -3217,6 +3647,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
             transform=_pure_tf,
             weights=weights,
         )
+        budget.event("family_selection", "finished",
+                     family=type(chosen_fam).__name__)
 
     fam_name = type(chosen_fam).__name__
     is_binary = fam_name == "Binomial"
@@ -3230,6 +3662,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
 
     # Stage 1: Main effects (reuse Stage-1 fit from family selection when available).
     if reusable_stage1 is not None and not retain_fold_models:
+        budget.event("main", "kept", note="reused from family selection")
         m = reusable_stage1
         m.surrogate_used = "none"
         m.family_evidence = family_evidence
@@ -3251,7 +3684,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
         )
         m.surrogate_used = "none"
         m.family_evidence = family_evidence
-        m = m.boost(main_rhs, name="main", max_mstop=eff_max, nu=base_nu, gate=None)
+        m = budget.boost(m, main_rhs, name="main", max_mstop=eff_max, nu=base_nu, gate=None)
 
     # Empirical ARD weights from Stage 1's risk-reduction importance + OOF residual correlations
     clean_df = m._data
@@ -3280,7 +3713,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
             # The surface weights fall back to residual correlations alone.
             warnings.warn(f"autofit: variable importance of the main stage failed "
                           f"({type(exc).__name__}: {exc}); the radial surface weights use "
-                          f"residual correlations only", RuntimeWarning, stacklevel=3)
+                          f"residual correlations only", RuntimeWarning, stacklevel=5)
             var_red = {}
 
     # Score every non-group predictor by sqrt(risk reduction) + small residual correlation floor
@@ -3402,8 +3835,9 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 chosen_pairs.append(term)
         chosen_pairs = [term for term in chosen_pairs if admits(term)]
         if chosen_pairs:
-            m = m.boost(" + ".join(chosen_pairs), name="pairs", max_mstop=eff_max, nu=base_nu,
-                        gate=gate, optional=True)
+            m = budget.boost(m, " + ".join(chosen_pairs), name="pairs",
+                             max_mstop=eff_max, nu=base_nu, gate=gate,
+                             optional=True)
 
     # Stage 3: Empirical-ARD Matern-3/2 radial surface over top numeric features
     if include_radial:
@@ -3435,8 +3869,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
                 rad_base = min(eff_max, 1600) if is_binary else eff_max
                 rad_max = max(200, int(round(rad_base * (base_nu / rad_nu))))
             if admits(rad_rhs):
-                m = m.boost(
-                    rad_rhs, name="surface", max_mstop=rad_max, nu=rad_nu,
+                m = budget.boost(
+                    m, rad_rhs, name="surface", max_mstop=rad_max, nu=rad_nu,
                     gate=gate, env={"ard": ard_dict}, optional=True,
                 )
 
@@ -3454,8 +3888,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
         tree_cols = tree_cols[:16]
         tree_rhs = f"btree({', '.join(tree_cols)}, maxdepth={tree_maxdepth}, random_seed={int(seed)})"
         if len(tree_cols) >= 2 and admits(tree_rhs):
-            m = m.boost(
-                tree_rhs,
+            m = budget.boost(
+                m, tree_rhs,
                 name="tree",
                 max_mstop=tree_max,
                 nu=base_nu,
@@ -3466,7 +3900,9 @@ def _pure_mboostrs_autofit(  # noqa: C901
     # The later stage formulas come from the main stage's variable importance
     # and out-of-fold residuals and the radar, all computed on these rows.
     m.selection_choices = _autofit_selection_choices(
-        m.family_evidence, [s.spec.name for s in m.stages[1:] if s.status != "failed"])
+        m.family_evidence,
+        [s.spec.name for s in m.stages[1:]
+         if s.status != "failed" and not s.note.startswith("skipped: budget")])
     return m
 
 
@@ -3528,6 +3964,82 @@ def _autofit_rules_by_parameter(data, target, lss_name, **controls):
             or rules["forbidden_pairs"] or rules["heredity"] != "none"}
 
 
+def _residual_shape_note(model: StagedBoostModel) -> str | None:
+    """Skew/heteroscedasticity diagnostic on out-of-fold residuals.
+
+    The ``family="auto"`` probe keys on the response's support (bounded,
+    zero mass, counts), so an unbounded skewed, heteroscedastic response
+    keeps Gaussian with no shape family ever a candidate. This diagnostic
+    is the honest label for that gap: it measures the shape the probe did
+    not, on held-out residuals, and names the routes that model it. It
+    does not change the fit.
+    """
+    if type(model.family).__name__ != "Gaussian" or model._y is None:
+        return None
+    try:
+        resid = np.asarray(model.residuals(oof=True), dtype=np.float64)
+    except (RuntimeError, ValueError):
+        return None
+    y = np.asarray(model._y_raw if model._y_raw is not None else model._y, dtype=np.float64)
+    fin = np.isfinite(resid) & np.isfinite(y)
+    if model._weights is not None:
+        fin &= model._weights > 0.0
+    n = int(np.sum(fin))
+    if n < 100:
+        return None
+    r = resid[fin]
+    fitted = y[fin] - r
+    lo_q, hi_q = np.quantile(r, [0.005, 0.995])
+    rw = np.clip(r, lo_q, hi_q)
+    rw_c = rw - float(np.mean(rw))
+    sd = float(np.std(rw_c))
+    if sd <= 1e-12:
+        return None
+    skew = float(np.mean((rw_c / sd) ** 3))
+    findings = []
+    if abs(skew) >= 0.8:
+        findings.append(f"out-of-fold residual skewness {skew:+.2f}")
+    log_r2 = np.log(np.maximum(r * r, (1e-3 * sd) ** 2))
+    scale_floor = max(0.15, 5.0 / math.sqrt(n))
+    scale_corr = abs(_wcorr(log_r2, fitted, None))
+    scale_where = "the fitted value"
+    if model._data is not None:
+        for col in model._data.columns:
+            if col == model.target or not model._data[col].dtype.is_numeric():
+                continue
+            arr = model._data[col].cast(pl.Float64).to_numpy()[fin]
+            ok = np.isfinite(arr)
+            if int(np.sum(ok)) < 100:
+                continue
+            corr = abs(_wcorr(log_r2[ok], arr[ok], None))
+            if corr > scale_corr:
+                scale_corr, scale_where = corr, col
+    if scale_corr >= scale_floor:
+        findings.append(
+            f"residual scale moves with {scale_where} "
+            f"(|corr(log residual^2, {scale_where})| = {scale_corr:.2f})"
+        )
+    if not findings:
+        return None
+    return (
+        "; ".join(findings)
+        + ". The family probe keys on the response's support, so no shape "
+        "family was a candidate and the Gaussian interval assumes this shape "
+        "away. For a modelled shape and spread, use "
+        "autofit(..., family='auto_lss') or gamboostLSS with JSULSS()."
+    )
+
+
+def _attach_shape_note(model: StagedBoostModel, family: Any) -> StagedBoostModel:
+    """Record and warn on residual shape when ``family="auto"`` kept Gaussian."""
+    if isinstance(family, str) and family.strip().lower() == "auto":
+        note = _residual_shape_note(model)
+        if note is not None:
+            model.shape_note = note
+            warnings.warn(f"autofit: {note}", RuntimeWarning, stacklevel=3)
+    return model
+
+
 def _formulas_chosen_here(function):
     """Run `function` with the factor ``by=`` check off in the fits it makes.
 
@@ -3541,6 +4053,33 @@ def _formulas_chosen_here(function):
     return wrapper
 
 
+def _autofit_cv_risk_warning(function):
+    """Warn once, on return, that the fit's ``cv_risk`` is conditional.
+
+    Every route out of ``autofit`` (pure, Kumo, a supplied ``DgpSpec``, the
+    distributional double model) returns a ``cv_risk`` conditional on a
+    specification chosen with access to all labels -- for a supplied spec,
+    autofit cannot tell which rows discovered it -- so the warning belongs
+    to the call, not to a route. Nested
+    ``autofit`` calls made by the distributional search itself (its mean and
+    spread searches and fold comparisons) do not warn again: the outermost
+    call warns once. A call that raises warns not at all.
+    """
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        if _AUTOFIT_DEPTH.get():
+            return function(*args, **kwargs)
+        token = _AUTOFIT_DEPTH.set(1)
+        try:
+            result = function(*args, **kwargs)
+        finally:
+            _AUTOFIT_DEPTH.reset(token)
+        warnings.warn(AUTOFIT_CV_RISK_WARNING, UserWarning, stacklevel=2)
+        return result
+    return wrapper
+
+
+@_autofit_cv_risk_warning
 @_formulas_chosen_here
 def autofit(  # noqa: C901
     data: Any,
@@ -3568,6 +4107,8 @@ def autofit(  # noqa: C901
     mandatory_terms=(),
     heredity="none",
     forbidden_pairs=(),
+    budget_seconds: float | None = None,
+    progress: Callable[[dict], None] | None = None,
 ) -> StagedBoostModel | DoubleModel:
     """Discover and fit a CV-gated staged model or a distributional double model.
 
@@ -3662,6 +4203,33 @@ def autofit(  # noqa: C901
     column for the missing values; fill them yourself before predicting, or
     refit on data in which the column is sometimes missing.
 
+    The returned model's ``cv_risk`` is conditional on the specification the
+    search discovered using all labels, so it is optimistic as an estimate of
+    predictive performance; ``autofit`` warns about this on every call and
+    records the caveat in ``model.cv_risk_note``. Do not compare ``cv_risk``
+    against honest cross-validation or use it to weight an ensemble: use
+    nested cross-validation (rerun the whole ``autofit`` search inside each
+    outer fold) or an untouched holdout for an honest estimate.
+
+    ``budget_seconds`` bounds the optional stages, cooperatively: it is
+    checked between stages, never inside one, and the main stage and the
+    family-selection probes always run, as ``discover`` always fits its
+    final model. An optional stage (pairs, surface, tree) that would start
+    after the budget is spent is recorded in ``model.stages`` with status
+    ``"skipped"`` and the budget in its note, a ``RuntimeWarning`` names
+    what was skipped, ``model.budget_note`` records it, and the model fitted
+    so far is returned as the partial result. It is not a hard timeout: a
+    stage already running, the main stage, family selection and surrogate
+    specification discovery are not interrupted, so a wide table's main
+    stage can still take longer than the budget. ``None`` (the default)
+    runs every stage. ``progress`` is a callable receiving one dict per
+    event -- ``{"stage", "status", "elapsed_seconds", "budget_seconds"}``,
+    with ``n`` and ``p`` on the setup event and ``seconds``/``cv_risk`` on a
+    finished stage -- so a long fit can log which stage is consuming the
+    time instead of running silent. Neither argument is supported with a
+    distributional (LSS) family, whose search has no optional stages to
+    skip; passing either there raises.
+
     Each stage picks its number of steps by predicting its held-out folds at a
     grid of steps, all in one pass. Setting the environment variable
     ``MBOOSTRS_SLOW_STAGE_SCORING=1`` predicts them one step at a time instead,
@@ -3684,7 +4252,15 @@ def autofit(  # noqa: C901
         raw_df, target, lss_name, candidates=candidates, mandatory_terms=mandatory_terms,
         heredity=heredity, forbidden_pairs=forbidden_pairs)
 
+    budget = _StageBudget(budget_seconds, progress)
+    budget.event("setup", "started", n=raw_df.height, p=raw_df.width - 1)
     if lss_name is not None:
+        if budget.active:
+            raise ValueError(
+                "budget_seconds and progress are not supported with a "
+                "distributional (LSS) family: that search has no optional "
+                "stages to skip within a budget. Pass neither, or fit a "
+                "scalar family.")
         from mboostrs._double_search import search_double_model
 
         return search_double_model(
@@ -3749,9 +4325,10 @@ def autofit(  # noqa: C901
             weights=weights,
             _search_rules=mapped_rules,
             _max_pairs=max_pairs if max_pairs != 6 or mapped_rules is not None else None,
+            _budget=budget,
         )
         m_spec.search_constraints = mean_rules
-        return m_spec
+        return _attach_shape_note(budget.finish(m_spec), family)
 
     # Check if we should run Kumo surrogate discovery
     want_kumo = (
@@ -3813,6 +4390,7 @@ def autofit(  # noqa: C901
                         if t_map:
                             _probe_tf = _ThenAsLevels(_sanitize_tf, tuple(c_str))
 
+                            budget.event("family_selection", "started")
                             fam, fam_ev, _ = _select_family_auto(
                                 raw_df,
                                 s_target,
@@ -3826,6 +4404,8 @@ def autofit(  # noqa: C901
                                 transform=_probe_tf,
                                 weights=weights,
                             )
+                            budget.event("family_selection", "finished",
+                                         family=type(fam).__name__)
 
                     spec_df = target_fn(san_df) if target_fn is not None else san_df
                     if weights is not None:
@@ -3848,7 +4428,10 @@ def autofit(  # noqa: C901
                         )
                     else:
                         spec_df = spec_df.with_columns(pl.col(s_target).cast(pl.Float64))
+                    budget.event("surrogate_discovery", "started",
+                                 n=spec_df.height, p=spec_df.width - 1)
                     dgp_spec = kumo_model.discover_dgp_spec(spec_df, s_target, seed=seed)
+                    budget.event("surrogate_discovery", "finished")
                     m_kumo = staged.from_spec(
                         raw_df,
                         dgp_spec,
@@ -3872,11 +4455,12 @@ def autofit(  # noqa: C901
                         weights=weights,
                         _search_rules=mapped_rules,
                         _max_pairs=max_pairs if max_pairs != 6 or mapped_rules is not None else None,
+                        _budget=budget,
                     )
                     m_kumo.search_constraints = mean_rules
                     # discover_dgp_spec read every row, the response included.
                     m_kumo.selection_choices = _autofit_selection_choices(fam_ev, (), kumo=True)
-                    return m_kumo
+                    return _attach_shape_note(budget.finish(m_kumo), family)
                 except (OSError, *_RECOVERABLE_STAGE_ERRORS) as exc:
                     if require_kumo:
                         raise
@@ -3904,7 +4488,9 @@ def autofit(  # noqa: C901
         screen_df=screen_df,
         weights=weights,
         search_rules=mapped_rules,
+        budget=budget,
     )
+    budget.finish(m_pure)
     m_pure.search_constraints = mean_rules
     m_pure.surrogate_note = (
         f"Kumo not used: {fallback}; the mboostrs route was fitted" if fallback else None)
@@ -3913,5 +4499,5 @@ def autofit(  # noqa: C901
             f"autofit(surrogate='auto'): Kumo not used: {fallback}; fitting the "
             f"mboostrs route instead. Pass surrogate='kumo' to raise the error, "
             f"or surrogate='none' to choose the mboostrs route directly.",
-            RuntimeWarning, stacklevel=2)
-    return m_pure
+            RuntimeWarning, stacklevel=4)
+    return _attach_shape_note(m_pure, family)
