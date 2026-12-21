@@ -28,13 +28,13 @@ DecisionReport(
 
 Result of `decision_from_distribution`.
 
-Source: [`python/mboostrs/decision.py` lines 83-154](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L83-L154)
+Source: [`python/mboostrs/decision.py` lines 83-157](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L83-L157)
 
 ## Members
 
 | Member | Kind | Summary |
 |---|---|---|
-| `to_frame` | Method |  |
+| `to_frame` | Method | Per-row decision table; ``output`` is ``"auto"`` (the default, |
 | `digest` | Method |  |
 
 (decisionreport-to_frame)=
@@ -43,18 +43,14 @@ Source: [`python/mboostrs/decision.py` lines 83-154](https://github.com/fcela/mb
 *Method* of `DecisionReport`
 
 ```python
-DecisionReport.to_frame(output: str = 'polars') -> Any
+DecisionReport.to_frame(output: str = 'auto') -> Any
 ```
 
-*No description in the docstring.*
+Per-row decision table; `output` is `"auto"` (the default,
+polars when available), `"polars"`, `"pandas"`, or `"records"`,
+matching the other result classes.
 
-**Exceptions raised in the body**
-
-Found by reading the function's `raise` statements; conditions are in the source.
-
-- `ValueError`
-
-Source: [`python/mboostrs/decision.py` lines 104-124](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L104-L124)
+Source: [`python/mboostrs/decision.py` lines 104-127](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L104-L127)
 
 (decisionreport-digest)=
 ## `DecisionReport.digest`
@@ -67,4 +63,4 @@ DecisionReport.digest() -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/decision.py` lines 126-154](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L126-L154)
+Source: [`python/mboostrs/decision.py` lines 129-157](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L129-L157)

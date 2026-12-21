@@ -302,6 +302,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `decision_from_distribution` no longer reports silent wrong numbers for
+  two inputs. A quantile mapping that does not bracket 0.5 used to report
+  the nearest supplied quantile, clamped, as the median (and price
+  `expected_loss_at_median` at it); it now raises `ValueError`, matching
+  the existing refusal to extrapolate the critical fractile. Passing
+  `groups=` without `actual=` used to be silently ignored, returning no
+  subgroup summary and no warning; it now raises `ValueError`, since
+  subgroup exceedance diagnostics need realized outcomes.
+  `DecisionReport.to_frame()` also accepts `output="auto"` (now the
+  default), matching the other result classes.
 - `insights()` dropped binary and two-level columns, and could return an
   empty list on a table with large group differences (#146). The column
   screen's curve put a two-valued column into equal-count bins; when the
