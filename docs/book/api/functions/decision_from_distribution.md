@@ -40,4 +40,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 
 - `ValueError`
 
-Source: [`python/mboostrs/decision.py` lines 177-331](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L177-L331)
+Source: [`python/mboostrs/decision.py` lines 186-340](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L186-L340)

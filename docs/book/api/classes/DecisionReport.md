@@ -28,7 +28,7 @@ DecisionReport(
 
 Result of `decision_from_distribution`.
 
-Source: [`python/mboostrs/decision.py` lines 74-135](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L74-L135)
+Source: [`python/mboostrs/decision.py` lines 83-144](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L83-L144)
 
 ## Members
 
@@ -48,7 +48,7 @@ DecisionReport.to_frame() -> DataFrame
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/decision.py` lines 95-109](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L95-L109)
+Source: [`python/mboostrs/decision.py` lines 104-118](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L104-L118)
 
 (decisionreport-digest)=
 ## `DecisionReport.digest`
@@ -61,4 +61,4 @@ DecisionReport.digest() -> str
 
 *No description in the docstring.*
 
-Source: [`python/mboostrs/decision.py` lines 111-135](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L111-L135)
+Source: [`python/mboostrs/decision.py` lines 120-144](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/decision.py#L120-L144)
