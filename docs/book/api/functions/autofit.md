@@ -30,7 +30,9 @@ autofit(
     candidates=None,
     mandatory_terms=(),
     heredity='none',
-    forbidden_pairs=()
+    forbidden_pairs=(),
+    budget_seconds: float | None = None,
+    progress: collections.abc.Callable[[dict], None] | None = None
 ) -> mboostrs.staged.StagedBoostModel | mboostrs.double_model.DoubleModel
 ```
 
@@ -117,6 +119,33 @@ pairs. `heredity="strong"` requires main effects for all columns in an
 interaction, and `"weak"` requires one. Give each rule as a mapping
 keyed by `"mu"` and `"sigma"` to constrain distributional searches.
 
+The returned model's `cv_risk` is conditional on the specification the
+search discovered using all labels, so it is optimistic as an estimate of
+predictive performance; `autofit` warns about this on every call and
+records the caveat in `model.cv_risk_note`. Do not compare `cv_risk`
+against honest cross-validation or use it to weight an ensemble: use
+nested cross-validation (rerun the whole `autofit` search inside each
+outer fold) or an untouched holdout for an honest estimate.
+
+`budget_seconds` bounds the optional stages, cooperatively: it is
+checked between stages, never inside one, and the main stage and the
+family-selection probes always run, as `discover` always fits its
+final model. An optional stage (pairs, surface, tree) that would start
+after the budget is spent is recorded in `model.stages` with status
+`"skipped"` and the budget in its note, a `RuntimeWarning` names
+what was skipped, `model.budget_note` records it, and the model fitted
+so far is returned as the partial result. It is not a hard timeout: a
+stage already running, the main stage, family selection and surrogate
+specification discovery are not interrupted, so a wide table's main
+stage can still take longer than the budget. `None` (the default)
+runs every stage. `progress` is a callable receiving one dict per
+event -- `{"stage", "status", "elapsed_seconds", "budget_seconds"}`,
+with `n` and `p` on the setup event and `seconds`/`cv_risk` on a
+finished stage -- so a long fit can log which stage is consuming the
+time instead of running silent. Neither argument is supported with a
+distributional (LSS) family, whose search has no optional stages to
+skip; passing either there raises.
+
 Each stage picks its number of steps by predicting its held-out folds at a
 grid of steps, all in one pass. Setting the environment variable
 `MBOOSTRS_SLOW_STAGE_SCORING=1` predicts them one step at a time instead,
@@ -131,4 +160,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `ImportError`
 
-Source: [`python/mboostrs/staged.py` lines 3542-3905](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L3542-L3905)
+Source: [`python/mboostrs/staged.py` lines 4080-4491](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L4080-L4491)

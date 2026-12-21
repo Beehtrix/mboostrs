@@ -74,7 +74,7 @@ ensemble, and never report it as the headline generalization number.
 An honest estimate of a searched spec requires nested CV, with the
 whole search rerun inside each outer fold, or scoring on rows that
 took no part in the search. The same caution applies to
-`oof_predictions()` and `residuals(oof=True)`, which come from the
+`model.oof_predictions()` and `model.residuals(oof=True)`, which come from the
 same selection rows. See "intelligent-use" for the candidate-set and
 comparison discipline around this.
 
