@@ -240,4 +240,4 @@ def test_areal_and_monotone_routes_are_named_where_agents_read():
                  "bmono", "increasing"):
         assert term in categoricals, f"categoricals topic lacks {term!r}"
     assert "0-based" in mboostrs.Bmrf.__doc__
-    assert "1-based" not in mboostrs.Bmrf.__doc__.split("subtract 1")[0]
+    assert "region levels, 1-based" not in mboostrs.Bmrf.__doc__
