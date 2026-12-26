@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Changed: the agent guide covers the whole analysis and the report
 
 - Four new topics: "answering-a-question" (plan from the reader's question, show
@@ -822,8 +824,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   parameter, with a warning at fit time, since its joint refit split such
   terms with no sign. `contrast()` also refuses a name that no term reads
   and that is not a column of `data` instead of returning zero (#139).
-
-## [0.3.0] - 2026-12-14
 
 ### Removed
 
