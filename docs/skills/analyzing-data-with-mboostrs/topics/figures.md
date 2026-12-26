@@ -40,7 +40,9 @@ A report that has only the last kind asks to be believed.
   chart. Print the number of rows behind each point or bar.
 - One quantity per axis. Never put "per extra unit" and "yes against no" on
   the same axis without converting them ("comparing-factors").
-- Show ranges, and say in the caption what they are. Grey for "not
+- Draw the uncertainty of every estimate: a shaded band around a fitted curve,
+  a bar through a point. A curve without a band looks exact. Say in the caption
+  what the range covers and which marks are raw counts. Grey for "not
   distinguishable from zero" needs a legend.
 - Start bars at zero. For points and lines choose limits that show the
   variation, and keep the same limits across panels that will be compared.

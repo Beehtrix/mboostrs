@@ -77,6 +77,12 @@ that supports a decision needs most of them.
 - Compare measured and predicted averages across the ranges of the main
   factors, and separately for the groups the report compares. A good overall
   score can hide a group with a wrong curve.
+- Draw each curve separately for the main groups before letting them share one.
+  A shared curve is an average: it can be too high for the young in one group,
+  too low for the old in another, and look right overall. If the shapes differ,
+  fit and show them separately, and give the size for each group.
+- Measure a personal trait on the person. The age of the oldest person in a
+  crash, or the average income of a household, answers another question.
 - Score the model on rows it did not see, against the plain average, a simpler
   model and a flexible one. Split so that the test rows are as new as the ones
   the reader cares about.

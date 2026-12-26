@@ -52,6 +52,10 @@ assert contrasts["group b against a"] > 5 * contrasts["one more unit"]
 assert contrasts[f"{high:.0f} units against none"] > 3
 ```
 
+Give every rate something to be compared with. "13% of the bad sites had
+another serious crash" sounds low until the reader learns that it was 5% at
+the other sites.
+
 Ranges matter in the comparison. When two intervals overlap widely, say that
 the data do not rank the two factors. To claim that one is larger, estimate the
 difference between them with its own interval.
