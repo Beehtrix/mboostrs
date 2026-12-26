@@ -16,6 +16,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The guide's entry page starts with them, and the task pages for exploring,
   modelling, `discover`, REML and causal work list them.
   "closing-the-analysis" is now the technical record for the next analyst.
+- Two more topics and a worked example set the standard for a report.
+  "showing-the-model" lists what a reader needs to check a model of any kind:
+  why the method was chosen, the exact specification, the software's own
+  output, one row worked through, and evidence that it ran and fits.
+  "report-page" gives the aims for a readable page and a starting stylesheet.
+  "example:blood-pressure-report" quotes a report written this way.
 
 ### Fixed: REML refits could stop at the worse of two solutions
 

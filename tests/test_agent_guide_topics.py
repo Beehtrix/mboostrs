@@ -50,7 +50,7 @@ PROSE_TOPICS = {
     "interactions-and-terms", "distributional-branch",
     "sensitivity-and-contrasts", "explain", "pitfalls", "interpretation",
     "reading-a-fit", "closing-the-analysis", "discover-limits", "task-map",
-    "answering-a-question", "writing-the-report",
+    "answering-a-question", "writing-the-report", "showing-the-model",
 }
 
 #: Largest guide file an agent tool shows in one read is about 9,000 characters;

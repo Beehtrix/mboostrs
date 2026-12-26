@@ -6,18 +6,18 @@ description: Analyze a table and explain the findings to a person. Covers planni
 # Analyzing data with mboostrs
 
 The product is what a person understands and can defend. Before any code,
-read "answering-a-question". Before writing, read "comparing-factors",
-"figures" and "writing-the-report": explain the data, show raw patterns
-before models, teach the method by example, compare factors fairly,
-and say how sure each finding is.
+read "answering-a-question" and "example:blood-pressure-report", the
+standard to reach. Before writing, read "comparing-factors", "figures",
+"writing-the-report", "showing-the-model" and "report-page". The standard is
+what the reader can follow and check; the method is yours to choose.
 
 ## Understand the table first
 
 Identify what one row represents and review **every column** (data
 dictionary, sample values): meaning, units, timing, role, use or exclusion.
-Never assign meaning by name pattern, regex or dtype. If renumbering a code
+Never assign meaning by name pattern or dtype. If renumbering a code
 should leave predictions unchanged, fit no numeric trend to it. Resolve
-ambiguities with the analyst or state what you left out and why.
+ambiguities with the analyst or state them.
 
 [Review column roles](topics/before-the-first-fit.md) first. With no
 target, propose questions without inventing an outcome.
@@ -32,8 +32,8 @@ python -m mboostrs sig tune_mstop
 python -m mboostrs guide tasks task:panel
 ```
 
-`mb.agent.agent_guide(name)` gives a topic; `mb.agent.api_card(name)`
-a signature, return type and example.
+`mb.agent.agent_guide(name)` gives a topic, `mb.agent.api_card(name)` a
+signature.
 
 ## Choose the fitting route
 
@@ -103,9 +103,8 @@ Respect a supplied formula; flag conflicts with the column review first.
   surface is `bbs(x, z)` (= `bspatial(x, z)`); `bmrf(region, K=K)` is
   areal (0-based codes), `bmono(x)` monotone. Exclude IDs/post-outcome
   columns; set a missing-data policy; keep dtypes consistent.
-- Boosting: inspect `tune_mstop`'s `.mstop`/`.at_boundary`, use `.model`
-  ; a boundary optimum needs more search or a
-  reported budget limit. REML: inspect `.convergence`/warnings; no stop
+- Boosting: inspect `tune_mstop`'s `.mstop`/`.at_boundary`, use `.model`;
+  a boundary optimum needs more search. REML: inspect `.convergence`/warnings; no stop
   count to tune.
 - Term gains, selection frequency, coefficient intervals and causal
   effects answer different questions; a CV standard error is not an
@@ -125,7 +124,7 @@ Each quoted name works with `python -m mboostrs guide NAME`.
 | Residual patterns or a weak held-out score | "diagnostics", "modeling-tactics", "specification-search" |
 | Scores, estimates, noisy or missing data | "score-audit", "shrink-effects", "survey", "measurement-error", "sample-selection", "attrition-bounds", "competing-risks" |
 | Distributions and scenario comparisons | "distributional-branch", "sensitivity-and-contrasts" |
-| Plan, compare, illustrate and report for a person | "answering-a-question", "comparing-factors", "figures", "writing-the-report" |
+| Plan, compare, illustrate and report for a person | "answering-a-question", "comparing-factors", "figures", "writing-the-report", "showing-the-model", "report-page" |
 | Interpret a fit; the technical record | "reading-a-fit", "interpretation", "explain", "closing-the-analysis" |
 | Automated exploration and compute budgets | "insights", "discover", "discover-limits", "costs", "unattended-pipelines" |
 | Python, R and Rust names; saving a model | "task-map", "task-map-interpret-export" |
@@ -133,13 +132,11 @@ Each quoted name works with `python -m mboostrs guide NAME`.
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
 "example:readmissions-pitfalls", "example:pm25-reference-gap",
-"example:disc-screening". 
+"example:disc-screening".
 
 ## Finish at the requested scope
 
-Budget searches with "costs". Keep final test rows out of revisions.
-
-Record formula, family, split, tuning/convergence status, performance,
+Keep final test rows out of revisions. Record formula, family, split, tuning/convergence status, performance,
 warnings and limits. Save with `mb.save_model(model, path)`.
 
 `python -m mboostrs skill install` copies this folder to

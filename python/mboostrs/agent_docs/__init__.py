@@ -42,6 +42,12 @@ TOPICS = {
     "writing-the-report": ("writing-the-report.md",
                            "the report a person can follow and check: data, method by "
                            "example, one finding at a time, choices, words, review"),
+    "showing-the-model": ("showing-the-model.md",
+                          "why this method, what exactly was fitted, the software's own "
+                          "output, and evidence that it ran and fits, for any kind of model"),
+    "report-page": ("report-page.md",
+                    "a report page that is comfortable to read: aims, a starting "
+                    "stylesheet, and how to check the result"),
     "quick-reference": ("quick-reference.md",
                         "call/return conventions, formula syntax, binary prediction and save/reload"),
     "autofit": ("autofit.md",
@@ -218,6 +224,9 @@ TOPICS = {
 #: whole analysis on a described data set, including the wrong turns and how
 #: the evidence corrected them.
 EXAMPLES = {
+    "blood-pressure-report": ("blood-pressure-report.md",
+                              "the standard for a report to a person: passages from one on "
+                              "blood pressure, with the doubt each one answers"),
     "rent-analysis": ("rent-analysis.md",
                       "Munich rents: check leakage and reserve districts for "
                       "evaluation before tuning a rent model"),

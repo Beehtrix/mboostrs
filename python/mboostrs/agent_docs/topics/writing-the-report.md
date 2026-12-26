@@ -21,7 +21,11 @@ analysis with "answering-a-question", and use "figures" and
 5. **The findings**, one section each, in the form below.
 6. **What did not hold, and what the data cannot say.**
 7. **What it means for the decision**, with each suggestion tied to a finding.
-8. **Appendix.** Equations, tables, software and versions, scripts.
+8. **Appendix.** Sources, further tables, scripts.
+
+This order suits most reports. Change it when the question asks for another,
+but keep every part. "example:blood-pressure-report" shows one in full, and
+"report-page" covers the look of the page.
 
 Let the length follow from this. A summary serves the reader with two
 minutes; the body serves the one who has to defend the conclusion.
@@ -57,9 +61,11 @@ average of the three, and say that the model does the same for many
 characteristics at once. For a range: say what would vary if the data were
 collected again.
 
-Then write the model as an equation, and say under it what each term is in
-the reader's words. Someone who can read the equation gets the exact model,
-and someone who cannot loses nothing.
+Then show the model itself: why this method, what exactly was fitted, the
+software's own output, and evidence that it ran and fits.
+"showing-the-model" lists what that takes for different kinds of model.
+Someone who reads the notation gets the exact model, and someone who skips it
+loses nothing.
 
 ## Show the choices
 
