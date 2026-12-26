@@ -3,8 +3,9 @@
 This is how one report was written so that a person could follow and check it.
 It used the public NHANES survey of American adults, 2021 to 2023, and
 repeated each result on the 2017 to 2020 round. The passages are quoted from
-it. Copy the way each one answers a doubt; the topics, the model and the
-order belong to that question.
+it to show how much explanation is enough. Its sections, grades, layout and
+phrases belong to that question. Reusing them on another subject gives a report
+that reads like a form; see "example:report-shapes" for other shapes.
 
 ## The summary gives the message and how sure to be
 

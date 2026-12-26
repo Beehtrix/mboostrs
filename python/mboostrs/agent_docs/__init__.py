@@ -225,8 +225,11 @@ TOPICS = {
 #: the evidence corrected them.
 EXAMPLES = {
     "blood-pressure-report": ("blood-pressure-report.md",
-                              "the standard for a report to a person: passages from one on "
+                              "the depth to aim for in a report to a person: passages from one on "
                               "blood pressure, with the doubt each one answers"),
+    "report-shapes": ("report-shapes.md",
+                      "four short sketches of reports whose questions give them different "
+                      "outlines: a decision, a puzzle, a null result, a tool"),
     "rent-analysis": ("rent-analysis.md",
                       "Munich rents: check leakage and reserve districts for "
                       "evaluation before tuning a rent model"),

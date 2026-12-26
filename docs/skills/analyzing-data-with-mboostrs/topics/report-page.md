@@ -9,8 +9,9 @@ matter more than the settings.
 
 - **One column of comfortable text**: 60 to 75 characters a line, 17 to 18
   pixels, generous line spacing. Let figures run a little wider.
-- **The message first.** Set the few key numbers large, each beside the
-  sentence that explains it.
+- **The message first.** If it is a few numbers, set them large, each beside
+  the sentence that explains it. If it is one chart, a map or a
+  recommendation, lead with that.
 - **Few colors, each with one meaning.** Dark ink for text, grey for
   secondary text, one strong color for the main data, a quiet one for the
   comparison. Use the same ones in every figure.

@@ -21,8 +21,9 @@ one does as well, prefer it.
 
 ## What to show
 
-Give each item in plain words first and then exactly, so that a reader who
-skips the notation still follows the argument.
+Give each item in plain words and exactly, so that a reader who skips the
+notation still follows the argument. Put them where the reader needs them:
+some belong beside a finding, others in one section or an appendix.
 
 1. **What is predicted.** The outcome as computed, including any adjustment,
    recoding or cap, with its unit.

@@ -21,7 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   why the method was chosen, the exact specification, the software's own
   output, one row worked through, and evidence that it ran and fits.
   "report-page" gives the aims for a readable page and a starting stylesheet.
-  "example:blood-pressure-report" quotes a report written this way.
+  "example:blood-pressure-report" quotes a report written this way, and
+  "example:report-shapes" sketches four with different outlines. The guide
+  lists what a reader must be able to find out, and leaves the outline to the
+  question.
 
 ### Fixed: REML refits could stop at the worse of two solutions
 

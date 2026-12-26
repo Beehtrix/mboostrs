@@ -51,7 +51,8 @@ A report that has only the last kind asks to be believed.
 
 ## Place it in the text
 
-Before the figure, ask its question. After it, walk through one mark: "The
+Make clear which question the figure answers. The first time a kind of chart
+appears, walk through one mark: "The
 third point is people aged 40 to 49. Their average is 122, and half of them
 lie between 113 and 130." Then say what to notice, and what someone could
 wrongly conclude from it.

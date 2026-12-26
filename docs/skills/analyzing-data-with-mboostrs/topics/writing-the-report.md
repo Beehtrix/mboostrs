@@ -5,30 +5,30 @@ number. State results together with the way they were reached. Plan the
 analysis with "answering-a-question", and use "figures" and
 "comparing-factors" for the parts they cover.
 
-## The order
+## Let the question shape the report
 
-1. **Summary, half a page.** The question, the three to five findings with
-   their sizes and grades, and what they mean for the decision. Someone who
-   stops here has the right message, including how sure to be.
-2. **The data.** Who collected them, when, how, and who is missing. One
-   example record explained. A table of the columns used: meaning, unit, how
-   measured, share missing, recoding. A diagram of how rows were selected.
-   The distribution of the outcome with the cutoffs used later.
-3. **What the data show before any model.** The main relations as observed.
-4. **How the comparisons were made.** One step at a time: the question, what
-   was done, a worked example with numbers from this data, and the choice that
-   could have gone another way.
-5. **The findings**, one section each, in the form below.
-6. **What did not hold, and what the data cannot say.**
-7. **What it means for the decision**, with each suggestion tied to a finding.
-8. **Appendix.** Sources, further tables, scripts.
+Start from what this reader will ask, in the order they will ask it, and write
+the outline from that. A report about one decision may open with the
+recommendation. One about a surprising number may follow the search for its
+cause. One that found nothing explains what the data could have shown.
+"example:report-shapes" sketches four that share no outline.
 
-This order suits most reports. Change it when the question asks for another,
-but keep every part. "example:blood-pressure-report" shows one in full, and
-"report-page" covers the look of the page.
+Whatever the shape, the reader must be able to find out:
 
-Let the length follow from this. A summary serves the reader with two
-minutes; the body serves the one who has to defend the conclusion.
+- what was asked, what the answer is, and how sure to be, within the first
+  half page;
+- who or what the data describe, how they were collected and who is missing,
+  with one real record made concrete;
+- what the data show before any model;
+- how each comparison was made, and what else could have been chosen;
+- what did not hold, and what the data cannot say;
+- what follows for the decision;
+- where to check: sources, versions, scripts.
+
+These are questions to answer. They are not section headings. Join, split and
+reorder them, and give most room to the one this reader doubts most.
+"example:blood-pressure-report" shows the depth to aim for; its outline fits
+its own question. "report-page" covers the look of the page.
 
 When space is limited, explain in full the findings that fit, and tell the
 reader that there are more. Name each remaining finding in a line, with its
@@ -39,17 +39,16 @@ to fit another finding in, and never leave a finding out without saying so.
 
 ## One finding
 
-Give each finding the same parts, in connected prose:
+A reader should be able to tell what is claimed and how large it is, see it in
+the raw data, know what it was compared with and what was held equal, and know
+how far to trust it. Start with whatever makes this finding clear: a chart, a
+person, a surprise, the comparison that failed. Spend the words where the
+doubt is. A gap that is obvious in the raw data needs a chart and a sentence.
+One that appears only after adjustment needs the adjustment explained. One
+that reverses in another year needs both years side by side.
 
-- the claim, in one sentence with its size and unit;
-- the raw data behind it, as a chart or a small table;
-- the comparison that supports it, and what was held equal;
-- what the comparison changed: "8 before, 5 after comparing people of the
-  same age, because the first group is older";
-- the range, and the number of rows on each side;
-- the checks, including any that moved the result;
-- the grade, and the reason for it;
-- what a reader could wrongly conclude.
+Say what a reader could wrongly conclude when there is a real risk of it, and
+leave it out when there is none.
 
 ## Explain the method by using it
 
@@ -90,6 +89,20 @@ could not matter.
 - Write "we found no clear link, and the data could have missed one as large
   as 3 points". "No effect" claims more than that.
 - Rank two factors only after comparing them on equal terms.
+
+## When it reads like a form
+
+Repetition tells the reader that nobody chose the words. Look for:
+
+- findings that all open the same way or have the same number of paragraphs;
+- a label or bold lead-in that returns in every section;
+- a section that is there because a guide listed it and that says nothing
+  particular to these data;
+- phrases, headings or figure types taken from an example.
+
+Read the first sentence of every section in a row. If they could belong to a
+report on another subject, rewrite them with what is particular here. Keep the
+same terms, colors and grades throughout: that repetition helps the reader.
 
 ## Before handing it over
 

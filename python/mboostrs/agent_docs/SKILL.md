@@ -6,10 +6,10 @@ description: Analyze a table and explain the findings to a person. Covers planni
 # Analyzing data with mboostrs
 
 The product is what a person understands and can defend. Before any code,
-read "answering-a-question" and "example:blood-pressure-report", the
-standard to reach. Before writing, read "comparing-factors", "figures",
-"writing-the-report", "showing-the-model" and "report-page". The standard is
-what the reader can follow and check; the method is yours to choose.
+read "answering-a-question". Before writing, read "comparing-factors",
+"figures", "writing-the-report", "showing-the-model" and "report-page", and
+outline from the question. Then read "example:blood-pressure-report" for depth,
+not for its outline or phrases. Method, shape and voice are yours.
 
 ## Understand the table first
 
@@ -132,7 +132,7 @@ Each quoted name works with `python -m mboostrs guide NAME`.
 
 Worked analyses: "example:rent-analysis", "example:claims-distributional",
 "example:readmissions-pitfalls", "example:pm25-reference-gap",
-"example:disc-screening".
+"example:disc-screening", "example:report-shapes".
 
 ## Finish at the requested scope
 
