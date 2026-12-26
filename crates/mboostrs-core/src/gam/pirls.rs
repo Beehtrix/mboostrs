@@ -181,7 +181,13 @@ pub(crate) fn fit(
             data,
             root,
         };
-        let optimum = optimize(&problem, rho, &inner).ok_or_else(|| {
+        // The other families restart in the outer iteration.
+        let optimum = if matches!(family, RefitFamily::Gaussian) {
+            super::reml::optimize_with_restart(&problem, rho, &inner)
+        } else {
+            optimize(&problem, rho, &inner)
+        }
+        .ok_or_else(|| {
             MboostrsError::Solver(
                 "the penalized normal equations are singular at every smoothing parameter \
                  tried; a term may have basis columns with no data"
@@ -457,16 +463,14 @@ fn outer(
                     .into(),
             )
         })?;
-        // A smoothing parameter that ended at its upper bound (the term
-        // reduced to its unpenalized part) may sit in the basin of that
-        // limit while an interior minimum has a lower criterion: the REML
-        // criterion is not convex in rho. Restart those coordinates from the
-        // balanced value 0 and keep the lower criterion. The basin is chosen
-        // once, in the first round; later Cox rounds only move the baseline.
-        let at_bound: Vec<usize> = (0..smooth)
-            .filter(|_| round == 0)
-            .filter(|&k| opt.rho[k] >= control.rho_bound - 1e-6)
-            .collect();
+        // Restart the terms that were smoothed away and keep the lower
+        // criterion; see `smoothed_away`. The basin is chosen once, in the
+        // first round; later Cox rounds only move the baseline.
+        let at_bound = if round == 0 {
+            super::reml::smoothed_away(&opt.rho, smooth, control.rho_bound)
+        } else {
+            Vec::new()
+        };
         if !at_bound.is_empty() {
             let mut restart = opt.rho.clone();
             for &k in &at_bound {

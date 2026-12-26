@@ -1,4 +1,4 @@
-use super::reml::{weighted_gram, Problem};
+use super::reml::{optimize, optimize_with_restart, smoothed_away, weighted_gram, Problem};
 use super::*;
 use crate::learners::{bspline_basis, bspline_knots, diff_penalty};
 use ndarray::{Array1, Array2};
@@ -180,6 +180,45 @@ fn newton_finds_a_stationary_minimum() {
     }
     // Residual variance close to the simulated 0.09.
     assert!((fit.scale - 0.09).abs() < 0.03, "scale {}", fit.scale);
+}
+
+#[test]
+fn restart_finds_the_minimum_the_shortcut_to_the_bound_passed_over() {
+    // The effect of x2 is a narrow bump, weak enough that the criterion often
+    // has one minimum with a straight line and another with a curve.
+    let n = 400;
+    let control = RefitControl::default();
+    let w = Array1::<f64>::ones(n);
+    let mut improved = 0;
+    for seed in 0..60 {
+        let x1 = uniform(n, 10 + 3 * seed);
+        let x2 = uniform(n, 11 + 3 * seed);
+        let e = normal(n, 12 + 3 * seed);
+        let y = Array1::from_shape_fn(n, |i| {
+            let bump = (-((x2[i] - 0.1) / 0.06).powi(2)).exp();
+            (2.0 * std::f64::consts::PI * x1[i]).sin() + 0.3 * bump + 0.6 * e[i]
+        });
+        let terms = vec![bbs_term("x1", &x1, 20), bbs_term("x2", &x2, 20)];
+        let model = build_model(terms, w.view(), n).unwrap();
+        let problem = problem_for(&model, &y, false);
+        let start = Array1::zeros(2);
+        let once = optimize(&problem, &start, &control).unwrap();
+        let best = optimize_with_restart(&problem, &start, &control).unwrap();
+        assert!(best.converged, "seed {seed}: {}", best.stop);
+        assert!(best.eval.value <= once.eval.value, "seed {seed}");
+        if best.eval.value < once.eval.value - 1e-3 {
+            // The straight line sits at 18 to 20, the curve near 10.
+            assert!(best.rho[1] < once.rho[1] - 5.0, "seed {seed}");
+            improved += 1;
+        }
+    }
+    assert!(improved >= 1, "no draw had a lower interior minimum");
+}
+
+#[test]
+fn smoothed_away_includes_terms_that_stop_short_of_the_bound() {
+    let rho = Array1::from(vec![0.0, 9.0, 12.0, 19.0, 20.0, 20.0]);
+    assert_eq!(smoothed_away(&rho, 5, 20.0), vec![2, 3, 4]);
 }
 
 #[test]

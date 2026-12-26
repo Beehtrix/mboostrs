@@ -17,6 +17,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   modelling, `discover`, REML and causal work list them.
   "closing-the-analysis" is now the technical record for the next analyst.
 
+### Fixed: REML refits could stop at the worse of two solutions
+
+- `mb.gam` and the other REML refits could reduce a curve to a straight line
+  when a curved one had a lower REML criterion. For Gaussian models the search
+  moves a smoothing parameter that is growing steadily straight to its upper
+  limit, and it never looked back. For the other families and for
+  `mb.gamlss` it did look back, but only when the parameter ended exactly at the
+  limit. All of them now restart every term that was smoothed to a straight
+  line, or nearly so, from a moderate value, and keep the solution with the
+  lower criterion. Fits in which no term is smoothed away do not change.
+
 ### Fixed: family choice and prediction intervals in `autofit`
 
 - `prediction_interval` and `predict_uncertainty` of an `autofit` or `staged`

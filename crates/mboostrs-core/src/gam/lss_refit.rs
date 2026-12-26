@@ -868,10 +868,9 @@ pub fn try_gamlss_refit(
                 smooth.join("; ")
             ))
         })?;
-        // Restart smoothing parameters that ended at their upper bound from
-        // the interior; keep the lower criterion (as in the single-predictor
-        // refit).
-        let at_bound: Vec<usize> = (0..m).filter(|&j| opt.rho[j] >= bound - 1e-6).collect();
+        // Restart the terms that were smoothed away and keep the lower
+        // criterion; see `smoothed_away`.
+        let at_bound = super::reml::smoothed_away(&opt.rho, m, bound);
         let mut restarted = false;
         let mut restart_iterations = 0;
         if !at_bound.is_empty() {
