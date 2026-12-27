@@ -58,32 +58,42 @@ promotion. Read "causal-roles" when unsure.
 
 ## 5. Try to break each finding
 
-For each finding you intend to report, list the two or three choices that
-could have made it: a cutoff, an exclusion, a coding, a set of adjustments, a
-model form. Change each one and record the result, including the ones that
-weaken the finding. Where possible, repeat the finding on data that did not
-produce it: reserved rows, another year, another site.
+Finding errors is your work, and the reader should not have to do it. For each
+finding you intend to report:
 
-Then grade it:
+- recompute its main number from the raw data with separate code;
+- look at it within each main group: one average can hide opposite patterns;
+- set it beside a fair baseline: "24% of the bad sites had another case" needs
+  the figure for equally busy sites;
+- change the two or three choices that could have made it: a cutoff, an
+  exclusion, a coding, a set of adjustments, a model form;
+- repeat it on data that did not produce it, where there are any: reserved
+  rows, another year, another site.
 
-| Grade | Evidence |
+Then act on the result:
+
+| What happened | What the report says |
 |---|---|
-| Solid | visible in the raw data, survives every choice tried, enough rows |
-| Probable | the direction survives, the size depends on a choice you can name |
-| Tentative | rests on one choice, few rows, or a weak measurement |
-| Unanswered | the data cannot tell; say what data could |
+| it held everywhere | the finding, with its size |
+| the direction held, the size moved | the direction, and the range of sizes |
+| it held for some groups or years | which ones, and that the others differ |
+| it failed | the corrected finding, or nothing |
+| the data cannot tell | that, and what data could |
 
-A wide range that includes zero belongs in the last two rows. It says the
-data could not measure the link, and the size of the range says how large a
-link could have been missed.
+Put the doubt into the sentence itself, in words. A label such as "probable"
+leaves the reader to work out what is doubtful. Say once, briefly, what was
+checked and what changed because of it.
+
+A range that includes zero means the data could not settle the direction. Its
+width says how large a link could have been missed.
 
 ## 6. Choose what to tell
 
 Keep the three to five findings that bear on the decision. For each, write
 the sentence you would say aloud to the reader, then the strongest objection a
 sceptical reader would raise, then your answer to it. If you have no answer,
-lower the grade. Put the other findings in an appendix, or, if there is no
-room, name them in a line and say that they were left unexplained for space.
+say so beside the finding. Name the other findings in a line, and say that
+they were left unexplained for space.
 
 ## Before writing, check
 

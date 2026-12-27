@@ -15,8 +15,8 @@ cause. One that found nothing explains what the data could have shown.
 
 Whatever the shape, the reader must be able to find out:
 
-- what was asked, what the answer is, and how sure to be, within the first
-  half page;
+- what was asked, what the answer is, and what could make it wrong, on the
+  first page;
 - who or what the data describe, how they were collected and who is missing,
   with one real record made concrete;
 - what the data show before any model;
@@ -28,13 +28,16 @@ Whatever the shape, the reader must be able to find out:
 These are questions to answer. They are not section headings. Join, split and
 reorder them, and give most room to the one this reader doubts most.
 "example:blood-pressure-report" shows the depth to aim for; its outline fits
-its own question. "report-page" covers the look of the page.
+its own question.
 
-When space is limited, explain in full the findings that fit, and tell the
-reader that there are more. Name each remaining finding in a line, with its
-grade, and say that space did not allow its explanation: "We also found
-differences by region and by income (both probable). There was no room to
-explain them here; ask for the longer version." Never shorten an explanation
+Put the message on one page that is complete on its own, and the evidence under
+each finding, closed until the reader wants it. "report-page" shows how. The
+reader then spends effort only where they have a doubt, and no detail is lost.
+
+Explain in full the findings you choose, and tell the reader if there are
+more. Name each remaining finding in a line and say that space did not allow
+its explanation: "We also found differences by region and by income. There was
+no room to explain them here; ask for the longer version." Never shorten an explanation
 to fit another finding in, and never leave a finding out without saying so.
 
 ## One finding
@@ -102,7 +105,7 @@ Repetition tells the reader that nobody chose the words. Look for:
 
 Read the first sentence of every section in a row. If they could belong to a
 report on another subject, rewrite them with what is particular here. Keep the
-same terms, colors and grades throughout: that repetition helps the reader.
+same terms and colors throughout: that repetition helps the reader.
 
 ## Before handing it over
 

@@ -3,27 +3,9 @@
 This is how one report was written so that a person could follow and check it.
 It used the public NHANES survey of American adults, 2021 to 2023, and
 repeated each result on the 2017 to 2020 round. The passages are quoted from
-it to show how much explanation is enough. Its sections, grades, layout and
+it to show how much explanation is enough. Its sections, layout and
 phrases belong to that question. Reusing them on another subject gives a report
 that reads like a form; see "example:report-shapes" for other shapes.
-
-## The summary gives the message and how sure to be
-
-Five findings, each a large number beside one sentence and a grade:
-
-> **95 million.** Adults who measured high. Half were never told. *Solid*
->
-> **6 to 7 points.** How much higher Black adults measure than White adults of
-> the same age. Schooling, income, weight, alcohol, smoking and sleep explain
-> little of it. This survey cannot say what does. *Gap: solid. Reason:
-> unanswered*
->
-> **5 to 6 points.** How much higher people measure who have about 21 drinks a
-> week, against none. It is too close to the Black–White gap to say which is
-> larger. *Probable*
-
-The grades are defined below the list. "Solid" means: visible in the raw data,
-holds in both surveys, survives every choice tried.
 
 ## The data become concrete through one person
 
@@ -117,7 +99,8 @@ under each, and what no analysis of this survey could answer.
 ## What changed after a person read it
 
 The first draft had the right numbers and was hard to read. Its reader asked
-for three things: a page that is pleasant to look at, the exact mathematics,
-and proof that the model had really been fitted. "report-page" and
-"showing-the-model" come from that review. Expect such a review, and ask for
+for a page that is pleasant to look at, the exact mathematics, and proof that
+the model had really been fitted. A later reader of reports in this style said
+that checking them was exhausting. "report-page" now puts the message on one
+page and folds the evidence under it. Expect such a review, and ask for
 it before you call a report finished.

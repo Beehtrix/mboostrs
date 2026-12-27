@@ -11,7 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed: the agent guide covers the whole analysis and the report
 
 - Four new topics: "answering-a-question" (plan from the reader's question, show
-  the raw answer first, try to break and then grade each finding),
+  the raw answer first, try to break each finding before the reader sees it),
   "comparing-factors" (put factors on equal terms before ranking them, and what
   a group label stands for), "figures" (diagrams that explain, charts that show
   the data) and "writing-the-report" (a report a person can follow and check).
@@ -22,7 +22,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   "showing-the-model" lists what a reader needs to check a model of any kind:
   why the method was chosen, the exact specification, the software's own
   output, one row worked through, and evidence that it ran and fits.
-  "report-page" gives the aims for a readable page and a starting stylesheet.
+  "report-page" puts the message on one page that is complete on its own and
+  folds the evidence under each finding.
   "example:blood-pressure-report" quotes a report written this way, and
   "example:report-shapes" sketches four with different outlines. The guide
   lists what a reader must be able to find out, and leaves the outline to the
