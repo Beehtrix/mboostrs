@@ -54,7 +54,8 @@ from typing import Any, Literal
 import numpy as np
 import polars as pl
 
-from mboostrs._control import BoostControl
+from mboostrs._control import boost_control
+from mboostrs._names import quote_name
 from mboostrs.double_model import DoubleModel, lss_family_name
 from mboostrs.families import (
     SURVIVAL_FAMILIES,
@@ -66,6 +67,7 @@ from mboostrs.families import (
     Laplace,
     NBinomial,
     Poisson,
+    PropOdds,
     Quantile,
     survival_refusal,
 )
@@ -539,9 +541,10 @@ _FAMILY_ALIASES: dict[str, Callable[[], Any]] = {
     "quantile": Quantile,
     "expectile": Expectile,
     "nbinomial": NBinomial,
+    "propodds": PropOdds,
 }
 
-_UNSUPPORTED_FAMILIES = ("Multinomial", "PropOdds", "LSS")
+_UNSUPPORTED_FAMILIES = ("Multinomial", "LSS")
 
 
 def _resolve_family(family: str | Any) -> Any:
@@ -622,7 +625,9 @@ def _infer_family_and_target(
             else:
                 raise ValueError(
                     f"Target {target!r} has {n_uniq} categorical levels; "
-                    f"staged()/autofit() currently supports scalar-link regression and binary targets."
+                    f"staged()/autofit() supports numeric, binary and ordered targets. For "
+                    f"ordered categories pass family=PropOdds(levels=[...]) with the lowest first; "
+                    f"for unordered ones use gamboost with Multinomial()."
                 )
         elif n_uniq == 2:
             fam = Binomial()
@@ -650,9 +655,92 @@ def _infer_family_and_target(
                 pos_val = vals[1]
                 pos_label = str(pos_val)
                 target_fn = _RecodeBinaryTarget(target, "number", pos_val)
-            else:
+            elif len(vals) <= 2:
                 pos_label = "1"
+            # More than two values in [0, 1] are proportions: the binomial
+            # likelihood takes them as they are, and there is no event label.
+    elif isinstance(fam, PropOdds):
+        ordered = _ordered_levels(col, target, fam)
+        fam = PropOdds(levels=ordered)
+        target_fn = _RecodeOrderedTarget(target, ordered)
     return fam, pos_label, target_fn
+
+
+def _ordered_levels(col: pl.Series, target: str, family: PropOdds) -> tuple[Any, ...]:
+    """The categories of an ordered target, lowest first, checked against the data.
+
+    They come from ``levels=``, from an Enum column's order, or from
+    ``n_levels=K`` for whole numbers 1..K.
+    """
+    if family.levels is not None:
+        levels = family.levels
+    elif isinstance(col.dtype, pl.Enum):
+        levels = tuple(col.dtype.categories.to_list())
+        if family.n_levels not in (None, len(levels)):
+            raise ValueError(f"n_levels={family.n_levels} but target {target!r} has "
+                             f"{len(levels)} ordered categories")
+    elif family.n_levels is not None and col.dtype.is_numeric():
+        levels = tuple(range(1, family.n_levels + 1))
+    else:
+        raise ValueError(
+            f"the order of the categories of target {target!r} is not known; pass "
+            f"PropOdds(levels=[...]) with the categories lowest first")
+    PropOdds(levels=levels)  # at least three, all distinct
+    known = set(levels)
+    unknown = sorted({str(v) for v in col.drop_nulls().unique().to_list() if v not in known})
+    if unknown:
+        raise ValueError(f"target {target!r} has value(s) {unknown[:5]} not among the "
+                         f"PropOdds levels {list(levels)}")
+    return tuple(levels)
+
+
+def _level_scores(levels: Sequence[Any]) -> np.ndarray:
+    """The number each ordered level stands for: its own value when the levels
+    are numbers, else its position 1..K."""
+    if all(isinstance(v, (int, float, np.number)) and not isinstance(v, bool) for v in levels):
+        return np.asarray(levels, dtype=np.float64)
+    return np.arange(1.0, len(levels) + 1.0)
+
+
+def _marginal_thresholds(y: np.ndarray, n_levels: int, w: np.ndarray | None,
+                         offset: float) -> np.ndarray:
+    """Proportional-odds thresholds of the observed level shares, for a constant
+    predictor ``offset``. Half a row is added to each level, so a level absent
+    from ``y`` keeps a small probability."""
+    share = np.bincount(y.astype(np.int64) - 1, weights=w, minlength=n_levels) + 0.5
+    cum = np.cumsum(share)[:-1] / np.sum(share)
+    return offset + np.log(cum / (1.0 - cum))
+
+
+def _levels_missing_in_training(
+    y: np.ndarray, splits: tuple[tuple[np.ndarray, np.ndarray], ...], w: np.ndarray | None,
+) -> list[float]:
+    """The values of ``y`` that some fold's training rows do not contain."""
+    used = np.ones(y.shape[0], dtype=bool) if w is None else w > 0.0
+    values = np.unique(y[used])
+    return [float(v) for v in values
+            if any(not np.any((y[tr] == v) & used[tr]) for tr, _ in splits)]
+
+
+def _ordered_probabilities(eta: np.ndarray, thresholds: np.ndarray) -> np.ndarray:
+    """``(n, K)`` level probabilities of a proportional-odds model."""
+    from mboostrs._rust import propodds_response
+
+    eta = np.asarray(eta, dtype=np.float64)
+    flat = propodds_response(eta.tolist(), np.asarray(thresholds, dtype=np.float64).tolist())
+    return np.asarray(flat, dtype=np.float64).reshape(eta.size, len(thresholds) + 1)
+
+
+def _ordered_null_risk(y: np.ndarray, fold_eta: np.ndarray, thresholds: np.ndarray,
+                       splits: tuple[tuple[np.ndarray, np.ndarray], ...],
+                       w: np.ndarray | None) -> float:
+    """Held-out log loss of each fold's constant level shares."""
+    losses, weights = [], []
+    for k, (_, va) in enumerate(splits):
+        prob = _ordered_probabilities(fold_eta[k, va], thresholds[k])
+        losses.append(-np.log(prob[np.arange(va.size), y[va].astype(np.int64) - 1]))
+        weights.append(np.ones(va.size) if w is None else w[va])
+    return _wmean(np.concatenate(losses), np.concatenate(weights))
 
 
 def _null_offset(
@@ -866,6 +954,22 @@ class _RecodeBinaryTarget:
 
 
 @dataclass(frozen=True, eq=False)
+class _RecodeOrderedTarget:
+    """Recode an ordered target to its level numbers 1..K, leaving a frame
+    without it alone. A value that is not a level becomes null."""
+
+    target: str
+    levels: tuple[Any, ...]
+
+    def __call__(self, frame: pl.DataFrame) -> pl.DataFrame:
+        if self.target not in frame.columns:
+            return frame
+        code = {level: k for k, level in enumerate(self.levels, 1)}
+        codes = [code.get(v) for v in frame[self.target].to_list()]
+        return frame.with_columns(pl.Series(self.target, codes, dtype=pl.Int64))
+
+
+@dataclass(frozen=True, eq=False)
 class _Then:
     """Apply `pre` (if any), then `then`."""
 
@@ -912,6 +1016,58 @@ class _ThenAsLevels:
         return _as_levels(out, self.columns)
 
 
+@dataclass(frozen=True)
+class _RecordedSpec:
+    """The contents of a Kumo ``DgpSpec`` in plain Python, as kept in a saved model.
+
+    The compiled ``DgpSpec`` cannot be pickled. A model loaded from a file
+    predicts from this record, so ``onceover_kumo`` need not be installed.
+    """
+
+    target: str | None
+    fidelity: dict[str, Any]
+    record: dict[str, Any]
+
+    @classmethod
+    def of(cls, spec):
+        """`spec` as a record; None, a record or an object without one unchanged."""
+        if spec is None or isinstance(spec, cls) or not hasattr(spec, "to_dict"):
+            return spec
+        return cls(getattr(spec, "target", None), dict(getattr(spec, "fidelity", {}) or {}),
+                   dict(spec.to_dict()))
+
+    def to_dict(self) -> dict[str, Any]:
+        return dict(self.record)
+
+    def apply_transforms(self, frame: pl.DataFrame, include_indices: bool = True) -> pl.DataFrame:
+        """`frame` with the ``log_``, label-pair and index columns that
+        ``DgpSpec.apply_transforms`` adds."""
+        def log(values):
+            return values.fill_nan(1e-9).clip(lower_bound=1e-9).log()
+
+        added = [log(pl.col(f["feature"]).cast(pl.Float64)).alias(f"log_{f['feature']}")
+                 for f in self.record.get("features", ())
+                 if f["transform"] == "log" and f["feature"] in frame.columns]
+        for pair in self.record.get("interactions", ()):
+            names = (pair["var1"], pair["var2"])
+            if pair["kind"] == "cat_cat" and all(c in frame.columns for c in names):
+                added.append(pl.concat_str(
+                    [pl.col(c).cast(pl.String).fill_null("(missing)") for c in names],
+                    separator=":").alias("_x_".join(names)))
+        for index in self.record.get("indices", ()) if include_indices else ():
+            parts = index["components"]
+            if any(c["feature"] not in frame.columns for c in parts):
+                continue
+            total = pl.lit(0.0)
+            for c in parts:
+                raw = pl.col(c["feature"]).cast(pl.Float64)
+                raw = pl.when(raw.is_finite()).then(raw).otherwise(pl.lit(float(c["center"])))
+                value = log(raw) if c["scale_mode"] == "log" else raw
+                total = total + c["weight"] * (value - c["center"]) / max(c["scale"], 1e-9)
+            added.append(total.alias(index["name"]))
+        return frame.with_columns(added) if added else frame
+
+
 @dataclass(frozen=True, eq=False)
 class _SpecTransform:
     """Apply `pre`, the specification's own transforms, then cast the group
@@ -925,6 +1081,9 @@ class _SpecTransform:
         out = self.pre(frame) if self.pre is not None else frame
         out = self.spec.apply_transforms(out, include_indices=True)
         return _as_levels(out, self.groups)
+
+    def __reduce__(self):
+        return type(self), (self.pre, _RecordedSpec.of(self.spec), self.groups)
 
 
 # ---------------------------------------------------------------------------
@@ -944,6 +1103,10 @@ class FamilySelectionEvidence:
     chosen_score: float = float("nan")
     baseline_score: float = float("nan")
     sentence: str = ""
+    #: What the chosen family cannot represent about this response, and the
+    #: family to fit instead. ``autofit`` warns with it. Empty when nothing
+    #: was detected.
+    limitation: str = ""
 
 
 @dataclass(frozen=True)
@@ -1107,6 +1270,42 @@ class _StageBudget:
         return model
 
 
+class _ArrayCall:
+    """A bound method that returns an array and says so when it is used as one.
+
+    ``np.asarray`` turns an ordinary bound method into a 0-dimensional object
+    array, so ``np.asarray(fit.oof_predictions)`` fails only later, at the
+    first index.
+    """
+
+    def __init__(self, function, instance):
+        self.__self__ = instance
+        self.__func__ = function
+        functools.update_wrapper(self, function)
+
+    def __call__(self, *args, **kwargs):
+        return self.__func__(self.__self__, *args, **kwargs)
+
+    def __reduce__(self):
+        return getattr, (self.__self__, self.__name__)
+
+    def _refuse(self, *_args, **_kwargs):
+        raise TypeError(f"{self.__name__} is a method; call it: {self.__name__}()")
+
+    __array__ = __getitem__ = __len__ = __iter__ = _refuse
+
+
+class _array_method:
+    """Decorator for a method that callers tend to read as an array attribute."""
+
+    def __init__(self, function):
+        self._function = function
+        functools.update_wrapper(self, function)
+
+    def __get__(self, instance, owner=None):
+        return self._function if instance is None else _ArrayCall(self._function, instance)
+
+
 class StagedBoostModel:
     """Immutable multi-stage boosted model with exact fold-local OOF CV.
 
@@ -1131,6 +1330,13 @@ class StagedBoostModel:
     #: residuals, or None. The family probe keys on the response's support;
     #: this note is where shape is reported.
     shape_note: str | None = None
+    #: Set by `autofit` when the target is computable from predictor columns.
+    leakage_note: str | None = None
+    #: Set by `autofit` with ``groups=`` when a predictor strongly associated
+    #: with the target is associated with it to a different degree in
+    #: different groups, so that held-out groups do not show how it will
+    #: behave in a new one.
+    stability_note: str | None = None
     #: Interaction pairs and main effects the interaction radar added to a
     #: surrogate specification that named neither column (``from_spec``):
     #: ``("pair", left, right)`` and ``("main", column, "")`` entries.
@@ -1183,6 +1389,9 @@ class StagedBoostModel:
         _eta_full: np.ndarray | None = None,
         _fold_eta: np.ndarray | None = None,
         _fold_null_offsets: np.ndarray | None = None,
+        levels: tuple[Any, ...] | None = None,
+        _null_thresholds: np.ndarray | None = None,
+        _fold_thresholds: np.ndarray | None = None,
         _frozen: bool = False,
     ) -> None:
         self.target = target
@@ -1229,6 +1438,12 @@ class StagedBoostModel:
         self._eta_full = _eta_full
         self._fold_eta = _fold_eta
         self._fold_null_offsets = _fold_null_offsets
+        #: The categories of an ordered target (``PropOdds``), lowest first;
+        #: None for every other family. ``_y`` holds their numbers 1..K.
+        self.levels: tuple[Any, ...] | None = levels
+        self._null_thresholds = _null_thresholds
+        # One row of thresholds per fold, from its latest kept stage.
+        self._fold_thresholds = _fold_thresholds
         self._frozen = _frozen
 
     def __setstate__(self, state: dict[str, Any]) -> None:
@@ -1239,6 +1454,8 @@ class StagedBoostModel:
         state.setdefault("_y_raw", None)
         state.setdefault("_fold_y", None)
         state.setdefault("_fold_warps", None)
+        for name in ("levels", "_null_thresholds", "_fold_thresholds"):
+            state.setdefault(name, None)
         self.__dict__.update(state)
 
     @property
@@ -1293,6 +1510,8 @@ class StagedBoostModel:
         m.selection_choices = self.selection_choices
         m.search_constraints = self.search_constraints
         m.shape_note = self.shape_note
+        m.leakage_note = self.leakage_note
+        m.stability_note = self.stability_note
         m.spec_rescue = self.spec_rescue
         m.budget_note = self.budget_note
         m.phase_seconds = dict(self.phase_seconds)
@@ -1323,7 +1542,8 @@ class StagedBoostModel:
                          unseen_levels=self.unseen_levels, transform=self.transform,
                          copula=self.copula, retain_fold_models=self.retain_fold_models)
         return RefitSpec("staged", specs, None, arguments,
-                         metadata={"positive_label": self.positive_label, "constraints": self.search_constraints,
+                         metadata={"positive_label": self.positive_label, "levels": self.levels,
+                                   "constraints": self.search_constraints,
                                    "surrogate": self.surrogate_used})
 
     def __len__(self) -> int:
@@ -1375,6 +1595,7 @@ class StagedBoostModel:
             copula=self.copula,
         )
         m.positive_label = self.positive_label
+        m.levels = self.levels
         m.surrogate_used = self.surrogate_used
         m.surrogate_spec = self.surrogate_spec
         m.family_evidence = self.family_evidence
@@ -1446,6 +1667,8 @@ class StagedBoostModel:
             _eta_full=eta_full,
             _fold_eta=None,
             _fold_null_offsets=self._fold_null_offsets,
+            levels=self.levels,
+            _null_thresholds=self._null_thresholds,
             _frozen=True if len(prefix_stages) < len(self.stages) else self._frozen,
         )
         return self._carry_notes(sliced)
@@ -1514,6 +1737,8 @@ class StagedBoostModel:
             copula=self.copula,
             folds_supplied=self.folds_supplied,
             weighted=self.weighted,
+            levels=self.levels,
+            _null_thresholds=self._null_thresholds,
             _frozen=True,
         )
         return self._carry_notes(frozen)
@@ -1575,6 +1800,7 @@ class StagedBoostModel:
             copula=self.copula,
         )
         m.positive_label = self.positive_label
+        m.levels = self.levels
         m.surrogate_used = self.surrogate_used
         m.surrogate_note = self.surrogate_note
         m.surrogate_spec = self.surrogate_spec
@@ -1714,7 +1940,7 @@ class StagedBoostModel:
                         form,
                         data,
                         family=self.family,
-                        control=BoostControl(chosen_m, nu, "inbag", False),
+                        control=boost_control(chosen_m, nu),
                         offset=eta_full,
                         weights=weights,
                         na_action=self.na_action,
@@ -1738,7 +1964,7 @@ class StagedBoostModel:
                     used_formula,
                     self._fold_frame(k, tr_idx),
                     family=self.family,
-                    control=BoostControl(chosen_m, nu, "inbag", False),
+                    control=boost_control(chosen_m, nu),
                     offset=fold_eta[k, tr_idx],
                     weights=w_tr,
                     na_action=self.na_action,
@@ -1784,7 +2010,8 @@ class StagedBoostModel:
                 note="fixed mstop",
                 fold_models=tuple(fixed_models) if self.retain_fold_models else (),
             )
-            return self._with_stage(fs, new_eta_full, new_fold_eta)
+            return self._with_stage(fs, new_eta_full, new_fold_eta,
+                                    self._thresholds_of(fixed_models, None))
 
         # CV-tuned stage with exact fold-local OOF offsets & warm horizon doubling
         min_gain = 0.002
@@ -1806,7 +2033,7 @@ class StagedBoostModel:
                         form,
                         self._fold_frame(k, tr_idx),
                         family=self.family,
-                        control=BoostControl(cur_max, nu, "inbag", False),
+                        control=boost_control(cur_max, nu),
                         offset=fold_eta[k, tr_idx],
                         weights=w_tr,
                         na_action=self.na_action,
@@ -1920,7 +2147,7 @@ class StagedBoostModel:
             used_formula,
             data,
             family=self.family,
-            control=BoostControl(best_m, nu, "inbag", False),
+            control=boost_control(best_m, nu),
             offset=eta_full,
             weights=weights,
             na_action=self.na_action,
@@ -1951,13 +2178,15 @@ class StagedBoostModel:
             note="equidistant knots" if eq_fb else "",
             fold_models=retained_fms,
         )
-        return self._with_stage(fs, new_eta_full, new_fold_eta)
+        return self._with_stage(fs, new_eta_full, new_fold_eta,
+                                self._thresholds_of(fold_models, best_m))
 
     def _with_stage(
         self,
         stage: FittedStage,
         eta_full: np.ndarray,
         fold_eta: np.ndarray,
+        fold_thresholds: np.ndarray | None = None,
     ) -> StagedBoostModel:
         grown = StagedBoostModel(
             target=self.target,
@@ -1994,11 +2223,56 @@ class StagedBoostModel:
             _eta_full=eta_full,
             _fold_eta=fold_eta,
             _fold_null_offsets=self._fold_null_offsets,
+            levels=self.levels,
+            _null_thresholds=self._null_thresholds,
+            _fold_thresholds=(self._fold_thresholds if fold_thresholds is None
+                              else fold_thresholds),
             _frozen=False,
         )
         return self._carry_notes(grown)
 
     # ----- Inference, decomposition, residuals & summary -----
+
+    def _thresholds_of(self, models: Sequence[Any], position: int | None) -> np.ndarray | None:
+        """Each fold model's thresholds at step ``position``; None unless ordered."""
+        if self.levels is None:
+            return None
+        from mboostrs.explore import _fitted_nuisance
+
+        return np.vstack([_fitted_nuisance(mk, position)[1] for mk in models])
+
+    @property
+    def thresholds(self) -> np.ndarray | None:
+        """The ``K - 1`` thresholds of a ``PropOdds`` model on the link scale, or None.
+
+        ``P(target <= level k) = 1 / (1 + exp(eta - thresholds[k]))``. They
+        belong to the last kept stage, and so to the full predictor ``eta``.
+        """
+        if self.levels is None:
+            return None
+        for s in reversed(self.stages):
+            if s.status == "kept" and s.model is not None:
+                return np.asarray(s.model.nuisance(), dtype=np.float64).ravel()
+        return self._null_thresholds
+
+    def _response(self, eta: np.ndarray) -> np.ndarray:
+        """The mean response at link-scale predictions of the full-data fit."""
+        if self.copula_warp is not None:
+            return np.asarray(self.copula_warp.inverse(eta), dtype=np.float64)
+        if self.levels is not None:
+            thresholds = self.thresholds
+            assert thresholds is not None
+            return _ordered_probabilities(eta, thresholds) @ _level_scores(self.levels)
+        return np.asarray(_gm._inverse_link(eta, self.family), dtype=np.float64)
+
+    def _on_level_scale(self, codes: np.ndarray) -> np.ndarray:
+        """Level numbers 1..K of an ordered target as the levels' own values."""
+        if self.levels is None:
+            return codes
+        out = np.full(codes.shape, np.nan)
+        fin = np.isfinite(codes)
+        out[fin] = _level_scores(self.levels)[codes[fin].astype(np.int64) - 1]
+        return out
 
     def _prepare_newdata(self, newdata: Any) -> pl.DataFrame:
         df = _to_polars(newdata)
@@ -2035,18 +2309,67 @@ class StagedBoostModel:
             eta = eta + delta
 
         cols["eta"] = eta
-        if self.copula_warp is not None:
-            cols["prediction"] = np.asarray(self.copula_warp.inverse(eta), dtype=np.float64)
-        else:
-            cols["prediction"] = np.asarray(_gm._inverse_link(eta, self.family), dtype=np.float64)
+        cols["prediction"] = self._response(eta)
         return pl.DataFrame(cols)
 
     def predict(self, newdata: Any, *, type: str = "response") -> np.ndarray:
-        """Predict on ``newdata`` (automatically replaying ``transform=`` if attached)."""
+        """Predict on ``newdata`` (automatically replaying ``transform=`` if attached).
+
+        A Gaussian model's response-scale predictions are compared with the
+        range of the training response. One
+        :class:`~mboostrs._extrapolation.ExtrapolationWarning` gives the number
+        of rows beyond it by more than 5% of its width and the largest
+        excess. The predictions are returned unchanged.
+
+        For an ordered target (``PropOdds``), ``type="probability"`` returns an
+        ``(n, K)`` matrix with one column per entry of ``levels``, and
+        ``"response"`` the mean level when the levels are numbers.
+        """
+        if type == "probability":
+            thresholds = self.thresholds
+            if thresholds is None:
+                raise ValueError("type='probability' needs an ordered target (family=PropOdds(...))")
+            return _ordered_probabilities(self.decompose(newdata)["eta"].to_numpy(), thresholds)
         if type not in ("response", "link"):
-            raise ValueError(f"type must be 'response' or 'link', got {type!r}")
+            raise ValueError(f"type must be 'response', 'link' or 'probability', got {type!r}")
+        if type == "response":
+            self._require_numeric_levels()
         dec = self.decompose(newdata)
-        return dec["prediction" if type == "response" else "eta"].to_numpy()
+        out = dec["prediction" if type == "response" else "eta"].to_numpy()
+        if type == "response":
+            self._warn_outside_response_range(out)
+        return out
+
+    def _require_numeric_levels(self) -> None:
+        if self.levels is not None and any(isinstance(v, (str, bool)) for v in self.levels):
+            raise ValueError(
+                f"the levels of {self.target!r} are labels, which have no mean; use "
+                f"type='probability' for the probability of each level")
+
+    def _warn_outside_response_range(self, predicted: np.ndarray) -> None:
+        """Warn when a Gaussian prediction leaves the training response's range.
+
+        The stages are checked one covariate at a time, and a sum of terms can
+        leave the range at a row where no covariate leaves its own.
+        """
+        observed = self._y_raw if self._y_raw is not None else self._y
+        if self.family.__class__.__name__ != "Gaussian" or observed is None:
+            return
+        low, high = float(np.nanmin(observed)), float(np.nanmax(observed))
+        margin = 0.05 * (high - low)
+        excess = np.maximum(low - predicted, predicted - high)
+        outside = excess > margin
+        if not outside.any():
+            return
+        from mboostrs._extrapolation import ExtrapolationWarning
+
+        row = int(np.nanargmax(excess))
+        warnings.warn(
+            f"{int(outside.sum())} of {predicted.size} predictions lie outside the range of "
+            f"the training response, [{low:.4g}, {high:.4g}], by more than 5% of its width; "
+            f"the farthest is {predicted[row]:.4g} at row {row}. They are returned as "
+            "computed. If the response cannot leave that range, clip them with np.clip.",
+            ExtrapolationWarning, stacklevel=3)
 
     def predict_uncertainty(
         self,
@@ -2054,7 +2377,7 @@ class StagedBoostModel:
         *,
         level: float = 0.9,
         method: str = "auto",
-        aleatoric: str = "homoscedastic",
+        aleatoric: str = "heteroscedastic",
         corrected: bool = True,
         distribution: str = "t",
         conformal: bool = True,
@@ -2077,6 +2400,13 @@ class StagedBoostModel:
           uncertainty when Stage-4 ``btree`` is active.
         - ``method="auto"`` picks ``"fold_ensemble"`` when fold models are
           retained and a tree stage is active, and ``"reml"`` otherwise.
+        - ``aleatoric="heteroscedastic"`` (default) lets the noise variance
+          depend on the predictors, including ones the mean does not use: a
+          smooth gamma model of the squared out-of-fold residuals, kept only
+          when it improves the held-out likelihood. Otherwise the variance is
+          constant. ``"homoscedastic"`` always uses a constant variance, and
+          its intervals are too wide where the noise is small and too narrow
+          where it is large.
         - ``conformal=True`` (default) applies locally weighted (studentized)
           OOF conformal calibration to ``pred_lower`` / ``pred_upper``.
         - ``decompose_epistemic=True`` appends per-stage epistemic variance
@@ -2103,11 +2433,11 @@ class StagedBoostModel:
 
         Delegates to :meth:`predict_uncertainty` with its conformal
         calibration, so the interval is the staged Gaussian model's
-        interval widened to its out-of-fold coverage. It is not a
-        shape-model interval: on strongly skewed or heteroscedastic
+        interval scaled to its out-of-fold coverage. Its width follows the
+        noise level, and it is symmetric around the mean: on strongly skewed
         residuals (see ``shape_note``) a distributional fit
         (``autofit(..., family="auto_lss")`` or ``gamboostLSS`` with
-        ``JSULSS()``) models the shape this interval assumes away.
+        ``JSULSS()``) models the shape.
         Columns are ``index``, ``lower``, ``mean``, ``upper``, ``level``,
         ``lower_prob`` and ``upper_prob``.
         """
@@ -2133,7 +2463,7 @@ class StagedBoostModel:
         method: str = "auto",
         corrected: bool = True,
         include_aleatoric: bool = False,
-        aleatoric: str = "homoscedastic",
+        aleatoric: str = "heteroscedastic",
     ) -> np.ndarray:
         """Joint ``(n_new, n_new)`` link/latent predictive covariance matrix."""
         from mboostrs.uncertainty import staged_predict_cov
@@ -2147,6 +2477,7 @@ class StagedBoostModel:
             aleatoric=aleatoric,
         )
 
+    @_array_method
     def oof_predictions(self, *, type: str = "response") -> np.ndarray:
         """Out-of-fold training predictions from the active stage chain.
 
@@ -2159,6 +2490,13 @@ class StagedBoostModel:
         if self._fold_eta is None or self._fold_splits is None or self._y is None:
             raise RuntimeError("OOF predictions unavailable on a frozen or sliced model.")
         n = self._y.shape[0]
+        if type == "probability" or (type == "response" and self.levels is not None):
+            if self.levels is None or self._fold_thresholds is None:
+                raise ValueError("type='probability' needs an ordered target (family=PropOdds(...))")
+            if type == "response":
+                self._require_numeric_levels()
+            prob = self._oof_probabilities()
+            return prob if type == "probability" else prob @ _level_scores(self.levels)
         oof_eta = _oof_eta_from_splits(self._fold_eta, self._fold_splits, n)
         if type == "link":
             return oof_eta
@@ -2180,7 +2518,20 @@ class StagedBoostModel:
             if np.any(fin):
                 out[fin] = np.asarray(_gm._inverse_link(oof_eta[fin], self.family), dtype=np.float64)
             return out
-        raise ValueError(f"type must be 'response' or 'link', got {type!r}")
+        raise ValueError(f"type must be 'response', 'link' or 'probability', got {type!r}")
+
+    def _oof_probabilities(self) -> np.ndarray:
+        """Held-out level probabilities, each row from its own fold's thresholds."""
+        assert self._fold_eta is not None and self._fold_splits is not None
+        assert self._fold_thresholds is not None and self._y is not None
+        n, n_levels = self._y.shape[0], self._fold_thresholds.shape[1] + 1
+        sums, counts = np.zeros((n, n_levels)), np.zeros(n)
+        for k, (_, va) in enumerate(self._fold_splits):
+            sums[va] += _ordered_probabilities(self._fold_eta[k, va], self._fold_thresholds[k])
+            counts[va] += 1
+        out = np.full((n, n_levels), np.nan)
+        out[counts > 0] = sums[counts > 0] / counts[counts > 0, None]
+        return out
 
     def _oof_link_residuals(self) -> np.ndarray:
         """Held-out link-scale residuals, each against its own fold's target.
@@ -2214,10 +2565,14 @@ class StagedBoostModel:
         ``type="response"`` subtracts the prediction from the observed target.
         ``type="link"`` subtracts the linear predictor; under a copula warp it
         is the residual in latent normal space (for out-of-fold rows, the
-        latent space of the warp fitted on that fold's training rows).
+        latent space of the warp fitted on that fold's training rows). For an
+        ordered target the observed value and the mean are on the scale of the
+        levels, or of their positions 1..K when the levels are labels.
         """
         if type not in ("response", "link"):
             raise ValueError(f"type must be 'response' or 'link', got {type!r}")
+        if type == "link" and self.levels is not None:
+            raise ValueError("an ordered target has no link-scale residual; use type='response'")
         if newdata is None:
             if self._y is None or self._eta_full is None:
                 raise RuntimeError("Training data was dropped by .freeze(); pass newdata= explicitly.")
@@ -2225,17 +2580,17 @@ class StagedBoostModel:
                 return self._oof_link_residuals()
             if type == "link":
                 return self._y - self._eta_full
-            y = self._y_raw if self._y_raw is not None else self._y
-            if oof:
+            y = self._on_level_scale(self._y_raw if self._y_raw is not None else self._y)
+            if oof and self.levels is not None:
+                mu = self._oof_probabilities() @ _level_scores(self.levels)
+            elif oof:
                 mu = self.oof_predictions(type="response")
-            elif self.copula_warp is not None:
-                mu = np.asarray(self.copula_warp.inverse(self._eta_full), dtype=np.float64)
             else:
-                mu = np.asarray(_gm._inverse_link(self._eta_full, self.family), dtype=np.float64)
+                mu = self._response(self._eta_full)
             eta = self._eta_full
         else:
             df = self._prepare_newdata(newdata)
-            y = df[self.target].cast(pl.Float64).to_numpy()
+            y = self._on_level_scale(df[self.target].cast(pl.Float64).to_numpy())
             dec = self.decompose(newdata)
             mu = dec["prediction"].to_numpy()
             eta = dec["eta"].to_numpy()
@@ -2256,6 +2611,13 @@ class StagedBoostModel:
         if total <= 1e-15:
             return {k: 0.0 for k in vars_map}
         return {k: v / total for k, v in vars_map.items()}
+
+    def __getstate__(self) -> dict[str, Any]:
+        """The state pickle writes: a Kumo specification is stored as its plain record,
+        because the compiled ``DgpSpec`` object cannot be pickled."""
+        state = dict(self.__dict__)
+        state["surrogate_spec"] = _RecordedSpec.of(state.get("surrogate_spec"))
+        return state
 
     def fidelity(self) -> dict[str, Any]:
         """Kumo's specification fidelity or the staged search's fitted and CV gains."""
@@ -2339,8 +2701,18 @@ class StagedBoostModel:
             f"Active stages: {len(self.active_stages)}/{len(self.stages)} | "
             f"Final CV risk{conditional}: {self.cv_risk:.4g}{extra}"
         )
+        if self.groups:
+            lines.append(
+                f"The folds hold out whole groups of {', '.join(self.groups)}, so the CV risk "
+                f"is the error on new groups; rows from groups in the training data "
+                f"are usually predicted better."
+            )
         if self.cv_risk_note:
             lines.append(self.cv_risk_note)
+        if self.leakage_note:
+            lines.append(f"Leakage: {self.leakage_note}")
+        if self.stability_note:
+            lines.append(f"Stability across groups: {self.stability_note}")
         if self.shape_note:
             lines.append(f"Residual shape: {self.shape_note}")
         if self.spec_rescue:
@@ -2350,6 +2722,19 @@ class StagedBoostModel:
             lines.append(
                 f"Specification rescue: the interaction radar added {rescued}, "
                 f"which the surrogate specification did not name in any stage."
+            )
+        if self.surrogate_spec is not None and self._data is not None:
+            from mboostrs.formula import _formula_columns
+
+            used = set(_formula_columns(" + ".join(s.spec.rhs for s in self.active_stages), self._data))
+            unused = [c for c in self._data.columns if c != self.target and c not in used]
+            if unused:
+                shown = ", ".join(unused[:12]) + (f" and {len(unused) - 12} more" if len(unused) > 12 else "")
+                lines.append(f"Predictors in no kept stage: {shown}")
+        if self.levels is not None:
+            lines.append(
+                f"Ordered levels, lowest first: {', '.join(map(str, self.levels))}. "
+                f"predict(..., type='probability') gives the probability of each."
             )
         if self.family_evidence is not None and self.family_evidence.sentence:
             lines.append(f"Family selection: {self.family_evidence.sentence}")
@@ -2736,6 +3121,10 @@ class _StagedEntryPoint:
         y = clean[target].cast(pl.Float64).to_numpy()
         n = clean.height
         w = None if weights is None else np.asarray(weights, dtype=np.float64)
+        # The target now holds the numbers 1..K of its ordered levels.
+        levels = fam.levels if isinstance(fam, PropOdds) else None
+        if levels is not None:
+            fam = PropOdds(n_levels=len(levels))
 
         fold_splits, fold_scheme, n_folds, fold_label = _resolve_fold_splits(
             df_t,
@@ -2743,7 +3132,8 @@ class _StagedEntryPoint:
             folds=folds,
             groups=norm_groups,
             time_col=time_col,
-            stratified=(type(fam).__name__ == "Binomial"),
+            stratified=levels is not None or (
+                type(fam).__name__ == "Binomial" and np.unique(y).size <= 2),
             seed=seed,
             weights=w,
         )
@@ -2770,7 +3160,23 @@ class _StagedEntryPoint:
             c_k = _null_offset(_fold_target(y_folds, k)[tr_idx], fam, w_tr)
             fold_eta[k, :] = c_k
             fold_nulls[k] = c_k
-        null_cv_risk = _eval_splits_loss(y_folds, fold_eta, fold_splits, fam, w)
+        null_thresholds = fold_thresholds = None
+        if levels is not None:
+            missing = _levels_missing_in_training(y, fold_splits, w)
+            if missing:
+                names = ", ".join(repr(levels[int(v) - 1]) for v in missing)
+                warnings.warn(
+                    f"staged: some folds have no training row with level {names} of "
+                    f"{target!r}, so they give it a probability near zero and cv_risk is too "
+                    f"large. Merge rare levels with a neighbour, or use fewer folds.",
+                    RuntimeWarning, stacklevel=2)
+            null_thresholds = _marginal_thresholds(y, len(levels), w, null_off)
+            fold_thresholds = np.vstack([
+                _marginal_thresholds(y[tr], len(levels), None if w is None else w[tr], fold_nulls[k])
+                for k, (tr, _) in enumerate(fold_splits)])
+            null_cv_risk = _ordered_null_risk(y, fold_eta, fold_thresholds, fold_splits, w)
+        else:
+            null_cv_risk = _eval_splits_loss(y_folds, fold_eta, fold_splits, fam, w)
 
         m0 = StagedBoostModel(
             target=target,
@@ -2804,6 +3210,9 @@ class _StagedEntryPoint:
             _eta_full=eta_full,
             _fold_eta=fold_eta,
             _fold_null_offsets=fold_nulls,
+            levels=levels,
+            _null_thresholds=null_thresholds,
+            _fold_thresholds=fold_thresholds,
             _frozen=False,
         )
         if formula is not None:
@@ -2875,8 +3284,11 @@ class _StagedEntryPoint:
         fam_name = type(m.family).__name__
         is_binary = fam_name == "Binomial"
         is_log_link = fam_name in ("Poisson", "NBinomial", "GammaReg")
-        if is_binary or is_log_link:
+        logit_link = is_binary or fam_name == "PropOdds"
+        if logit_link or is_log_link:
             m.extrapolation = "clip"
+        if m.levels is not None:
+            pre_df = _RecodeOrderedTarget(spec.target, m.levels)(pre_df)
         stage_defs, _ = stages_from_spec(
             spec,
             radial_kernel=radial_kernel,
@@ -2926,11 +3338,11 @@ class _StagedEntryPoint:
                 else:
                     # Single-learner brad smoother: larger nu with proportionally fewer
                     # iterations traces the identical shrinkage path 2.5x faster.
-                    st_nu = min(0.15, base_nu * 1.5) if is_binary else min(0.25, base_nu * 2.5)
+                    st_nu = min(0.15, base_nu * 1.5) if logit_link else min(0.25, base_nu * 2.5)
                     st_max = max(200, int(round(eff_max * (base_nu / st_nu))))
             elif st_name == "tree":
                 st_nu = base_nu
-                st_max = min(tree_max, 1000) if (is_binary or is_log_link) else tree_max
+                st_max = min(tree_max, 1000) if (logit_link or is_log_link) else tree_max
             else:
                 st_nu = base_nu
                 st_max = eff_max
@@ -3117,6 +3529,279 @@ def _gamma_nll(y: np.ndarray, mu: np.ndarray, w: np.ndarray | None = None) -> fl
     return _wmean(rows, w)
 
 
+#: Share of exact zeros from which a continuous non-negative response is
+#: offered a log-link mean model in the family selection.
+_ZERO_MASS_SHARE = 0.05
+#: Likelihood ratio above which counts are reported as zero-inflated; the
+#: chance of passing it without inflation is below 0.001.
+_ZERO_INFLATION_RATIO = 10.0
+#: Share by which a proportional-odds model must lower the held-out CRPS of the
+#: best other family before whole numbers are treated as ordered levels. On
+#: simulated ratings the gain was 2.5% to 14%; on small counts at most 1.7%.
+_RATING_MIN_GAIN = 0.02
+
+
+def _rating_levels(obs: np.ndarray) -> tuple[int, ...] | None:
+    """The levels when whole numbers look like a rating scale: 3 to 10
+    consecutive values, all present."""
+    levels = np.unique(obs)
+    if not (3 <= levels.size <= 10 and np.all(levels == np.round(levels))
+            and levels[-1] - levels[0] == levels.size - 1):
+        return None
+    return tuple(int(v) for v in levels)
+
+
+def _ordered_crps(y: np.ndarray, prob: np.ndarray, levels: Sequence[int],
+                  w: np.ndarray | None = None) -> float:
+    """Mean CRPS of level probabilities on consecutive whole numbers: the summed
+    squared errors of the cumulative probabilities."""
+    below = np.cumsum(prob, axis=1)[:, :-1]
+    reached = y[:, None] <= np.asarray(levels, dtype=np.float64)[None, :-1]
+    return _wmean(np.sum((below - reached) ** 2, axis=1), w)
+
+
+def _excess_zero_limitation(
+    y: np.ndarray, mu: np.ndarray, w: np.ndarray | None, n_eff: float, seed: int
+) -> str:
+    """Names the zero-inflated family when the counts carry a separate zero component.
+
+    Given the held-out means ``mu``, compares two likelihoods of the counts: a
+    negative binomial, and the same with a constant share of extra zeros and the
+    mean kept at ``mu``. Both are maximised over a grid of sizes, whose upper end
+    is close to a Poisson. The comparison reads at most 5,000 rows.
+    """
+    from mboostrs.gamlss import NBinomialLSS
+
+    if not np.any(y == 0.0):
+        return ""
+    if len(y) > 5000:
+        rows = np.sort(np.random.default_rng(seed).choice(len(y), 5000, replace=False))
+        y, mu = y[rows], mu[rows]
+        w = None if w is None else w[rows]
+        n_eff = _effective_rows(w, 5000)
+    y = np.ascontiguousarray(y, dtype=np.float64)
+    zero = y == 0.0
+    family = NBinomialLSS()
+    best, best_share = {False: -math.inf, True: -math.inf}, 0.0
+    for size in np.geomspace(0.05, 200.0, 25):
+        for share in np.arange(0.0, 0.95, 0.05):
+            params = {"mu": np.ascontiguousarray(mu / (1.0 - share), dtype=np.float64),
+                      "sigma": np.full(len(y), size)}
+            mass = (1.0 - share) * np.asarray(family.pmf(y, params)) + share * zero
+            score = n_eff * _wmean(np.log(np.maximum(mass, 1e-300)), w)
+            inflated = bool(share > 0.0)
+            if score > best[inflated]:
+                best[inflated] = score
+                if inflated:
+                    best_share = float(share)
+    ratio = 2.0 * (best[True] - best[False])
+    if not ratio > _ZERO_INFLATION_RATIO:
+        return ""
+    return (
+        f"the counts have more zeros than a negative binomial with the same means "
+        f"({100.0 * _wmean(zero, w):.0f}% are zero; about {100.0 * best_share:.0f}% look like a "
+        f"separate zero component, likelihood ratio {ratio:.0f}), and no zero-inflated "
+        f"family was a candidate. For the probability of zero, use gamboostLSS with "
+        f"ZINBLSS() or ZIPoLSS()"
+    )
+
+
+def _rare_level_note(
+    levels: tuple[int, ...] | None, obs: np.ndarray, probe: StagedBoostModel,
+    folds: int | FoldScheme, weights: np.ndarray | None,
+) -> str:
+    """Says why a rating with a very rare level is not offered ``PropOdds``.
+
+    A level absent from a fold's training rows gets a probability near zero
+    there. Without ``groups=`` or ``time=`` the folds are stratified by level,
+    so two rows put a level in every training part.
+    """
+    if levels is None:
+        return ""
+    if isinstance(folds, FoldScheme) or probe.groups or probe.time is not None:
+        assert probe._y is not None and probe._fold_splits is not None
+        rare = [int(v) for v in _levels_missing_in_training(probe._y, probe._fold_splits, weights)]
+    else:
+        rare = [v for v in levels if np.sum(obs == v) < 2]
+    if not rare:
+        return ""
+    return (
+        f"the target takes {len(levels)} consecutive whole numbers and may be an "
+        f"ordered rating, but {rare[0]} is too rare to be in every fold, so PropOdds "
+        f"was not tried. If it is a rating, merge that level with its neighbour")
+
+
+def _ordered_over(
+    levels: tuple[int, ...] | None, y: np.ndarray, scored: np.ndarray, w: np.ndarray | None,
+    rival: str, rival_crps: float, rival_rmse: float, tried: Sequence[str], dispersion: float,
+    *, start: dict[str, Any], boost: dict[str, Any],
+) -> tuple[Any, FamilySelectionEvidence, StagedBoostModel] | None:
+    """The proportional-odds fit when it predicts better than ``rival``, else None.
+
+    ``y`` holds the ``scored`` rows; ``start`` and ``boost`` are the arguments
+    of the staged model and of its main stage.
+    """
+    if levels is None:
+        return None
+    try:
+        model = staged(family=PropOdds(levels=levels), **start).boost(**boost)
+        prob = model.oof_predictions(type="probability")[scored]
+    except _RECOVERABLE_STAGE_ERRORS:
+        return None
+    crps = _ordered_crps(y, prob, levels, w)
+    rmse = math.sqrt(_wmean((y - prob @ np.asarray(levels, dtype=np.float64)) ** 2, w))
+    if not (crps < (1.0 - _RATING_MIN_GAIN) * rival_crps
+            and rmse <= 1.02 * max(rival_rmse, 1e-12)):
+        return None
+    return PropOdds(levels=levels), FamilySelectionEvidence(
+        chosen="PropOdds",
+        candidates=(*tried, "PropOdds"),
+        n_scored=y.size,
+        dispersion=dispersion,
+        metric_name="oof_crps",
+        chosen_score=round(crps, 4),
+        baseline_score=round(rival_crps, 4),
+        sentence=(
+            f"{len(levels)} consecutive whole numbers, {levels[0]} to {levels[-1]}: selected "
+            f"PropOdds, which treats them as ordered levels (OOF CRPS {crps:.4f} vs {rival} "
+            f"{rival_crps:.4f}; RMSE {rmse:.4g} vs {rival_rmse:.4g})"
+        ),
+    ), model
+
+
+def _link_mean_choice(
+    link_family: Any, link_reason: str, link_advice: str, m_gauss: StagedBoostModel,
+    y_s: np.ndarray, mu_gs: np.ndarray, scored: np.ndarray, w_s: np.ndarray | None,
+    main_rhs: str, probe_max_mstop: int, nu: float, start: dict[str, Any],
+) -> tuple[Any, FamilySelectionEvidence, StagedBoostModel]:
+    """Gaussian, or the family whose link keeps the mean inside the response's bounds.
+
+    ``y_s`` and ``mu_gs`` hold the ``scored`` rows and Gaussian's held-out means;
+    ``start`` is the arguments of the staged model.
+    """
+    n_scored = y_s.size
+    gauss_rmse = math.sqrt(_wmean((y_s - mu_gs) ** 2, w_s))
+    # The candidates' likelihoods are not on one scale, and only the mean of
+    # the bounded family is used, so held-out squared error decides.
+    link_name = type(link_family).__name__
+    names = ("Gaussian", link_name)
+    try:
+        m_link = staged(family=link_family, **start).boost(
+            main_rhs, name="main", max_mstop=min(probe_max_mstop, 2000),
+            nu=_effective_family_nu(link_name, nu), gate=None)
+        mu_l = m_link.oof_predictions(type="response")[scored]
+        if not np.all(np.isfinite(mu_l)):
+            raise ValueError(f"Non-finite {link_name} OOF predictions")
+    except _RECOVERABLE_STAGE_ERRORS:
+        return Gaussian(), FamilySelectionEvidence(
+            chosen="Gaussian", candidates=names, n_scored=n_scored,
+            sentence=f"{link_reason}: {link_name} probe failed; kept Gaussian. {link_advice}",
+        ), m_gauss
+    link_rmse = math.sqrt(_wmean((y_s - mu_l) ** 2, w_s))
+    outside = _wmean((mu_gs < 0.0) | ((mu_gs > 1.0) & (link_name == "Binomial")), w_s)
+    wins = link_rmse <= 1.02 * max(gauss_rmse, 1e-12)
+    ev = FamilySelectionEvidence(
+        chosen=link_name if wins else "Gaussian",
+        candidates=names,
+        n_scored=n_scored,
+        metric_name="oof_rmse",
+        chosen_score=round(link_rmse if wins else gauss_rmse, 4),
+        baseline_score=round(gauss_rmse if wins else link_rmse, 4),
+        sentence=(
+            f"{link_reason}: {'selected' if wins else 'kept Gaussian over'} {link_name} "
+            f"(OOF RMSE {link_rmse:.4g} vs Gaussian {gauss_rmse:.4g}; "
+            f"{100.0 * outside:.1f}% of Gaussian OOF predictions fall outside the "
+            f"response's bounds). {link_advice}"
+        ),
+    )
+    return (link_family, ev, m_link) if wins else (Gaussian(), ev, m_gauss)
+
+
+def _positive_choice(
+    m_gauss: StagedBoostModel, y_s: np.ndarray, mu_gs: np.ndarray, scored: np.ndarray,
+    w_s: np.ndarray | None, n_eff: float, main_rhs: str, probe_max_mstop: int, nu: float,
+    start: dict[str, Any],
+) -> tuple[Any, FamilySelectionEvidence, StagedBoostModel]:
+    """Gaussian or ``GammaReg`` for a positive continuous response.
+
+    The arguments are those of :func:`_link_mean_choice`; ``n_eff`` is the
+    effective number of rows.
+    """
+    n_scored = y_s.size
+    resid = y_s - mu_gs
+    gauss_rmse = math.sqrt(_wmean(resid * resid, w_s))
+    gauss_nll = _gaussian_nll(y_s, mu_gs, w_s)
+    # Wide positive continuous response: test whether spread grows with fitted mean -> GammaReg
+    abs_r = np.abs(resid)
+    tracks = _wcorr(abs_r, mu_gs, w_s)
+    se = 1.0 / math.sqrt(n_eff)
+    if tracks <= 0.25 + 2.0 * se:
+        ev = FamilySelectionEvidence(
+            chosen="Gaussian",
+            candidates=("Gaussian",),
+            n_scored=n_scored,
+            spread_tracks_mean=round(tracks, 3),
+            sentence=(
+                f"positive response (spread-mean corr {tracks:+.2f}, SE {se:.2f}): "
+                f"spread does not track mean strongly; kept Gaussian"
+            ),
+        )
+        return Gaussian(), ev, m_gauss
+
+    cand_nu = _effective_family_nu("GammaReg", nu)
+    try:
+        m_gam = staged(family=GammaReg(), **start).boost(
+            main_rhs, name="main", max_mstop=min(probe_max_mstop, 2000), nu=cand_nu, gate=None)
+        mu_c = m_gam.oof_predictions(type="response")
+        mu_cs = mu_c[scored]
+        if not np.all(np.isfinite(mu_cs)) or not np.all(mu_cs > 0.0):
+            raise ValueError("Non-finite or non-positive GammaReg OOF predictions")
+        cand_rmse = math.sqrt(_wmean((y_s - mu_cs) ** 2, w_s))
+        # Both are densities of y, so their log-likelihoods are on one scale
+        # (comparable_measures accepts the pair).
+        cand_nll = _gamma_nll(y_s, mu_cs, w_s)
+        if math.isfinite(cand_nll) and cand_nll < gauss_nll and cand_rmse <= 1.02 * max(gauss_rmse, 1e-12):
+            ev = FamilySelectionEvidence(
+                chosen="GammaReg",
+                candidates=("Gaussian", "GammaReg"),
+                n_scored=n_scored,
+                spread_tracks_mean=round(tracks, 3),
+                metric_name="oof_nll",
+                chosen_score=round(cand_nll, 4),
+                baseline_score=round(gauss_nll, 4),
+                sentence=(
+                    f"positive response with spread tracking mean (r={tracks:+.2f}): "
+                    f"selected GammaReg (OOF NLL {cand_nll:.4f} vs Gaussian {gauss_nll:.4f}; "
+                    f"RMSE {cand_rmse:.4g} vs {gauss_rmse:.4g})"
+                ),
+            )
+            return GammaReg(), ev, m_gam
+        ev = FamilySelectionEvidence(
+            chosen="Gaussian",
+            candidates=("Gaussian", "GammaReg"),
+            n_scored=n_scored,
+            spread_tracks_mean=round(tracks, 3),
+            metric_name="oof_nll",
+            chosen_score=round(gauss_nll, 4),
+            baseline_score=round(cand_nll, 4),
+            sentence=(
+                f"positive response (r={tracks:+.2f}): kept Gaussian over GammaReg "
+                f"(OOF NLL {gauss_nll:.4f} vs {cand_nll:.4f}; "
+                f"RMSE {gauss_rmse:.4g} vs {cand_rmse:.4g})"
+            ),
+        )
+        return Gaussian(), ev, m_gauss
+    except _RECOVERABLE_STAGE_ERRORS:
+        ev = FamilySelectionEvidence(
+            chosen="Gaussian",
+            candidates=("Gaussian", "GammaReg"),
+            n_scored=n_scored,
+            spread_tracks_mean=round(tracks, 3),
+            sentence="positive response: GammaReg probe failed; kept Gaussian",
+        )
+        return Gaussian(), ev, m_gauss
+
+
 def _select_family_auto(
     raw_df: pl.DataFrame,
     s_target: str,
@@ -3131,7 +3816,7 @@ def _select_family_auto(
     transform: Callable[[pl.DataFrame], pl.DataFrame],
     weights: np.ndarray | None = None,
 ) -> tuple[Any, FamilySelectionEvidence | None, StagedBoostModel | None]:
-    """Statistically select among Gaussian, Poisson, NBinomial, and GammaReg on shared folds.
+    """Select the family on shared folds from the candidates the response's values allow.
 
     Returns ``(chosen_family, evidence, reusable_stage1_model)`` so pure ``autofit``
     never wastes a Stage-1 fit. With row ``weights`` every candidate is fitted
@@ -3161,7 +3846,29 @@ def _select_family_auto(
         is_positive and not is_count and not np.all(obs <= 1.0) and cv_obs >= NARROW_POSITIVE_CV
     )
 
-    if not (is_count or is_wide_pos):
+    # A response that cannot leave a half-line or an interval, with a mean model
+    # whose link keeps the prediction inside it.
+    zero_share = _wmean(obs == 0.0, w_obs)
+    link_family: Any = None
+    if not is_count and np.all(obs >= 0.0) and np.unique(obs).size > 2:
+        if np.all(obs <= 1.0):
+            link_family = Binomial()
+            link_reason = "proportion in [0, 1]"
+            link_advice = (
+                "The fit models the mean only; for the spread and intervals of a "
+                "proportion strictly inside (0, 1), use gamboostLSS with BetaLSS()"
+            )
+        elif zero_share >= _ZERO_MASS_SHARE and cv_obs >= NARROW_POSITIVE_CV:
+            link_family = Poisson()
+            link_reason = f"non-negative amounts, {100.0 * zero_share:.0f}% exact zeros"
+            link_advice = (
+                "The Poisson likelihood is used for its log-linear mean only; for "
+                "the probability of zero and quantiles, use gamboostLSS with "
+                "ZeroAdjustedGammaLSS()"
+            )
+
+    levels = _rating_levels(obs)
+    if not (is_count or is_wide_pos or link_family is not None or levels is not None):
         return (
             Gaussian(),
             FamilySelectionEvidence(
@@ -3209,7 +3916,39 @@ def _select_family_auto(
     mu_gs = mu_g[fin]
     resid = y_s - mu_gs
     gauss_rmse = math.sqrt(_wmean(resid * resid, w_s))
-    gauss_nll = _gaussian_nll(y_s, mu_gs, w_s)
+
+    start = dict(
+        data=raw_df, target=s_target, folds=folds, groups=groups or None, time=time_col,
+        seed=seed, extrapolation="clip", unseen_levels=unseen_policy, transform=transform,
+        weights=weights)
+    if link_family is not None:
+        return _link_mean_choice(link_family, link_reason, link_advice, m_gauss, y_s, mu_gs,
+                                 fin, w_s, main_rhs, probe_max_mstop, nu, start)
+
+    rare_level = _rare_level_note(levels, obs, m_gauss, folds, weights)
+
+    def ordered_over(
+        rival: str, rival_crps: float, rival_rmse: float, tried: Sequence[str],
+        dispersion: float,
+    ) -> tuple[Any, FamilySelectionEvidence, StagedBoostModel] | None:
+        return _ordered_over(
+            None if rare_level else levels, y_s, fin, w_s, rival, rival_crps, rival_rmse,
+            tried, dispersion, boost=dict(
+                formula=main_rhs, name="main", max_mstop=min(probe_max_mstop, 2000),
+                nu=nu, gate=None),
+            start=start)
+
+    if levels is not None and not is_count:
+        # A scale with negative values, such as -2 to 2.
+        better = ordered_over("Gaussian", _gaussian_crps(y_s, mu_gs, w_s), gauss_rmse,
+                              ("Gaussian",), float("nan"))
+        return better or (Gaussian(), FamilySelectionEvidence(
+            chosen="Gaussian", candidates=("Gaussian",) if rare_level else ("Gaussian", "PropOdds"),
+            n_scored=n_scored,
+            sentence="consecutive whole numbers: kept Gaussian"
+                     + ("" if rare_level else " over PropOdds"),
+            limitation=rare_level,
+        ), m_gauss)
 
     if is_count:
         # Quick underdispersion screen on Gaussian residuals (e.g. bounded ratings 3..9)
@@ -3217,6 +3956,10 @@ def _select_family_auto(
         disp_g = _wmean((resid * resid) / safe_g, w_s)
         se = math.sqrt(2.0 / n_eff)
         if disp_g + 2.0 * se < 0.6:
+            better = ordered_over("Gaussian", _gaussian_crps(y_s, mu_gs, w_s), gauss_rmse,
+                                  ("Gaussian",), round(disp_g, 3))
+            if better is not None:
+                return better
             ev = FamilySelectionEvidence(
                 chosen="Gaussian",
                 candidates=("Gaussian",),
@@ -3226,6 +3969,7 @@ def _select_family_auto(
                     f"underdispersed whole numbers (Pearson dispersion {disp_g:.2f} < 0.60, "
                     f"SE {se:.2f} on {n_scored} OOF rows): kept Gaussian"
                 ),
+                limitation=rare_level,
             )
             return Gaussian(), ev, m_gauss
 
@@ -3271,6 +4015,10 @@ def _select_family_auto(
             return Gaussian(), ev, m_gauss
 
         if disp + 2.0 * se < 0.6:
+            better = ordered_over("Gaussian", _gaussian_crps(y_s, mu_gs, w_s), gauss_rmse,
+                                  ("Gaussian", "Poisson"), round(disp, 3))
+            if better is not None:
+                return better
             ev = FamilySelectionEvidence(
                 chosen="Gaussian",
                 candidates=("Gaussian", "Poisson"),
@@ -3280,6 +4028,7 @@ def _select_family_auto(
                     f"underdispersed counts (Poisson dispersion {disp:.2f} < 0.60, "
                     f"SE {se:.2f} on {n_scored} OOF rows): kept Gaussian"
                 ),
+                limitation=rare_level,
             )
             return Gaussian(), ev, m_gauss
 
@@ -3293,6 +4042,7 @@ def _select_family_auto(
         best_model = m_poi
         best_crps = poi_crps
         best_rmse = poi_rmse
+        best_mu = mu_p
         cands: list[str] = ["Gaussian", "Poisson"]
 
         if disp > 1.5 + 2.0 * se:
@@ -3332,8 +4082,14 @@ def _select_family_auto(
                         best_model = m_nb
                         best_crps = nb_crps
                         best_rmse = nb_rmse
+                        best_mu = mu_nb
             except _RECOVERABLE_STAGE_ERRORS as exc:
                 cands[-1] = f"NBinomial (failed: {type(exc).__name__})"
+
+        rival = min((gauss_crps, "Gaussian", gauss_rmse), (best_crps, best_name, best_rmse))
+        better = ordered_over(rival[1], rival[0], rival[2], cands, round(disp, 3))
+        if better is not None:
+            return better
 
         if math.isfinite(best_crps) and best_crps < gauss_crps and best_rmse <= 1.02 * max(gauss_rmse, 1e-12):
             ev = FamilySelectionEvidence(
@@ -3349,6 +4105,7 @@ def _select_family_auto(
                     f"(OOF CRPS {best_crps:.4f} vs Gaussian {gauss_crps:.4f}; "
                     f"RMSE {best_rmse:.4g} vs {gauss_rmse:.4g})"
                 ),
+                limitation=_excess_zero_limitation(y_s, best_mu, w_s, n_eff, seed),
             )
             return best_fam, ev, best_model
         ev = FamilySelectionEvidence(
@@ -3364,96 +4121,12 @@ def _select_family_auto(
                 f"(OOF CRPS {gauss_crps:.4f} vs {best_crps:.4f}; "
                 f"RMSE {gauss_rmse:.4g} vs {best_rmse:.4g})"
             ),
+            limitation=rare_level,
         )
         return Gaussian(), ev, m_gauss
 
-    # Wide positive continuous response: test whether spread grows with fitted mean -> GammaReg
-    abs_r = np.abs(resid)
-    tracks = _wcorr(abs_r, mu_gs, w_s)
-    se = 1.0 / math.sqrt(n_eff)
-    if tracks <= 0.25 + 2.0 * se:
-        ev = FamilySelectionEvidence(
-            chosen="Gaussian",
-            candidates=("Gaussian",),
-            n_scored=n_scored,
-            spread_tracks_mean=round(tracks, 3),
-            sentence=(
-                f"positive response (spread-mean corr {tracks:+.2f}, SE {se:.2f}): "
-                f"spread does not track mean strongly; kept Gaussian"
-            ),
-        )
-        return Gaussian(), ev, m_gauss
-
-    cand_nu = _effective_family_nu("GammaReg", nu)
-    try:
-        m_gam = staged(
-            raw_df,
-            s_target,
-            family=GammaReg(),
-            folds=folds,
-            groups=groups or None,
-            time=time_col,
-            seed=seed,
-            extrapolation="clip",
-            unseen_levels=unseen_policy,
-            transform=transform,
-            weights=weights,
-        )
-        m_gam = m_gam.boost(
-            main_rhs,
-            name="main",
-            max_mstop=min(probe_max_mstop, 2000),
-            nu=cand_nu,
-            gate=None,
-        )
-        mu_c = m_gam.oof_predictions(type="response")
-        mu_cs = mu_c[fin]
-        if not np.all(np.isfinite(mu_cs)) or not np.all(mu_cs > 0.0):
-            raise ValueError("Non-finite or non-positive GammaReg OOF predictions")
-        cand_rmse = math.sqrt(_wmean((y_s - mu_cs) ** 2, w_s))
-        # Both are densities of y, so their log-likelihoods are on one scale
-        # (comparable_measures accepts the pair).
-        cand_nll = _gamma_nll(y_s, mu_cs, w_s)
-        if math.isfinite(cand_nll) and cand_nll < gauss_nll and cand_rmse <= 1.02 * max(gauss_rmse, 1e-12):
-            ev = FamilySelectionEvidence(
-                chosen="GammaReg",
-                candidates=("Gaussian", "GammaReg"),
-                n_scored=n_scored,
-                spread_tracks_mean=round(tracks, 3),
-                metric_name="oof_nll",
-                chosen_score=round(cand_nll, 4),
-                baseline_score=round(gauss_nll, 4),
-                sentence=(
-                    f"positive response with spread tracking mean (r={tracks:+.2f}): "
-                    f"selected GammaReg (OOF NLL {cand_nll:.4f} vs Gaussian {gauss_nll:.4f}; "
-                    f"RMSE {cand_rmse:.4g} vs {gauss_rmse:.4g})"
-                ),
-            )
-            return GammaReg(), ev, m_gam
-        ev = FamilySelectionEvidence(
-            chosen="Gaussian",
-            candidates=("Gaussian", "GammaReg"),
-            n_scored=n_scored,
-            spread_tracks_mean=round(tracks, 3),
-            metric_name="oof_nll",
-            chosen_score=round(gauss_nll, 4),
-            baseline_score=round(cand_nll, 4),
-            sentence=(
-                f"positive response (r={tracks:+.2f}): kept Gaussian over GammaReg "
-                f"(OOF NLL {gauss_nll:.4f} vs {cand_nll:.4f}; "
-                f"RMSE {gauss_rmse:.4g} vs {cand_rmse:.4g})"
-            ),
-        )
-        return Gaussian(), ev, m_gauss
-    except _RECOVERABLE_STAGE_ERRORS:
-        ev = FamilySelectionEvidence(
-            chosen="Gaussian",
-            candidates=("Gaussian", "GammaReg"),
-            n_scored=n_scored,
-            spread_tracks_mean=round(tracks, 3),
-            sentence="positive response: GammaReg probe failed; kept Gaussian",
-        )
-        return Gaussian(), ev, m_gauss
+    return _positive_choice(m_gauss, y_s, mu_gs, fin, w_s, n_eff, main_rhs,
+                            probe_max_mstop, nu, start)
 
 
 # ---------------------------------------------------------------------------
@@ -3562,7 +4235,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
     san_raw = pre_transform(screen_df if screen_df is not None else raw_df)
     is_auto_fam = isinstance(family, str) and family.strip().lower() == "auto"
     fam_inf, _, target_fn_inf = _infer_family_and_target(san_raw, s_target, family)
-    is_binary_inf = type(fam_inf).__name__ == "Binomial"
+    is_binary_inf = (type(fam_inf).__name__ == "Binomial"
+                     and san_raw[s_target].drop_nulls().n_unique() <= 2)
     df_pre_t = target_fn_inf(san_raw) if target_fn_inf is not None else san_raw
     df_pre = _prepare_clean_frame(df_pre_t, s_target)
     n = df_pre.height
@@ -3626,7 +4300,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
     _pure_tf = _ThenAsLevels(pre_transform, tuple(cast_to_str))
 
     eff_max = min(max_mstop, 1500 if n >= 20000 else (2500 if n >= 10000 else max_mstop))
-    if is_binary_inf:
+    if type(fam_inf).__name__ == "Binomial":
         eff_max = min(eff_max, 2000)
 
     # Integral statistical family selection when family="auto" on non-binary numeric targets
@@ -3651,10 +4325,10 @@ def _pure_mboostrs_autofit(  # noqa: C901
                      family=type(chosen_fam).__name__)
 
     fam_name = type(chosen_fam).__name__
-    is_binary = fam_name == "Binomial"
+    logit_link = fam_name in ("Binomial", "PropOdds")
     is_log_link = fam_name in ("Poisson", "NBinomial", "GammaReg")
     base_nu = _effective_family_nu(fam_name, nu)
-    if is_binary or is_log_link:
+    if logit_link or is_log_link:
         eff_max = min(eff_max, 2000)
         tree_max = min(max_mstop, 600 if n >= 20000 else 1000)
     else:
@@ -3675,7 +4349,7 @@ def _pure_mboostrs_autofit(  # noqa: C901
             groups=groups or None,
             time=time_col,
             seed=seed,
-            extrapolation="clip" if (is_binary or is_log_link) else "allow",
+            extrapolation="clip" if (logit_link or is_log_link) else "allow",
             unseen_levels="zero_effect" if groups else "average",
             transform=_pure_tf,
             weights=weights,
@@ -3865,8 +4539,8 @@ def _pure_mboostrs_autofit(  # noqa: C901
             else:
                 # Single-learner brad smoother: scale nu up and max_mstop down proportionally
                 # to trace the identical shrinkage path ~2.5x faster.
-                rad_nu = min(0.15, base_nu * 1.5) if is_binary else min(0.25, base_nu * 2.5)
-                rad_base = min(eff_max, 1600) if is_binary else eff_max
+                rad_nu = min(0.15, base_nu * 1.5) if logit_link else min(0.25, base_nu * 2.5)
+                rad_base = min(eff_max, 1600) if logit_link else eff_max
                 rad_max = max(200, int(round(rad_base * (base_nu / rad_nu))))
             if admits(rad_rhs):
                 m = budget.boost(
@@ -4020,23 +4694,194 @@ def _residual_shape_note(model: StagedBoostModel) -> str | None:
             f"(|corr(log residual^2, {scale_where})| = {scale_corr:.2f})"
         )
     if not findings:
-        return None
+        # Tails: the 1%-99% range against the interquartile range, 3.44 for a
+        # normal sample. The margin is passed by about 1 normal sample in 500.
+        q01, q25, q75, q99 = np.quantile(r, [0.01, 0.25, 0.75, 0.99])
+        tail = float((q99 - q01) / max(q75 - q25, 1e-300))
+        if tail <= 3.44 + 17.0 / math.sqrt(n):
+            return None
+        return (
+            f"the out-of-fold residuals have heavy tails (their 1%-99% range is {tail:.1f} "
+            f"times the interquartile range; a normal distribution gives 3.4), and no "
+            f"heavy-tailed family was a candidate, so a few extreme rows weigh heavily in "
+            f"the fit and in cv_risk. Use autofit(..., family=StudentTLSS())."
+        )
     return (
         "; ".join(findings)
         + ". The family probe keys on the response's support, so no shape "
-        "family was a candidate and the Gaussian interval assumes this shape "
-        "away. For a modelled shape and spread, use "
-        "autofit(..., family='auto_lss') or gamboostLSS with JSULSS()."
+        "family was a candidate. prediction_interval() widens and narrows with the "
+        "residual scale but is symmetric around the mean. For a modelled shape and "
+        "spread, use autofit(..., family='auto_lss') or gamboostLSS with JSULSS()."
     )
 
 
+#: Predictor columns beyond which the pairwise target check is skipped: it
+#: compares every pair of numeric columns.
+_IDENTITY_MAX_COLUMNS = 200
+
+
+def _target_identity_note(df: pl.DataFrame, target: str, candidates=None) -> str | None:
+    """The sentence naming predictors that compute the target exactly, or None.
+
+    A rate next to its numerator and denominator, or a total next to its
+    parts, lets any model reproduce the target with an error near zero. The
+    check covers a rescaled copy of the target in one column, and the ratio,
+    product, sum and difference of two columns, on every row where the columns
+    are present.
+    """
+    if not df[target].dtype.is_numeric():
+        return None
+    y = df[target].cast(pl.Float64).to_numpy()
+    names = [c for c in df.columns if c != target and df[c].dtype.is_numeric()
+             and (candidates is None or c in candidates)][:_IDENTITY_MAX_COLUMNS]
+    # A target with few values can be a rule of two indicators without either
+    # recording the outcome.
+    finite = np.isfinite(y)
+    if not names or np.unique(y[finite]).size < 10:
+        return None
+    X = df.select([pl.col(c).cast(pl.Float64) for c in names]).to_numpy()
+    operations = {"/": np.divide, "*": np.multiply, "+": np.add, "-": np.subtract}
+    scale = float(np.max(np.abs(y[finite])))
+
+    def holds(value, rows):
+        ok = np.isfinite(value) & finite[rows]
+        return (ok.sum() >= 0.5 * rows.size
+                and bool(np.all(np.abs(value[ok] - y[rows][ok]) <= 1e-9 * scale)))
+
+    every = np.arange(y.size)
+    for j, name in enumerate(names):
+        ok = np.isfinite(X[:, j]) & finite
+        if ok.sum() < 10 or np.ptp(X[ok, j]) == 0:
+            continue
+        if abs(np.corrcoef(X[ok, j], y[ok])[0, 1]) > 1 - 1e-12:
+            return (f"{target!r} is an exact linear function of the predictor {name!r}, so "
+                    "the reported risk measures arithmetic, not prediction. Drop that column "
+                    "unless it is known before the outcome.")
+    # Most pairs fail on a few rows; only the survivors read the whole column.
+    probe = np.flatnonzero(finite)
+    probe = probe[np.linspace(0, probe.size - 1, min(32, probe.size)).astype(int)]
+    with np.errstate(all="ignore"):
+        for i in range(len(names)):
+            for symbol, operation in operations.items():
+                near = operation(X[probe, i][:, None], X[probe])
+                fits = np.isfinite(near) & (np.abs(near - y[probe][:, None]) <= 1e-9 * scale)
+                usable = np.isfinite(near).sum(axis=0) >= 0.5 * probe.size
+                matches = usable & np.all(fits | ~np.isfinite(near), axis=0)
+                for j in np.flatnonzero(matches).tolist():
+                    if i == j or not holds(operation(X[:, i], X[:, j]), every):
+                        continue
+                    note = (f"{target!r} equals {names[i]} {symbol} {names[j]} on every row, and "
+                            "both are predictors, so the reported risk measures arithmetic, not "
+                            "prediction. Drop the columns that are recorded with the outcome.")
+                    counts = X[np.isfinite(X[:, i]) & np.isfinite(X[:, j])][:, [i, j]]
+                    if (symbol == "/" and np.all((counts >= 0) & (counts == np.round(counts)))
+                            and np.all(counts[:, 0] <= counts[:, 1])):
+                        note += (f" For {names[i]} successes out of {names[j]} trials, "
+                                 f"mb.gam(\"{quote_name(target)} ~ ...\", data, family='binomial', "
+                                 f"weights=data[{names[j]!r}]) weights each rate by its trials.")
+                    return note
+    return None
+
+
+#: A predictor is reported as unstable across groups when its mean within-group
+#: correlation with the target is at least this strong, and the between-group
+#: standard deviation of the Fisher-transformed correlations at least that large.
+_STABILITY_MIN_CORR = 0.5
+_STABILITY_MIN_SPREAD = 0.15
+
+
+def _corr_with_variance(x: np.ndarray, y: np.ndarray) -> tuple[float, float]:
+    """Correlation, and the sampling variance of its Fisher transform.
+
+    The variance comes from the influence values of the correlation, because the
+    usual ``1 / (n - 3)`` holds for normal data and is several times too small
+    for two binary variables. It is never taken below ``1 / (n - 3)``.
+    """
+    zx, zy = (x - x.mean()) / x.std(), (y - y.mean()) / y.std()
+    corr = float(np.clip(np.mean(zx * zy), -0.9999, 0.9999))
+    influence = zx * zy - 0.5 * corr * (zx**2 + zy**2)
+    variance = float(np.mean(influence**2)) / (x.size - 3) / (1.0 - corr**2) ** 2
+    return corr, max(variance, 1.0 / (x.size - 3))
+
+
+def _group_stability_note(model: StagedBoostModel) -> str | None:
+    """Names the strong predictor whose association with the target varies most by group.
+
+    Within each group of 50 rows or more, takes the correlation of the predictor
+    with the target, and compares the groups with Cochran's Q on the
+    Fisher-transformed correlations.
+    """
+    from mboostrs.formula import _formula_columns
+
+    data, y = model._data, model._y
+    if not model.groups or data is None or y is None:
+        return None
+    used = _formula_columns(" + ".join(s.spec.rhs for s in model.active_stages), data)
+    keep = np.isfinite(y)
+    if model._weights is not None:
+        keep &= model._weights > 0.0
+    worst: tuple[float, str] | None = None
+    for group in model.groups:
+        if group not in data.columns:
+            continue
+        labels = data[group].cast(pl.Utf8).fill_null("missing").to_numpy()
+        rows_of = {str(g): np.flatnonzero(keep & (labels == g)) for g in np.unique(labels)}
+        rows_of = {g: rows for g, rows in rows_of.items() if rows.size >= 50}
+        if len(rows_of) < 2:
+            continue
+        for col in used:
+            if col == model.target or col in model.groups or not data[col].dtype.is_numeric():
+                continue
+            x = data[col].cast(pl.Float64).to_numpy()
+            found = []
+            for g, rows in rows_of.items():
+                rows = rows[np.isfinite(x[rows])]
+                if rows.size >= 50 and np.ptp(x[rows]) > 0.0 and np.ptp(y[rows]) > 0.0:
+                    corr_g, var_g = _corr_with_variance(x[rows], y[rows])
+                    found.append((corr_g, g, 1.0 / var_g))
+            if len(found) < 2:
+                continue
+            corr = np.array([f[0] for f in found])
+            info = np.array([f[2] for f in found])
+            z = np.arctanh(corr)
+            mean = float(np.sum(info * z) / np.sum(info))
+            if abs(math.tanh(mean)) < _STABILITY_MIN_CORR:
+                continue
+            q, dof = float(np.sum(info * (z - mean) ** 2)), len(found) - 1
+            between = max(q - dof, 0.0) / float(np.sum(info) - np.sum(info**2) / np.sum(info))
+            # Q is chi-squared with `dof` degrees of freedom under equal
+            # correlations; Wilson-Hilferty gives its normal score.
+            cut = 2.0 / (9.0 * dof)
+            score = ((q / dof) ** (1.0 / 3.0) - (1.0 - cut)) / math.sqrt(cut)
+            if score < 3.5 or math.sqrt(between) < _STABILITY_MIN_SPREAD:
+                continue
+            low, high = min(found), max(found)
+            if worst is None or between > worst[0]:
+                worst = (between, (
+                    f"{col!r} is strongly associated with {model.target!r}, and by a different "
+                    f"amount in each {group}: the correlation runs from {low[0]:.2f} "
+                    f"({group} {low[1]}) to {high[0]:.2f} ({group} {high[1]}). Held-out groups "
+                    f"cannot show how it behaves in a new {group}, so cv_risk may be far too "
+                    f"optimistic there. If {col!r} is recorded with or after the outcome, or "
+                    f"depends on how each {group} records data, refit without it"
+                ))
+    return None if worst is None else worst[1]
+
+
 def _attach_shape_note(model: StagedBoostModel, family: Any) -> StagedBoostModel:
-    """Record and warn on residual shape when ``family="auto"`` kept Gaussian."""
+    """Record and warn on what the fit's own numbers do not show: residual shape
+    and family limits under ``family="auto"``, and stability across ``groups=``."""
+    model.stability_note = _group_stability_note(model)
+    if model.stability_note is not None:
+        warnings.warn(f"autofit: {model.stability_note}.", RuntimeWarning, stacklevel=3)
     if isinstance(family, str) and family.strip().lower() == "auto":
         note = _residual_shape_note(model)
         if note is not None:
             model.shape_note = note
             warnings.warn(f"autofit: {note}", RuntimeWarning, stacklevel=3)
+        evidence = model.family_evidence
+        if evidence is not None and evidence.limitation:
+            warnings.warn(f"autofit: {evidence.limitation}.", RuntimeWarning, stacklevel=3)
     return model
 
 
@@ -4115,11 +4960,27 @@ def autofit(  # noqa: C901
     Integrates grouped cross-validation (``groups=`` with ``brandom`` random
     intercepts), rolling-origin temporal validation (``time=``), statistical
     family selection (``family="auto"`` choosing among ``Binomial``, ``Gaussian``,
-    ``Poisson``, ``NBinomial``, and ``GammaReg`` on held-out OOF log-likelihood),
+    ``Poisson``, ``NBinomial``, ``GammaReg``, and ``PropOdds`` on held-out rows),
     optional retained fold models (``retain_fold_models=True`` for jackknife
     epistemic uncertainty on full staged fits including residual trees), and
     optional rank-Gaussian target warping (``copula=True``, deprecated in
     favor of the distributional search below).
+
+    With ``family="auto"``, a proportion in [0, 1] is offered a ``Binomial``
+    mean model and non-negative amounts with exact zeros a ``Poisson`` one, so
+    predictions stay inside the bounds of the response; each is kept when its
+    held-out squared error is no worse than Gaussian's. For successes out of a
+    number of trials, pass the rate as ``target`` and the trials as ``weights``.
+    ``autofit`` warns when counts look zero-inflated, and names the family that
+    models them.
+
+    A target of 3 to 10 consecutive whole numbers, such as a 1 to 5 rating, is
+    also offered ``PropOdds``, which treats the values as ordered levels. It is
+    chosen when it lowers the held-out CRPS of the best other family by at least
+    2%. ``predict`` then still returns the mean rating, and
+    ``predict(..., type="probability")`` the probability of each level. For
+    ordered labels, pass ``family=PropOdds(levels=[...])`` with the lowest
+    first, or ``family="propodds"`` for an Enum column.
 
     Supports both surrogate-guided specification discovery (e.g. ``onceover_kumo``)
     and a pure-``mboostrs`` CPU fallback:
@@ -4252,6 +5113,10 @@ def autofit(  # noqa: C901
         raw_df, target, lss_name, candidates=candidates, mandatory_terms=mandatory_terms,
         heredity=heredity, forbidden_pairs=forbidden_pairs)
 
+    leakage = _target_identity_note(raw_df, target, candidates)
+    if leakage is not None:
+        warnings.warn(f"autofit: {leakage}", RuntimeWarning, stacklevel=2)
+
     budget = _StageBudget(budget_seconds, progress)
     budget.event("setup", "started", n=raw_df.height, p=raw_df.width - 1)
     if lss_name is not None:
@@ -4328,6 +5193,7 @@ def autofit(  # noqa: C901
             _budget=budget,
         )
         m_spec.search_constraints = mean_rules
+        m_spec.leakage_note = leakage
         return _attach_shape_note(budget.finish(m_spec), family)
 
     # Check if we should run Kumo surrogate discovery
@@ -4460,6 +5326,7 @@ def autofit(  # noqa: C901
                     m_kumo.search_constraints = mean_rules
                     # discover_dgp_spec read every row, the response included.
                     m_kumo.selection_choices = _autofit_selection_choices(fam_ev, (), kumo=True)
+                    m_kumo.leakage_note = leakage
                     return _attach_shape_note(budget.finish(m_kumo), family)
                 except (OSError, *_RECOVERABLE_STAGE_ERRORS) as exc:
                     if require_kumo:
@@ -4500,4 +5367,5 @@ def autofit(  # noqa: C901
             f"mboostrs route instead. Pass surrogate='kumo' to raise the error, "
             f"or surrogate='none' to choose the mboostrs route directly.",
             RuntimeWarning, stacklevel=4)
+    m_pure.leakage_note = leakage
     return _attach_shape_note(m_pure, family)

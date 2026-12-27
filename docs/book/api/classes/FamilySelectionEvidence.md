@@ -15,10 +15,11 @@ FamilySelectionEvidence(
     metric_name: str = '',
     chosen_score: float = nan,
     baseline_score: float = nan,
-    sentence: str = ''
+    sentence: str = '',
+    limitation: str = ''
 ) -> None
 ```
 
 Audit record of automatic family selection inside `autofit`.
 
-Source: [`python/mboostrs/staged.py` lines 934-946](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L934-L946)
+Source: [`python/mboostrs/staged.py` lines 1093-1109](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1093-L1109)

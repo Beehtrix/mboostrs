@@ -32,8 +32,8 @@ parameter chosen by REML, as `gamlss_refit` does for a boosted model.
 **Parameters**
 
 - `formulas` (dict): `{parameter: "y ~ terms"}`, with the parameter names of the family. A
-  parameter left out has an intercept only. Every formula must name the
-  same response.
+  parameter left out has an intercept only. The response is named
+  once or repeated: `{"mu": "y ~ bbs(x)", "sigma": "~ bols(x)"}`. Terms are those of `gam`.
 - `data` (polars DataFrame, pandas DataFrame or dict of columns)
 - `family` (LSS family object, default ``mb.GaussianLSS()``)
 - `weights` (array, optional): Prior weights, one per row.
@@ -59,4 +59,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `ValueError`
 - `TypeError`
 
-Source: [`python/mboostrs/direct_gam.py` lines 392-509](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L392-L509)
+Source: [`python/mboostrs/direct_gam.py` lines 443-573](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/direct_gam.py#L443-L573)

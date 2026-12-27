@@ -27,6 +27,7 @@
 //! term's summed penalty. A single-penalty term has `log|lambda S|+ =
 //! rank * rho + const`.
 
+use faer::linalg::matmul::triangular::BlockStructure;
 use faer::linalg::solvers::Cholesky;
 use faer::prelude::{SolverCore, SpSolver};
 use faer::{Mat, Side};
@@ -46,17 +47,21 @@ pub(crate) fn weighted_gram(x: ArrayView2<f64>, w: ArrayView1<f64>) -> Array2<f6
         let rows = end - start;
         let xb = Mat::from_fn(rows, p, |i, j| x[[start + i, j]]);
         let wxb = Mat::from_fn(rows, p, |i, j| w[start + i] * x[[start + i, j]]);
-        faer::linalg::matmul::matmul(
+        // The product is symmetric, so only its lower triangle is computed.
+        faer::linalg::matmul::triangular::matmul(
             acc.as_mut(),
+            BlockStructure::TriangularLower,
             xb.transpose(),
+            BlockStructure::Rectangular,
             wxb.as_ref(),
+            BlockStructure::Rectangular,
             Some(1.0),
             1.0,
             crate::linalg::faer_parallelism(),
         );
         start = end;
     }
-    from_faer(&acc)
+    Array2::from_shape_fn((p, p), |(i, j)| acc.read(i.max(j), i.min(j)))
 }
 
 /// `a' W b` for two designs with the same rows, accumulated over blocks of
@@ -607,17 +612,72 @@ pub(crate) struct Optimum {
     pub stop: &'static str,
 }
 
+/// The smoothing parameters among the first `m` that ended in the upper half
+/// of the range `[0, bound]`, where the term is reduced to its unpenalized
+/// part (for a second-difference penalty, a straight line) or close to it.
+///
+/// The criterion is not convex in `rho`: it can have one minimum at that limit
+/// and a lower one at a moderate value. Every optimizer therefore restarts
+/// these coordinates from 0 and keeps the lower criterion. The range is wide
+/// because the criterion is flat near the limit, so an iteration can stop well
+/// short of the bound itself.
+pub(crate) fn smoothed_away(rho: &Array1<f64>, m: usize, bound: f64) -> Vec<usize> {
+    (0..m).filter(|&k| rho[k] >= 0.5 * bound).collect()
+}
+
+/// [`optimize`], then a restart of the coordinates in [`smoothed_away`] from
+/// 0 with the others at their optimum. The restart takes no shortcut to the
+/// bound, because that shortcut can pass over a minimum on the way. The lower
+/// criterion is kept.
+pub(crate) fn optimize_with_restart(
+    problem: &Problem<'_>,
+    rho0: &Array1<f64>,
+    control: &RefitControl,
+) -> Option<Optimum> {
+    let mut best = optimize(problem, rho0, control)?;
+    let away = smoothed_away(&best.rho, best.rho.len(), control.rho_bound);
+    if away.is_empty() {
+        return Some(best);
+    }
+    let mut restart = best.rho.clone();
+    for &k in &away {
+        restart[k] = 0.0;
+    }
+    let first = best.iterations;
+    if let Some(alt) = newton(problem, &restart, control, false) {
+        let lower = alt.eval.value < best.eval.value - criterion_resolution(best.eval.value);
+        let second = alt.iterations;
+        if lower && (alt.converged || !best.converged) {
+            best = alt;
+        }
+        best.iterations = first + second;
+    }
+    Some(best)
+}
+
+/// Minimize the criterion from `rho0`; see [`newton`]. Coordinates on the
+/// exponential tail of the criterion may move straight to their bound.
+pub(crate) fn optimize(
+    problem: &Problem<'_>,
+    rho0: &Array1<f64>,
+    control: &RefitControl,
+) -> Option<Optimum> {
+    newton(problem, rho0, control, true)
+}
+
 /// Minimize the criterion over `rho` in `[-bound, bound]^m` by Newton's
 /// method: the Hessian's eigenvalues are made positive (their absolute
 /// values, floored) so every step is a descent direction, steps longer than
 /// 5 in any coordinate are shortened, and a step that does not lower the
 /// criterion is halved. A parameter at a bound whose gradient points out of
 /// the box is held there (a term smoothed to its null space, or left
-/// unpenalized).
-pub(crate) fn optimize(
+/// unpenalized). `shortcut` allows a coordinate on the exponential tail of
+/// the criterion to move straight to its bound.
+fn newton(
     problem: &Problem<'_>,
     rho0: &Array1<f64>,
     control: &RefitControl,
+    shortcut: bool,
 ) -> Option<Optimum> {
     let bound = control.rho_bound;
     let m = problem.model.penalties.len();
@@ -685,6 +745,9 @@ pub(crate) fn optimize(
             .iter()
             .copied()
             .filter(|&k| {
+                if !shortcut {
+                    return false;
+                }
                 let (g, h) = (eval.grad[k], eval.hess[[k, k]]);
                 g != 0.0 && g.abs() < 1.0 && (h - g.abs()).abs() < 0.2 * g.abs()
             })

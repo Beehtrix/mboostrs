@@ -29,17 +29,35 @@ TOPICS = {
     "golden-path": ("golden-path.md",
                     "start here: reserve test rows, tune boosting, predict and evaluate; "
                     "each with the topic to open only when it is needed"),
+    "answering-a-question": ("answering-a-question.md",
+                             "plan an analysis around a person's question: the reader, the "
+                             "raw answer first, a chain of doubts, trying to break and "
+                             "grading each finding"),
+    "comparing-factors": ("comparing-factors.md",
+                          "compare factors on equal terms: real contrasts instead of per-unit "
+                          "coefficients, group labels, measurement error, treated outcomes"),
+    "figures": ("figures.md",
+                "diagrams that explain and charts that show the data, how to build and "
+                "place them, and how to check them"),
+    "writing-the-report": ("writing-the-report.md",
+                           "the report a person can follow and check: data, method by "
+                           "example, one finding at a time, choices, words, review"),
+    "showing-the-model": ("showing-the-model.md",
+                          "why this method, what exactly was fitted, the software's own "
+                          "output, and evidence that it ran and fits, for any kind of model"),
+    "report-page": ("report-page.md",
+                    "a report page that is comfortable to read: aims, a starting "
+                    "stylesheet, and how to check the result"),
     "quick-reference": ("quick-reference.md",
                         "call/return conventions, formula syntax, binary prediction and save/reload"),
     "autofit": ("autofit.md",
-                "autofit: the default first modelling call; surrogate='auto' "
+                "autofit: an automatic baseline for your own model; surrogate='auto' "
                 "Kumo specification discovery (onceover_kumo), 'kumo' and "
                 "'none', surrogate_used, stages, and when not to use it"),
     "intelligent-use": ("intelligent-use.md",
-                        "the playbook: declare the estimand, explore before fitting, "
-                        "probe the family, fit a candidate set never autofit alone, "
-                        "compare honestly (nested CV; cv_risk is conditional and "
-                        "optimistic), check deployment, interpret, budget"),
+                        "the modelling loop, read before the first fit: hypothesize the "
+                        "data generating process, fit, diagnose, revise one thing, "
+                        "test on shared folds, repeat; where autofit fits in"),
     "insights": ("insights.md",
                  "insights(): an optional screen, fit, diagnose and propose pass whose "
                  "findings are hypotheses to confirm"),
@@ -85,8 +103,8 @@ TOPICS = {
                       "tell, and what a first reading misses "
                       "(predict(newdata=None, *, type='link'))"),
     "closing-the-analysis": ("closing-the-analysis.md",
-                             "what the final report must state, with refusals, failures "
-                             "and ties"),
+                             "the technical record for the next analyst, with refusals, "
+                             "failures and ties"),
     "missing-data": ("missing-data.md",
                      "na_action='omit' or 'impute' for every fitting function; "
                      "predicting rows with missing values"),
@@ -206,6 +224,12 @@ TOPICS = {
 #: whole analysis on a described data set, including the wrong turns and how
 #: the evidence corrected them.
 EXAMPLES = {
+    "blood-pressure-report": ("blood-pressure-report.md",
+                              "the depth to aim for in a report to a person: passages from one on "
+                              "blood pressure, with the doubt each one answers"),
+    "report-shapes": ("report-shapes.md",
+                      "four short sketches of reports whose questions give them different "
+                      "outlines: a decision, a puzzle, a null result, a tool"),
     "rent-analysis": ("rent-analysis.md",
                       "Munich rents: check leakage and reserve districts for "
                       "evaluation before tuning a rent model"),

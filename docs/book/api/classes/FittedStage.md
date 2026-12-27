@@ -23,4 +23,4 @@ FittedStage(
 
 Immutable record of one completed boosting stage.
 
-Source: [`python/mboostrs/staged.py` lines 973-989](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L973-L989)
+Source: [`python/mboostrs/staged.py` lines 1136-1152](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/staged.py#L1136-L1152)

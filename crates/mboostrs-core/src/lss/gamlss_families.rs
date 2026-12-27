@@ -759,6 +759,83 @@ pub(super) fn pig_terms(y: f64, mu: f64, sigma: f64) -> PigTerms {
     PigTerms { log_density, ty }
 }
 
+/// Call `each(count, mass, cumulative mass)` for the counts from 0 to `last`,
+/// ending early once the cumulative mass reaches `stop` or the mass left
+/// above the count is below 1e-18. One pass of the Bessel recurrence serves
+/// all of them.
+fn pig_masses(mu: f64, sigma: f64, last: f64, stop: f64, mut each: impl FnMut(f64, f64, f64)) {
+    // Past the mode the ratio of successive masses stays below
+    // 2 mu sigma / (1 + 2 mu sigma), which bounds the mass left.
+    let negligible = 1e-18 / (1.0 + 2.0 * mu * sigma);
+    let alpha = (1.0 / (sigma * sigma) + 2.0 * mu / sigma).sqrt();
+    let ratio = (mu / (alpha * sigma)).ln();
+    // log K_{1/2}(alpha) + alpha: the exponential is kept apart because it
+    // cancels against exp(1/sigma) in the density.
+    let base = 0.5 * (std::f64::consts::PI / (2.0 * alpha)).ln();
+    // 1/sigma - alpha without cancellation for a small sigma.
+    let gap = -2.0 * mu / (1.0 + (1.0 + 2.0 * mu * sigma).sqrt());
+    let head = 0.5 * (2.0 * alpha / std::f64::consts::PI).ln() + gap;
+    let (mut below, mut at) = (base, base);
+    let (mut k, mut log_scale, mut total) = (0.0f64, 0.0f64, 0.0f64);
+    while k <= last && total < stop {
+        let mass = (head + log_scale + at).exp();
+        total += mass;
+        each(k, mass, total);
+        if k > mu && mass < negligible {
+            break;
+        }
+        // Orders k - 1/2 (`at`) and k - 3/2 (`below`) give order k + 1/2.
+        let next = if k == 0.0 {
+            base
+        } else {
+            log_add_exp(below, (2.0 * (k - 0.5) / alpha).ln() + at)
+        };
+        below = at;
+        at = next;
+        k += 1.0;
+        log_scale += ratio - k.ln();
+    }
+}
+
+/// Probability mass at the count `y`; see [`PIGLSS`].
+pub(crate) fn pig_pmf(y: f64, mu: f64, sigma: f64) -> f64 {
+    if y.is_nan() || mu.is_nan() || sigma.is_nan() {
+        return f64::NAN;
+    }
+    let mut out = 0.0;
+    pig_masses(mu, sigma, y, f64::INFINITY, |k, mass, _| {
+        out = if k == y { mass } else { 0.0 };
+    });
+    out
+}
+
+/// `P(Y <= y)` for `y >= 0`.
+pub(crate) fn pig_cdf(y: f64, mu: f64, sigma: f64) -> f64 {
+    if y.is_nan() || mu.is_nan() || sigma.is_nan() {
+        return f64::NAN;
+    }
+    let mut out = 0.0;
+    pig_masses(mu, sigma, y.floor(), 1.0, |_, _, total| out = total);
+    out.min(1.0)
+}
+
+/// The smallest count whose CDF reaches `p`, and whether it was found within
+/// ten million counts. As in R's discrete quantiles, a CDF within 64 rounding
+/// units of `p` counts as reaching it.
+pub(crate) fn pig_quantile(p: f64, mu: f64, sigma: f64) -> (f64, bool) {
+    const LIMIT: f64 = 1e7;
+    if mu.is_nan() || sigma.is_nan() {
+        return (f64::NAN, true);
+    }
+    let target = p * (1.0 - 64.0 * f64::EPSILON);
+    let (mut at, mut reached) = (0.0, 0.0);
+    pig_masses(mu, sigma, LIMIT, target, |k, _, total| {
+        at = k;
+        reached = total;
+    });
+    (at, reached >= target)
+}
+
 // ─── PIGLSS (PIG) — 2 param, log links ─────────────────────────
 
 /// Poisson-Inverse Gaussian (variance = mu + sigma * mu^2, so a larger
@@ -1400,6 +1477,7 @@ pub(super) fn bcpe_truncation_ratio(sigma: f64, nu: f64, tau: f64) -> f64 {
 
 /// Box-Cox t distribution. `y > 0`. Links: mu=identity, sigma=log, nu=identity,
 /// tau=log. Matches `gamlss.dist::BCT()`.
+#[derive(Clone, Copy)]
 pub struct BCTLSS;
 
 impl BCTLSS {
@@ -1605,6 +1683,7 @@ impl LssFamily for BCTLSS {
 
 /// Box-Cox Power Exponential distribution. `y > 0`. Links: mu=identity,
 /// sigma=log, nu=identity, tau=log. Matches `gamlss.dist::BCPE()`.
+#[derive(Clone, Copy)]
 pub struct BCPELSS;
 
 impl BCPELSS {
@@ -1816,6 +1895,82 @@ impl LssFamily for BCPELSS {
     }
     fn clone_box(&self) -> Box<dyn LssFamily> {
         Box::new(BCPELSS)
+    }
+}
+
+/// A Box-Cox family with a log link for `mu`: `mu = exp(eta_mu)`.
+///
+/// `F` is a family whose `mu` has an identity link and must be positive
+/// ([`BCTLSS`], [`BCPELSS`]). Under the identity link a linear or spline
+/// predictor can cross zero, where the density is undefined; under the log
+/// link every predictor gives a valid `mu`. The other parameters keep the
+/// links of `F`.
+#[derive(Clone, Copy)]
+pub struct LogMu<F>(pub F);
+
+impl<F> LogMu<F> {
+    /// The predictors `F` reads: `eta_mu` replaced by `mu`.
+    fn inner_etas(etas: &[Array1<f64>]) -> Vec<Array1<f64>> {
+        let mut inner = etas.to_vec();
+        inner[0].mapv_inplace(f64::exp);
+        inner
+    }
+}
+
+impl<F: LssFamily + Copy + 'static> LssFamily for LogMu<F> {
+    fn name(&self) -> &'static str {
+        self.0.name()
+    }
+    fn n_params(&self) -> usize {
+        self.0.n_params()
+    }
+    fn param_names(&self) -> &'static [&'static str] {
+        self.0.param_names()
+    }
+    fn scale_map(&self) -> Option<&'static [ParamScale]> {
+        const MAP: &[ParamScale] = &[
+            ParamScale::Shift(1.0),
+            ParamScale::Invariant,
+            ParamScale::Invariant,
+            ParamScale::Invariant,
+        ];
+        Some(MAP)
+    }
+    fn check_y(&self, y: ArrayView1<f64>) -> Result<(), MboostrsError> {
+        self.0.check_y(y)
+    }
+    fn offset(&self, k: usize, y: &[f64], w: &[f64], prior: &[f64]) -> f64 {
+        let value = self.0.offset(k, y, w, prior);
+        if k == 0 {
+            value.ln()
+        } else {
+            value
+        }
+    }
+    fn ngradient(&self, k: usize, y: &[f64], etas: &[Array1<f64>], w: &[f64], out: &mut [f64]) {
+        let inner = Self::inner_etas(etas);
+        self.0.ngradient(k, y, &inner, w, out);
+        if k == 0 {
+            // Chain rule: d mu / d eta_mu = mu.
+            for (o, mu) in out.iter_mut().zip(&inner[0]) {
+                *o *= mu;
+            }
+        }
+    }
+    fn risk(&self, y: &[f64], etas: &[Array1<f64>], w: &[f64]) -> f64 {
+        self.0.risk(y, &Self::inner_etas(etas), w)
+    }
+    fn response(&self, k: usize, eta: &[f64], out: &mut [f64]) {
+        if k == 0 {
+            for (o, e) in out.iter_mut().zip(eta) {
+                *o = e.exp();
+            }
+        } else {
+            self.0.response(k, eta, out);
+        }
+    }
+    fn clone_box(&self) -> Box<dyn LssFamily> {
+        Box::new(*self)
     }
 }
 

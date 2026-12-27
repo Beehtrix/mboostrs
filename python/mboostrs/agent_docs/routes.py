@@ -57,25 +57,30 @@ ROUTES: dict[str, Route] = {
             "before any screen.",
             "Do not invent an outcome; propose questions instead.",
         ),
-        topics=("before-the-first-fit",),
+        topics=("before-the-first-fit", "answering-a-question", "figures", "writing-the-report"),
     ),
     "predict": Route(
-        need="Predict with a formula",
+        need="Model and predict an outcome",
         entry="`mb.gamboost` + `mb.tune_mstop`",
         calls=("holdout", "gamboost", "tune_mstop"),
         decisions=(
+            "Write the formula from a hypothesis about how the data arose; "
+            "diagnose the fit, revise one thing, and compare on shared folds.",
             "Reserve evaluation rows by the deployment unit (rows, groups or "
             "future times) before tuning.",
             "Use the tuned .model and check .at_boundary before trusting mstop.",
             "Predict with type='response' for means or probabilities.",
         ),
-        topics=("golden-path", "intelligent-use", "fit-and-tune", "pitfalls"),
+        topics=("intelligent-use", "golden-path", "diagnostics", "fit-and-tune", "pitfalls",
+                "comparing-factors", "writing-the-report"),
     ),
     "autofit": Route(
-        need="Predict without a formula",
+        need="Automatic baseline for your model",
         entry="`mb.autofit(data, 'y')`",
         calls=("autofit",),
         decisions=(
+            "Fit your own specification first; this is one baseline for it. "
+            "CatBoost and Kumo are others.",
             "Check the family it chose.",
             "Pass groups= or time= when evaluation must split by group or time, "
             "and check whether those columns also enter the predictors.",
@@ -90,7 +95,7 @@ ROUTES: dict[str, Route] = {
             "weight an ensemble by it; nested CV or untouched rows give "
             "the honest estimate.",
         ),
-        topics=("before-the-first-fit", "autofit", "intelligent-use", "golden-path"),
+        topics=("intelligent-use", "autofit", "before-the-first-fit"),
     ),
     "reml": Route(
         need="REML smooth regression",
@@ -100,7 +105,7 @@ ROUTES: dict[str, Route] = {
             "Every term is in the fit; there is no boosting path to tune.",
             "Read .convergence and the warnings before the effects.",
         ),
-        topics=("direct-reml-gam", "uncertainty"),
+        topics=("direct-reml-gam", "uncertainty", "comparing-factors"),
     ),
     "distributional": Route(
         need="Location, scale and more",
@@ -145,7 +150,8 @@ ROUTES: dict[str, Route] = {
         decisions=(
             "Findings are proposals to verify on held-out data.",
         ),
-        topics=("discover", "discover-limits"),
+        topics=("answering-a-question", "discover", "discover-limits", "comparing-factors",
+                "writing-the-report"),
     ),
     "causal": Route(
         need="Average effect of a treatment",
@@ -156,7 +162,7 @@ ROUTES: dict[str, Route] = {
             "Run causal_trap_report first: a blocking finding means no estimate.",
             "Check overlap and sensitivity before reporting.",
         ),
-        topics=("causal", "causal-roles", "causal-average"),
+        topics=("causal", "causal-roles", "causal-average", "writing-the-report"),
     ),
     "heterogeneity": Route(
         need="How the effect varies",
