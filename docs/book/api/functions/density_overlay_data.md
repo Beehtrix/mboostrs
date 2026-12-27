@@ -38,4 +38,4 @@ Found by reading the function's `raise` statements; conditions are in the source
 - `NotImplementedError`
 - `ValueError`
 
-Source: [`python/mboostrs/diagnostics.py` lines 478-616](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L478-L616)
+Source: [`python/mboostrs/diagnostics.py` lines 533-671](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L533-L671)

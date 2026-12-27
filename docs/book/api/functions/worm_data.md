@@ -23,4 +23,4 @@ Return worm-plot deviation data.
 Bins observations by `xvar` into `n_intervals` groups, then
 computes expected vs theoretical normal quantiles within each bin.
 
-Source: [`python/mboostrs/diagnostics.py` lines 417-457](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L417-L457)
+Source: [`python/mboostrs/diagnostics.py` lines 472-512](https://github.com/fcela/mboostrs/blob/main/python/mboostrs/diagnostics.py#L472-L512)
